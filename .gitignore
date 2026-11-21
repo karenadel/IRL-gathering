@@ -155,3 +155,35 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Local Neon state, credentials, certificates, and database dumps
+.neon
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.backup
+*.sqlite
+*.sqlite3
+
+# Runtime uploads and temporary files
+backend/uploads/
+backend/storage/uploads/
+backend/tmp/
+test-results/
+playwright-report/
+
+# Personal workspace files stay outside this team repository
+/.learning/
+/Docs/
+/External/
+/AGENTS.md
+
+# Local editor and operating system files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,4 +1,4 @@
-export async function api(path, options = {}) {
+export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`/api${path}`, {
     headers: { "Content-Type": "application/json" },
     ...options,
@@ -8,5 +8,5 @@ export async function api(path, options = {}) {
     throw new Error(`Request failed: ${response.status}`);
   }
 
-  return response.json();
+  return (await response.json()) as T;
 }
