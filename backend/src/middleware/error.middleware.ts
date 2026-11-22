@@ -16,6 +16,21 @@ export function errorHandler(
   response: Response,
   _next: NextFunction,
 ): void {
+  if (
+    error instanceof SyntaxError &&
+    "status" in error &&
+    error.status === 400 &&
+    "body" in error
+  ) {
+    response.status(400).json({
+      error: {
+        code: "INVALID_JSON",
+        message: "Invalid JSON body",
+      },
+    });
+    return;
+  }
+
   if (error instanceof AppError) {
     response.status(error.status).json({
       error: {

@@ -23,6 +23,33 @@ test("Express health endpoint responds", async () => {
   assert.deepEqual(await response.json(), { status: "ok" });
 });
 
+test("Unknown routes return a stable JSON 404", async () => {
+  const response = await get(apiUrl, "/api/not-real");
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), {
+    error: {
+      code: "NOT_FOUND",
+      message: "No route for GET /api/not-real",
+    },
+  });
+});
+
+test("Malformed JSON returns a client error without echoing the body", async () => {
+  const response = await fetch(new URL("/health", apiUrl), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: '{"broken":',
+    signal: AbortSignal.timeout(30_000),
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), {
+    error: {
+      code: "INVALID_JSON",
+      message: "Invalid JSON body",
+    },
+  });
+});
+
 test("Neon PostgreSQL connection responds through Prisma", async () => {
   const response = await get(apiUrl, "/api/db-health");
   assert.equal(response.status, 200);
