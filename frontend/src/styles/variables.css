@@ -1,0 +1,239 @@
+
+/* Fonts (add to public/index.html <head> or keep this import).
+   Display serif = Newsreader (editorial headlines, italic accents)
+   UI sans       = Inter                                              */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap');
+
+:root {
+  /* ------------------------------------------------------------------------
+     1. RAW PALETTE (from brand colors.zip)
+     ------------------------------------------------------------------------ */
+
+  /* Plum – dark hero / dark surfaces */
+  --plum-950: #25111e;
+  --plum-900: #281421;
+  --plum-850: #291725;
+  --plum-800: #291d27;
+  --plum-750: #331d2e;
+  --plum-700: #43142c;
+
+  /* Burgundy / berry – primary brand accent on light backgrounds */
+  --berry-700: #7c0e44;
+  --berry-500: #d86596;
+
+  /* Pinks */
+  --pink-300: #ffc0de; /* "Your real life." / Explore IRL button */
+  --pink-200: #ffced8;
+  --pink-150: #ffccd9;
+  --pink-100: #f3dfe9;
+  --pink-75:  #f2e4ec;
+  --pink-50:  #f7e5e8;
+  --pink-25:  #f6e5ea;
+  --rose-400: #d49a9a;
+
+  /* Lavender */
+  --lavender-400: #c9b5e0;
+  --lavender-100: #eee7f2;
+  --lavender-75:  #e6dfe6;
+  --blush-200:    #e2cfd9;
+  --blush-150:    #e8d4de;
+
+  /* Creams & neutrals */
+  --cream-100: #fff4de; /* headline cream on dark, chips */
+  --cream-75:  #fffad3;
+  --cream-50:  #fbf7ef; /* lightest page tone */
+  --cream-200: #f4f0e2;
+  --sand-100:  #f0e8e0; /* light section background */
+  --sand-200:  #ded4d2;
+  --sand-300:  #d9cfd0;
+  --mauve-gray-600: #655a61; /* muted body text */
+
+  --white: #ffffff;
+  --black: #000000;
+
+  /* ------------------------------------------------------------------------
+     2. SEMANTIC TOKENS (use these in components)
+     ------------------------------------------------------------------------ */
+
+  /* Brand */
+  --color-primary:        var(--berry-700);
+  --color-primary-hover:  var(--plum-700);
+  --color-primary-soft:   var(--pink-100);
+  --color-accent:         var(--pink-300);
+  --color-accent-hover:   var(--pink-200);
+  --color-accent-strong:  var(--berry-500);
+  --color-lavender:       var(--lavender-400);
+
+  /* Backgrounds / surfaces */
+  --bg-page:          var(--sand-100);   /* light sections */
+  --bg-page-alt:      var(--cream-50);
+  --bg-dark:          var(--plum-950);   /* hero / dark sections */
+  --bg-dark-alt:      var(--plum-850);
+  --bg-card:          var(--white);
+  --bg-chip:          var(--cream-100);
+  --bg-input:         var(--white);
+  --bg-subtle:        var(--pink-25);
+  --bg-overlay:       rgba(41, 23, 37, 0.8);
+  --bg-glass-dark:    rgba(51, 29, 46, 0.44);   /* ghost buttons on dark */
+  --bg-hero-gradient: radial-gradient(
+      120% 120% at 85% 15%,
+      var(--plum-700) 0%,
+      var(--plum-850) 45%,
+      var(--plum-950) 100%
+  );
+
+  /* Text */
+  --text-primary:        var(--plum-900);   /* headings on light */
+  --text-body:           var(--plum-800);
+  --text-muted:          var(--mauve-gray-600);
+  --text-on-dark:        var(--cream-100);
+  --text-on-dark-muted:  rgba(255, 244, 222, 0.78);
+  --text-accent:         var(--berry-700);  /* italic highlights, links on light */
+  --text-accent-on-dark: var(--pink-300);   /* italic highlights on dark */
+  --text-on-accent:      var(--plum-700);   /* text inside pink buttons */
+  --text-on-primary:     var(--cream-50);
+
+  /* Borders */
+  --border-light:     var(--sand-200);
+  --border-card:      rgba(40, 20, 33, 0.08);
+  --border-on-dark:   rgba(255, 255, 255, 0.22);
+  --border-strong:    var(--sand-300);
+  --border-focus:     var(--berry-500);
+
+  /* Buttons */
+  --btn-primary-bg:        var(--pink-300);
+  --btn-primary-bg-hover:  var(--pink-200);
+  --btn-primary-text:      var(--plum-700);
+  --btn-cream-bg:          var(--cream-100);   /* "Sign up" nav button */
+  --btn-cream-text:        var(--plum-900);
+  --btn-ghost-bg:          var(--bg-glass-dark);
+  --btn-ghost-border:      var(--border-on-dark);
+  --btn-ghost-text:        var(--cream-100);
+  --btn-solid-bg:          var(--berry-700);   /* primary CTA on light bg */
+  --btn-solid-bg-hover:    var(--plum-700);
+  --btn-solid-text:        var(--cream-50);
+
+  /* Status (feedback) */
+  --color-success:    #2f7a5a;
+  --color-success-bg: #e3f1ea;
+  --color-warning:    #b7791f;
+  --color-warning-bg: #fff4de;
+  --color-danger:     #b3261e;
+  --color-danger-bg:  #f9dedc;
+  --color-info:       #5b4a9e;
+  --color-info-bg:    var(--lavender-100);
+
+  /* ------------------------------------------------------------------------
+     3. TYPOGRAPHY
+     ------------------------------------------------------------------------ */
+  --font-display: 'Newsreader', 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-body:    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                  'Helvetica Neue', Arial, sans-serif;
+
+  --fw-regular:  400;
+  --fw-medium:   500;
+  --fw-semibold: 600;
+  --fw-bold:     700;
+
+  /* Fluid type scale */
+  --fs-xs:   0.75rem;                                   /* 12px  eyebrow / meta */
+  --fs-sm:   0.875rem;                                  /* 14px */
+  --fs-base: 1rem;                                      /* 16px */
+  --fs-md:   1.125rem;                                  /* 18px  hero paragraph */
+  --fs-lg:   1.375rem;                                  /* 22px  card titles */
+  --fs-xl:   clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);    /* section subtitles */
+  --fs-2xl:  clamp(2.25rem, 1.6rem + 2.8vw, 4rem);      /* section headlines */
+  --fs-hero: clamp(3rem, 1.8rem + 5.5vw, 6.5rem);       /* hero headline */
+
+  --lh-tight:   1.02;   /* hero */
+  --lh-heading: 1.15;
+  --lh-body:    1.6;
+
+  --ls-tight:   -0.035em;  /* big serif headlines */
+  --ls-normal:  0;
+  --ls-eyebrow: 0.14em;    /* "CAIRO UNIVERSITY · FACULTY OF ENGINEERING" */
+
+  /* ------------------------------------------------------------------------
+     4. SPACING (4px base)
+     ------------------------------------------------------------------------ */
+  --space-1:  0.25rem;
+  --space-2:  0.5rem;
+  --space-3:  0.75rem;
+  --space-4:  1rem;
+  --space-5:  1.25rem;
+  --space-6:  1.5rem;
+  --space-8:  2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+  --section-padding-y: clamp(4rem, 3rem + 5vw, 8rem);
+
+  /* ------------------------------------------------------------------------
+     5. RADIUS
+     ------------------------------------------------------------------------ */
+  --radius-sm:   8px;
+  --radius-md:   14px;
+  --radius-lg:   24px;   /* outing cards */
+  --radius-xl:   32px;
+  --radius-pill: 999px;  /* buttons, chips */
+
+  /* ------------------------------------------------------------------------
+     6. SHADOWS
+     ------------------------------------------------------------------------ */
+  --shadow-xs:   0 1px 2px rgba(40, 20, 33, 0.06);
+  --shadow-card: 0 2px 6px rgba(40, 20, 33, 0.05), 0 12px 32px rgba(40, 20, 33, 0.06);
+  --shadow-card-hover: 0 4px 10px rgba(40, 20, 33, 0.08), 0 20px 44px rgba(40, 20, 33, 0.12);
+  --shadow-pop:  0 10px 30px rgba(37, 17, 30, 0.25);
+  --shadow-focus: 0 0 0 3px rgba(216, 101, 150, 0.35);
+
+  /* ------------------------------------------------------------------------
+     7. MOTION
+     ------------------------------------------------------------------------ */
+  --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 450ms;
+
+  /* ------------------------------------------------------------------------
+     8. LAYOUT
+     ------------------------------------------------------------------------ */
+  --container-max:  1200px;
+  --container-wide: 1360px;
+  --container-pad:  clamp(1.25rem, 0.5rem + 3.5vw, 4rem);
+  --navbar-height:  80px;
+
+  /* Breakpoints – reference only (CSS vars can't be used inside @media):
+     sm 640px · md 768px · lg 1024px · xl 1280px */
+
+  /* ------------------------------------------------------------------------
+     9. Z-INDEX
+     ------------------------------------------------------------------------ */
+  --z-base:     1;
+  --z-dropdown: 100;
+  --z-sticky:   200;
+  --z-navbar:   300;
+  --z-modal:    400;
+  --z-toast:    500;
+}
+
+/* ==========================================================================
+   Optional: dark-surface scope. Wrap a section in .theme-dark to flip tokens
+   (e.g. the hero, footer, or the whole app later).
+   ========================================================================== */
+.theme-dark {
+  --bg-page:       var(--bg-dark);
+  --bg-card:       var(--plum-800);
+  --bg-chip:       var(--plum-750);
+  --text-primary:  var(--text-on-dark);
+  --text-body:     var(--text-on-dark-muted);
+  --text-muted:    rgba(255, 244, 222, 0.6);
+  --text-accent:   var(--text-accent-on-dark);
+  --border-light:  var(--border-on-dark);
+  --border-card:   var(--border-on-dark);
+
+  background: var(--bg-page);
+  color: var(--text-body);
+}
