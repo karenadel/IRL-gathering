@@ -1,6 +1,6 @@
 # F01 — Accounts, authentication & student profiles (authentication)
 
-- **Owner:** Pair A
+- **Owner:** Pair B (backend B owns auth alone; see the team plan)
 - **Depends on:** F00
 - **Status:** Not started — no code yet
 - **When active:** Add only the route and supporting files the implemented feature needs; see `../README.md`.
