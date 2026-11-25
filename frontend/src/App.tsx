@@ -1,36 +1,48 @@
-import { Link, Route, Routes } from "react-router";
 
-function Home() {
+import { Routes, Route } from "react-router-dom";
+
+import ProtectedRoute from "./features/auth/components/ProtectedRoute";
+import RoleRoute from "./features/auth/components/RoleRoute";
+
+function HomePage() {
   return <h1>IRL Gathering</h1>;
 }
 
-function Login() {
-  return <h1>Log in</h1>;
+function LoginPlaceholder() {
+  return <h1>Login page coming soon</h1>;
 }
 
-function Outings() {
-  return <h1>Browse outings</h1>;
+function SignupPlaceholder() {
+  return <h1>Signup page coming soon</h1>;
 }
 
-function NotFound() {
-  return <h1>Page not found</h1>;
+function ProfilePage() {
+  return <h1>My Profile</h1>;
 }
 
-export default function App() {
+function AdminPage() {
+  return <h1>Admin Dashboard</h1>;
+}
+
+function App() {
   return (
-    <>
-      <nav>
-        <Link to="/">Home</Link>{" | "}
-        <Link to="/login">Log in</Link>{" | "}
-        <Link to="/outings">Outings</Link>
-      </nav>
+    <Routes>
+      <Route path="/" element={<HomePage />} />
 
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/outings" element={<Outings />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </>
+      <Route path="/login" element={<LoginPlaceholder />} />
+      <Route path="/signup" element={<SignupPlaceholder />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route path="/profile" element={<ProfilePage />} />
+
+        <Route element={
+          <RoleRoute allowedRoles={["administrator"]} />
+        }>
+          <Route path="/admin" element={<AdminPage />} />
+        </Route>
+      </Route>
+    </Routes>
   );
 }
+
+export default App;

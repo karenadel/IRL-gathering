@@ -1,0 +1,58 @@
+export type UserRole =
+  | "student"
+  | "organizer"
+  | "moderator"
+  | "administrator";
+
+export type AccountState =
+  | "active"
+  | "suspended"
+  | "banned"
+  | "deactivated";
+
+export type StudentIdStatus =
+  | "not_submitted"
+  | "pending"
+  | "approved"
+  | "rejected";
+
+export interface CurrentUser {
+  id: string;
+  fullName: string | null;
+  email: string;
+  role: UserRole;
+  accountState: AccountState;
+  emailVerified: boolean;
+  studentIdStatus: StudentIdStatus | null;
+  academicYear: number | null;
+}
+
+export interface IdentityResponse {
+  user: CurrentUser;
+}
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+}
+
+
+export interface StudentSignupData {
+  fullName: string;
+  email: string;
+  password: string;
+  academicYear: number;
+  interestIds: number[];
+}
+
+
+export interface OrganizerSignupData {
+  organizationName: string;
+  email: string;
+  password: string;
+  description: string;
+}
+
+export interface EmailVerificationData {
+  code: string;
+}
