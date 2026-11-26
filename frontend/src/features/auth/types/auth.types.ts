@@ -56,3 +56,9 @@ export interface OrganizerSignupData {
 export interface EmailVerificationData {
   code: string;
 }
+
+
+
+// The three account types a person can pick on the signup page.
+// (UserRole also contains "administrator", but admins are never self-registered.)
+export type SignupAccountType = "student" | "organizer" | "moderator";

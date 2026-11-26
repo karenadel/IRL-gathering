@@ -1,0 +1,129 @@
+.form-back {
+  margin-bottom: var(--space-4);
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.form-back:hover { color: var(--text-primary); }
+
+.form-intro {
+  margin: 0 0 var(--space-5);
+  max-width: 38ch;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.form-field { margin-bottom: var(--space-4); }
+
+.form-field label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--text-primary);
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  padding: 0.7rem var(--space-3);
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-body);
+  transition: border-color var(--duration-fast);
+}
+.form-field input::placeholder { color: rgba(101, 90, 97, 0.65); }
+.form-field textarea { resize: vertical; }
+
+.form-field select {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23655a61' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus);
+}
+
+.form-field__error {
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--color-danger);
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.chip {
+  padding: var(--space-1) var(--space-3);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-sm);
+  color: var(--text-body);
+  transition: background var(--duration-fast), border-color var(--duration-fast);
+}
+.chip:hover { border-color: var(--color-primary); }
+.chip--on {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--text-on-primary);
+}
+
+.form-forgot {
+  display: block;
+  margin: calc(var(--space-1) * -1) 0 var(--space-5);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+
+.form-submit {
+  width: 100%;
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-6);
+  background: var(--btn-solid-bg);
+  color: var(--btn-solid-text);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-weight: var(--fw-semibold);
+  transition: background var(--duration-fast);
+}
+.form-submit:hover:not(:disabled) { background: var(--btn-solid-bg-hover); }
+.form-submit:disabled { opacity: 0.6; cursor: wait; }
+
+.form-message { margin: var(--space-3) 0 0; font-size: var(--fs-sm); }
+.form-message--ok  { color: var(--color-success); }
+.form-message--err { color: var(--color-danger); }
+
+/* Password field with show/hide toggle */
+.password-input { position: relative; }
+.form-field .password-input input { padding-right: 2.75rem; }
+.password-input input::-ms-reveal { display: none; }
+
+.password-input__toggle {
+  position: absolute;
+  top: 50%;
+  right: var(--space-1);
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
+.password-input__toggle:hover { color: var(--text-primary); }
