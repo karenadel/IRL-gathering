@@ -14,7 +14,10 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:pull": "prisma db pull",
-    "test": "node --test test/smoke.test.mjs"
+    "db:seed": "tsx prisma/seed.ts",
+    "test": "node --test test/smoke.test.mjs",
+    "test:auth:unit": "npm run build && node --test test/auth-unit.test.mjs",
+    "test:auth": "node --test test/auth.test.mjs"
   },
   "keywords": [],
   "author": "",
