@@ -4,6 +4,7 @@ import AccountTypeCards from "../components/AccountTypeCards";
 import LoginForm from "../components/LoginForm";
 import Logo from "../../../shared/components/Logo";
 import SignupForm from "../components/SignupForm";
+import VerifyEmail from "../components/VerifyEmail";
 import type { SignupAccountType } from "../types/auth.types";
 import { useAuth } from "../hooks/useAuth";
 import "./AuthPage.css";
@@ -14,20 +15,30 @@ type Mode = "login" | "signup";
 const inertIf = (off: boolean) =>
   off ? ({ inert: "" } as Record<string, unknown>) : {};
 
-function AuthPage() {
-  const { login, applyUser } = useAuth();
+interface Props {
+  /** Dev preview only: shows the code screen without a signed-in user. */
+  previewEmail?: string;
+}
+
+function AuthPage({ previewEmail }: Props) {
+  const { login, logout, user, applyUser } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   // Remember which path the type was picked on, so it resets when the path changes.
   const [picked, setPicked] = useState<{ type: SignupAccountType; path: string } | null>(null);
 
-  // The URL is the source of truth: /signup shows sign up, anything else shows log in.
-  const signup = pathname === "/signup";
+  // The URL is the source of truth. /signup and the code screen use the right-hand
+  // panel; everything else uses the left.
+  const onVerify = pathname === "/verify-email" || previewEmail !== undefined;
+  const signup = pathname === "/signup" || onVerify;
+  const verifyEmail = previewEmail ?? user?.email;
 
   // Switching modes or using back/forward returns to the account type picker.
   const type = picked && picked.path === pathname ? picked.type : null;
 
-  function go(next: Mode) {
+  async function go(next: Mode) {
+    // Someone on the code screen is signed in, so "Log in" means switching account.
+    if (next === "login" && onVerify && previewEmail === undefined) await logout();
     navigate(next === "signup" ? "/signup" : "/login");
   }
 
@@ -63,29 +74,36 @@ function AuthPage() {
         {/* Sign up */}
         <section className="auth-panel auth-signup" {...inertIf(!signup)}>
           <div className="auth-panel__inner">
-            {type === null ? (
-              <>
-                <h1>Join IRL</h1>
-                <p className="form-intro">First, tell us how you’ll use it.</p>
-                <AccountTypeCards onPick={(t) => setPicked({ type: t, path: pathname })} />
-              </>
+            {onVerify ? (
+              verifyEmail && <VerifyEmail email={verifyEmail} />
             ) : (
-              <SignupForm
-                key={type}
-                type={type}
-                onBack={() => setPicked(null)}
-                onRegistered={(user) => {
-                  applyUser(user);
-                  navigate("/verify-email");
-                }}
-              />
+              <>
+                {type === null ? (
+                  <>
+                    <h1>Join IRL</h1>
+                    <p className="form-intro">First, tell us how you’ll use it.</p>
+                    <AccountTypeCards onPick={(t) => setPicked({ type: t, path: pathname })} />
+                  </>
+                ) : (
+                  <SignupForm
+                    key={type}
+                    type={type}
+                    onBack={() => setPicked(null)}
+                    onRegistered={(user) => {
+                      // Every new account goes to the code screen.
+                      applyUser(user);
+                      navigate("/verify-email");
+                    }}
+                  />
+                )}
+                <p className="auth-switch">
+                  Already have an account?{" "}
+                  <button type="button" className="link" onClick={() => go("login")}>
+                    Log in
+                  </button>
+                </p>
+              </>
             )}
-            <p className="auth-switch">
-              Already have an account?{" "}
-              <button type="button" className="link" onClick={() => go("login")}>
-                Log in
-              </button>
-            </p>
           </div>
         </section>
 

@@ -1,4 +1,3 @@
-
 import { Routes, Route } from "react-router-dom";
 import AuthPage from "./features/auth/pages/AuthPage";
 
@@ -36,6 +35,14 @@ function App() {
         path="/verify-email"
         element={<VerifyEmailRoute />}
       />
+
+      {/* Dev only: preview the code screen without a backend. Delete when the API is live. */}
+      {import.meta.env.DEV && (
+        <Route
+          path="/preview/verify-email"
+          element={<AuthPage previewEmail="you@eng-st.cu.edu.eg" />}
+        />
+      )}
 
       {/* Pages available only to authenticated, verified users */}
 

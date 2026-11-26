@@ -1,6 +1,6 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-// import VerifyEmail from "./VerifyEmail";
+import AuthPage from "../pages/AuthPage";
 
 function VerifyEmailRoute() {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -21,15 +21,7 @@ function VerifyEmailRoute() {
     return <Navigate to="/login" replace />;
   }
 
-  return (
-    <div>
-      <h1>Email Verification</h1>
-      <p>Email verification is not implemented yet.</p>
-      <p>Registered email: {user.email}</p>
-    </div>
-  );
-
-//   return <VerifyEmail email={user.email} />;
+  return <AuthPage />;
 }
 
 export default VerifyEmailRoute;
