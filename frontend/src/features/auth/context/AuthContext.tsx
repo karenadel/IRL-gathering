@@ -77,6 +77,10 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setAuthError(null);
     }
   };
+  const applyUser = (user: CurrentUser) => {
+  setUser(user);
+  setAuthError(null);
+  };
 
   const value: AuthContextType = {
     user,
@@ -86,7 +90,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     login,
     logout,
     refreshUser,
+    applyUser,
   };
+  
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

@@ -81,11 +81,15 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
       setMessage({ kind: "err", text: "Moderator requests aren’t available yet." });
       return;
     }
+    const phoneDigits = get("contact").replace(/[\s-]/g, "").replace(/^0/, "");
 
     // Client-side checks. confirmPassword is never sent to the API.
     const problems: Record<string, string> = {};
     if (type === "student" && !isValidUniversityEmail(get("email"))) {
       problems.email = "Use your @eng-st.cu.edu.eg email.";
+    }
+    if (type === "student" && !/^1[0125]\d{8}$/.test(phoneDigits)) {
+      problems.contact = "Enter a valid Egyptian mobile number, e.g. 1012345678.";
     }
     if (password !== confirmPassword) {
       problems.confirmPassword = "Passwords don’t match.";
@@ -103,6 +107,8 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
               fullName: get("fullName"),
               email: get("email"),
               password,
+              gender: get("gender") as "male" | "female",
+              contact: `+20${phoneDigits}`,
               academicYear: Number(get("academicYear")),
               interestIds: selected,
             })
@@ -188,6 +194,32 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
                 ))}
               </select>
             </Field>
+                            <Field id="gender" label="Gender" error={errors.gender}>
+              <select id="gender" name="gender" defaultValue="" required>
+                <option value="" disabled>
+                  Select
+                </option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
+            </Field>
+
+            <Field id="contact" label="Phone number" error={errors.contact}>
+              <div className="phone-input">
+                <span className="phone-input__prefix">+20</span>
+                <input
+                  id="contact"
+                  name="contact"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  placeholder="1012345678"
+                  maxLength={11}
+                  required
+                />
+              </div>
+            </Field>
+
 
             <div className="form-field">
               <label>Interests</label>

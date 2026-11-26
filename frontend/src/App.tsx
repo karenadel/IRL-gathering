@@ -4,6 +4,8 @@ import AuthPage from "./features/auth/pages/AuthPage";
 
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RoleRoute from "./features/auth/components/RoleRoute";
+import VerifyEmailRoute from "./features/auth/components/VerifyEmailRoute";
+import GuestRoute from "./features/auth/components/GuestRoute";
 
 function HomePage() {
   return <h1>IRL Gathering</h1>;
@@ -24,10 +26,18 @@ function App() {
     <Routes>
       <Route path="/" element={<HomePage />} />
 
-      <Route element={<AuthPage />}>
-        <Route path="/login" />
-        <Route path="/signup" />
+      <Route element={<GuestRoute />}>
+        <Route path="/login" element={<AuthPage />} />
+        <Route path="/signup" element={<AuthPage />} />
       </Route>
+
+      {/* Email verification */}
+      <Route
+        path="/verify-email"
+        element={<VerifyEmailRoute />}
+      />
+
+      {/* Pages available only to authenticated, verified users */}
 
       <Route element={<ProtectedRoute />}>
         <Route path="/profile" element={<ProfilePage />} />

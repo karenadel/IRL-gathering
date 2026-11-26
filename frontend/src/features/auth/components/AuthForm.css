@@ -127,3 +127,24 @@
   color: var(--text-muted);
 }
 .password-input__toggle:hover { color: var(--text-primary); }
+
+
+.phone-input { display: flex; align-items: stretch; }
+
+.phone-input__prefix {
+  display: grid;
+  place-items: center;
+  padding: 0 var(--space-3);
+  background: var(--bg-chip);
+  border: 1.5px solid var(--border-light);
+  border-right: 0;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+.phone-input input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}

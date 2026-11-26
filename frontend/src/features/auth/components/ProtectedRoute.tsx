@@ -8,6 +8,7 @@ import { useAuth } from "../hooks/useAuth";
 
 const ProtectedRoute = () => {
   const {
+    user,
     isAuthenticated,
     isLoading,
     authError,
@@ -35,6 +36,9 @@ const ProtectedRoute = () => {
         state={{ from: location }}
       />
     );
+  }
+  if (!user?.emailVerified) {
+    return <Navigate to="/verify-email" replace />;
   }
 
   return <Outlet />;

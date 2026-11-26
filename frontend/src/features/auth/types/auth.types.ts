@@ -42,6 +42,8 @@ export interface StudentSignupData {
   email: string;
   password: string;
   academicYear: number;
+  gender: "male" | "female";
+  contact: string; // "+20" followed by 10 digits
   interestIds: number[];
 }
 

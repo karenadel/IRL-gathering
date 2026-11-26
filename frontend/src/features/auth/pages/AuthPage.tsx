@@ -5,7 +5,7 @@ import LoginForm from "../components/LoginForm";
 import Logo from "../../../shared/components/Logo";
 import SignupForm from "../components/SignupForm";
 import type { SignupAccountType } from "../types/auth.types";
-import { useAuth } from "../context/useAuth";
+import { useAuth } from "../hooks/useAuth";
 import "./AuthPage.css";
 
 type Mode = "login" | "signup";
@@ -15,7 +15,7 @@ const inertIf = (off: boolean) =>
   off ? ({ inert: "" } as Record<string, unknown>) : {};
 
 function AuthPage() {
-  const { login } = useAuth();
+  const { login, applyUser } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   // Remember which path the type was picked on, so it resets when the path changes.
@@ -74,7 +74,10 @@ function AuthPage() {
                 key={type}
                 type={type}
                 onBack={() => setPicked(null)}
-                onRegistered={(user) => console.log("registered:", user)}
+                onRegistered={(user) => {
+                  applyUser(user);
+                  navigate("/verify-email");
+                }}
               />
             )}
             <p className="auth-switch">
