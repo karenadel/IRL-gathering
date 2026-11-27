@@ -22,7 +22,7 @@ CREATE TABLE "Student" (
     "userId" INTEGER NOT NULL,
     "academicYear" INTEGER NOT NULL,
     "budgetPreference" DECIMAL(10,2),
-    "onboardingCompletedAt" TIMESTAMPTZ(6),     // why??
+    "onboardingCompletedAt" TIMESTAMPTZ(6),
 
     CONSTRAINT "Student_pkey" PRIMARY KEY ("userId")
 );
@@ -160,7 +160,7 @@ CREATE TABLE "Outing" (
     "description" TEXT,
     "startAt" TIMESTAMPTZ(6) NOT NULL,
     "endAt" TIMESTAMPTZ(6) NOT NULL,
-    "budgetPerPerson" DECIMAL(10,2),
+    "budgetPerPerson" DECIMAL(10,2) NOT NULL,
     "capacity" INTEGER NOT NULL,
     "audienceGender" VARCHAR(20) NOT NULL DEFAULT 'all',
     "minAcademicYear" INTEGER,

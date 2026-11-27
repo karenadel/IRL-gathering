@@ -22,8 +22,8 @@ model User {
   fullName        String    @db.VarChar(150)
   email           String    @unique @db.VarChar(254)
   passwordHash    String    @db.VarChar(255)
-  contact         String?   @db.VarChar(40)
-  gender          String?   @db.VarChar(20)
+  contact         String    @db.VarChar(40)
+  gender          String    @db.VarChar(20)
   role            String    @db.VarChar(20)
   accountState    String    @default("active") @db.VarChar(20)
   emailVerifiedAt DateTime? @db.Timestamptz(6)
@@ -262,9 +262,9 @@ model Outing {
   startAt DateTime @db.Timestamptz(6)
   endAt   DateTime @db.Timestamptz(6)
 
-  budgetPerPerson Decimal @db.Decimal(10, 2)
+  budgetPerPerson Decimal? @db.Decimal(10, 2)
   capacity        Int
-  audienceGender  String  @default("all") @db.VarChar(20)
+  audienceGender  String   @default("all") @db.VarChar(20)
   minAcademicYear Int?
   maxAcademicYear Int?
 
