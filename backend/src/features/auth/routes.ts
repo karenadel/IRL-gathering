@@ -3,12 +3,12 @@ import bcrypt from "bcryptjs";
 import { env } from "../../config/env";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
-import { confirmVerificationCode, issueVerificationCode } from "./email-verification.service";
-import { identityInclude, toIdentity, type UserWithIdentity } from "./identity";
 import {
-  requireAuth,
-  type AuthContext,
-} from "./middleware";
+  confirmVerificationCode,
+  issueVerificationCode,
+} from "./email-verification.service";
+import { identityInclude, toIdentity, type UserWithIdentity } from "./identity";
+import { requireAuth, type AuthContext } from "./middleware";
 import { hashPassword, verifyPassword } from "./password";
 import { consumeRateLimit } from "./rate-limit";
 import {
@@ -37,7 +37,10 @@ const LOGIN_LIMIT_PER_ACCOUNT = 5;
 const LOGIN_LIMIT_PER_IP = 30;
 
 // Used only to keep unknown-email and wrong-password timing similar.
-const dummyPasswordHash = bcrypt.hashSync("not-a-real-password-value", env.password.bcryptRounds);
+const dummyPasswordHash = bcrypt.hashSync(
+  "not-a-real-password-value",
+  env.password.bcryptRounds,
+);
 
 function body(request: { body: unknown }): Record<string, unknown> {
   return request.body && typeof request.body === "object"
@@ -59,8 +62,8 @@ type RegistrationInput = {
   email: string;
   fullName: string;
   passwordHash: string;
-  gender: string | null;
-  contact: string | null;
+  gender: string;
+  contact: string;
   role: "student" | "organizer" | "moderator";
   academicYear?: number;
 };
@@ -70,9 +73,15 @@ async function registerAccount(input: RegistrationInput) {
 
   try {
     const user = await prisma.$transaction(async (tx) => {
-      const existing = await tx.user.findUnique({ where: { email: input.email } });
+      const existing = await tx.user.findUnique({
+        where: { email: input.email },
+      });
       if (existing) {
-        throw new AppError(409, "EMAIL_TAKEN", "An account with this email already exists");
+        throw new AppError(
+          409,
+          "EMAIL_TAKEN",
+          "An account with this email already exists",
+        );
       }
 
       const created = await tx.user.create({
@@ -119,10 +128,17 @@ async function registerAccount(input: RegistrationInput) {
   } catch (error) {
     if (
       error instanceof AppError ||
-      (typeof error === "object" && error !== null && "code" in error && error.code === "P2002")
+      (typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "P2002")
     ) {
       if (error instanceof AppError) throw error;
-      throw new AppError(409, "EMAIL_TAKEN", "An account with this email already exists");
+      throw new AppError(
+        409,
+        "EMAIL_TAKEN",
+        "An account with this email already exists",
+      );
     }
 
     throw error;
@@ -132,9 +148,15 @@ async function registerAccount(input: RegistrationInput) {
 async function sendFirstCode(user: { userId: number; email: string }) {
   try {
     const result = await issueVerificationCode(user);
-    return { status: "sent" as const, retryAfterSeconds: result.retryAfterSeconds };
+    return {
+      status: "sent" as const,
+      retryAfterSeconds: result.retryAfterSeconds,
+    };
   } catch (error) {
-    console.error("Initial verification email failed", error instanceof Error ? error.message : error);
+    console.error(
+      "Initial verification email failed",
+      error instanceof Error ? error.message : error,
+    );
     return { status: "failed" as const, retryAfterSeconds: 0 };
   }
 }
@@ -212,7 +234,11 @@ authRouter.post("/login", async (request, response) => {
   );
 
   if (!accountLimit.allowed || !ipLimit.allowed) {
-    throw new AppError(429, "TOO_MANY_REQUESTS", "Too many login attempts. Try again later");
+    throw new AppError(
+      429,
+      "TOO_MANY_REQUESTS",
+      "Too many login attempts. Try again later",
+    );
   }
 
   const user = await prisma.user.findUnique({
@@ -226,7 +252,11 @@ authRouter.post("/login", async (request, response) => {
   );
 
   if (!user || !passwordOk) {
-    throw new AppError(401, "INVALID_CREDENTIALS", "Email or password is incorrect");
+    throw new AppError(
+      401,
+      "INVALID_CREDENTIALS",
+      "Email or password is incorrect",
+    );
   }
 
   if (user.accountState !== "active") {
@@ -235,18 +265,32 @@ authRouter.post("/login", async (request, response) => {
 
   const session = createSessionData();
   await prisma.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw<{ accountState: string; passwordHash: string }[]>`
+    const rows = await tx.$queryRaw<
+      { accountState: string; passwordHash: string }[]
+    >`
       SELECT "accountState", "passwordHash" FROM "User"
       WHERE "userId" = ${user.userId} FOR UPDATE
     `;
     if (rows[0]?.accountState !== "active") {
-      throw new AppError(403, "ACCOUNT_SUSPENDED", "This account is not active");
+      throw new AppError(
+        403,
+        "ACCOUNT_SUSPENDED",
+        "This account is not active",
+      );
     }
     if (rows[0].passwordHash !== user.passwordHash) {
-      throw new AppError(401, "INVALID_CREDENTIALS", "Email or password is incorrect");
+      throw new AppError(
+        401,
+        "INVALID_CREDENTIALS",
+        "Email or password is incorrect",
+      );
     }
     await tx.session.create({
-      data: { userId: user.userId, tokenHash: session.tokenHash, expiresAt: session.expiresAt },
+      data: {
+        userId: user.userId,
+        tokenHash: session.tokenHash,
+        expiresAt: session.expiresAt,
+      },
     });
   });
 
@@ -267,26 +311,41 @@ authRouter.get("/me", requireAuth, (request, response) => {
   response.status(200).json({ user: toIdentity(auth.user) });
 });
 
-authRouter.post("/email-verifications", requireAuth, async (request, response) => {
-  const auth = request.auth as AuthContext;
-  if (auth.user.emailVerifiedAt) {
-    throw new AppError(409, "EMAIL_ALREADY_VERIFIED", "This email is already verified");
-  }
+authRouter.post(
+  "/email-verifications",
+  requireAuth,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    if (auth.user.emailVerifiedAt) {
+      throw new AppError(
+        409,
+        "EMAIL_ALREADY_VERIFIED",
+        "This email is already verified",
+      );
+    }
 
-  const result = await issueVerificationCode(auth.user);
-  response.status(202).json({
-    emailVerification: { status: "sent", retryAfterSeconds: result.retryAfterSeconds },
-  });
-});
+    const result = await issueVerificationCode(auth.user);
+    response.status(202).json({
+      emailVerification: {
+        status: "sent",
+        retryAfterSeconds: result.retryAfterSeconds,
+      },
+    });
+  },
+);
 
-authRouter.post("/email-verifications/confirm", requireAuth, async (request, response) => {
-  const auth = request.auth as AuthContext;
-  const code = otpCodeFrom(body(request).code);
+authRouter.post(
+  "/email-verifications/confirm",
+  requireAuth,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const code = otpCodeFrom(body(request).code);
 
-  await confirmVerificationCode(auth.user.userId, code);
-  const user = await loadIdentity(auth.user.userId);
-  response.status(200).json({ user: toIdentity(user) });
-});
+    await confirmVerificationCode(auth.user.userId, code);
+    const user = await loadIdentity(auth.user.userId);
+    response.status(200).json({ user: toIdentity(user) });
+  },
+);
 
 authRouter.post("/change-password", requireAuth, async (request, response) => {
   const auth = request.auth as AuthContext;
@@ -297,7 +356,11 @@ authRouter.post("/change-password", requireAuth, async (request, response) => {
 
   const ok = await verifyPassword(currentPassword, auth.user.passwordHash);
   if (!ok) {
-    throw new AppError(400, "INVALID_PASSWORD", "Current password is incorrect");
+    throw new AppError(
+      400,
+      "INVALID_PASSWORD",
+      "Current password is incorrect",
+    );
   }
 
   const passwordHash = await hashPassword(newPassword);
@@ -307,7 +370,11 @@ authRouter.post("/change-password", requireAuth, async (request, response) => {
       WHERE "userId" = ${auth.user.userId} FOR UPDATE
     `;
     if (rows[0]?.passwordHash !== auth.user.passwordHash) {
-      throw new AppError(409, "PASSWORD_CHANGED", "Password changed in another session");
+      throw new AppError(
+        409,
+        "PASSWORD_CHANGED",
+        "Password changed in another session",
+      );
     }
     await tx.user.update({
       where: { userId: auth.user.userId },
