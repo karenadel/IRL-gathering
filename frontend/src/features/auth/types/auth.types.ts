@@ -6,6 +6,7 @@ export type UserRole =
 
 export type AccountState =
   | "active"
+  | "pending_approval" // TODO(backend): moderators waiting for an admin
   | "suspended"
   | "banned"
   | "deactivated";
@@ -25,6 +26,10 @@ export interface CurrentUser {
   emailVerified: boolean;
   studentIdStatus: StudentIdStatus | null;
   academicYear: number | null;
+  // TODO(backend): true once the first-time setup is done (student picked
+  // interests / organizer created the organization). Optional on purpose:
+  // while it's missing nobody gets stuck on an onboarding screen.
+  onboardingCompleted?: boolean;
 }
 
 export interface IdentityResponse {
@@ -44,7 +49,7 @@ export interface StudentSignupData {
   academicYear: number;
   gender: "male" | "female";
   contact: string; // "+20" followed by 10 digits
-  interestIds: number[];
+  interestIds?: number[]; // now chosen on the onboarding screen after the email code
 }
 
 

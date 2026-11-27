@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { nextAuthStep } from "../utils/nextAuthStep";
 
 function GuestRoute() {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -10,8 +11,10 @@ function GuestRoute() {
   }
 
   if (isAuthenticated && user) {
-    if (!user.emailVerified) {
-      return <Navigate to="/verify-email" replace />;
+    // Signed in but not finished (code, approval, onboarding): send them there.
+    const step = nextAuthStep(user);
+    if (step) {
+      return <Navigate to={step} replace />;
     }
 
     const state = location.state as

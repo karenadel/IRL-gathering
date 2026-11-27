@@ -5,6 +5,7 @@ import {
 } from "react-router-dom";
 
 import { useAuth } from "../hooks/useAuth";
+import { nextAuthStep } from "../utils/nextAuthStep";
 
 const ProtectedRoute = () => {
   const {
@@ -37,8 +38,10 @@ const ProtectedRoute = () => {
       />
     );
   }
-  if (!user?.emailVerified) {
-    return <Navigate to="/verify-email" replace />;
+  // Code screen, waiting-for-approval, or onboarding still to do.
+  const step = user ? nextAuthStep(user) : "/verify-email";
+  if (step) {
+    return <Navigate to={step} replace />;
   }
 
   return <Outlet />;

@@ -1,10 +1,8 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 
 import { registerStudent, registerOrganizer } from "../api/auth.api";
 import { ACCOUNT_TYPES } from "../config/accountTypes";
 import type { CurrentUser, SignupAccountType } from "../types/auth.types";
-import { getInterests } from "../../interests/api/interests.api";
-import type { Interest } from "../../interests/types/interests.types";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { isValidUniversityEmail } from "../../../shared/utils/validateUniversityEmail";
 import PasswordInput from "./PasswordInput";
@@ -39,32 +37,6 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [interests, setInterests] = useState<Interest[]>([]);
-  const [selected, setSelected] = useState<number[]>([]);
-
-  // Load interests only for the student form
-  useEffect(() => {
-    if (type !== "student") return;
-    let cancelled = false;
-
-    getInterests()
-      .then((list) => {
-        if (!cancelled) setInterests(list);
-      })
-      .catch(() => {
-        if (!cancelled) setMessage({ kind: "err", text: "Couldn’t load interests." });
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [type]);
-
-  function toggleInterest(id: number) {
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -110,7 +82,6 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
               gender: get("gender") as "male" | "female",
               contact: `+20${phoneDigits}`,
               academicYear: Number(get("academicYear")),
-              interestIds: selected,
             })
           : await registerOrganizer({
               organizationName: get("organizationName"),
@@ -220,24 +191,6 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
               </div>
             </Field>
 
-
-            <div className="form-field">
-              <label>Interests</label>
-              <div className="chips">
-                {interests.map((i) => (
-                  <button
-                    key={i.interestId}
-                    type="button"
-                    className={`chip ${selected.includes(i.interestId) ? "chip--on" : ""}`}
-                    aria-pressed={selected.includes(i.interestId)}
-                    onClick={() => toggleInterest(i.interestId)}
-                  >
-                    {i.interestName}
-                  </button>
-                ))}
-              </div>
-              {errors.interestIds && <p className="form-field__error">{errors.interestIds}</p>}
-            </div>
           </>
         )}
 

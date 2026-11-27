@@ -18,6 +18,11 @@ const ENDPOINTS = {
 
   PROFILE: {
     ME: "/profile/me",
+    INTERESTS: "/profile/me/interests", // TODO(backend): confirm path
+  },
+
+  ORGANIZATION: {
+    ME: "/organizations/me", // TODO(backend): confirm path
   },
 
   INTERESTS: {

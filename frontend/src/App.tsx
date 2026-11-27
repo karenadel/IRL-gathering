@@ -5,6 +5,10 @@ import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RoleRoute from "./features/auth/components/RoleRoute";
 import VerifyEmailRoute from "./features/auth/components/VerifyEmailRoute";
 import GuestRoute from "./features/auth/components/GuestRoute";
+import OnboardingRoute from "./features/onboarding/components/OnboardingRoute";
+import InterestsOnboardingPage from "./features/onboarding/pages/InterestsOnboardingPage";
+import OrganizationSetupPage from "./features/onboarding/pages/OrganizationSetupPage";
+import AwaitingApprovalPage from "./features/onboarding/pages/AwaitingApprovalPage";
 
 function HomePage() {
   return <h1>IRL Gathering</h1>;
@@ -42,6 +46,20 @@ function App() {
           path="/preview/verify-email"
           element={<AuthPage previewEmail="you@eng-st.cu.edu.eg" />}
         />
+      )}
+      <Route element={<OnboardingRoute />}>
+        <Route path="/onboarding/interests" element={<InterestsOnboardingPage />} />
+        <Route path="/onboarding/organization" element={<OrganizationSetupPage />} />
+        <Route path="/awaiting-approval" element={<AwaitingApprovalPage />} />
+      </Route>
+
+      {/* Dev only, delete when the API is live */}
+      {import.meta.env.DEV && (
+        <>
+          <Route path="/preview/interests" element={<InterestsOnboardingPage />} />
+          <Route path="/preview/organization" element={<OrganizationSetupPage />} />
+          <Route path="/preview/awaiting-approval" element={<AwaitingApprovalPage />} />
+        </>
       )}
 
       {/* Pages available only to authenticated, verified users */}
