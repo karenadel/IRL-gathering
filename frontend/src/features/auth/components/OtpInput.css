@@ -1,0 +1,66 @@
+/* Selectors are doubled up (.otp .otp__digit) so they beat the generic
+   ".form-field input" rules in AuthForm.css. */
+.otp {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.otp .otp__digit {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  max-width: 3.5rem;
+  aspect-ratio: 5 / 6;
+  padding: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.875rem;
+  font-weight: var(--fw-medium);
+  font-variant-numeric: lining-nums;
+  color: var(--text-primary);
+  caret-color: var(--color-primary);
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  transition:
+    border-color var(--duration-fast),
+    background var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+
+/* Two groups of three: 482 913 */
+.otp .otp__digit:nth-child(3) { margin-right: var(--space-3); }
+
+.otp .otp__digit:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus);
+}
+
+.otp .otp__digit.is-filled {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  animation: otp-pop 200ms var(--ease-out);
+}
+
+.otp.is-invalid .otp__digit,
+.otp.is-invalid .otp__digit.is-filled {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+.otp.is-invalid .otp__digit:focus {
+  box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.2);
+}
+
+.otp .otp__digit:disabled { opacity: 0.6; }
+
+@keyframes otp-pop {
+  0%   { transform: scale(0.9); }
+  60%  { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .otp .otp__digit.is-filled { animation: none; }
+}

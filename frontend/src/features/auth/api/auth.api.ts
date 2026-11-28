@@ -1,0 +1,106 @@
+import api from "../../../api/client";
+import ENDPOINTS from "../../../api/endpoints";
+
+import type {
+  IdentityResponse,
+  LoginCredentials,
+  StudentSignupData,
+  AccountSignupData,
+  EmailVerificationData,
+} from "../types/auth.types";
+
+export const loginUser = async (
+  credentials: LoginCredentials
+): Promise<IdentityResponse> => {
+  const response = await api.post<IdentityResponse>(
+    ENDPOINTS.AUTH.LOGIN,
+    credentials
+  );
+
+  return response.data;
+};
+
+export const getCurrentUser = async (): Promise<IdentityResponse> => {
+  const response = await api.get<IdentityResponse>(
+    ENDPOINTS.AUTH.ME
+  );
+
+  return response.data;
+};
+
+export const logoutUser = async (): Promise<void> => {
+  await api.post(ENDPOINTS.AUTH.LOGOUT);
+};
+
+export const registerStudent = async (
+  data: StudentSignupData
+): Promise<IdentityResponse> => {
+  const response = await api.post<IdentityResponse>(
+    ENDPOINTS.AUTH.REGISTER_STUDENT,
+    data
+  );
+
+  return response.data;
+};
+
+export const registerOrganizer = async (
+  data: AccountSignupData
+): Promise<IdentityResponse> => {
+  const response = await api.post<IdentityResponse>(
+    ENDPOINTS.AUTH.REGISTER_ORGANIZER,
+    data
+  );
+
+  return response.data;
+};
+
+export const registerModerator = async (
+  data: AccountSignupData
+): Promise<IdentityResponse> => {
+  const response = await api.post<IdentityResponse>(
+    ENDPOINTS.AUTH.REGISTER_MODERATOR,
+    data
+  );
+
+  return response.data;
+};
+
+export const sendEmailVerification = async (): Promise<void> => {
+  await api.post(ENDPOINTS.AUTH.SEND_EMAIL_VERIFICATION);
+};
+
+export const confirmEmailVerification = async (
+  data: EmailVerificationData
+): Promise<IdentityResponse> => {
+  const response = await api.post<IdentityResponse>(
+    ENDPOINTS.AUTH.CONFIRM_EMAIL_VERIFICATION,
+    data
+  );
+
+  return response.data;
+};
+
+export const requestPasswordReset = async (email: string): Promise<void> => {
+  await api.post(ENDPOINTS.AUTH.REQUEST_PASSWORD_RESET, { email });
+};
+
+export const verifyPasswordReset = async (
+  email: string,
+  code: string
+): Promise<string> => {
+  const response = await api.post<{ resetToken: string }>(
+    ENDPOINTS.AUTH.VERIFY_PASSWORD_RESET,
+    { email, code }
+  );
+  return response.data.resetToken;
+};
+
+export const confirmPasswordReset = async (
+  resetToken: string,
+  newPassword: string
+): Promise<void> => {
+  await api.post(ENDPOINTS.AUTH.CONFIRM_PASSWORD_RESET, {
+    resetToken,
+    newPassword,
+  });
+};

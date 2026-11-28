@@ -10,7 +10,18 @@ import {
 import { identityInclude, toIdentity, type UserWithIdentity } from "./identity";
 import { requireAuth, type AuthContext } from "./middleware";
 import { hashPassword, verifyPassword } from "./password";
-import { consumeRateLimit } from "./rate-limit";
+import {
+  completePasswordReset,
+  requestPasswordReset,
+  verifyPasswordResetCode,
+} from "./password-reset.service";
+import {
+  loginRateLimit,
+  otpSendRateLimit,
+  passwordResetActionRateLimit,
+  passwordResetRequestRateLimit,
+} from "./rate-limit";
+import { registerAccount } from "./registration.service";
 import {
   clearSessionCookieOn,
   createSessionData,
@@ -18,7 +29,6 @@ import {
   sessionTokenFrom,
   setSessionCookie,
 } from "./session";
-import { sha256Hex } from "./tokens";
 import {
   academicYearFrom,
   canonicalEmail,
@@ -27,14 +37,11 @@ import {
   genderFrom,
   otpCodeFrom,
   passwordFrom,
+  requiredString,
   requireFacultyEmail,
 } from "./validation";
 
 export const authRouter = Router();
-
-const LOGIN_WINDOW_MS = 15 * 60 * 1000;
-const LOGIN_LIMIT_PER_ACCOUNT = 5;
-const LOGIN_LIMIT_PER_IP = 30;
 
 // Used only to keep unknown-email and wrong-password timing similar.
 const dummyPasswordHash = bcrypt.hashSync(
@@ -56,93 +63,6 @@ async function loadIdentity(userId: number): Promise<UserWithIdentity> {
 
   if (!user) throw new AppError(404, "NOT_FOUND", "Account not found");
   return user;
-}
-
-type RegistrationInput = {
-  email: string;
-  fullName: string;
-  passwordHash: string;
-  gender: string;
-  contact: string;
-  role: "student" | "organizer" | "moderator";
-  academicYear?: number;
-};
-
-async function registerAccount(input: RegistrationInput) {
-  const session = createSessionData();
-
-  try {
-    const user = await prisma.$transaction(async (tx) => {
-      const existing = await tx.user.findUnique({
-        where: { email: input.email },
-      });
-      if (existing) {
-        throw new AppError(
-          409,
-          "EMAIL_TAKEN",
-          "An account with this email already exists",
-        );
-      }
-
-      const created = await tx.user.create({
-        data: {
-          fullName: input.fullName,
-          email: input.email,
-          passwordHash: input.passwordHash,
-          gender: input.gender,
-          contact: input.contact,
-          role: input.role,
-        },
-      });
-
-      if (input.role === "student") {
-        await tx.student.create({
-          data: {
-            userId: created.userId,
-            academicYear: input.academicYear ?? 1,
-          },
-        });
-      } else if (input.role === "organizer") {
-        await tx.organizer.create({ data: { userId: created.userId } });
-      } else {
-        await tx.moderator.create({
-          data: { userId: created.userId, approvalStatus: "pending" },
-        });
-      }
-
-      await tx.session.create({
-        data: {
-          userId: created.userId,
-          tokenHash: session.tokenHash,
-          expiresAt: session.expiresAt,
-        },
-      });
-
-      return tx.user.findUniqueOrThrow({
-        where: { userId: created.userId },
-        include: identityInclude,
-      });
-    });
-
-    return { user, session };
-  } catch (error) {
-    if (
-      error instanceof AppError ||
-      (typeof error === "object" &&
-        error !== null &&
-        "code" in error &&
-        error.code === "P2002")
-    ) {
-      if (error instanceof AppError) throw error;
-      throw new AppError(
-        409,
-        "EMAIL_TAKEN",
-        "An account with this email already exists",
-      );
-    }
-
-    throw error;
-  }
 }
 
 async function sendFirstCode(user: { userId: number; email: string }) {
@@ -217,29 +137,10 @@ authRouter.post("/register/moderator-request", async (request, response) => {
   response.status(201).json({ user: toIdentity(user), emailVerification });
 });
 
-authRouter.post("/login", async (request, response) => {
+authRouter.post("/login", loginRateLimit, async (request, response) => {
   const data = body(request);
   const email = canonicalEmail(data.email);
   const password = typeof data.password === "string" ? data.password : "";
-
-  const accountLimit = await consumeRateLimit(
-    `login:account:${sha256Hex(email)}`,
-    LOGIN_LIMIT_PER_ACCOUNT,
-    LOGIN_WINDOW_MS,
-  );
-  const ipLimit = await consumeRateLimit(
-    `login:ip:${sha256Hex(request.ip ?? "unknown")}`,
-    LOGIN_LIMIT_PER_IP,
-    LOGIN_WINDOW_MS,
-  );
-
-  if (!accountLimit.allowed || !ipLimit.allowed) {
-    throw new AppError(
-      429,
-      "TOO_MANY_REQUESTS",
-      "Too many login attempts. Try again later",
-    );
-  }
 
   const user = await prisma.user.findUnique({
     where: { email },
@@ -264,35 +165,23 @@ authRouter.post("/login", async (request, response) => {
   }
 
   const session = createSessionData();
-  await prisma.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw<
-      { accountState: string; passwordHash: string }[]
-    >`
-      SELECT "accountState", "passwordHash" FROM "User"
-      WHERE "userId" = ${user.userId} FOR UPDATE
-    `;
-    if (rows[0]?.accountState !== "active") {
-      throw new AppError(
-        403,
-        "ACCOUNT_SUSPENDED",
-        "This account is not active",
-      );
-    }
-    if (rows[0].passwordHash !== user.passwordHash) {
-      throw new AppError(
-        401,
-        "INVALID_CREDENTIALS",
-        "Email or password is incorrect",
-      );
-    }
-    await tx.session.create({
-      data: {
-        userId: user.userId,
-        tokenHash: session.tokenHash,
-        expiresAt: session.expiresAt,
-      },
-    });
-  });
+  const createdSessions = await prisma.$queryRaw<{ sessionId: number }[]>`
+    WITH locked_user AS (
+      SELECT "userId"
+      FROM "User"
+      WHERE "userId" = ${user.userId}
+        AND "passwordHash" = ${user.passwordHash}
+        AND "accountState" = 'active'
+      FOR UPDATE
+    )
+    INSERT INTO "Session" ("userId", "tokenHash", "expiresAt")
+    SELECT "userId", ${session.tokenHash}, ${session.expiresAt}
+    FROM locked_user
+    RETURNING "sessionId"
+  `;
+  if (createdSessions.length !== 1) {
+    throw new AppError(401, "INVALID_CREDENTIALS", "Email or password is incorrect");
+  }
 
   setSessionCookie(response, session);
   response.status(200).json({ user: toIdentity(user) });
@@ -311,18 +200,11 @@ authRouter.get("/me", requireAuth, (request, response) => {
   response.status(200).json({ user: toIdentity(auth.user) });
 });
 
-authRouter.post(
-  "/email-verifications",
-  requireAuth,
-  async (request, response) => {
-    const auth = request.auth as AuthContext;
-    if (auth.user.emailVerifiedAt) {
-      throw new AppError(
-        409,
-        "EMAIL_ALREADY_VERIFIED",
-        "This email is already verified",
-      );
-    }
+authRouter.post("/email-verifications", requireAuth, otpSendRateLimit, async (request, response) => {
+  const auth = request.auth as AuthContext;
+  if (auth.user.emailVerifiedAt) {
+    throw new AppError(409, "EMAIL_ALREADY_VERIFIED", "This email is already verified");
+  }
 
     const result = await issueVerificationCode(auth.user);
     response.status(202).json({
@@ -365,27 +247,61 @@ authRouter.post("/change-password", requireAuth, async (request, response) => {
 
   const passwordHash = await hashPassword(newPassword);
   await prisma.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw<{ passwordHash: string }[]>`
-      SELECT "passwordHash" FROM "User"
-      WHERE "userId" = ${auth.user.userId} FOR UPDATE
-    `;
-    if (rows[0]?.passwordHash !== auth.user.passwordHash) {
-      throw new AppError(
-        409,
-        "PASSWORD_CHANGED",
-        "Password changed in another session",
-      );
-    }
-    await tx.user.update({
-      where: { userId: auth.user.userId },
+    const updated = await tx.user.updateMany({
+      where: {
+        userId: auth.user.userId,
+        passwordHash: auth.user.passwordHash,
+      },
       data: { passwordHash },
     });
-    await tx.session.updateMany({
-      where: { userId: auth.user.userId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
+    if (updated.count !== 1) {
+      throw new AppError(409, "PASSWORD_CHANGED", "Password changed in another session");
+    }
+    await tx.$executeRaw`
+      UPDATE "Session"
+      SET "revokedAt" = clock_timestamp()
+      WHERE "userId" = ${auth.user.userId} AND "revokedAt" IS NULL
+    `;
   });
 
   clearSessionCookieOn(response);
   response.status(204).send();
 });
+
+authRouter.post(
+  "/password-resets",
+  passwordResetRequestRateLimit,
+  async (request, response) => {
+    const email = canonicalEmail(body(request).email);
+    await requestPasswordReset(email);
+    response.status(202).json({
+      message: "If the address exists, a password reset code has been sent.",
+    });
+  },
+);
+
+authRouter.post(
+  "/password-resets/verify",
+  passwordResetActionRateLimit,
+  async (request, response) => {
+    const data = body(request);
+    const resetToken = await verifyPasswordResetCode(
+      canonicalEmail(data.email),
+      otpCodeFrom(data.code),
+    );
+    response.status(200).json({ resetToken });
+  },
+);
+
+authRouter.post(
+  "/password-resets/confirm",
+  passwordResetActionRateLimit,
+  async (request, response) => {
+    const data = body(request);
+    const resetToken = requiredString(data.resetToken, "resetToken", 500);
+    const passwordHash = await hashPassword(passwordFrom(data.newPassword));
+
+    await completePasswordReset(resetToken, passwordHash);
+    response.status(204).send();
+  },
+);

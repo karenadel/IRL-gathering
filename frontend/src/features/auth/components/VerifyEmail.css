@@ -1,0 +1,15 @@
+/* Styles for the email code screen only. Everything is scoped under .verify
+   so nothing here can affect the login or signup forms. */
+.verify .form-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  font-size: var(--fs-sm);
+}
+.verify .form-actions-row .link:disabled {
+  color: var(--text-muted);
+  text-decoration: none;
+  cursor: default;
+}

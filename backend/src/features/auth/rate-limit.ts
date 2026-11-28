@@ -1,50 +1,45 @@
-import { prisma } from "../../config/prisma";
+import { rateLimit } from "express-rate-limit";
+import type { Request } from "express";
+import { env } from "../../config/env";
 
-export type RateLimitResult = {
-  allowed: boolean;
-  retryAfterSeconds: number;
+const tooManyRequests = {
+  error: {
+    code: "TOO_MANY_REQUESTS",
+    message: "Too many requests. Try again later",
+  },
 };
 
-/**
- * Fixed-window counter shared through PostgreSQL. Safe for concurrent
- * first-use because the upsert is a single atomic statement.
- */
-export async function consumeRateLimit(
-  bucketKey: string,
-  limit: number,
-  windowMs: number,
-): Promise<RateLimitResult> {
-  const now = new Date();
-  const expiresAt = new Date(now.getTime() + windowMs);
-  const windowStart = new Date(now.getTime() - windowMs);
+// 30 per 15 mins
+export const loginRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooManyRequests,
+});
 
-  const rows = await prisma.$queryRaw<{ attemptCount: number; windowStartedAt: Date }[]>`
-    INSERT INTO "AuthRateLimit" ("bucketKey", "attemptCount", "windowStartedAt", "expiresAt")
-    VALUES (${bucketKey}, 1, ${now}, ${expiresAt})
-    ON CONFLICT ("bucketKey") DO UPDATE SET
-      "attemptCount" = CASE
-        WHEN "AuthRateLimit"."windowStartedAt" <= ${windowStart} THEN 1
-        ELSE "AuthRateLimit"."attemptCount" + 1
-      END,
-      "windowStartedAt" = CASE
-        WHEN "AuthRateLimit"."windowStartedAt" <= ${windowStart} THEN ${now}
-        ELSE "AuthRateLimit"."windowStartedAt"
-      END,
-      "expiresAt" = CASE
-        WHEN "AuthRateLimit"."windowStartedAt" <= ${windowStart} THEN ${expiresAt}
-        ELSE "AuthRateLimit"."expiresAt"
-      END
-    RETURNING "attemptCount", "windowStartedAt"
-  `;
+export const otpSendRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: env.otp.maxSendsPerHour,
+  // requireAuth runs first, so each signed-in account gets its own OTP limit.
+  keyGenerator: (request: Request) => String(request.auth?.user.userId),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooManyRequests,
+});
 
-  const row = rows[0];
-  if (!row) {
-    return { allowed: true, retryAfterSeconds: 0 };
-  }
+export const passwordResetRequestRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooManyRequests,
+});
 
-  const resetAt = new Date(row.windowStartedAt.getTime() + windowMs);
-  return {
-    allowed: row.attemptCount <= limit,
-    retryAfterSeconds: Math.max(1, Math.ceil((resetAt.getTime() - Date.now()) / 1000)),
-  };
-}
+export const passwordResetActionRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooManyRequests,
+});

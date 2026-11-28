@@ -3,8 +3,8 @@ import test, { after, before } from "node:test";
 import bcrypt from "bcryptjs";
 import "dotenv/config";
 
-// This suite writes accounts, sessions and rate-limit rows. Never use the
-// configured development/production URL implicitly or clear shared counters.
+// This suite writes accounts and auth records. Never use the configured
+// development/production URL implicitly.
 if (
   !process.env.TEST_DATABASE_URL ||
   process.env.TEST_DATABASE_URL === process.env.DATABASE_URL ||
@@ -29,6 +29,7 @@ const { outbox } = await import("../dist/src/features/auth/mailer.js");
 const run = Date.now().toString(36);
 const password = "CorrectHorse!2345";
 const newPassword = "CorrectHorse!6789";
+const resetPassword = "CorrectHorse!9876";
 const adminEmail = `admin.${run}@irlg.test`;
 const studentEmail = `student.${run}@eng-st.cu.edu.eg`;
 const organizerEmail = `organizer.${run}@irlg.test`;
@@ -103,6 +104,8 @@ before(async () => {
         fullName: "Test Administrator",
         email: adminEmail,
         passwordHash,
+        gender: "prefer_not_to_say",
+        contact: "+201000000096",
         role: "administrator",
         emailVerifiedAt: new Date(),
       },
@@ -125,6 +128,7 @@ after(async () => {
     await tx.organization.deleteMany({ where: { organizerId: { in: createdUserIds } } });
     await tx.studentInterest.deleteMany({ where: { studentId: { in: createdUserIds } } });
     await tx.emailVerification.deleteMany({ where: { userId: { in: createdUserIds } } });
+    await tx.passwordReset.deleteMany({ where: { userId: { in: createdUserIds } } });
     await tx.session.deleteMany({ where: { userId: { in: createdUserIds } } });
     await tx.student.deleteMany({ where: { userId: { in: createdUserIds } } });
     await tx.organizer.deleteMany({ where: { userId: { in: createdUserIds } } });
@@ -215,6 +219,8 @@ test("duplicate signup is rejected", async () => {
       email: studentEmail,
       password,
       academicYear: 3,
+      gender: "female",
+      contact: "+201000000099",
     },
   });
 
@@ -352,6 +358,49 @@ test("moderator request stays pending until an administrator decides", async () 
   assert.equal(moderatorLogin.json.user.moderatorApprovalStatus, "approved");
 });
 
+test("users can read and edit only their own validated profile fields", async () => {
+  const login = await call("/api/auth/login", {
+    method: "POST",
+    body: { email: studentEmail, password },
+  });
+  assert.equal(login.status, 200, JSON.stringify(login.json));
+
+  const unauthenticated = await call("/api/profile/me");
+  assert.equal(unauthenticated.status, 401);
+
+  const profile = await call("/api/profile/me", { cookie: login.sessionCookie });
+  assert.equal(profile.status, 200, JSON.stringify(profile.json));
+  assert.equal(profile.json.profile.contact, "+201000000099");
+
+  const protectedField = await call("/api/profile/me", {
+    method: "PATCH",
+    body: { userId: adminUserId, fullName: "Not The Admin" },
+    cookie: login.sessionCookie,
+  });
+  assert.equal(protectedField.status, 400);
+
+  const invalid = await call("/api/profile/me", {
+    method: "PATCH",
+    body: { gender: "invalid" },
+    cookie: login.sessionCookie,
+  });
+  assert.equal(invalid.status, 400);
+
+  const updated = await call("/api/profile/me", {
+    method: "PATCH",
+    body: {
+      fullName: "Updated Student",
+      contact: "+201000000088",
+      academicYear: 4,
+    },
+    cookie: login.sessionCookie,
+  });
+  assert.equal(updated.status, 200, JSON.stringify(updated.json));
+  assert.equal(updated.json.profile.fullName, "Updated Student");
+  assert.equal(updated.json.profile.contact, "+201000000088");
+  assert.equal(updated.json.profile.academicYear, 4);
+});
+
 test("password change revokes sessions and replaces the password", async () => {
   const login = await call("/api/auth/login", {
     method: "POST",
@@ -380,4 +429,154 @@ test("password change revokes sessions and replaces the password", async () => {
     body: { email: studentEmail, password: newPassword },
   });
   assert.equal(newLogin.status, 200, JSON.stringify(newLogin.json));
+});
+
+test("password recovery verifies an OTP, replaces the password and revokes sessions", async () => {
+  const activeLogin = await call("/api/auth/login", {
+    method: "POST",
+    body: { email: studentEmail, password: newPassword },
+  });
+  assert.equal(activeLogin.status, 200, JSON.stringify(activeLogin.json));
+
+  const outboxBeforeUnknown = outbox.length;
+  const unknown = await call("/api/auth/password-resets", {
+    method: "POST",
+    body: { email: `unknown.${run}@irlg.test` },
+  });
+  assert.equal(unknown.status, 202);
+  assert.equal(outbox.length, outboxBeforeUnknown);
+
+  const outboxBeforeReset = outbox.length;
+  const concurrentRequests = await Promise.all([
+    call("/api/auth/password-resets", {
+      method: "POST",
+      body: { email: studentEmail },
+    }),
+    call("/api/auth/password-resets", {
+      method: "POST",
+      body: { email: studentEmail },
+    }),
+  ]);
+  assert.deepEqual(concurrentRequests.map((request) => request.status), [202, 202]);
+  assert.equal(outbox.length, outboxBeforeReset + 1);
+  assert.equal(
+    await prisma.passwordReset.count({
+      where: { user: { email: studentEmail }, consumedAt: null },
+    }),
+    1,
+  );
+
+  const validCode = latestCode();
+  const invalid = await call("/api/auth/password-resets/verify", {
+    method: "POST",
+    body: { email: studentEmail, code: validCode === "000000" ? "000001" : "000000" },
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.json.error.code, "INVALID_OR_EXPIRED_CODE");
+
+  await prisma.passwordReset.updateMany({
+    where: { user: { email: studentEmail }, consumedAt: null },
+    data: {
+      createdAt: new Date(Date.now() - 120_000),
+      expiresAt: new Date(Date.now() - 1_000),
+    },
+  });
+  const expired = await call("/api/auth/password-resets/verify", {
+    method: "POST",
+    body: { email: studentEmail, code: validCode },
+  });
+  assert.equal(expired.status, 400);
+  assert.equal(expired.json.error.code, "INVALID_OR_EXPIRED_CODE");
+
+  await prisma.passwordReset.updateMany({
+    where: { user: { email: studentEmail }, consumedAt: null },
+    data: { consumedAt: new Date() },
+  });
+  const requestedAgain = await call("/api/auth/password-resets", {
+    method: "POST",
+    body: { email: studentEmail },
+  });
+  assert.equal(requestedAgain.status, 202);
+
+  const code = latestCode();
+  const attempts = await Promise.all([
+    call("/api/auth/password-resets/verify", {
+      method: "POST",
+      body: { email: studentEmail, code },
+    }),
+    call("/api/auth/password-resets/verify", {
+      method: "POST",
+      body: { email: studentEmail, code },
+    }),
+  ]);
+  assert.deepEqual(attempts.map((attempt) => attempt.status).sort(), [200, 400]);
+  const verified = attempts.find((attempt) => attempt.status === 200);
+  assert.equal(typeof verified.json.resetToken, "string");
+
+  const confirmed = await call("/api/auth/password-resets/confirm", {
+    method: "POST",
+    body: { resetToken: verified.json.resetToken, newPassword: resetPassword },
+  });
+  assert.equal(confirmed.status, 204, JSON.stringify(confirmed.json));
+
+  const unrevokedSessions = await prisma.session.count({
+    where: { user: { email: studentEmail }, revokedAt: null },
+  });
+  assert.equal(unrevokedSessions, 0);
+
+  const reused = await call("/api/auth/password-resets/confirm", {
+    method: "POST",
+    body: { resetToken: verified.json.resetToken, newPassword },
+  });
+  assert.equal(reused.status, 400);
+  assert.equal(reused.json.error.code, "INVALID_OR_EXPIRED_RESET");
+
+  const revoked = await call("/api/auth/me", { cookie: activeLogin.sessionCookie });
+  assert.equal(revoked.status, 401);
+
+  const oldPassword = await call("/api/auth/login", {
+    method: "POST",
+    body: { email: studentEmail, password: newPassword },
+  });
+  assert.equal(oldPassword.status, 401);
+
+  const recovered = await call("/api/auth/login", {
+    method: "POST",
+    body: { email: studentEmail, password: resetPassword },
+  });
+  assert.equal(recovered.status, 200, JSON.stringify(recovered.json));
+});
+
+test("auth rate limiters return 429", async () => {
+  let loginLimited = false;
+  for (let attempt = 0; attempt < 31; attempt += 1) {
+    const result = await call("/api/auth/login", {
+      method: "POST",
+      body: { email: "invalid-email", password: "invalid" },
+    });
+    if (result.status === 429) {
+      loginLimited = true;
+      break;
+    }
+  }
+  assert.equal(loginLimited, true);
+
+  const login = await call("/api/auth/login", {
+    method: "POST",
+    body: { email: studentEmail, password: resetPassword },
+  });
+  assert.equal(login.status, 429, "login limiter should still be active for this IP");
+
+  let resetLimited = false;
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const result = await call("/api/auth/password-resets", {
+      method: "POST",
+      body: { email: `limited.${attempt}.${run}@irlg.test` },
+    });
+    if (result.status === 429) {
+      resetLimited = true;
+      break;
+    }
+  }
+  assert.equal(resetLimited, true);
 });

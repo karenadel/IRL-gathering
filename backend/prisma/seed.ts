@@ -15,7 +15,7 @@ import {
 // Repeatable F00 seed.
 //   SEED_MODE=bootstrap  reference data + initial administrator (default)
 //   SEED_MODE=demo       reference data + administrator + fictional demo dataset
-// Never sends email, never creates sessions/OTP/rate-limit rows, never
+// Never sends email, never creates sessions/OTP/password-reset rows, never
 // overwrites an existing password or user-edited record.
 
 const connectionString = process.env.DATABASE_URL;
@@ -258,7 +258,13 @@ async function ensureAdministrator() {
   const email = process.env.SEED_ADMIN_EMAIL;
   const password = process.env.SEED_ADMIN_PASSWORD;
   const fullName = process.env.SEED_ADMIN_NAME ?? "IRL Administrator";
+  const gender = process.env.SEED_ADMIN_GENDER;
+  const contact = process.env.SEED_ADMIN_CONTACT;
+
   if (email && password) {
+    if (!gender || !contact) {
+      throw new Error("SEED_ADMIN_GENDER and SEED_ADMIN_CONTACT are required with admin credentials");
+    }
     const existing = await prisma.user.findUnique({ where: { email } });
 
     if (existing) {
@@ -271,8 +277,8 @@ async function ensureAdministrator() {
       fullName,
       role: "administrator",
       passwordHash: await bcrypt.hash(password, 12),
-      contact: "+201000000000",
-      gender: "prefer_not_to_say",
+      gender,
+      contact,
       emailVerified: true,
       administrator: {},
     });
@@ -284,8 +290,8 @@ async function ensureAdministrator() {
       fullName,
       role: "administrator",
       passwordHash: await bcrypt.hash(demoPassword!, 12),
-      contact: "+201000000000",
       gender: "prefer_not_to_say",
+      contact: "+201000000001",
       emailVerified: true,
       administrator: {},
     });

@@ -166,16 +166,6 @@ model PasswordReset {
   @@index([expiresAt])
 }
 
-model AuthRateLimit {
-  authRateLimitId Int      @id @default(autoincrement())
-  bucketKey       String   @unique @db.VarChar(200)
-  attemptCount    Int      @default(0)
-  windowStartedAt DateTime @default(now()) @db.Timestamptz(6)
-  expiresAt       DateTime @db.Timestamptz(6)
-
-  @@index([expiresAt])
-}
-
 // -------------------- Interests --------------------
 
 // No interest-approval state (D-004): every interest in this table is selectable.
