@@ -59,8 +59,7 @@ export function passwordFrom(value: unknown): string {
   return value;
 }
 
-export function genderFrom(value: unknown): string | null {
-  if (value === undefined || value === null || value === "") return null;
+export function genderFrom(value: unknown): string {
   if (typeof value !== "string" || !GENDERS.has(value)) {
     throw new AppError(
       400,
@@ -72,8 +71,7 @@ export function genderFrom(value: unknown): string | null {
   return value;
 }
 
-export function contactFrom(value: unknown): string | null {
-  if (value === undefined || value === null || value === "") return null;
+export function contactFrom(value: unknown): string {
   if (typeof value !== "string" || !CONTACT_PATTERN.test(value.trim())) {
     throw new AppError(400, "VALIDATION_ERROR", "contact must be a valid phone number");
   }

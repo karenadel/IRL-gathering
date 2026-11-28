@@ -49,8 +49,11 @@ export function sessionTokenFrom(cookieHeader: string | undefined): string | nul
 }
 
 export async function revokeSessionByToken(token: string): Promise<void> {
-  await prisma.session.updateMany({
-    where: { tokenHash: sha256Hex(token), revokedAt: null },
-    data: { revokedAt: new Date() },
-  });
+  const tokenHash = sha256Hex(token);
+  // Use the database clock so revocation cannot precede its DB-created session.
+  await prisma.$executeRaw`
+    UPDATE "Session"
+    SET "revokedAt" = clock_timestamp()
+    WHERE "tokenHash" = ${tokenHash} AND "revokedAt" IS NULL
+  `;
 }

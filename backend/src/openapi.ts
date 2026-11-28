@@ -1,9 +1,18 @@
+import {
+  authOpenApiPaths,
+  authOpenApiSchemas,
+} from "./features/auth/openapi";
+import {
+  profileOpenApiPaths,
+  profileOpenApiSchemas,
+} from "./features/profiles/openapi";
+
 export const openApiDocument = {
   openapi: "3.0.3",
   info: {
     title: "IRL Gathering API",
     version: "0.1.0",
-    description: "Initial API health endpoints. Add feature routes here as they are built.",
+    description: "IRL Gathering backend API",
   },
   paths: {
     "/health": {
@@ -22,6 +31,21 @@ export const openApiDocument = {
           "503": { description: "Database is unavailable" },
         },
       },
+    },
+    ...authOpenApiPaths,
+    ...profileOpenApiPaths,
+  },
+  components: {
+    securitySchemes: {
+      cookieAuth: {
+        type: "apiKey",
+        in: "cookie",
+        name: "irlg_session",
+      },
+    },
+    schemas: {
+      ...authOpenApiSchemas,
+      ...profileOpenApiSchemas,
     },
   },
 };

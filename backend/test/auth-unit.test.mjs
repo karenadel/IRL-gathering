@@ -6,6 +6,8 @@ const {
   canonicalEmail,
   requireFacultyEmail,
   academicYearFrom,
+  contactFrom,
+  genderFrom,
   interestIdsFrom,
   passwordFrom,
 } = await import("../dist/src/features/auth/validation.js");
@@ -46,6 +48,13 @@ test("numeric year and interest IDs reject invalid input", () => {
   assert.throws(() => interestIdsFrom(["1", 1]));
   assert.throws(() => interestIdsFrom([true]));
   assert.throws(() => interestIdsFrom(["0"]));
+});
+
+test("signup requires valid gender and contact values", () => {
+  assert.equal(genderFrom("female"), "female");
+  assert.throws(() => genderFrom(undefined));
+  assert.equal(contactFrom("+201000000099"), "+201000000099");
+  assert.throws(() => contactFrom(""));
 });
 
 test("opaque tokens are hashed before storage and cookies are HttpOnly", () => {
