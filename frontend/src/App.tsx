@@ -6,6 +6,7 @@ import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RoleRoute from "./features/auth/components/RoleRoute";
 
 import StudentHomePage from "./features/student-home/pages/StudentHomePage";
+import CreateOutingPage from "./features/outings/pages/CreateOutingPage";
 
 function HomePage() {
   return <h1>IRL Gathering</h1>;
@@ -26,7 +27,8 @@ function App() {
 
       {/* TEMPORARY PREVIEW ROUTE */}
       <Route path="/student/home" element={<StudentHomePage />} />
-
+      <Route path="/student/outings/create" element={<CreateOutingPage />} />
+      
       <Route element={<AuthPage />}>
         <Route path="/login" />
         <Route path="/signup" />
