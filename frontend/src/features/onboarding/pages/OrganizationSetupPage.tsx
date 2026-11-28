@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { createOrganizationProfile } from "../api/onboarding.api";
@@ -12,14 +12,57 @@ import "./OnboardingPages.css";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const LOGO_MAX_MB = 2;
+
 function OrganizationSetupPage() {
   const { user } = useAuth();
   const finishStep = useFinishStep();
 
+  const fileRef = useRef<HTMLInputElement>(null);
+  const previewRef = useRef<string | null>(null);
+
+  // The name is controlled so the logo placeholder can show its first letter.
   const [name, setName] = useState(user?.fullName ?? "");
+  const [logo, setLogo] = useState<{ file: File; url: string } | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Free the preview URL when leaving the page.
+  useEffect(() => {
+    return () => {
+      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    };
+  }, []);
+
+  function replaceLogo(next: { file: File; url: string } | null) {
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    previewRef.current = next?.url ?? null;
+    setLogo(next);
+  }
+
+  function handleLogoPick(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // lets the same file be picked again later
+    if (!file) return;
+
+    if (!LOGO_TYPES.includes(file.type)) {
+      setErrors((prev) => ({ ...prev, logo: "Use a PNG, JPG or WebP image." }));
+      return;
+    }
+    if (file.size > LOGO_MAX_MB * 1024 * 1024) {
+      setErrors((prev) => ({ ...prev, logo: `Keep the logo under ${LOGO_MAX_MB} MB.` }));
+      return;
+    }
+
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.logo;
+      return next;
+    });
+    replaceLogo({ file, url: URL.createObjectURL(file) });
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -44,6 +87,8 @@ function OrganizationSetupPage() {
     }
     if (!contactEmail) problems.contactEmail = "Enter a contact email.";
     else if (!EMAIL_PATTERN.test(contactEmail)) problems.contactEmail = "Enter a valid email address.";
+    if (errors.logo) problems.logo = errors.logo;
+
     setErrors(problems);
     if (Object.keys(problems).length > 0) {
       requestAnimationFrame(() => {
@@ -56,12 +101,15 @@ function OrganizationSetupPage() {
 
     setBusy(true);
     try {
+      // TODO(F10 backend): the profile endpoint accepts JSON only, so the logo
+      // is still a local preview. Upload it and send `logoUrl` once storage exists.
       await createOrganizationProfile({
         organizationName,
         organizationType: organizationType as OrganizationType,
         description,
         contactPhone: `+20${phoneDigits}`,
         contactEmail,
+        logo: logo?.file ?? null,
       });
     } catch (err) {
       const apiError = getApiError(err);
@@ -80,6 +128,46 @@ function OrganizationSetupPage() {
       intro="This is what students see on your events and offers. You can edit it later."
     >
       <form onSubmit={handleSubmit} noValidate>
+        <div className="logo-picker">
+          <div className="logo-picker__preview" aria-hidden="true">
+            {logo ? <img src={logo.url} alt="" /> : (name.trim()[0] ?? "?").toUpperCase()}
+          </div>
+          <div>
+            <div className="logo-picker__actions">
+              <button
+                type="button"
+                className="form-secondary"
+                onClick={() => fileRef.current?.click()}
+              >
+                {logo ? "Change logo" : "Upload logo"}
+              </button>
+              {logo && (
+                <button type="button" className="link" onClick={() => replaceLogo(null)}>
+                  Remove
+                </button>
+              )}
+            </div>
+            {errors.logo ? (
+              <p className="form-field__error" role="alert">
+                {errors.logo}
+              </p>
+            ) : (
+              <p className="form-field__hint">
+                Optional. PNG, JPG or WebP, up to {LOGO_MAX_MB} MB. Square works best.
+                {logo && " Preview only — upload support is coming soon."}
+              </p>
+            )}
+          </div>
+          <input
+            ref={fileRef}
+            type="file"
+            accept={LOGO_TYPES.join(",")}
+            hidden
+            onChange={handleLogoPick}
+            aria-label="Logo file"
+          />
+        </div>
+
         <FormField id="organizationName" label="Organization name" error={errors.organizationName}>
           <input
             id="organizationName"
