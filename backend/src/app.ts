@@ -3,6 +3,7 @@ import swaggerUi from "swagger-ui-express";
 import { env } from "./config/env";
 import { prisma } from "./config/prisma";
 import { administrationRouter } from "./features/administration/moderator-requests.routes";
+import { adminVenuesRouter } from "./features/administration/venues.routes";
 import { authRouter } from "./features/auth/routes";
 import { interestsRouter } from "./features/catalog/interests.routes";
 import { organizationsRouter } from "./features/organizations/organization.routes";
@@ -10,7 +11,7 @@ import { profileRouter } from "./features/profiles/interests.routes";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware";
 import { AppError } from "./shared/errors";
 import { openApiDocument } from "./openapi";
-
+import { venuesRouter } from "./features/catalog/venues.routes";
 export const app = express();
 
 app.use(express.json());
@@ -25,7 +26,9 @@ app.use("/api", (request, _response, next) => {
   const host = request.headers.host;
   const sameOrigin = host && origin === `${request.protocol}://${host}`;
   if (origin && !sameOrigin && !env.allowedOrigins.includes(origin)) {
-    next(new AppError(403, "ORIGIN_FORBIDDEN", "Request origin is not allowed"));
+    next(
+      new AppError(403, "ORIGIN_FORBIDDEN", "Request origin is not allowed"),
+    );
     return;
   }
   // Browsers send Origin on state-changing requests. Tests and CLI clients
@@ -56,7 +59,9 @@ app.use("/api/auth", authRouter);
 app.use("/api/interests", interestsRouter);
 app.use("/api/profile", profileRouter);
 app.use("/api/organizations", organizationsRouter);
+app.use("/api/admin/venues", adminVenuesRouter);
 app.use("/api/admin", administrationRouter);
+app.use("/api/venues", venuesRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
