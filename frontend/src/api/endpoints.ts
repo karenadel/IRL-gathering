@@ -7,22 +7,24 @@ const ENDPOINTS = {
 
     REGISTER_STUDENT: "/auth/register/student",
     REGISTER_ORGANIZER: "/auth/register/organizer",
+    REGISTER_MODERATOR: "/auth/register/moderator-request",
 
     SEND_EMAIL_VERIFICATION: "/auth/email-verifications",
     CONFIRM_EMAIL_VERIFICATION: "/auth/email-verifications/confirm",
 
     CHANGE_PASSWORD: "/auth/change-password",
     REQUEST_PASSWORD_RESET: "/auth/password-resets",
+    VERIFY_PASSWORD_RESET: "/auth/password-resets/verify",
     CONFIRM_PASSWORD_RESET: "/auth/password-resets/confirm",
   },
 
   PROFILE: {
     ME: "/profile/me",
-    INTERESTS: "/profile/me/interests", // TODO(backend): confirm path
+    INTERESTS: "/profile/me/interests",
   },
 
   ORGANIZATION: {
-    ME: "/organizations/me", // TODO(backend): confirm path
+    ME: "/organizations/me",
   },
 
   INTERESTS: {

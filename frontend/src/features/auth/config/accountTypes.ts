@@ -24,7 +24,7 @@ export const ACCOUNT_TYPES: AccountTypeConfig[] = [
     description:
       "Share events and student offers for your company, club or space.",
     submitLabel: "Create organizer account",
-    intro: "Tell us about your organization.",
+    intro: "Create your account first. You’ll add the organization after email verification.",
   },
   {
     key: "moderator",
@@ -32,6 +32,6 @@ export const ACCOUNT_TYPES: AccountTypeConfig[] = [
     description:
       "Review IDs, reports and announcements to keep the community safe.",
     submitLabel: "Request moderator access",
-    intro: "Moderator access is granted by an administrator.",
+    intro: "Verify your email, then an administrator will review your request.",
   },
 ];

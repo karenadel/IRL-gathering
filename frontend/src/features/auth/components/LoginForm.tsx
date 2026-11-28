@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import PasswordInput from "./PasswordInput";
 import "./AuthForm.css";
@@ -54,10 +55,9 @@ function LoginForm({ onLogin }: Props) {
         {errors.password && <p className="form-field__error">{errors.password}</p>}
       </div>
 
-      {/* TODO: hook up once the reset-password route exists */}
-      <button type="button" className="link form-forgot">
+      <Link to="/forgot-password" className="link form-forgot">
         Forgot password?
-      </button>
+      </Link>
 
       <button className="form-submit" type="submit" disabled={busy}>
         {busy ? "Please wait…" : "Log in"}

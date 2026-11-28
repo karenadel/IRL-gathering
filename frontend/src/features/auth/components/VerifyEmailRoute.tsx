@@ -19,8 +19,7 @@ function VerifyEmailRoute() {
     return <Navigate to={nextAuthStep(user) ?? "/"} replace />;
   }
 
-  // Moderators waiting for approval still verify their email first.
-  if (user.accountState !== "active" && user.accountState !== "pending_approval") {
+  if (user.accountState !== "active") {
     return <Navigate to="/login" replace />;
   }
 

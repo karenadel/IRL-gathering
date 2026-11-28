@@ -1,6 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 
-import { registerStudent, registerOrganizer } from "../api/auth.api";
+import {
+  registerStudent,
+  registerOrganizer,
+  registerModerator,
+} from "../api/auth.api";
 import { ACCOUNT_TYPES } from "../config/accountTypes";
 import type { CurrentUser, SignupAccountType } from "../types/auth.types";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
@@ -48,11 +52,6 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
     setErrors({});
     setMessage(null);
 
-    // TODO: no confirmed backend route for moderator requests yet.
-    if (type === "moderator") {
-      setMessage({ kind: "err", text: "Moderator requests aren’t available yet." });
-      return;
-    }
     const phoneDigits = get("contact").replace(/[\s-]/g, "").replace(/^0/, "");
 
     // Client-side checks. confirmPassword is never sent to the API.
@@ -60,7 +59,7 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
     if (type === "student" && !isValidUniversityEmail(get("email"))) {
       problems.email = "Use your @eng-st.cu.edu.eg email.";
     }
-    if (type === "student" && !/^1[0125]\d{8}$/.test(phoneDigits)) {
+    if (!/^1[0125]\d{8}$/.test(phoneDigits)) {
       problems.contact = "Enter a valid Egyptian mobile number, e.g. 1012345678.";
     }
     if (password !== confirmPassword) {
@@ -73,22 +72,22 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
 
     setBusy(true);
     try {
+      const account = {
+        fullName: get("fullName"),
+        email: get("email"),
+        password,
+        gender: get("gender") as "male" | "female" | "prefer_not_to_say",
+        contact: `+20${phoneDigits}`,
+      };
       const response =
         type === "student"
           ? await registerStudent({
-              fullName: get("fullName"),
-              email: get("email"),
-              password,
-              gender: get("gender") as "male" | "female",
-              contact: `+20${phoneDigits}`,
+              ...account,
               academicYear: Number(get("academicYear")),
             })
-          : await registerOrganizer({
-              organizationName: get("organizationName"),
-              email: get("email"),
-              password,
-              description: get("description"),
-            });
+          : type === "organizer"
+            ? await registerOrganizer(account)
+            : await registerModerator(account);
 
       setMessage({ kind: "ok", text: "Account created." });
       onRegistered?.(response.user); // use response.user to decide the next screen
@@ -110,15 +109,9 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
       <p className="form-intro">{config.intro}</p>
 
       <form onSubmit={handleSubmit}>
-        {type === "organizer" ? (
-          <Field id="organizationName" label="Organization name" error={errors.organizationName}>
-            <input id="organizationName" name="organizationName" required />
-          </Field>
-        ) : (
-          <Field id="fullName" label="Full name" error={errors.fullName}>
-            <input id="fullName" name="fullName" autoComplete="name" required />
-          </Field>
-        )}
+        <Field id="fullName" label="Full name" error={errors.fullName}>
+          <input id="fullName" name="fullName" autoComplete="name" required />
+        </Field>
 
         <Field id="email" label="Email" error={errors.email}>
           <input
@@ -135,7 +128,7 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
           <PasswordInput
             id="password"
             name="password"
-            minLength={8}
+            minLength={12}
             autoComplete="new-password"
             required
           />
@@ -145,14 +138,14 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
           <PasswordInput
             id="confirmPassword"
             name="confirmPassword"
-            minLength={8}
+            minLength={12}
             autoComplete="new-password"
             required
           />
         </Field>
 
-        {type === "student" && (
-          <>
+        <>
+          {type === "student" && (
             <Field id="academicYear" label="Academic year" error={errors.academicYear}>
               <select id="academicYear" name="academicYear" defaultValue="" required>
                 <option value="" disabled>
@@ -165,40 +158,34 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
                 ))}
               </select>
             </Field>
-                            <Field id="gender" label="Gender" error={errors.gender}>
-              <select id="gender" name="gender" defaultValue="" required>
-                <option value="" disabled>
-                  Select
-                </option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-              </select>
-            </Field>
-
-            <Field id="contact" label="Phone number" error={errors.contact}>
-              <div className="phone-input">
-                <span className="phone-input__prefix">+20</span>
-                <input
-                  id="contact"
-                  name="contact"
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel-national"
-                  placeholder="1012345678"
-                  maxLength={11}
-                  required
-                />
-              </div>
-            </Field>
-
-          </>
-        )}
-
-        {type === "organizer" && (
-          <Field id="description" label="Description" error={errors.description}>
-            <textarea id="description" name="description" rows={3} required />
+          )}
+          <Field id="gender" label="Gender" error={errors.gender}>
+            <select id="gender" name="gender" defaultValue="" required>
+              <option value="" disabled>
+                Select
+              </option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="prefer_not_to_say">Prefer not to say</option>
+            </select>
           </Field>
-        )}
+
+          <Field id="contact" label="Phone number" error={errors.contact}>
+            <div className="phone-input">
+              <span className="phone-input__prefix">+20</span>
+              <input
+                id="contact"
+                name="contact"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                placeholder="1012345678"
+                maxLength={11}
+                required
+              />
+            </div>
+          </Field>
+        </>
 
         <button className="form-submit" type="submit" disabled={busy}>
           {busy ? "Please wait…" : config.submitLabel}

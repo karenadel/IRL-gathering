@@ -5,7 +5,7 @@ import type {
   IdentityResponse,
   LoginCredentials,
   StudentSignupData,
-  OrganizerSignupData,
+  AccountSignupData,
   EmailVerificationData,
 } from "../types/auth.types";
 
@@ -44,10 +44,21 @@ export const registerStudent = async (
 };
 
 export const registerOrganizer = async (
-  data: OrganizerSignupData
+  data: AccountSignupData
 ): Promise<IdentityResponse> => {
   const response = await api.post<IdentityResponse>(
     ENDPOINTS.AUTH.REGISTER_ORGANIZER,
+    data
+  );
+
+  return response.data;
+};
+
+export const registerModerator = async (
+  data: AccountSignupData
+): Promise<IdentityResponse> => {
+  const response = await api.post<IdentityResponse>(
+    ENDPOINTS.AUTH.REGISTER_MODERATOR,
     data
   );
 
@@ -67,4 +78,29 @@ export const confirmEmailVerification = async (
   );
 
   return response.data;
+};
+
+export const requestPasswordReset = async (email: string): Promise<void> => {
+  await api.post(ENDPOINTS.AUTH.REQUEST_PASSWORD_RESET, { email });
+};
+
+export const verifyPasswordReset = async (
+  email: string,
+  code: string
+): Promise<string> => {
+  const response = await api.post<{ resetToken: string }>(
+    ENDPOINTS.AUTH.VERIFY_PASSWORD_RESET,
+    { email, code }
+  );
+  return response.data.resetToken;
+};
+
+export const confirmPasswordReset = async (
+  resetToken: string,
+  newPassword: string
+): Promise<void> => {
+  await api.post(ENDPOINTS.AUTH.CONFIRM_PASSWORD_RESET, {
+    resetToken,
+    newPassword,
+  });
 };

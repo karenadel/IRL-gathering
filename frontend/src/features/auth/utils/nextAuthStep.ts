@@ -12,12 +12,14 @@ import type { CurrentUser } from "../types/auth.types";
 export function nextAuthStep(user: CurrentUser): string | null {
   if (!user.emailVerified) return "/verify-email";
 
-  if (user.role === "moderator" && user.accountState === "pending_approval") {
+  if (
+    user.role === "moderator" &&
+    user.moderatorApprovalStatus !== "approved"
+  ) {
     return "/awaiting-approval";
   }
 
-  // `=== false` on purpose: a missing field means "not tracked", not "not done".
-  if (user.onboardingCompleted === false) {
+  if (!user.onboardingComplete) {
     if (user.role === "student") return "/onboarding/interests";
     if (user.role === "organizer") return "/onboarding/organization";
   }

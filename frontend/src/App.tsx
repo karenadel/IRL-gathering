@@ -1,5 +1,6 @@
 import { Routes, Route } from "react-router-dom";
 import AuthPage from "./features/auth/pages/AuthPage";
+import PasswordResetPage from "./features/auth/pages/PasswordResetPage";
 
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RoleRoute from "./features/auth/components/RoleRoute";
@@ -9,16 +10,13 @@ import OnboardingRoute from "./features/onboarding/components/OnboardingRoute";
 import InterestsOnboardingPage from "./features/onboarding/pages/InterestsOnboardingPage";
 import OrganizationSetupPage from "./features/onboarding/pages/OrganizationSetupPage";
 import AwaitingApprovalPage from "./features/onboarding/pages/AwaitingApprovalPage";
+import ProfilePage from "./features/profile/pages/ProfilePage";
 
 function HomePage() {
   return <h1>IRL Gathering</h1>;
 }
 
 
-
-function ProfilePage() {
-  return <h1>My Profile</h1>;
-}
 
 function AdminPage() {
   return <h1>Admin Dashboard</h1>;
@@ -32,6 +30,7 @@ function App() {
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<AuthPage />} />
         <Route path="/signup" element={<AuthPage />} />
+        <Route path="/forgot-password" element={<PasswordResetPage />} />
       </Route>
 
       {/* Email verification */}

@@ -6,30 +6,23 @@ export type UserRole =
 
 export type AccountState =
   | "active"
-  | "pending_approval" // TODO(backend): moderators waiting for an admin
   | "suspended"
   | "banned"
   | "deactivated";
 
-export type StudentIdStatus =
-  | "not_submitted"
-  | "pending"
-  | "approved"
-  | "rejected";
+export type Gender = "male" | "female" | "prefer_not_to_say";
+export type ModeratorApprovalStatus = "pending" | "approved" | "rejected";
 
 export interface CurrentUser {
   id: string;
-  fullName: string | null;
+  fullName: string;
   email: string;
   role: UserRole;
   accountState: AccountState;
   emailVerified: boolean;
-  studentIdStatus: StudentIdStatus | null;
   academicYear: number | null;
-  // TODO(backend): true once the first-time setup is done (student picked
-  // interests / organizer created the organization). Optional on purpose:
-  // while it's missing nobody gets stuck on an onboarding screen.
-  onboardingCompleted?: boolean;
+  onboardingComplete: boolean;
+  moderatorApprovalStatus: ModeratorApprovalStatus | null;
 }
 
 export interface IdentityResponse {
@@ -42,29 +35,21 @@ export interface LoginCredentials {
 }
 
 
-export interface StudentSignupData {
+export interface AccountSignupData {
   fullName: string;
   email: string;
   password: string;
-  academicYear: number;
-  gender: "male" | "female";
-  contact: string; // "+20" followed by 10 digits
-  interestIds?: number[]; // now chosen on the onboarding screen after the email code
+  gender: Gender;
+  contact: string;
 }
 
-
-export interface OrganizerSignupData {
-  organizationName: string;
-  email: string;
-  password: string;
-  description: string;
+export interface StudentSignupData extends AccountSignupData {
+  academicYear: number;
 }
 
 export interface EmailVerificationData {
   code: string;
 }
-
-
 
 // The three account types a person can pick on the signup page.
 // (UserRole also contains "administrator", but admins are never self-registered.)
