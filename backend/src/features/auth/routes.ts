@@ -3,12 +3,12 @@ import bcrypt from "bcryptjs";
 import { env } from "../../config/env";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
-import { confirmVerificationCode, issueVerificationCode } from "./email-verification.service";
-import { identityInclude, toIdentity, type UserWithIdentity } from "./identity";
 import {
-  requireAuth,
-  type AuthContext,
-} from "./middleware";
+  confirmVerificationCode,
+  issueVerificationCode,
+} from "./email-verification.service";
+import { identityInclude, toIdentity, type UserWithIdentity } from "./identity";
+import { requireAuth, type AuthContext } from "./middleware";
 import { hashPassword, verifyPassword } from "./password";
 import {
   completePasswordReset,
@@ -44,7 +44,10 @@ import {
 export const authRouter = Router();
 
 // Used only to keep unknown-email and wrong-password timing similar.
-const dummyPasswordHash = bcrypt.hashSync("not-a-real-password-value", env.password.bcryptRounds);
+const dummyPasswordHash = bcrypt.hashSync(
+  "not-a-real-password-value",
+  env.password.bcryptRounds,
+);
 
 function body(request: { body: unknown }): Record<string, unknown> {
   return request.body && typeof request.body === "object"
@@ -65,9 +68,15 @@ async function loadIdentity(userId: number): Promise<UserWithIdentity> {
 async function sendFirstCode(user: { userId: number; email: string }) {
   try {
     const result = await issueVerificationCode(user);
-    return { status: "sent" as const, retryAfterSeconds: result.retryAfterSeconds };
+    return {
+      status: "sent" as const,
+      retryAfterSeconds: result.retryAfterSeconds,
+    };
   } catch (error) {
-    console.error("Initial verification email failed", error instanceof Error ? error.message : error);
+    console.error(
+      "Initial verification email failed",
+      error instanceof Error ? error.message : error,
+    );
     return { status: "failed" as const, retryAfterSeconds: 0 };
   }
 }
@@ -144,7 +153,11 @@ authRouter.post("/login", loginRateLimit, async (request, response) => {
   );
 
   if (!user || !passwordOk) {
-    throw new AppError(401, "INVALID_CREDENTIALS", "Email or password is incorrect");
+    throw new AppError(
+      401,
+      "INVALID_CREDENTIALS",
+      "Email or password is incorrect",
+    );
   }
 
   if (user.accountState !== "active") {
@@ -193,20 +206,28 @@ authRouter.post("/email-verifications", requireAuth, otpSendRateLimit, async (re
     throw new AppError(409, "EMAIL_ALREADY_VERIFIED", "This email is already verified");
   }
 
-  const result = await issueVerificationCode(auth.user);
-  response.status(202).json({
-    emailVerification: { status: "sent", retryAfterSeconds: result.retryAfterSeconds },
-  });
-});
+    const result = await issueVerificationCode(auth.user);
+    response.status(202).json({
+      emailVerification: {
+        status: "sent",
+        retryAfterSeconds: result.retryAfterSeconds,
+      },
+    });
+  },
+);
 
-authRouter.post("/email-verifications/confirm", requireAuth, async (request, response) => {
-  const auth = request.auth as AuthContext;
-  const code = otpCodeFrom(body(request).code);
+authRouter.post(
+  "/email-verifications/confirm",
+  requireAuth,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const code = otpCodeFrom(body(request).code);
 
-  await confirmVerificationCode(auth.user.userId, code);
-  const user = await loadIdentity(auth.user.userId);
-  response.status(200).json({ user: toIdentity(user) });
-});
+    await confirmVerificationCode(auth.user.userId, code);
+    const user = await loadIdentity(auth.user.userId);
+    response.status(200).json({ user: toIdentity(user) });
+  },
+);
 
 authRouter.post("/change-password", requireAuth, async (request, response) => {
   const auth = request.auth as AuthContext;
@@ -217,7 +238,11 @@ authRouter.post("/change-password", requireAuth, async (request, response) => {
 
   const ok = await verifyPassword(currentPassword, auth.user.passwordHash);
   if (!ok) {
-    throw new AppError(400, "INVALID_PASSWORD", "Current password is incorrect");
+    throw new AppError(
+      400,
+      "INVALID_PASSWORD",
+      "Current password is incorrect",
+    );
   }
 
   const passwordHash = await hashPassword(newPassword);

@@ -254,7 +254,7 @@ model Outing {
 
   budgetPerPerson Decimal? @db.Decimal(10, 2)
   capacity        Int
-  audienceGender  String  @default("all") @db.VarChar(20)
+  audienceGender  String   @default("all") @db.VarChar(20)
   minAcademicYear Int?
   maxAcademicYear Int?
 
