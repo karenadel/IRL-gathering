@@ -1,0 +1,22 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  font-family: Arial, sans-serif;
+  font-size: 3.5rem;
+  font-weight: 900;
+  letter-spacing: -0.105em;
+  line-height: 0.94;
+  font-style: italic;
+  padding-right: 6px;
+  color: var(--color-primary);   /* berry on light backgrounds */
+  user-select: none;
+}
+.logo--light { color: var(--text-on-dark); } /* cream on plum */
+.logo i {
+    font-style: normal;
+    color: rgb(216, 101, 150);
+}
+
+i{
+    font-style: italic;
+}
