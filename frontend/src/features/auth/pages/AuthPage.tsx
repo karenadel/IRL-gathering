@@ -28,9 +28,17 @@ function AuthPage({ previewEmail }: Props) {
   const location = useLocation();
   const { pathname } = location;
   const navigate = useNavigate();
-  const verificationState = location.state as
-    | { emailVerification?: EmailVerificationResult }
-    | null;
+  interface AuthPageRouterState {
+    emailVerification?: EmailVerificationResult;
+    from?: {
+      pathname?: string;
+      search?: string;
+      hash?: string;
+    };
+  }
+
+  const routeState = location.state as AuthPageRouterState | null;
+  const verificationState = routeState;
   // Remember which path the type was picked on, so it resets when the path changes.
   const [picked, setPicked] = useState<{ type: SignupAccountType; path: string } | null>(null);
 
@@ -45,8 +53,13 @@ function AuthPage({ previewEmail }: Props) {
 
   async function go(next: Mode) {
     // Someone on the code screen is signed in, so "Log in" means switching account.
-    if (next === "login" && onVerify && previewEmail === undefined) await logout();
-    navigate(next === "signup" ? "/signup" : "/login");
+    if (next === "login" && onVerify && previewEmail === undefined) {
+      await logout();
+    }
+
+    navigate(next === "signup" ? "/signup" : "/login", {
+      state: routeState?.from ? { from: routeState.from } : undefined,
+    });
   }
 
   async function handleLogin(email: string, password: string) {
@@ -107,7 +120,10 @@ function AuthPage({ previewEmail }: Props) {
                       // Every new account goes to the code screen.
                       applyUser(user);
                       navigate("/verify-email", {
-                        state: { emailVerification },
+                        state: {
+                          emailVerification,
+                          ...(routeState?.from ? { from: routeState.from } : {}),
+                        },
                       });
                     }}
                   />

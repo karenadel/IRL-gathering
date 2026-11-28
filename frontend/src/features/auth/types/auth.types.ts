@@ -75,3 +75,7 @@ export interface EmailVerificationData {
 // The three account types a person can pick on the signup page.
 // (UserRole also contains "administrator", but admins are never self-registered.)
 export type SignupAccountType = "student" | "organizer" | "moderator";
+export interface ChangePasswordData {
+  currentPassword: string;
+  newPassword: string;
+}

@@ -1,7 +1,7 @@
 import { Routes, Route } from "react-router-dom";
 import AuthPage from "./features/auth/pages/AuthPage";
 import PasswordResetPage from "./features/auth/pages/PasswordResetPage";
-import { useAuth } from "./features/auth/hooks/useAuth";
+// import { useAuth } from "./features/auth/hooks/useAuth";
 
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RoleRoute from "./features/auth/components/RoleRoute";
@@ -12,6 +12,8 @@ import InterestsOnboardingPage from "./features/onboarding/pages/InterestsOnboar
 import OrganizationSetupPage from "./features/onboarding/pages/OrganizationSetupPage";
 import AwaitingApprovalPage from "./features/onboarding/pages/AwaitingApprovalPage";
 import ProfilePage from "./features/profile/pages/ProfilePage";
+import ModeratorRejectedPage from "./features/onboarding/pages/ModeratorRejectedPage";
+import ChangePasswordPage from "./features/auth/pages/ChangePasswordPage";
 
 function HomePage() {
   return <h1>IRL Gathering</h1>;
@@ -24,14 +26,18 @@ function AdminPage() {
 }
 
 function App() {
-  const { authError } = useAuth();
+  // const { authError } = useAuth();
 
-  // A suspended account is authenticated but restricted, not signed out. Show
-  // the existing suspended-account message on every route, including guest
-  // routes such as /login and /signup.
-  if (authError?.code === "ACCOUNT_SUSPENDED") {
-    return <h1>Your account has been suspended.</h1>;
-  }
+  //   // The backend uses ACCOUNT_SUSPENDED for suspended, banned, and
+  // // deactivated accounts. Show a generic restriction message.
+  // if (authError?.code === "ACCOUNT_SUSPENDED") {
+  //   return (
+  //     <h1>
+  //       Your account is currently restricted. Please contact support if you
+  //       believe this is a mistake.
+  //     </h1>
+  //   );
+  // }
 
   return (
     <Routes>
@@ -60,6 +66,7 @@ function App() {
         <Route path="/onboarding/interests" element={<InterestsOnboardingPage />} />
         <Route path="/onboarding/organization" element={<OrganizationSetupPage />} />
         <Route path="/awaiting-approval" element={<AwaitingApprovalPage />} />
+        <Route path="/moderator-rejected" element={<ModeratorRejectedPage />}/>
       </Route>
 
       {/* Dev only, delete when the API is live */}
@@ -68,6 +75,7 @@ function App() {
           <Route path="/preview/interests" element={<InterestsOnboardingPage />} />
           <Route path="/preview/organization" element={<OrganizationSetupPage />} />
           <Route path="/preview/awaiting-approval" element={<AwaitingApprovalPage />} />
+          <Route path="/preview/moderator-rejected" element={<ModeratorRejectedPage />}/>
         </>
       )}
 
@@ -75,7 +83,7 @@ function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/profile" element={<ProfilePage />} />
-
+        <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route element={
           <RoleRoute allowedRoles={["administrator"]} />
         }>

@@ -11,6 +11,7 @@ import type {
   RegistrationResponse,
   StudentSignupData,
   AccountSignupData,
+  ChangePasswordData,
 } from "../types/auth.types";
 
 export const loginUser = async (
@@ -119,4 +120,9 @@ export const confirmPasswordReset = async (
     resetToken,
     newPassword,
   });
+};
+export const changePassword = async (
+  data: ChangePasswordData
+): Promise<void> => {
+  await api.post(ENDPOINTS.AUTH.CHANGE_PASSWORD, data);
 };

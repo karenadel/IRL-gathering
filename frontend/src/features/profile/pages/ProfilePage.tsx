@@ -4,6 +4,7 @@ import OnboardingLayout from "../../onboarding/components/OnboardingLayout";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getOwnProfile, updateOwnProfile } from "../api/profile.api";
 import type { OwnProfile } from "../types/profile.types";
+import { Link } from "react-router-dom";
 import "../../auth/components/AuthForm.css";
 
 function ProfilePage() {
@@ -127,6 +128,11 @@ function ProfilePage() {
           {error}
         </p>
       )}
+      <p className="form-footer">
+        <Link to="/change-password" className="link">
+          Change password
+        </Link>
+      </p>
     </OnboardingLayout>
   );
 }

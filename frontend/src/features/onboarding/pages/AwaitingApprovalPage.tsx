@@ -25,7 +25,7 @@ function AwaitingApprovalPage() {
       applyUser(fresh);
       // Approved: the route guard moves them on. Otherwise tell them nothing changed.
       if (nextAuthStep(fresh) === "/awaiting-approval") {
-        setNotice("Still waiting. We’ll email you as soon as there’s an update.");
+        setNotice("Still waiting. Check again a little later.");
       }
     } catch (err) {
       setError(getApiError(err).message);
@@ -72,7 +72,7 @@ function AwaitingApprovalPage() {
             <span className="steps__marker" aria-hidden="true">3</span>
             <div>
               <strong>Start moderating</strong>
-              <p>We’ll email you when you’re approved. You can close this page until then.</p>
+              <p>Come back and press “Check status” later, or log in again once an administrator has reviewed your request.</p>
             </div>
           </li>
         </ol>

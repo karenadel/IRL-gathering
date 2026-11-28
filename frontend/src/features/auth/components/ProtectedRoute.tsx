@@ -1,20 +1,11 @@
-import {
-  Navigate,
-  Outlet,
-  useLocation,
-} from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../hooks/useAuth";
 import { nextAuthStep } from "../utils/nextAuthStep";
+import RestrictedAccountPage from "../pages/RestrictedAccountPage";
 
 const ProtectedRoute = () => {
-  const {
-    user,
-    isAuthenticated,
-    isLoading,
-    authError,
-  } = useAuth();
-
+  const { user, isAuthenticated, isLoading, authError } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -22,7 +13,7 @@ const ProtectedRoute = () => {
   }
 
   if (authError?.code === "ACCOUNT_SUSPENDED") {
-    return <h1>Your account has been suspended.</h1>;
+    return <RestrictedAccountPage />;
   }
 
   if (authError) {
@@ -30,18 +21,25 @@ const ProtectedRoute = () => {
   }
 
   if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  const step = user ? nextAuthStep(user) : "/verify-email";
+
+  if (step) {
     return (
       <Navigate
-        to="/login"
+        to={step}
         replace
-        state={{ from: location }}
+        state={{
+          from: {
+            pathname: location.pathname,
+            search: location.search,
+            hash: location.hash,
+          },
+        }}
       />
     );
-  }
-  // Code screen, waiting-for-approval, or onboarding still to do.
-  const step = user ? nextAuthStep(user) : "/verify-email";
-  if (step) {
-    return <Navigate to={step} replace />;
   }
 
   return <Outlet />;
