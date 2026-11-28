@@ -2,7 +2,8 @@ import { Routes, Route } from "react-router-dom";
 import AuthPage from "./features/auth/pages/AuthPage";
 import PasswordResetPage from "./features/auth/pages/PasswordResetPage";
 // import { useAuth } from "./features/auth/hooks/useAuth";
-
+import { useAuth } from "./features/auth/hooks/useAuth";
+import RestrictedAccountPage from "./features/auth/pages/RestrictedAccountPage";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RoleRoute from "./features/auth/components/RoleRoute";
 import VerifyEmailRoute from "./features/auth/components/VerifyEmailRoute";
@@ -26,18 +27,13 @@ function AdminPage() {
 }
 
 function App() {
-  // const { authError } = useAuth();
+  const { authError } = useAuth();
 
-  //   // The backend uses ACCOUNT_SUSPENDED for suspended, banned, and
-  // // deactivated accounts. Show a generic restriction message.
-  // if (authError?.code === "ACCOUNT_SUSPENDED") {
-  //   return (
-  //     <h1>
-  //       Your account is currently restricted. Please contact support if you
-  //       believe this is a mistake.
-  //     </h1>
-  //   );
-  // }
+    // The backend uses ACCOUNT_SUSPENDED for suspended, banned, and
+  // deactivated accounts. Show a generic restriction message.
+  if (authError?.code === "ACCOUNT_SUSPENDED") {
+    return (<RestrictedAccountPage />);
+  }
 
   return (
     <Routes>
@@ -76,6 +72,8 @@ function App() {
           <Route path="/preview/organization" element={<OrganizationSetupPage />} />
           <Route path="/preview/awaiting-approval" element={<AwaitingApprovalPage />} />
           <Route path="/preview/moderator-rejected" element={<ModeratorRejectedPage />}/>
+          <Route path="/preview/profile" element={<ProfilePage preview />} />
+          <Route path="/preview/change-password" element={<ChangePasswordPage />} />
         </>
       )}
 
