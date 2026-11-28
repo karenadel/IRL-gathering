@@ -6,16 +6,30 @@ import {
   registerModerator,
 } from "../api/auth.api";
 import { ACCOUNT_TYPES } from "../config/accountTypes";
-import type { CurrentUser, SignupAccountType } from "../types/auth.types";
+import type {
+  CurrentUser,
+  EmailVerificationResult,
+  SignupAccountType,
+} from "../types/auth.types";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
-import { isValidUniversityEmail } from "../../../shared/utils/validateUniversityEmail";
+import {
+  isValidEmail,
+  isValidUniversityEmail,
+  normalizeEmail,
+} from "../../../shared/utils/validateUniversityEmail";
+import { authFieldErrors } from "../utils/authErrors";
+import { validatePassword } from "../utils/passwordPolicy";
+import { startCooldown, verifySendCooldownKey } from "../utils/cooldownStore";
 import PasswordInput from "./PasswordInput";
 import "./AuthForm.css";
 
 interface Props {
   type: SignupAccountType;
   onBack: () => void;
-  onRegistered?: (user: CurrentUser) => void;
+  onRegistered?: (
+    user: CurrentUser,
+    emailVerification: EmailVerificationResult
+  ) => void;
 }
 
 interface FieldProps {
@@ -44,27 +58,61 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
+
     const form = new FormData(e.currentTarget);
     const get = (key: string) => String(form.get(key) ?? "").trim();
     const password = String(form.get("password") ?? "");
     const confirmPassword = String(form.get("confirmPassword") ?? "");
+    const email = normalizeEmail(get("email"));
 
     setErrors({});
     setMessage(null);
 
     const phoneDigits = get("contact").replace(/[\s-]/g, "").replace(/^0/, "");
+    const fullName = get("fullName").replace(/\s+/g, " ");
+    const gender = get("gender");
 
-    // Client-side checks. confirmPassword is never sent to the API.
+    // Client-side checks mirror the backend validation. confirmPassword is
+    // never sent to the API.
     const problems: Record<string, string> = {};
-    if (type === "student" && !isValidUniversityEmail(get("email"))) {
+
+    if (fullName.length < 2) {
+      problems.fullName = "Enter your full name.";
+    } else if (fullName.length > 150) {
+      problems.fullName = "Use 150 characters or fewer.";
+    }
+
+    if (!isValidEmail(email)) {
+      problems.email = "Enter a valid email address.";
+    } else if (type === "student" && !isValidUniversityEmail(email)) {
       problems.email = "Use your @eng-st.cu.edu.eg email.";
     }
+
+    const passwordProblem = validatePassword(password);
+    if (passwordProblem) problems.password = passwordProblem;
+
+    if (!confirmPassword) {
+      problems.confirmPassword = "Confirm your password.";
+    } else if (password !== confirmPassword) {
+      problems.confirmPassword = "Passwords don’t match.";
+    }
+
     if (!/^1[0125]\d{8}$/.test(phoneDigits)) {
       problems.contact = "Enter a valid Egyptian mobile number, e.g. 1012345678.";
     }
-    if (password !== confirmPassword) {
-      problems.confirmPassword = "Passwords don’t match.";
+
+    if (gender !== "male" && gender !== "female") {
+      problems.gender = "Select a gender.";
     }
+
+    if (type === "student") {
+      const academicYear = Number(get("academicYear"));
+      if (!Number.isInteger(academicYear) || academicYear < 1 || academicYear > 4) {
+        problems.academicYear = "Select your academic year.";
+      }
+    }
+
     if (Object.keys(problems).length > 0) {
       setErrors(problems);
       return;
@@ -73,10 +121,10 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
     setBusy(true);
     try {
       const account = {
-        fullName: get("fullName"),
-        email: get("email"),
+        fullName,
+        email,
         password,
-        gender: get("gender") as "male" | "female" | "prefer_not_to_say",
+        gender: gender as "male" | "female",
         contact: `+20${phoneDigits}`,
       };
       const response =
@@ -89,12 +137,26 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
             ? await registerOrganizer(account)
             : await registerModerator(account);
 
+      if (
+        response.emailVerification.status === "sent" &&
+        response.emailVerification.retryAfterSeconds > 0
+      ) {
+        startCooldown(
+          verifySendCooldownKey(email),
+          response.emailVerification.retryAfterSeconds
+        );
+      }
+
       setMessage({ kind: "ok", text: "Account created." });
-      onRegistered?.(response.user); // use response.user to decide the next screen
+      onRegistered?.(response.user, response.emailVerification);
     } catch (err) {
       const apiError = getApiError(err);
-      setErrors(apiError.fieldErrors ?? {});
-      setMessage({ kind: "err", text: apiError.message });
+      const fieldErrors = authFieldErrors(apiError);
+
+      setErrors(fieldErrors);
+      if (Object.keys(fieldErrors).length === 0) {
+        setMessage({ kind: "err", text: apiError.message });
+      }
     } finally {
       setBusy(false);
     }
@@ -108,9 +170,15 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
       <h1>Create your account</h1>
       <p className="form-intro">{config.intro}</p>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <Field id="fullName" label="Full name" error={errors.fullName}>
-          <input id="fullName" name="fullName" autoComplete="name" required />
+          <input
+            id="fullName"
+            name="fullName"
+            autoComplete="name"
+            aria-invalid={Boolean(errors.fullName) || undefined}
+            required
+          />
         </Field>
 
         <Field id="email" label="Email" error={errors.email}>
@@ -120,6 +188,7 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
             type="email"
             autoComplete="email"
             placeholder={type === "student" ? "you@eng-st.cu.edu.eg" : undefined}
+            aria-invalid={Boolean(errors.email) || undefined}
             required
           />
         </Field>
@@ -130,8 +199,10 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
             name="password"
             minLength={12}
             autoComplete="new-password"
+            aria-invalid={Boolean(errors.password) || undefined}
             required
           />
+          <p className="form-hint">Use at least 12 characters.</p>
         </Field>
 
         <Field id="confirmPassword" label="Confirm password" error={errors.confirmPassword}>
@@ -140,6 +211,7 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
             name="confirmPassword"
             minLength={12}
             autoComplete="new-password"
+            aria-invalid={Boolean(errors.confirmPassword) || undefined}
             required
           />
         </Field>
@@ -147,11 +219,17 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
         <>
           {type === "student" && (
             <Field id="academicYear" label="Academic year" error={errors.academicYear}>
-              <select id="academicYear" name="academicYear" defaultValue="" required>
+              <select
+                id="academicYear"
+                name="academicYear"
+                defaultValue=""
+                aria-invalid={Boolean(errors.academicYear) || undefined}
+                required
+              >
                 <option value="" disabled>
                   Select
                 </option>
-                {[1, 2, 3, 4].map((y) => (
+                {[1, 2, 3, 4, 5].map((y) => (
                   <option key={y} value={y}>
                     Year {y}
                   </option>
@@ -160,7 +238,13 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
             </Field>
           )}
           <Field id="gender" label="Gender" error={errors.gender}>
-            <select id="gender" name="gender" defaultValue="" required>
+            <select
+              id="gender"
+              name="gender"
+              defaultValue=""
+              aria-invalid={Boolean(errors.gender) || undefined}
+              required
+            >
               <option value="" disabled>
                 Select
               </option>
@@ -180,6 +264,7 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
                 autoComplete="tel-national"
                 placeholder="1012345678"
                 maxLength={11}
+                aria-invalid={Boolean(errors.contact) || undefined}
                 required
               />
             </div>

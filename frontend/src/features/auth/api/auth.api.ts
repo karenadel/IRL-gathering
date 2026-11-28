@@ -2,11 +2,15 @@ import api from "../../../api/client";
 import ENDPOINTS from "../../../api/endpoints";
 
 import type {
+  EmailVerificationData,
+  EmailVerificationSendResponse,
   IdentityResponse,
   LoginCredentials,
+  PasswordResetRequestResponse,
+  PasswordResetVerifyResponse,
+  RegistrationResponse,
   StudentSignupData,
   AccountSignupData,
-  EmailVerificationData,
 } from "../types/auth.types";
 
 export const loginUser = async (
@@ -34,8 +38,8 @@ export const logoutUser = async (): Promise<void> => {
 
 export const registerStudent = async (
   data: StudentSignupData
-): Promise<IdentityResponse> => {
-  const response = await api.post<IdentityResponse>(
+): Promise<RegistrationResponse> => {
+  const response = await api.post<RegistrationResponse>(
     ENDPOINTS.AUTH.REGISTER_STUDENT,
     data
   );
@@ -45,8 +49,8 @@ export const registerStudent = async (
 
 export const registerOrganizer = async (
   data: AccountSignupData
-): Promise<IdentityResponse> => {
-  const response = await api.post<IdentityResponse>(
+): Promise<RegistrationResponse> => {
+  const response = await api.post<RegistrationResponse>(
     ENDPOINTS.AUTH.REGISTER_ORGANIZER,
     data
   );
@@ -56,8 +60,8 @@ export const registerOrganizer = async (
 
 export const registerModerator = async (
   data: AccountSignupData
-): Promise<IdentityResponse> => {
-  const response = await api.post<IdentityResponse>(
+): Promise<RegistrationResponse> => {
+  const response = await api.post<RegistrationResponse>(
     ENDPOINTS.AUTH.REGISTER_MODERATOR,
     data
   );
@@ -65,9 +69,14 @@ export const registerModerator = async (
   return response.data;
 };
 
-export const sendEmailVerification = async (): Promise<void> => {
-  await api.post(ENDPOINTS.AUTH.SEND_EMAIL_VERIFICATION);
-};
+export const sendEmailVerification =
+  async (): Promise<EmailVerificationSendResponse> => {
+    const response = await api.post<EmailVerificationSendResponse>(
+      ENDPOINTS.AUTH.SEND_EMAIL_VERIFICATION
+    );
+
+    return response.data;
+  };
 
 export const confirmEmailVerification = async (
   data: EmailVerificationData
@@ -80,15 +89,22 @@ export const confirmEmailVerification = async (
   return response.data;
 };
 
-export const requestPasswordReset = async (email: string): Promise<void> => {
-  await api.post(ENDPOINTS.AUTH.REQUEST_PASSWORD_RESET, { email });
+export const requestPasswordReset = async (
+  email: string
+): Promise<PasswordResetRequestResponse> => {
+  const response = await api.post<PasswordResetRequestResponse>(
+    ENDPOINTS.AUTH.REQUEST_PASSWORD_RESET,
+    { email }
+  );
+
+  return response.data;
 };
 
 export const verifyPasswordReset = async (
   email: string,
   code: string
 ): Promise<string> => {
-  const response = await api.post<{ resetToken: string }>(
+  const response = await api.post<PasswordResetVerifyResponse>(
     ENDPOINTS.AUTH.VERIFY_PASSWORD_RESET,
     { email, code }
   );

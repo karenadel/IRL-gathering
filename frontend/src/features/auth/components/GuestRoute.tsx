@@ -18,15 +18,18 @@ function GuestRoute() {
     }
 
     const state = location.state as
-      | { from?: { pathname?: string } }
+      | { from?: { pathname?: string; search?: string; hash?: string } }
       | null;
 
-    return (
-      <Navigate
-        to={state?.from?.pathname || "/"}
-        replace
-      />
-    );
+    // Only in-app paths are accepted, so this cannot become an open redirect.
+    const from = state?.from;
+    const pathname = from?.pathname;
+    const target =
+      pathname && pathname.startsWith("/") && !pathname.startsWith("//")
+        ? `${pathname}${from?.search ?? ""}${from?.hash ?? ""}`
+        : "/";
+
+    return <Navigate to={target} replace />;
   }
 
   return <Outlet />;

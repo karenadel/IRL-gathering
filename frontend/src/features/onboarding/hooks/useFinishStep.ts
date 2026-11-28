@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { getCurrentUser } from "../../auth/api/auth.api";
 import { useAuth } from "../../auth/hooks/useAuth";
+import { getApiError } from "../../../shared/utils/getErrorMessage";
 
 /**
  * Call after an onboarding request succeeds. Re-reads the user so the route
@@ -15,7 +16,10 @@ export function useFinishStep() {
     try {
       const { user } = await getCurrentUser();
       applyUser(user);
-    } catch {
+    } catch (err) {
+      // An expired session is handled centrally (redirect + notice). Do not
+      // override that redirect with a trip home.
+      if (getApiError(err).code === "UNAUTHENTICATED") return;
       navigate("/", { replace: true });
     }
   };

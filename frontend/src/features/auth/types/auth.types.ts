@@ -29,6 +29,27 @@ export interface IdentityResponse {
   user: CurrentUser;
 }
 
+export interface EmailVerificationResult {
+  status: "sent" | "failed";
+  retryAfterSeconds: number;
+}
+
+export interface RegistrationResponse extends IdentityResponse {
+  emailVerification: EmailVerificationResult;
+}
+
+export interface EmailVerificationSendResponse {
+  emailVerification: EmailVerificationResult;
+}
+
+export interface PasswordResetRequestResponse {
+  message: string;
+}
+
+export interface PasswordResetVerifyResponse {
+  resetToken: string;
+}
+
 export interface LoginCredentials {
   email: string;
   password: string;

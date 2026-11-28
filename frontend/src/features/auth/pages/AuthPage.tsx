@@ -5,7 +5,10 @@ import LoginForm from "../components/LoginForm";
 import Logo from "../../../shared/components/Logo";
 import SignupForm from "../components/SignupForm";
 import VerifyEmail from "../components/VerifyEmail";
-import type { SignupAccountType } from "../types/auth.types";
+import type {
+  EmailVerificationResult,
+  SignupAccountType,
+} from "../types/auth.types";
 import { useAuth } from "../hooks/useAuth";
 import "./AuthPage.css";
 
@@ -22,8 +25,12 @@ interface Props {
 
 function AuthPage({ previewEmail }: Props) {
   const { login, logout, user, applyUser } = useAuth();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const navigate = useNavigate();
+  const verificationState = location.state as
+    | { emailVerification?: EmailVerificationResult }
+    | null;
   // Remember which path the type was picked on, so it resets when the path changes.
   const [picked, setPicked] = useState<{ type: SignupAccountType; path: string } | null>(null);
 
@@ -75,7 +82,14 @@ function AuthPage({ previewEmail }: Props) {
         <section className="auth-panel auth-signup" {...inertIf(!signup)}>
           <div className="auth-panel__inner">
             {onVerify ? (
-              verifyEmail && <VerifyEmail email={verifyEmail} />
+              verifyEmail && (
+                <VerifyEmail
+                  email={verifyEmail}
+                  initialDeliveryFailed={
+                    verificationState?.emailVerification?.status === "failed"
+                  }
+                />
+              )
             ) : (
               <>
                 {type === null ? (
@@ -89,10 +103,12 @@ function AuthPage({ previewEmail }: Props) {
                     key={type}
                     type={type}
                     onBack={() => setPicked(null)}
-                    onRegistered={(user) => {
+                    onRegistered={(user, emailVerification) => {
                       // Every new account goes to the code screen.
                       applyUser(user);
-                      navigate("/verify-email");
+                      navigate("/verify-email", {
+                        state: { emailVerification },
+                      });
                     }}
                   />
                 )}
