@@ -2,42 +2,93 @@ import { Router } from "express";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
-import { requireAuth, requireRole, requireVerifiedEmail } from "../auth/middleware";
+import {
+  requireAuth,
+  requireRole,
+  requireVerifiedEmail,
+} from "../auth/middleware";
 import { interestIdsFrom } from "../auth/validation";
-
 export const profileRouter = Router();
 
-profileRouter.put(
+// Return the student's currently selected interests
+profileRouter.get(
   "/me/interests",
   requireAuth,
   requireRole("student"),
   requireVerifiedEmail,
   async (request, response) => {
     const auth = request.auth as AuthContext;
+
+    const selectedInterests = await prisma.studentInterest.findMany({
+      where: {
+        studentId: auth.user.userId,
+      },
+      orderBy: {
+        selectedAt: "asc",
+      },
+      select: {
+        interestId: true,
+      },
+    });
+
+    response.status(200).json({
+      interestIds: selectedInterests.map((selection) =>
+        String(selection.interestId),
+      ),
+    });
+  },
+);
+
+// Flow:
+// 1. student selects interests on onboarding page
+// 2. student submits selected interests
+// 3. make sure that all the selected interests are in the db
+// 4. Interests are saved
+// 5. student can update his new interests at anytime by checking and unchecking
+// 6. marks onboarding as complete for the user
+
+profileRouter.put(
+  "/me/interests",
+  requireAuth,
+  requireRole("student"), // verify the role (student)
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
     const interestIds = interestIdsFrom(
       (request.body as Record<string, unknown> | undefined)?.interestIds,
     );
-
+    // Student must atleast select one interest
+    if (interestIds.length === 0) {
+      throw new AppError(
+        400,
+        "INTEREST_REQUIRED",
+        "Select at least one interest",
+      );
+    }
+    // validate the interestIds
     const found = await prisma.interest.findMany({
       where: { interestId: { in: interestIds } },
       select: { interestId: true },
     });
 
     if (found.length !== interestIds.length) {
-      throw new AppError(400, "UNKNOWN_INTEREST", "One or more interests do not exist");
+      throw new AppError(
+        400,
+        "UNKNOWN_INTEREST",
+        "One or more interests do not exist",
+      );
     }
-
     await prisma.$transaction(async (tx) => {
-      await tx.studentInterest.deleteMany({ where: { studentId: auth.user.userId } });
+      await tx.studentInterest.deleteMany({
+        where: { studentId: auth.user.userId },
+      });
 
-      if (interestIds.length > 0) {
-        await tx.studentInterest.createMany({
-          data: interestIds.map((interestId) => ({
-            studentId: auth.user.userId,
-            interestId,
-          })),
-        });
-      }
+      await tx.studentInterest.createMany({
+        data: interestIds.map((interestId) => ({
+          studentId: auth.user.userId,
+          interestId,
+        })),
+      });
 
       await tx.student.update({
         where: { userId: auth.user.userId },
