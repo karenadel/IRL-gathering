@@ -29,6 +29,27 @@ export interface IdentityResponse {
   user: CurrentUser;
 }
 
+export interface EmailVerificationResult {
+  status: "sent" | "failed";
+  retryAfterSeconds: number;
+}
+
+export interface RegistrationResponse extends IdentityResponse {
+  emailVerification: EmailVerificationResult;
+}
+
+export interface EmailVerificationSendResponse {
+  emailVerification: EmailVerificationResult;
+}
+
+export interface PasswordResetRequestResponse {
+  message: string;
+}
+
+export interface PasswordResetVerifyResponse {
+  resetToken: string;
+}
+
 export interface LoginCredentials {
   email: string;
   password: string;
@@ -54,3 +75,7 @@ export interface EmailVerificationData {
 // The three account types a person can pick on the signup page.
 // (UserRole also contains "administrator", but admins are never self-registered.)
 export type SignupAccountType = "student" | "organizer" | "moderator";
+export interface ChangePasswordData {
+  currentPassword: string;
+  newPassword: string;
+}
