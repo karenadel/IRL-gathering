@@ -7,7 +7,7 @@ export const identityInclude = {
 } satisfies Prisma.UserInclude;
 
 export type UserWithIdentity = Prisma.UserGetPayload<{ include: typeof identityInclude }>;
-
+// removes sensitive data, keep public only
 export type PublicIdentity = {
   id: string;
   fullName: string;
@@ -23,7 +23,7 @@ export type PublicIdentity = {
 export function toIdentity(user: UserWithIdentity): PublicIdentity {
   const onboardingComplete =
     user.role === "student"
-      ? Boolean(user.student?.onboardingCompletedAt)
+      ? Boolean(user.student?.onboardingCompletedAt)  //give rule only when he finishes onboarding
       : user.role === "organizer"
         ? Boolean(user.organizer?.organization)
         : false;

@@ -37,12 +37,12 @@ CREATE TABLE "Organizer" (
 -- CreateTable
 CREATE TABLE "Moderator" (
     "userId" INTEGER NOT NULL,
-    "createdByAdminId" INTEGER,    -- does it matter??
-    "approvalStatus" VARCHAR(20) NOT NULL DEFAULT 'pending', -- I think we only need this, no need for requested at and decided at and decided by admin 
+    "createdByAdminId" INTEGER,
+    "approvalStatus" VARCHAR(20) NOT NULL DEFAULT 'pending',
     "requestedAt" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "decidedAt" TIMESTAMPTZ(6),
     "decidedByAdminId" INTEGER,
-    "decisionReason" TEXT,  -- for what??
+    "decisionReason" TEXT,
 
     CONSTRAINT "Moderator_pkey" PRIMARY KEY ("userId")
 );
@@ -70,13 +70,13 @@ CREATE TABLE "Session" (
 -- CreateTable
 CREATE TABLE "EmailVerification" (
     "userId" INTEGER NOT NULL,
-    "challengeId" VARCHAR(64) NOT NULL,  --for what
+    "challengeId" VARCHAR(64) NOT NULL,
     "email" VARCHAR(254) NOT NULL,
     "codeHash" CHAR(64) NOT NULL,
     "createdAt" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "lastSentAt" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "expiresAt" TIMESTAMPTZ(6) NOT NULL,
-    "failedAttempts" INTEGER NOT NULL DEFAULT 0,   --extra unneccary logic?
+    "failedAttempts" INTEGER NOT NULL DEFAULT 0,
     "consumedAt" TIMESTAMPTZ(6),
 
     CONSTRAINT "EmailVerification_pkey" PRIMARY KEY ("userId")
@@ -95,7 +95,7 @@ CREATE TABLE "PasswordReset" (
 );
 
 -- CreateTable
-CREATE TABLE "AuthRateLimit" (   --is it necessary??
+CREATE TABLE "AuthRateLimit" (
     "authRateLimitId" SERIAL NOT NULL,
     "bucketKey" VARCHAR(200) NOT NULL,
     "attemptCount" INTEGER NOT NULL DEFAULT 0,
@@ -111,9 +111,9 @@ CREATE TABLE "Interest" (
     "interestName" VARCHAR(100) NOT NULL,
     "interestCategory" VARCHAR(100),
     "isCustom" BOOLEAN NOT NULL DEFAULT false,
-    "createdByStudentId" INTEGER,  -- doesn't matter
-    "createdByAdminId" INTEGER,  -- doesn't matter too
-    "managedByUserId" INTEGER,  -- what for
+    "createdByStudentId" INTEGER,
+    "createdByAdminId" INTEGER,
+    "managedByUserId" INTEGER,
 
     CONSTRAINT "Interest_pkey" PRIMARY KEY ("interestId")
 );
@@ -122,7 +122,7 @@ CREATE TABLE "Interest" (
 CREATE TABLE "StudentInterest" (
     "studentId" INTEGER NOT NULL,
     "interestId" INTEGER NOT NULL,
-    "selectedAt" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,  --doesn't matter ig
+    "selectedAt" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "StudentInterest_pkey" PRIMARY KEY ("studentId","interestId")
 );
@@ -145,7 +145,7 @@ CREATE TABLE "Venue" (
     "locationLink" TEXT,
     "createdByStudentId" INTEGER,
     "createdByAdminId" INTEGER,
-    "createdAt" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,  --why the fuck
+    "createdAt" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "Venue_pkey" PRIMARY KEY ("venueId")
 );

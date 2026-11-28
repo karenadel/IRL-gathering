@@ -7,7 +7,8 @@ export function randomToken(bytes = 32): string {
 export function sha256Hex(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
-
+// It hashes a code with a server secret, which matters because a six-digit code is much
+// easier to guess than a 32-byte random token.
 export function hmacHex(secret: string, value: string): string {
   return createHmac("sha256", secret).update(value).digest("hex");
 }

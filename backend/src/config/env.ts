@@ -51,12 +51,23 @@ if (!process.env.AUTH_OTP_SECRET && isProduction) {
 }
 
 const mailTransport = (process.env.AUTH_MAIL_TRANSPORT ?? "memory").toLowerCase();
-if (!["memory", "http"].includes(mailTransport)) {
-  throw new Error('AUTH_MAIL_TRANSPORT must be "memory" or "http"');
+if (!["memory", "mailjet"].includes(mailTransport)) {
+  throw new Error('AUTH_MAIL_TRANSPORT must be "memory" or "mailjet"');
 }
 
 if (isProduction && mailTransport === "memory") {
-  throw new Error('AUTH_MAIL_TRANSPORT must be "http" in production');
+  throw new Error('AUTH_MAIL_TRANSPORT must be "mailjet" in production');
+}
+
+if (
+  mailTransport === "mailjet" &&
+  (!process.env.AUTH_MAILJET_API_KEY ||
+    !process.env.AUTH_MAILJET_SECRET_KEY ||
+    !process.env.AUTH_MAIL_FROM)
+) {
+  throw new Error(
+    "AUTH_MAILJET_API_KEY, AUTH_MAILJET_SECRET_KEY and AUTH_MAIL_FROM are required for Mailjet",
+  );
 }
 
 export const env = {
@@ -79,8 +90,8 @@ export const env = {
   mail: {
     transport: mailTransport,
     from: process.env.AUTH_MAIL_FROM ?? "no-reply@irlg.local",
-    endpoint: process.env.AUTH_MAIL_ENDPOINT ?? "",
-    apiKey: process.env.AUTH_MAIL_API_KEY ?? "",
+    mailjetApiKey: process.env.AUTH_MAILJET_API_KEY ?? "",
+    mailjetSecretKey: process.env.AUTH_MAILJET_SECRET_KEY ?? "",
   },
   allowedOrigins,
   password: {

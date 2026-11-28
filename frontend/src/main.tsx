@@ -1,15 +1,21 @@
+import React from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter } from "react-router";
-import App from "./App.jsx";
+import { BrowserRouter } from "react-router-dom";
 
-const root = document.getElementById("root");
+import App from "./App";
+import { AuthProvider } from "./features/auth/context/AuthContext";
 
-if (!root) {
-  throw new Error("Missing #root element");
-}
+import "./styles/variables.css";
+import "./index.css";
 
-ReactDOM.createRoot(root).render(
-  <BrowserRouter>
-    <App />
-  </BrowserRouter>
+ReactDOM.createRoot(
+  document.getElementById("root")!
+).render(
+  <React.StrictMode>
+    <BrowserRouter>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </BrowserRouter>
+  </React.StrictMode>
 );

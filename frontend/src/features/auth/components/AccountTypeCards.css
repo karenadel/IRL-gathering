@@ -1,0 +1,47 @@
+/* A plain list: hairline-separated rows, not a stack of cards. */
+.type-cards {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-6);
+  border-top: 1px solid var(--border-light);
+}
+
+.type-card {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: var(--space-4);
+  align-items: start;
+  width: 100%;
+  padding: var(--space-5) var(--space-2);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-body);
+  transition: background var(--duration-fast);
+}
+.type-card:hover { background: var(--bg-subtle); }
+.type-card:focus-visible { background: var(--bg-subtle); }
+
+.type-card__icon {
+  display: block;
+  padding-top: 2px;
+  color: var(--color-primary);
+}
+
+.type-card strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-medium);
+  color: var(--text-primary);
+}
+
+.type-card small {
+  display: block;
+  margin-top: var(--space-1);
+  max-width: 38ch;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-muted);
+}

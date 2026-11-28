@@ -1,0 +1,99 @@
+const jsonContent = (schema: object) => ({
+  content: { "application/json": { schema } },
+});
+
+const errorResponse = (description: string) => ({
+  description,
+  ...jsonContent({ $ref: "#/components/schemas/ErrorResponse" }),
+});
+
+export const profileOpenApiSchemas = {
+  OwnProfile: {
+    type: "object",
+    required: ["id", "fullName", "email", "role", "gender", "contact", "academicYear"],
+    properties: {
+      id: { type: "string" },
+      fullName: { type: "string" },
+      email: { type: "string", format: "email", readOnly: true },
+      role: { type: "string", readOnly: true },
+      gender: {
+        type: "string",
+        enum: ["female", "male", "prefer_not_to_say"],
+      },
+      contact: { type: "string" },
+      academicYear: {
+        type: "integer",
+        nullable: true,
+        minimum: 0,
+        maximum: 7,
+      },
+    },
+  },
+  OwnProfileUpdate: {
+    type: "object",
+    minProperties: 1,
+    additionalProperties: false,
+    properties: {
+      fullName: { type: "string", minLength: 2, maxLength: 150 },
+      gender: {
+        type: "string",
+        enum: ["female", "male", "prefer_not_to_say"],
+      },
+      contact: { type: "string" },
+      academicYear: {
+        type: "integer",
+        minimum: 0,
+        maximum: 7,
+        description: "Students only",
+      },
+    },
+  },
+} as const;
+
+export const profileOpenApiPaths = {
+  "/api/profile/me": {
+    get: {
+      tags: ["Profile"],
+      summary: "Get the signed-in user's editable profile",
+      security: [{ cookieAuth: [] }],
+      responses: {
+        "200": {
+          description: "Current profile",
+          ...jsonContent({
+            type: "object",
+            required: ["profile"],
+            properties: {
+              profile: { $ref: "#/components/schemas/OwnProfile" },
+            },
+          }),
+        },
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Account is not active"),
+      },
+    },
+    patch: {
+      tags: ["Profile"],
+      summary: "Update the signed-in user's profile",
+      security: [{ cookieAuth: [] }],
+      requestBody: {
+        required: true,
+        ...jsonContent({ $ref: "#/components/schemas/OwnProfileUpdate" }),
+      },
+      responses: {
+        "200": {
+          description: "Updated profile",
+          ...jsonContent({
+            type: "object",
+            required: ["profile"],
+            properties: {
+              profile: { $ref: "#/components/schemas/OwnProfile" },
+            },
+          }),
+        },
+        "400": errorResponse("Profile fields are invalid"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Account is not active"),
+      },
+    },
+  },
+} as const;
