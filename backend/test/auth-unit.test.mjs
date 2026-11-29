@@ -40,9 +40,10 @@ test("password limits do not silently truncate multibyte input", () => {
 
 test("numeric year and interest IDs reject invalid input", () => {
   assert.equal(academicYearFrom(4), 4);
+  assert.equal(academicYearFrom(5), 5);
   assert.throws(() => academicYearFrom(null));
   assert.throws(() => academicYearFrom(""));
-  assert.throws(() => academicYearFrom(9));
+  assert.throws(() => academicYearFrom(6));
   assert.throws(() => academicYearFrom("not-a-year"));
   assert.deepEqual(interestIdsFrom(["1", 2]), [1, 2]);
   assert.throws(() => interestIdsFrom(["1", 1]));

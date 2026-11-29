@@ -108,7 +108,7 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
 
     if (type === "student") {
       const academicYear = Number(get("academicYear"));
-      if (!Number.isInteger(academicYear) || academicYear < 1 || academicYear > 4) {
+      if (!Number.isInteger(academicYear) || academicYear < 1 || academicYear > 5) {
         problems.academicYear = "Select your academic year.";
       }
     }

@@ -68,7 +68,6 @@ function App() {
       {/* Dev only, delete when the API is live */}
       {import.meta.env.DEV && (
         <>
-          <Route path="/preview/interests" element={<InterestsOnboardingPage />} />
           <Route path="/preview/organization" element={<OrganizationSetupPage />} />
           <Route path="/preview/awaiting-approval" element={<AwaitingApprovalPage />} />
           <Route path="/preview/moderator-rejected" element={<ModeratorRejectedPage />}/>

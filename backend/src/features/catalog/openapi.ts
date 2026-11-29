@@ -1,0 +1,171 @@
+const jsonContent = (schema: object) => ({
+  content: { "application/json": { schema } },
+});
+
+const errorResponse = (description: string) => ({
+  description,
+  ...jsonContent({ $ref: "#/components/schemas/ErrorResponse" }),
+});
+
+export const catalogOpenApiSchemas = {
+  Interest: {
+    type: "object",
+    required: ["id", "name", "category", "isCustom", "canDelete"],
+    properties: {
+      id: { type: "string" },
+      name: { type: "string" },
+      category: { type: "string", nullable: true },
+      isCustom: { type: "boolean" },
+      canDelete: { type: "boolean" },
+    },
+  },
+  Venue: {
+    type: "object",
+    required: ["id", "name", "generalArea", "address", "locationLink"],
+    properties: {
+      id: { type: "string" },
+      name: { type: "string" },
+      generalArea: { type: "string", nullable: true },
+      address: { type: "string" },
+      locationLink: { type: "string", nullable: true },
+    },
+  },
+} as const;
+
+const venueCollectionPath = (roles: string) => ({
+  get: {
+    tags: ["Catalog"],
+    summary: `Search venues (${roles})`,
+    security: [{ cookieAuth: [] }],
+    parameters: [
+      {
+        in: "query",
+        name: "search",
+        schema: { type: "string" },
+      },
+    ],
+    responses: {
+      "200": {
+        description: "Matching venues",
+        ...jsonContent({
+          type: "object",
+          required: ["venues"],
+          properties: {
+            venues: {
+              type: "array",
+              items: { $ref: "#/components/schemas/Venue" },
+            },
+          },
+        }),
+      },
+      "401": errorResponse("Authentication required"),
+      "403": errorResponse("Role not allowed"),
+    },
+  },
+  post: {
+    tags: ["Catalog"],
+    summary: `Create a venue (${roles})`,
+    security: [{ cookieAuth: [] }],
+    requestBody: {
+      required: true,
+      ...jsonContent({
+        type: "object",
+        required: ["name", "address"],
+        properties: {
+          name: { type: "string" },
+          generalArea: { type: "string" },
+          address: { type: "string" },
+          locationLink: { type: "string", nullable: true },
+        },
+      }),
+    },
+    responses: {
+      "201": {
+        description: "Venue created",
+        ...jsonContent({ $ref: "#/components/schemas/Venue" }),
+      },
+      "400": errorResponse("Venue is invalid"),
+      "401": errorResponse("Authentication required"),
+      "403": errorResponse("Role not allowed"),
+      "409": errorResponse("Venue already exists"),
+    },
+  },
+});
+
+export const catalogOpenApiPaths = {
+  "/api/interests": {
+    get: {
+      tags: ["Catalog"],
+      summary: "List selectable interests",
+      description:
+        "Returns an object containing the interests array. There is no interest approval status.",
+      security: [{ cookieAuth: [] }],
+      responses: {
+        "200": {
+          description: "Interest catalog",
+          ...jsonContent({
+            type: "object",
+            required: ["interests"],
+            properties: {
+              interests: {
+                type: "array",
+                items: { $ref: "#/components/schemas/Interest" },
+              },
+            },
+          }),
+        },
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified student or administrator required"),
+      },
+    },
+  },
+  "/api/interests/custom": {
+    post: {
+      tags: ["Catalog"],
+      summary: "Create a custom student interest",
+      security: [{ cookieAuth: [] }],
+      requestBody: {
+        required: true,
+        ...jsonContent({
+          type: "object",
+          required: ["name"],
+          properties: {
+            name: { type: "string", minLength: 2, maxLength: 100 },
+            category: { type: "string", maxLength: 100 },
+          },
+        }),
+      },
+      responses: {
+        "201": { description: "Custom interest created" },
+        "400": errorResponse("Interest is invalid"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified student required"),
+        "409": errorResponse("Interest already exists"),
+      },
+    },
+  },
+  "/api/interests/custom/{interestId}": {
+    delete: {
+      tags: ["Catalog"],
+      summary: "Delete an unused custom interest created by the signed-in student",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        {
+          in: "path",
+          name: "interestId",
+          required: true,
+          schema: { type: "integer", minimum: 1 },
+        },
+      ],
+      responses: {
+        "204": { description: "Interest deleted" },
+        "400": errorResponse("Interest ID is invalid"),
+        "403": errorResponse("Student does not own this custom interest"),
+        "404": errorResponse("Interest not found"),
+        "409": errorResponse("Interest is in use"),
+      },
+    },
+  },
+  "/api/venues": venueCollectionPath("verified student"),
+  "/api/admin/venues": venueCollectionPath("administrator"),
+} as const;
