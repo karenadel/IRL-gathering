@@ -95,15 +95,15 @@ export function academicYearFrom(value: unknown): number {
     throw new AppError(
       400,
       "VALIDATION_ERROR",
-      "academicYear must be an integer 0-7",
+      "academicYear must be an integer 0-5",
     );
   }
   const year = Number(value);
-  if (!Number.isInteger(year) || year < 0 || year > 7) {
+  if (!Number.isInteger(year) || year < 0 || year > 5) {
     throw new AppError(
       400,
       "VALIDATION_ERROR",
-      "academicYear must be an integer 0-7",
+      "academicYear must be an integer 0-5",
     );
   }
 

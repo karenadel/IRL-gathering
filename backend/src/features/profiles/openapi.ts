@@ -25,7 +25,7 @@ export const profileOpenApiSchemas = {
         type: "integer",
         nullable: true,
         minimum: 0,
-        maximum: 7,
+        maximum: 5,
       },
     },
   },
@@ -43,7 +43,7 @@ export const profileOpenApiSchemas = {
       academicYear: {
         type: "integer",
         minimum: 0,
-        maximum: 7,
+        maximum: 5,
         description: "Students only",
       },
     },
@@ -93,6 +93,56 @@ export const profileOpenApiPaths = {
         "400": errorResponse("Profile fields are invalid"),
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Account is not active"),
+      },
+    },
+  },
+  "/api/profile/me/interests": {
+    get: {
+      tags: ["Profile"],
+      summary: "Get the signed-in student's selected interest IDs",
+      security: [{ cookieAuth: [] }],
+      responses: {
+        "200": {
+          description: "Selected interests",
+          ...jsonContent({
+            type: "object",
+            required: ["interestIds"],
+            properties: {
+              interestIds: {
+                type: "array",
+                items: { type: "string" },
+              },
+            },
+          }),
+        },
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified student account required"),
+      },
+    },
+    put: {
+      tags: ["Profile"],
+      summary: "Replace the signed-in student's selected interests",
+      security: [{ cookieAuth: [] }],
+      requestBody: {
+        required: true,
+        ...jsonContent({
+          type: "object",
+          required: ["interestIds"],
+          properties: {
+            interestIds: {
+              type: "array",
+              minItems: 1,
+              uniqueItems: true,
+              items: { type: "integer", minimum: 1 },
+            },
+          },
+        }),
+      },
+      responses: {
+        "200": { description: "Interests saved and onboarding completed" },
+        "400": errorResponse("Interest selection is invalid"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified student account required"),
       },
     },
   },

@@ -141,7 +141,6 @@ function App() {
     </Route>
   </>
 )}
-
       {/* Pages available only to authenticated, verified users */}
 
       <Route element={<ProtectedRoute />}>
