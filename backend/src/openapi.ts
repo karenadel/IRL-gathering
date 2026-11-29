@@ -6,6 +6,23 @@ import {
   profileOpenApiPaths,
   profileOpenApiSchemas,
 } from "./features/profiles/openapi";
+import {
+  organizationOpenApiPaths,
+  organizationOpenApiSchemas,
+} from "./features/organizations/openapi";
+import {
+  announcementOpenApiPaths,
+  announcementOpenApiSchemas,
+} from "./features/announcements/openapi";
+import {
+  catalogOpenApiPaths,
+  catalogOpenApiSchemas,
+} from "./features/catalog/openapi";
+import { administrationOpenApiPaths } from "./features/administration/openapi";
+import {
+  moderationOpenApiPaths,
+  moderationOpenApiSchemas,
+} from "./features/moderation/openapi";
 
 export const openApiDocument = {
   openapi: "3.0.3",
@@ -34,6 +51,11 @@ export const openApiDocument = {
     },
     ...authOpenApiPaths,
     ...profileOpenApiPaths,
+    ...organizationOpenApiPaths,
+    ...announcementOpenApiPaths,
+    ...catalogOpenApiPaths,
+    ...administrationOpenApiPaths,
+    ...moderationOpenApiPaths,
   },
   components: {
     securitySchemes: {
@@ -46,6 +68,10 @@ export const openApiDocument = {
     schemas: {
       ...authOpenApiSchemas,
       ...profileOpenApiSchemas,
+      ...organizationOpenApiSchemas,
+      ...announcementOpenApiSchemas,
+      ...catalogOpenApiSchemas,
+      ...moderationOpenApiSchemas,
     },
   },
 };
