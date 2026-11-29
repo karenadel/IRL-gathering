@@ -15,16 +15,6 @@ import {
 import multer from "multer";
 import { uploadOutingImage } from "./outing-image.service";
 export const outingsRouter = Router();
-/**
- * Outing creation flow:
- * 1. The student enters the title and description.
- * 2. The student selects one interest.
- * 3. The student selects an existing venue or creates a new one.
- * 4. The student enters the outing date, start time, and end time.
- * 5. The student enters the optional budget and total capacity.
- * 6. The student selects the audience and academic-year restrictions.
- * 7. Validate all entered data and publish the outing.
- */
 
 const outingImageUpload = multer({
   storage: multer.memoryStorage(),
@@ -72,6 +62,186 @@ outingsRouter.post(
     }
   },
 );
+
+/**
+ * Discovery flow:
+ * 1. Show open upcoming outings.
+ * 2. Apply gender and academic-year restrictions.
+ * 3. Hide outings when either student blocked the other.
+ * 4. Hide the exact venue address and location link.
+ * 5. Return capacity and available places.
+ */
+outingsRouter.get(
+  "/",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const student = auth.user.student;
+
+    if (!student) {
+      throw new AppError(
+        403,
+        "STUDENT_PROFILE_REQUIRED",
+        "Student profile is required",
+      );
+    }
+    // can see only upcoming outings not the past ones
+    const outings = await prisma.outing.findMany({
+      where: {
+        status: "open",
+        startAt: {
+          gt: new Date(),
+        },
+        // check if there any block between the host and the student
+        host: {
+          user: {
+            blocksMade: {
+              none: {
+                blockedUserId: auth.user.userId,
+              },
+            },
+            blocksReceived: {
+              none: {
+                blockingUserId: auth.user.userId,
+              },
+            },
+          },
+        },
+        AND: [
+          {
+            //GENDER RESTRICTION (what will appear to the student)
+            // all-> all students
+            // female-> only female students
+            // male-> only male students
+            OR: [
+              { audienceGender: "all" },
+              { audienceGender: auth.user.gender },
+            ],
+          },
+          {
+            //ACADEMIC YEAR RESTRICTION
+            // must be in the range of the outings
+            OR: [
+              { minAcademicYear: null },
+              {
+                minAcademicYear: {
+                  lte: student.academicYear,
+                },
+              },
+            ],
+          },
+          {
+            OR: [
+              { maxAcademicYear: null },
+              {
+                maxAcademicYear: {
+                  gte: student.academicYear,
+                },
+              },
+            ],
+          },
+        ],
+      }, // show them by closest starting date and limit to 50 outings
+      orderBy: {
+        startAt: "asc",
+      },
+      take: 50,
+      select: {
+        outingId: true,
+        title: true,
+        description: true,
+        imageUrl: true,
+        startAt: true,
+        endAt: true,
+        budgetPerPerson: true,
+        capacity: true,
+        audienceGender: true,
+        minAcademicYear: true,
+        maxAcademicYear: true,
+        host: {
+          select: {
+            user: {
+              select: {
+                userId: true,
+                fullName: true,
+              },
+            },
+          },
+        },
+        interest: {
+          select: {
+            interestId: true,
+            interestName: true,
+            interestCategory: true,
+          },
+        }, // the detialed information (address and location link) will be shown only after the approval
+
+        venue: {
+          select: {
+            venueId: true,
+            venueName: true,
+            generalArea: true,
+          },
+        }, //check the capacity
+        _count: {
+          select: {
+            participations: {
+              where: {
+                joinStatus: "approved",
+              },
+            },
+          },
+        },
+      },
+    });
+
+    response.status(200).json({
+      outings: outings.map((outing) => ({
+        id: String(outing.outingId),
+        title: outing.title,
+        description: outing.description,
+        imageUrl: outing.imageUrl,
+        startAt: outing.startAt,
+        endAt: outing.endAt,
+        budgetPerPerson: outing.budgetPerPerson?.toString() ?? null,
+        capacity: outing.capacity,
+        approvedParticipants: outing._count.participations,
+        availablePlaces: outing.capacity - outing._count.participations,
+        audienceGender: outing.audienceGender,
+        minAcademicYear: outing.minAcademicYear,
+        maxAcademicYear: outing.maxAcademicYear,
+        host: {
+          id: String(outing.host.user.userId),
+          name: outing.host.user.fullName,
+        },
+        interest: {
+          id: String(outing.interest.interestId),
+          name: outing.interest.interestName,
+          category: outing.interest.interestCategory,
+        },
+        venue: {
+          id: String(outing.venue.venueId),
+          name: outing.venue.venueName,
+          generalArea: outing.venue.generalArea,
+        },
+      })),
+    });
+  },
+);
+
+/**
+ * Outing creation flow:
+ * 1. The student enters the title and description.
+ * 2. The student selects one interest.
+ * 3. The student selects an existing venue or creates a new one.
+ * 4. The student enters the outing date, start time, and end time.
+ * 5. The student enters the optional budget and total capacity.
+ * 6. The student selects the audience and academic-year restrictions.
+ * 7. Validate all entered data and publish the outing.
+ */
+
 outingsRouter.post(
   "/",
   requireAuth,
