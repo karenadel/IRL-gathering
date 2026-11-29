@@ -12,6 +12,7 @@ import { errorHandler, notFoundHandler } from "./middleware/error.middleware";
 import { AppError } from "./shared/errors";
 import { openApiDocument } from "./openapi";
 import { venuesRouter } from "./features/catalog/venues.routes";
+import { outingsRouter } from "./features/outings/outings.routes";
 export const app = express();
 
 app.use(express.json());
@@ -62,6 +63,7 @@ app.use("/api/organizations", organizationsRouter);
 app.use("/api/admin/venues", adminVenuesRouter);
 app.use("/api/admin", administrationRouter);
 app.use("/api/venues", venuesRouter);
+app.use("/api/outings", outingsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

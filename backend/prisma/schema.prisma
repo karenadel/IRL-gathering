@@ -247,7 +247,8 @@ model Outing {
   interestId    Int
 
   title       String  @db.VarChar(200)
-  description String? @db.Text
+  description String  @db.Text
+  imageUrl    String? @db.Text
 
   startAt DateTime @db.Timestamptz(6)
   endAt   DateTime @db.Timestamptz(6)
