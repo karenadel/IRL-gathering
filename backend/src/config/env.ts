@@ -93,6 +93,11 @@ export const env = {
     mailjetApiKey: process.env.AUTH_MAILJET_API_KEY ?? "",
     mailjetSecretKey: process.env.AUTH_MAILJET_SECRET_KEY ?? "",
   },
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
+    apiKey: process.env.CLOUDINARY_API_KEY ?? "",
+    apiSecret: process.env.CLOUDINARY_API_SECRET ?? "",
+  },
   allowedOrigins,
   password: {
     minLength: 12,
