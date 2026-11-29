@@ -1,0 +1,264 @@
+const jsonContent = (schema: object) => ({
+  content: { "application/json": { schema } },
+});
+
+const errorResponse = (description: string) => ({
+  description,
+  ...jsonContent({ $ref: "#/components/schemas/ErrorResponse" }),
+});
+
+export const moderationOpenApiSchemas = {
+  AccountSanction: {
+    type: "object",
+    required: [
+      "id",
+      "receivedByUserId",
+      "issuedByUserId",
+      "revokedByUserId",
+      "reportId",
+      "type",
+      "reason",
+      "issuedAt",
+      "expiresAt",
+      "revokedAt",
+    ],
+    properties: {
+      id: { type: "string" },
+      receivedByUserId: { type: "string" },
+      issuedByUserId: { type: "string" },
+      revokedByUserId: { type: "string", nullable: true },
+      reportId: { type: "string", nullable: true },
+      type: {
+        type: "string",
+        enum: ["warning", "suspension", "ban"],
+      },
+      reason: { type: "string" },
+      issuedAt: { type: "string", format: "date-time" },
+      expiresAt: { type: "string", format: "date-time", nullable: true },
+      revokedAt: { type: "string", format: "date-time", nullable: true },
+    },
+  },
+} as const;
+
+export const moderationOpenApiPaths = {
+  "/api/blocks": {
+    get: {
+      tags: ["Blocks"],
+      summary: "List users blocked by the signed-in user",
+      security: [{ cookieAuth: [] }],
+      responses: {
+        "200": { description: "Current block list" },
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified email required"),
+      },
+    },
+  },
+  "/api/blocks/{userId}": {
+    put: {
+      tags: ["Blocks"],
+      summary: "Block a user",
+      description: "Idempotent: blocking an already blocked user remains successful.",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        {
+          in: "path",
+          name: "userId",
+          required: true,
+          schema: { type: "integer", minimum: 1 },
+        },
+      ],
+      responses: {
+        "200": { description: "User is blocked" },
+        "400": errorResponse("User ID is invalid or targets the caller"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified email required"),
+        "404": errorResponse("Target user not found"),
+      },
+    },
+    delete: {
+      tags: ["Blocks"],
+      summary: "Unblock a user",
+      description: "Idempotent: deleting an absent block remains successful.",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        {
+          in: "path",
+          name: "userId",
+          required: true,
+          schema: { type: "integer", minimum: 1 },
+        },
+      ],
+      responses: {
+        "204": { description: "User is not blocked" },
+        "400": errorResponse("User ID is invalid"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified email required"),
+      },
+    },
+  },
+  "/api/moderation/account-sanctions": {
+    get: {
+      tags: ["Moderation"],
+      summary: "List account sanctions",
+      description: "Available to approved moderators and administrators.",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        {
+          in: "query",
+          name: "userId",
+          schema: { type: "integer", minimum: 1 },
+        },
+        {
+          in: "query",
+          name: "status",
+          schema: {
+            type: "string",
+            enum: ["active", "revoked", "all"],
+            default: "active",
+          },
+        },
+      ],
+      responses: {
+        "200": {
+          description: "Sanctions",
+          ...jsonContent({
+            type: "object",
+            required: ["sanctions"],
+            properties: {
+              sanctions: {
+                type: "array",
+                items: { $ref: "#/components/schemas/AccountSanction" },
+              },
+            },
+          }),
+        },
+        "400": errorResponse("Filter is invalid"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Approved moderator or administrator required"),
+      },
+    },
+  },
+  "/api/moderation/users": {
+    get: {
+      tags: ["Moderation"],
+      summary: "Search non-administrator users for moderation",
+      description:
+        "Returns at most 50 users. Available only to approved moderators and administrators.",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        {
+          in: "query",
+          name: "search",
+          schema: { type: "string", maxLength: 150 },
+          description: "Case-insensitive full-name or email search",
+        },
+        {
+          in: "query",
+          name: "role",
+          schema: {
+            type: "string",
+            enum: ["student", "organizer", "moderator", "all"],
+            default: "all",
+          },
+        },
+        {
+          in: "query",
+          name: "state",
+          schema: {
+            type: "string",
+            enum: ["active", "suspended", "banned", "deactivated", "all"],
+            default: "all",
+          },
+        },
+      ],
+      responses: {
+        "200": { description: "Matching moderation targets" },
+        "400": errorResponse("Search or filter is invalid"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Approved moderator or administrator required"),
+      },
+    },
+  },
+  "/api/moderation/users/{userId}/account-sanctions": {
+    post: {
+      tags: ["Moderation"],
+      summary: "Issue a warning, suspension, or ban",
+      description:
+        "Approved moderators and administrators may issue sanctions. Suspensions and bans revoke all target sessions immediately and remain active until an administrator revokes them.",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        {
+          in: "path",
+          name: "userId",
+          required: true,
+          schema: { type: "integer", minimum: 1 },
+        },
+      ],
+      requestBody: {
+        required: true,
+        ...jsonContent({
+          type: "object",
+          required: ["type", "reason"],
+          properties: {
+            type: {
+              type: "string",
+              enum: ["warning", "suspension", "ban"],
+            },
+            reason: { type: "string", maxLength: 2000 },
+          },
+        }),
+      },
+      responses: {
+        "201": {
+          description: "Sanction issued",
+          ...jsonContent({
+            type: "object",
+            required: ["sanction"],
+            properties: {
+              sanction: { $ref: "#/components/schemas/AccountSanction" },
+            },
+          }),
+        },
+        "400": errorResponse("Sanction is invalid or targets the caller"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Issuer is not allowed or target is an administrator"),
+        "404": errorResponse("Target user not found"),
+        "409": errorResponse("Conflicting account state or duplicate active sanction"),
+      },
+    },
+  },
+  "/api/moderation/account-sanctions/{sanctionId}/revoke": {
+    post: {
+      tags: ["Moderation"],
+      summary: "Revoke an account sanction",
+      description:
+        "Administrator only. Account state is recalculated from the target's remaining active bans and suspensions.",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        {
+          in: "path",
+          name: "sanctionId",
+          required: true,
+          schema: { type: "integer", minimum: 1 },
+        },
+      ],
+      responses: {
+        "200": {
+          description: "Sanction revoked",
+          ...jsonContent({
+            type: "object",
+            required: ["sanction"],
+            properties: {
+              sanction: { $ref: "#/components/schemas/AccountSanction" },
+            },
+          }),
+        },
+        "400": errorResponse("Sanction ID is invalid"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Administrator role required"),
+        "404": errorResponse("Sanction not found"),
+        "409": errorResponse("Sanction is already revoked"),
+      },
+    },
+  },
+} as const;
