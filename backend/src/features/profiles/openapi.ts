@@ -25,7 +25,7 @@ export const profileOpenApiSchemas = {
         type: "integer",
         nullable: true,
         minimum: 0,
-        maximum: 7,
+        maximum: 5,
       },
     },
   },
@@ -43,7 +43,7 @@ export const profileOpenApiSchemas = {
       academicYear: {
         type: "integer",
         minimum: 0,
-        maximum: 7,
+        maximum: 5,
         description: "Students only",
       },
     },
