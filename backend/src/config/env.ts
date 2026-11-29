@@ -35,9 +35,13 @@ function intFrom(name: string, fallback: number): number {
 
 const nodeEnv = process.env.NODE_ENV ?? "development";
 const isProduction = nodeEnv === "production";
-const allowedOrigins = (process.env.AUTH_ALLOWED_ORIGINS ?? (
-  isProduction ? "" : "http://localhost:5173,http://127.0.0.1:5173"
-)).split(",").map((value) => value.trim()).filter(Boolean);
+const allowedOrigins = (
+  process.env.AUTH_ALLOWED_ORIGINS ??
+  (isProduction ? "" : "http://localhost:5173,http://127.0.0.1:5173")
+)
+  .split(",")
+  .map((value) => value.trim())
+  .filter(Boolean);
 
 if (isProduction && allowedOrigins.length === 0) {
   throw new Error("AUTH_ALLOWED_ORIGINS is required in production");
@@ -50,7 +54,9 @@ if (!process.env.AUTH_OTP_SECRET && isProduction) {
   throw new Error("AUTH_OTP_SECRET is required in production");
 }
 
-const mailTransport = (process.env.AUTH_MAIL_TRANSPORT ?? "memory").toLowerCase();
+const mailTransport = (
+  process.env.AUTH_MAIL_TRANSPORT ?? "memory"
+).toLowerCase();
 if (!["memory", "mailjet"].includes(mailTransport)) {
   throw new Error('AUTH_MAIL_TRANSPORT must be "memory" or "mailjet"');
 }
