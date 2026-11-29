@@ -1,0 +1,135 @@
+/* MAIN LAYOUT */
+
+.organizer-layout {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: #faf9fc;
+}
+
+.organizer-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ORGANIZER SIDEBAR PURPLE THEME */
+/* Scoped here so the student sidebar remains unchanged. */
+
+.organizer-layout .sidebar-nav-link {
+  border-radius: 10px;
+  color: #77717f;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.organizer-layout .sidebar-nav-link:hover {
+  background: #f6f2fb;
+  color: #684e91;
+}
+
+.organizer-layout .sidebar-nav-link.active {
+  background: #eee7f8;
+  color: #684b91;
+  font-weight: 600;
+}
+
+.organizer-layout .sidebar-nav-link.active .sidebar-nav-icon {
+  color: #684b91;
+}
+
+/* TOPBAR */
+
+.organizer-topbar {
+  min-height: 76px;
+  padding: 16px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: #ffffff;
+  border-bottom: 1px solid #eeeaf2;
+  box-sizing: border-box;
+}
+
+.organizer-topbar h2 {
+  margin: 0;
+  color: #292431;
+  font-family: inherit;
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.4px;
+}
+
+/* PROFILE ICON */
+
+.organizer-profile-link {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e4d9f1;
+  border-radius: 50%;
+  background: #eee7f8;
+  color: #684b91;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.organizer-profile-link:hover {
+  background: #e4d9f2;
+  transform: translateY(-1px);
+}
+
+/* PAGE CONTENT */
+
+.organizer-content {
+  flex: 1;
+  min-width: 0;
+  padding: 32px;
+  box-sizing: border-box;
+}
+
+/* FOOTER */
+
+.organizer-footer {
+  padding: 17px 32px;
+  background: #ffffff;
+  border-top: 1px solid #eeeaf2;
+  color: #88818f;
+  font-size: 12px;
+  letter-spacing: 0.2px;
+}
+
+.organizer-footer p {
+  margin: 0;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+  .organizer-topbar {
+    min-height: 68px;
+    padding: 14px 18px;
+  }
+
+  .organizer-topbar h2 {
+    font-size: 18px;
+  }
+
+  .organizer-content {
+    padding: 22px 18px;
+  }
+
+  .organizer-footer {
+    padding: 15px 18px;
+  }
+}

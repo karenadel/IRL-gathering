@@ -1,0 +1,225 @@
+.organization-form {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #eceaf0;
+  border-radius: 14px;
+  padding: 28px;
+  box-sizing: border-box;
+}
+
+.organization-form__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.organization-form__header h3 {
+  margin: 0 0 7px;
+  font-size: 17px;
+  font-weight: 650;
+  color: #282433;
+}
+
+.organization-form__header p {
+  margin: 0;
+  font-size: 13px;
+  color: #85818e;
+  line-height: 1.6;
+}
+
+.organization-form__edit {
+  border: 1px solid #ded7ee;
+  background: #f6f3fb;
+  color: #65518e;
+  border-radius: 8px;
+  padding: 10px 17px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.organization-form__edit:hover {
+  background: #eee8f8;
+}
+
+.organization-form__logo-section {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  padding-bottom: 26px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid #efedf2;
+}
+
+.organization-form__logo {
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  border-radius: 16px;
+  background: #eee9f7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #66538e;
+  font-size: 28px;
+  font-weight: 650;
+}
+
+.organization-form__logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.organization-form__logo-section strong {
+  display: block;
+  color: #302c39;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+.organization-form__logo-section p {
+  margin: 0 0 5px;
+  color: #85818e;
+  font-size: 12px;
+}
+
+.organization-form__logo-section small {
+  color: #a19ca9;
+  font-size: 11px;
+}
+
+.organization-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 20px;
+}
+
+.organization-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.organization-form__field--full {
+  grid-column: 1 / -1;
+}
+
+.organization-form__field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #45404f;
+}
+
+.organization-form__field input,
+.organization-form__field select,
+.organization-form__field textarea {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 11px 13px;
+  border: 1px solid #e5e2e9;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #302c39;
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.organization-form__field textarea {
+  resize: vertical;
+  min-height: 120px;
+  line-height: 1.6;
+}
+
+.organization-form__field input:focus,
+.organization-form__field select:focus,
+.organization-form__field textarea:focus {
+  border-color: #a493c5;
+  box-shadow: 0 0 0 3px rgba(164, 147, 197, 0.13);
+}
+
+.organization-form__field input:disabled,
+.organization-form__field select:disabled,
+.organization-form__field textarea:disabled {
+  background: #faf9fb;
+  color: #6f6a77;
+  cursor: default;
+}
+
+.organization-form__field [aria-invalid="true"] {
+  border-color: #d76a6a;
+}
+
+.organization-form__error {
+  font-size: 11px;
+  color: #c34c4c;
+}
+
+.organization-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid #efedf2;
+}
+
+.organization-form__actions button {
+  min-height: 42px;
+  padding: 0 19px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.organization-form__cancel {
+  border: 1px solid #e5e2e9;
+  background: white;
+  color: #6f6a77;
+}
+
+.organization-form__cancel:hover {
+  background: #f8f7f9;
+}
+
+.organization-form__save {
+  border: none;
+  background: #756196;
+  color: white;
+}
+
+.organization-form__save:hover {
+  background: #625080;
+}
+
+.organization-form__actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 650px) {
+  .organization-form {
+    padding: 20px;
+  }
+
+  .organization-form__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .organization-form__field--full {
+    grid-column: auto;
+  }
+
+  .organization-form__header {
+    flex-direction: column;
+  }
+}
