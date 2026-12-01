@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { AppError } from "../shared/errors";
-
+import multer from "multer";
 export function notFoundHandler(request: Request, response: Response): void {
   response.status(404).json({
     error: {
@@ -26,6 +26,22 @@ export function errorHandler(
       error: {
         code: "INVALID_JSON",
         message: "Invalid JSON body",
+      },
+    });
+    return;
+  }
+
+  if (error instanceof multer.MulterError) {
+    response.status(400).json({
+      error: {
+        code:
+          error.code === "LIMIT_FILE_SIZE"
+            ? "IMAGE_TOO_LARGE"
+            : "INVALID_IMAGE_UPLOAD",
+        message:
+          error.code === "LIMIT_FILE_SIZE"
+            ? "Image cannot exceed 5 MB"
+            : "Invalid image upload",
       },
     });
     return;
