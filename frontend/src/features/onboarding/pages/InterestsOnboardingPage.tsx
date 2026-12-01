@@ -6,6 +6,7 @@ import {
 import type { Interest } from "../../interests/types/interests.types";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
+import { LoadingState } from "../../../shared/components/PageState";
 import { saveMyInterests } from "../api/onboarding.api";
 import OnboardingLayout from "../components/OnboardingLayout";
 import { useFinishStep } from "../hooks/useFinishStep";
@@ -111,7 +112,9 @@ function InterestsOnboardingPage() {
       title={firstName ? `${firstName}, what are you into?` : "What are you into?"}
       intro="Pick the things you’d actually go out for. We’ll use them to suggest outings and people. You can change them later."
     >
-      {load.status === "loading" && <p role="status">Loading interests…</p>}
+      {load.status === "loading" && (
+        <LoadingState message="Loading interests…" />
+      )}
 
       {load.status === "error" && (
         <>

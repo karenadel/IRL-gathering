@@ -1,6 +1,8 @@
 import useOrganization from "../hooks/useOrganization";
 import OrganizationForm from "../components/OrganizationForm";
 
+import { ErrorState, LoadingState } from "../../../shared/components/PageState";
+
 import "./OrganizationProfilePage.css";
 
 function OrganizationProfilePage() {
@@ -15,25 +17,16 @@ function OrganizationProfilePage() {
   } = useOrganization();
 
   if (isLoading) {
-    return (
-      <div className="organization-profile organization-profile__state" role="status">
-        <div className="organization-profile__spinner" />
-        <p>Loading organization profile...</p>
-      </div>
-    );
+    return <LoadingState message="Loading organization profile…" />;
   }
 
   if (!organization) {
     return (
-      <div className="organization-profile organization-profile__state organization-profile__state--error">
-        <h3>Couldn't load your organization</h3>
-
-        <p>{error || "Something went wrong while loading your profile."}</p>
-
-        <button type="button" onClick={() => void refetch()}>
-          Try again
-        </button>
-      </div>
+      <ErrorState
+        title="Couldn't load your organization"
+        message={error || "Something went wrong while loading your profile."}
+        onRetry={() => void refetch()}
+      />
     );
   }
 

@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../hooks/useAuth";
 import { nextAuthStep } from "../utils/nextAuthStep";
+import { LoadingState } from "../../../shared/components/PageState";
 import RestrictedAccountPage from "../pages/RestrictedAccountPage";
 
 const ProtectedRoute = () => {
@@ -9,7 +10,7 @@ const ProtectedRoute = () => {
   const location = useLocation();
 
   if (isLoading) {
-    return <p>Checking your session...</p>;
+    return <LoadingState fullPage message="Checking your session…" />;
   }
 
   if (authError?.code === "ACCOUNT_SUSPENDED") {
