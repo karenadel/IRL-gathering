@@ -1,0 +1,109 @@
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 80;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(360px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 14px 12px 14px 16px;
+  border: 1px solid var(--pink-100, #f3dfe9);
+  border-left: 4px solid var(--berry-700, #7c0e44);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text-primary, #281421);
+  font-family: var(--font-ui, "Inter", sans-serif);
+  box-shadow:
+    0 16px 40px rgba(37, 17, 30, 0.18),
+    0 2px 6px rgba(37, 17, 30, 0.08);
+  animation: toast-in 240ms var(--ease-out, ease-out) both;
+}
+
+.toast__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--berry-700, #7c0e44);
+  color: var(--cream-50, #fbf7ef);
+  font: 700 13px/1 var(--font-ui, "Inter", sans-serif);
+}
+
+.toast__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast__label {
+  display: block;
+  font: 600 10px/1 var(--font-ui, "Inter", sans-serif);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--berry-700, #7c0e44);
+}
+
+.toast__message {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-primary, #281421);
+}
+
+.toast__close {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted, #655a61);
+  font: 400 20px/1 var(--font-ui, "Inter", sans-serif);
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    color 150ms ease;
+}
+
+.toast__close:hover {
+  background: var(--pink-25, #f6e5ea);
+  color: var(--text-primary, #281421);
+}
+
+.toast__close:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(216, 101, 150, 0.45);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 600px) {
+  .toast {
+    right: 16px;
+    bottom: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+
+  .toast__close {
+    transition: none;
+  }
+}

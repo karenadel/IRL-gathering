@@ -2,6 +2,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { nextAuthStep } from "../../auth/utils/nextAuthStep";
+import { LoadingState } from "../../../shared/components/PageState";
 
 interface Destination {
   pathname?: string;
@@ -20,7 +21,7 @@ function OnboardingRoute() {
   const from = state?.from;
 
   if (isLoading) {
-    return <p>Loading...</p>;
+    return <LoadingState fullPage message="Loading…" />;
   }
 
   if (!isAuthenticated || !user) {

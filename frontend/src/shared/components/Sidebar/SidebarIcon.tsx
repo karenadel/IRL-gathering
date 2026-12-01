@@ -87,6 +87,23 @@ function SidebarIcon({ name }: SidebarIconProps) {
           <path d="M4 21a8 8 0 0 1 16 0" />
         </svg>
       );
+      case "add":
+        return (
+          <svg {...commonProps}>
+            <path d="M12 5v14" />
+            <path d="M5 12h14" />
+          </svg>
+        );
+
+      case "organization":
+        return (
+          <svg {...commonProps}>
+            <rect x="3" y="7" width="18" height="14" rx="2" />
+            <path d="M8 7V4h8v3" />
+            <path d="M3 12h18" />
+            <path d="M10 12v2h4v-2" />
+          </svg>
+        );
   }
 }
 

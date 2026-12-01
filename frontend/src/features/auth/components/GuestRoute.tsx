@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { nextAuthStep } from "../utils/nextAuthStep";
+import { LoadingState } from "../../../shared/components/PageState";
 
 interface Destination {
   pathname?: string;
@@ -17,7 +18,7 @@ function GuestRoute() {
   const location = useLocation();
 
   if (isLoading) {
-    return <p>Loading...</p>;
+    return <LoadingState fullPage message="Loading…" />;
   }
 
   if (isAuthenticated && user) {
