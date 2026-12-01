@@ -155,10 +155,7 @@ function OrganizationForm({
           <h1>
             Organization <em>information</em>
           </h1>
-          <p>
-            Manage the information students see when they discover your
-            organization.
-          </p>
+          
         </div>
 
         {!isEditing && (
