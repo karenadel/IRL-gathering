@@ -53,7 +53,7 @@
   padding: 14px 22px;
   border: 1px solid var(--berry-700);
   border-radius: 4px;
-  background: var(--berry-700);
+  background: rgba(114, 49, 114, 0.8);
   color: var(--cream-50);
   font: 600 14px/1 var(--font-ui);
   white-space: nowrap;
