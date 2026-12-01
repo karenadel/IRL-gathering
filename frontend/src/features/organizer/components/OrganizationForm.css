@@ -158,6 +158,72 @@
   color: var(--text-muted);
 }
 
+/* ---------- logo upload controls ---------- */
+.organization-form__logo-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.organization-form__logo-upload,
+.organization-form__logo-remove {
+  padding: 10px 16px;
+  border-radius: 4px;
+  font: 600 13px/1 var(--font-ui);
+  cursor: pointer;
+  transition:
+    background 200ms var(--ease-out),
+    border-color 200ms var(--ease-out),
+    color 200ms var(--ease-out);
+}
+
+.organization-form__logo-upload {
+  border: 1px solid var(--berry-700);
+  background: var(--berry-700);
+  color: var(--cream-50);
+}
+
+.organization-form__logo-upload:hover:not(:disabled) {
+  border-color: var(--plum-700);
+  background: var(--plum-700);
+}
+
+.organization-form__logo-remove {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--danger);
+}
+
+.organization-form__logo-remove:hover:not(:disabled) {
+  background: var(--danger-bg);
+}
+
+.organization-form__logo-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.organization-form__logo-block .organization-form__logo-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.organization-form__logo-block .organization-form__error {
+  display: block;
+  margin-top: 8px;
+}
+
+/* ---------- read-only fields ---------- */
+.organization-form__readonly {
+  margin-left: 8px;
+  font: 600 9px/1 var(--font-ui);
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
 /* ---------- fields ---------- */
 .organization-form__grid {
   display: grid;

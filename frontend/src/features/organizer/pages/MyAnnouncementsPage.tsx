@@ -1,4 +1,5 @@
-import { Link, useLocation } from "react-router-dom";
+import { useCallback } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import useAnnouncements from "../hooks/useAnnouncements";
 
@@ -10,6 +11,7 @@ import type {
 import { formatAnnouncementDate } from "../utils/announcementDates";
 
 import { ErrorState, LoadingState } from "../../../shared/components/PageState";
+import Toast from "../../../shared/components/Toast";
 
 import "./AnnouncementPage.css";
 import "./MyAnnouncementsPage.css";
@@ -40,12 +42,23 @@ function MyAnnouncementsPage() {
     close,
     withdraw,
     remove,
+    clearNotice,
     refetch,
   } = useAnnouncements();
 
   const location = useLocation();
+  const navigate = useNavigate();
+
   const routeNotice =
     (location.state as AnnouncementLocationState | null)?.notice ?? null;
+
+  const dismissNotice = useCallback(() => {
+    clearNotice();
+
+    if (routeNotice) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [clearNotice, routeNotice, navigate, location.pathname]);
 
   const totalAnnouncements = announcements.length;
   const saveCountsAvailable = announcements.every(
@@ -113,9 +126,10 @@ function MyAnnouncementsPage() {
       )}
 
       {(notice || routeNotice) && (
-        <div className="announcement-page__notice" role="status">
-          {notice ?? routeNotice}
-        </div>
+        <Toast
+          message={notice ?? routeNotice ?? ""}
+          onDismiss={dismissNotice}
+        />
       )}
 
       <div className="announcement-stats" aria-label="Announcement statistics">

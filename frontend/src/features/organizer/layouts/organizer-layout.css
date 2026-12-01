@@ -160,20 +160,12 @@
   }
 }
 
-/* PROFILE ICON */
+/* PROFILE ICON (top-right, links to the account page) */
 
 .organizer-profile-link {
   flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  display: inline-flex;
   border-radius: 50%;
-  background: var(--pink-300);
-  color: var(--plum-700);
-  font: 700 14px var(--font-ui);
   text-decoration: none;
   transition:
     background 0.25s var(--ease-out),
@@ -181,12 +173,16 @@
 }
 
 .organizer-profile-link:hover {
-  background: var(--lavender-400);
   transform: translateY(-1px);
+}
+
+.organizer-profile-link:hover .profile-avatar {
+  background: var(--lavender-400);
 }
 
 .organizer-profile-link:focus-visible {
   outline: none;
+  border-radius: 50%;
   box-shadow: 0 0 0 3px rgba(216, 101, 150, 0.55);
 }
 

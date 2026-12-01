@@ -1,0 +1,68 @@
+.organizer-account {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0;
+  font-family: var(--font-ui);
+  color: var(--text-primary);
+}
+
+/* Matches the organization logo block on the Organization Profile page. */
+.profile-avatar.organizer-account__photo {
+  --avatar-size: 104px;
+  border: 1px dashed var(--berry-500);
+  border-radius: 4px;
+  background: var(--lavender-100);
+  color: var(--berry-700);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* ---------- error banner ---------- */
+.organizer-account__error {
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border: 1px solid rgba(179, 38, 30, 0.25);
+  border-left: 4px solid var(--danger);
+  border-radius: 4px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 14px;
+}
+
+/* ---------- sign out ---------- */
+.organizer-account__signout {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--pink-100);
+}
+
+.organizer-account__signout-button {
+  padding: 14px 22px;
+  border: 1px solid var(--danger);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--danger);
+  font: 600 14px/1 var(--font-ui);
+  cursor: pointer;
+  transition:
+    background 250ms var(--ease-out),
+    color 250ms var(--ease-out);
+}
+
+.organizer-account__signout-button:hover {
+  background: var(--danger-bg);
+}
+
+.organizer-account__signout-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(216, 101, 150, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .organizer-account__signout-button {
+    transition: none;
+  }
+}
