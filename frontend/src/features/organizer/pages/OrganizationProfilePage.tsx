@@ -10,9 +10,13 @@ function OrganizationProfilePage() {
     organization,
     isLoading,
     isSaving,
+    isUpdatingLogo,
     error,
+    logoError,
     fieldErrors,
     saveOrganization,
+    uploadLogo,
+    removeLogo,
     refetch,
   } = useOrganization();
 
@@ -41,8 +45,12 @@ function OrganizationProfilePage() {
       <OrganizationForm
         organization={organization}
         isSaving={isSaving}
+        isUpdatingLogo={isUpdatingLogo}
+        logoError={logoError}
         fieldErrors={fieldErrors}
         onSave={saveOrganization}
+        onUploadLogo={uploadLogo}
+        onRemoveLogo={removeLogo}
       />
     </section>
   );

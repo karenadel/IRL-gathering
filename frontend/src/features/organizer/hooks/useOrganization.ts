@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 
 import {
+  deleteOrganizationLogo,
   getMyOrganization,
   updateMyOrganization,
+  uploadOrganizationLogo,
 } from "../api/organization.api";
 
 import type {
@@ -17,13 +19,16 @@ function useOrganization() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUpdatingLogo, setIsUpdatingLogo] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const fetchOrganization = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    setLogoError(null);
 
     try {
       const data = await getMyOrganization();
@@ -61,19 +66,65 @@ function useOrganization() {
     }
   };
 
+  const uploadLogo = async (file: File): Promise<boolean> => {
+    setIsUpdatingLogo(true);
+    setLogoError(null);
+
+    try {
+      const logoUrl = await uploadOrganizationLogo(file);
+      setOrganization((current) =>
+        current ? { ...current, logoUrl } : current
+      );
+
+      return true;
+    } catch (err) {
+      const apiError = getApiError(err);
+      setLogoError(apiError.message);
+
+      return false;
+    } finally {
+      setIsUpdatingLogo(false);
+    }
+  };
+
+  const removeLogo = async (): Promise<boolean> => {
+    setIsUpdatingLogo(true);
+    setLogoError(null);
+
+    try {
+      await deleteOrganizationLogo();
+      setOrganization((current) =>
+        current ? { ...current, logoUrl: null } : current
+      );
+
+      return true;
+    } catch (err) {
+      const apiError = getApiError(err);
+      setLogoError(apiError.message);
+
+      return false;
+    } finally {
+      setIsUpdatingLogo(false);
+    }
+  };
+
   useEffect(() => {
-  queueMicrotask(() => {
-    void fetchOrganization();
-  });
-}, [fetchOrganization]);
+    queueMicrotask(() => {
+      void fetchOrganization();
+    });
+  }, [fetchOrganization]);
 
   return {
     organization,
     isLoading,
     isSaving,
+    isUpdatingLogo,
     error,
+    logoError,
     fieldErrors,
     saveOrganization,
+    uploadLogo,
+    removeLogo,
     refetch: fetchOrganization,
   };
 }

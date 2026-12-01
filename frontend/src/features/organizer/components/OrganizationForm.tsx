@@ -1,4 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 
 import type { OrganizationType } from "../../onboarding/types/onboarding.types";
 
@@ -11,11 +17,19 @@ import { ORGANIZATION_TYPES } from "../../onboarding/config/organizationTypes";
 
 import "./OrganizationForm.css";
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+
 interface OrganizationFormProps {
   organization: Organization;
   isSaving: boolean;
+  isUpdatingLogo: boolean;
+  logoError: string | null;
   fieldErrors: Record<string, string>;
   onSave: (data: UpdateOrganizationPayload) => Promise<boolean>;
+  onUploadLogo: (file: File) => Promise<boolean>;
+  onRemoveLogo: () => Promise<boolean>;
 }
 
 interface FormValues {
@@ -26,35 +40,51 @@ interface FormValues {
   contactEmail: string;
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function OrganizationForm({
-  organization,
-  isSaving,
-  fieldErrors,
-  onSave,
-}: OrganizationFormProps) {
-  const [values, setValues] = useState<FormValues>({
+function valuesFrom(organization: Organization): FormValues {
+  return {
     organizationName: organization.organizationName,
     organizationType: organization.organizationType,
     description: organization.description ?? "",
     contactPhone: organization.contactPhone ?? "",
     contactEmail: organization.contactEmail ?? "",
-  });
+  };
+}
+
+function OrganizationForm({
+  organization,
+  isSaving,
+  isUpdatingLogo,
+  logoError,
+  fieldErrors,
+  onSave,
+  onUploadLogo,
+  onRemoveLogo,
+}: OrganizationFormProps) {
+  const [values, setValues] = useState<FormValues>(() =>
+    valuesFrom(organization)
+  );
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [isEditing, setIsEditing] = useState(false);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const previewUrlRef = useRef<string | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [logoPickError, setLogoPickError] = useState<string | null>(null);
+
+  // Free the local preview URL when leaving the page.
   useEffect(() => {
-    setValues({
-      organizationName: organization.organizationName,
-      organizationType: organization.organizationType,
-      description: organization.description ?? "",
-      contactPhone: organization.contactPhone ?? "",
-      contactEmail: organization.contactEmail ?? "",
-    });
-  }, [organization]);
+    return () => {
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    };
+  }, []);
+
+  function replaceLogoPreview(next: string | null) {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = next;
+    setLogoPreview(next);
+  }
 
   function handleChange(field: keyof FormValues, value: string) {
     setValues((prev) => ({
@@ -121,41 +151,71 @@ function OrganizationForm({
       description: values.description.trim() || null,
       contactPhone: `+20${phoneDigits}`,
       contactEmail: values.contactEmail.trim(),
-      logoUrl: organization.logoUrl,
     };
 
     const success = await onSave(payload);
 
     if (success) {
       setIsEditing(false);
+      setValues({
+        ...payload,
+        description: payload.description ?? "",
+        contactPhone: payload.contactPhone ?? "",
+        contactEmail: payload.contactEmail ?? "",
+      });
     }
   }
 
   function handleCancel() {
-    setValues({
-      organizationName: organization.organizationName,
-      organizationType: organization.organizationType,
-      description: organization.description ?? "",
-      contactPhone: organization.contactPhone ?? "",
-      contactEmail: organization.contactEmail ?? "",
-    });
-
+    setValues(valuesFrom(organization));
     setErrors({});
+    setLogoPickError(null);
+    replaceLogoPreview(null);
     setIsEditing(false);
   }
 
-  const displayedLogo = organization.logoUrl;
+  async function handleLogoPick(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (!LOGO_TYPES.includes(file.type)) {
+      setLogoPickError("Use a PNG, JPG or WebP image.");
+      return;
+    }
+
+    if (file.size > LOGO_MAX_BYTES) {
+      setLogoPickError("Keep the logo under 2 MB.");
+      return;
+    }
+
+    setLogoPickError(null);
+    replaceLogoPreview(URL.createObjectURL(file));
+
+    await onUploadLogo(file);
+
+    // The uploaded URL (or the existing logo) is rendered from the API data.
+    replaceLogoPreview(null);
+  }
+
+  async function handleRemoveLogo() {
+    setLogoPickError(null);
+    await onRemoveLogo();
+    replaceLogoPreview(null);
+  }
+
+  const displayedLogo = logoPreview ?? organization.logoUrl;
+  const logoBusy = isUpdatingLogo || isSaving;
+  const selectedLogoError = logoPickError ?? logoError;
 
   return (
     <form className="organization-form" onSubmit={handleSubmit} noValidate>
       {/* ---------- page head ---------- */}
       <header className="organization-form__head">
         <div>
-          
           <h1>
             Organization <em>information</em>
           </h1>
-          
         </div>
 
         {!isEditing && (
@@ -198,7 +258,51 @@ function OrganizationForm({
                 ? "Your current organization logo."
                 : "No logo has been uploaded yet."}
             </p>
-           
+
+            <div className="organization-form__logo-actions">
+              <button
+                type="button"
+                className="organization-form__logo-upload"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={!isEditing || logoBusy}
+              >
+                {isUpdatingLogo
+                  ? "Uploading…"
+                  : displayedLogo
+                    ? "Change logo"
+                    : "Upload logo"}
+              </button>
+
+              {displayedLogo && (
+                <button
+                  type="button"
+                  className="organization-form__logo-remove"
+                  onClick={() => void handleRemoveLogo()}
+                  disabled={!isEditing || logoBusy}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+
+            {selectedLogoError ? (
+              <span className="organization-form__error" role="alert">
+                {selectedLogoError}
+              </span>
+            ) : (
+              <p className="organization-form__logo-hint">
+                PNG, JPG or WebP, up to 2 MB. Square works best.
+              </p>
+            )}
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={LOGO_TYPES.join(",")}
+              hidden
+              onChange={(event) => void handleLogoPick(event)}
+              aria-label="Organization logo file"
+            />
           </div>
         </div>
       </section>
@@ -345,7 +449,7 @@ function OrganizationForm({
           <button
             type="button"
             className="organization-form__cancel"
-            disabled={isSaving}
+            disabled={isSaving || isUpdatingLogo}
             onClick={handleCancel}
           >
             Cancel
@@ -354,7 +458,7 @@ function OrganizationForm({
           <button
             type="submit"
             className="organization-form__save"
-            disabled={isSaving}
+            disabled={isSaving || isUpdatingLogo}
           >
             {isSaving ? "Saving..." : "Save changes"}
           </button>

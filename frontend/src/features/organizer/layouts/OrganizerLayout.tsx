@@ -1,6 +1,7 @@
 import { Outlet, useLocation, Link } from "react-router-dom";
 
 import GenericSidebar from "../../../shared/components/Sidebar/GenericSidebar";
+import ProfileAvatar from "../../../shared/components/ProfileAvatar";
 import {
   getOrganizerPageMeta,
   organizerNavItems,
@@ -14,16 +15,6 @@ function OrganizerLayout() {
   const location = useLocation();
 
   const currentPage = getOrganizerPageMeta(location.pathname);
-
-  const initials = user?.fullName
-    ? user.fullName
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join("")
-        .toUpperCase()
-    : "OR";
 
   return (
     <div className="organizer-layout">
@@ -46,7 +37,7 @@ function OrganizerLayout() {
             aria-label="Go to account profile"
             title="Account profile"
           >
-            {initials}
+            <ProfileAvatar name={user?.fullName} />
           </Link>
         </header>
 

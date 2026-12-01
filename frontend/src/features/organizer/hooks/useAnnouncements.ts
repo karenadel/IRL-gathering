@@ -136,6 +136,10 @@ function useAnnouncements(state?: AnnouncementLifecycleState) {
     [runAction]
   );
 
+  const clearNotice = useCallback(() => {
+    setNotice(null);
+  }, []);
+
   useEffect(() => {
     queueMicrotask(() => {
       void fetchAnnouncements();
@@ -152,6 +156,7 @@ function useAnnouncements(state?: AnnouncementLifecycleState) {
     close,
     withdraw,
     remove,
+    clearNotice,
     refetch: fetchAnnouncements,
   };
 }
