@@ -69,6 +69,14 @@ const FALLBACK_PAGE: OrganizerPageMeta = {
   description: "",
 };
 
+const EDIT_ANNOUNCEMENT_META: OrganizerPageMeta = {
+  title: "Edit Announcement",
+  description: "Update your announcement details.",
+};
+
+const EDIT_ANNOUNCEMENT_PATH =
+  /^\/organizer\/announcements\/[^/]+\/edit$/;
+
 export function getOrganizerPageMeta(pathname: string): OrganizerPageMeta {
   // Dev preview routes reuse this layout under /preview/organizer/*.
   const normalizedPath =
@@ -81,6 +89,10 @@ export function getOrganizerPageMeta(pathname: string): OrganizerPageMeta {
   );
 
   if (exactMatch) return exactMatch;
+
+  if (EDIT_ANNOUNCEMENT_PATH.test(normalizedPath)) {
+    return EDIT_ANNOUNCEMENT_META;
+  }
 
   // Nested future routes inherit the closest configured page.
   const prefixMatch = organizerPages

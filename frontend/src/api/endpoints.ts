@@ -27,6 +27,10 @@ const ENDPOINTS = {
     ME: "/organizations/me",
   },
 
+  ORGANIZER_ANNOUNCEMENTS: {
+    LIST: "/organizer/announcements",
+  },
+
   INTERESTS: {
     LIST: "/interests",
   },

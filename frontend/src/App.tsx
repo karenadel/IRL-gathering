@@ -17,6 +17,7 @@ import PasswordResetPage from "./features/auth/pages/PasswordResetPage";
 import OrganizerLayout from "./features/organizer/layouts/OrganizerLayout";
 import MyAnnouncementsPage from "./features/organizer/pages/MyAnnouncementsPage";
 import AddAnnouncementPage from "./features/organizer/pages/AddAnnouncementPage";
+import EditAnnouncementPage from "./features/organizer/pages/EditAnnouncementPage";
 import OrganizationProfilePage from "./features/organizer/pages/OrganizationProfilePage";
 import OrganizerAccountPage from "./features/organizer/pages/OrganizerAccountPage";
 
@@ -130,6 +131,11 @@ function App() {
       />
 
       <Route
+        path="announcements/:id/edit"
+        element={<EditAnnouncementPage />}
+      />
+
+      <Route
         path="organization"
         element={<OrganizationProfilePage />}
       />
@@ -150,33 +156,39 @@ function App() {
           <RoleRoute allowedRoles={["administrator"]} />
         }>
           <Route path="/admin" element={<AdminPage />} />
-          {/* Organizer routes */}
-          <Route element={<RoleRoute allowedRoles={["organizer"]} />}>
-            <Route path="/organizer" element={<OrganizerLayout />}>
-              <Route index element={<Navigate to="announcements" replace />} />
-
-              <Route
-                path="announcements"
-                element={<MyAnnouncementsPage />}
-              />
-
-              <Route
-                path="announcements/new"
-                element={<AddAnnouncementPage />}
-              />
-
-              <Route
-                path="organization"
-                element={<OrganizationProfilePage />}
-              />
-
-              <Route
-                path="account"
-                element={<OrganizerAccountPage />}
-              />
-            </Route>
         </Route>
-      </Route>
+
+        {/* Organizer routes */}
+        <Route element={<RoleRoute allowedRoles={["organizer"]} />}>
+          <Route path="/organizer" element={<OrganizerLayout />}>
+            <Route index element={<Navigate to="announcements" replace />} />
+
+            <Route
+              path="announcements"
+              element={<MyAnnouncementsPage />}
+            />
+
+            <Route
+              path="announcements/new"
+              element={<AddAnnouncementPage />}
+            />
+
+            <Route
+              path="announcements/:id/edit"
+              element={<EditAnnouncementPage />}
+            />
+
+            <Route
+              path="organization"
+              element={<OrganizationProfilePage />}
+            />
+
+            <Route
+              path="account"
+              element={<OrganizerAccountPage />}
+            />
+          </Route>
+        </Route>
       </Route>
     </Routes>
   );
