@@ -6,7 +6,9 @@ export type IconName =
   | "community"
   | "announcements"
   | "quests"
-  | "profile";
+  | "profile"
+  | "add"
+  | "organization";
 
 export interface NavItem {
   label: string;
@@ -15,8 +17,10 @@ export interface NavItem {
   end?: boolean;
 }
 
+
 export interface SidebarProps {
   navItems: NavItem[];
   workspaceLabel: string;
   onSignOut: () => void;
+  resizable?: boolean;
 }
