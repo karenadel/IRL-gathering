@@ -30,6 +30,40 @@ export type DiscoveryQuery = {
   page: number;
 };
 
+export type RecommendationQuery = {
+  page: number;
+};
+
+export type UpdateOutingInput = {
+  title?: string;
+  description?: string;
+  imageUrl?: string | null;
+  interestId?: number;
+  venueId?: number;
+  startAt?: Date;
+  endAt?: Date;
+  budgetPerPerson?: number | null;
+  capacity?: number;
+  audienceGender?: string;
+  minAcademicYear?: number | null;
+  maxAcademicYear?: number | null;
+};
+
+const UPDATE_OUTING_FIELDS = new Set([
+  "title",
+  "description",
+  "imageUrl",
+  "interestId",
+  "venueId",
+  "startAt",
+  "endAt",
+  "budgetPerPerson",
+  "capacity",
+  "audienceGender",
+  "minAcademicYear",
+  "maxAcademicYear",
+]);
+
 function optionalQueryString(
   value: unknown,
   field: string,
@@ -79,6 +113,10 @@ function positiveIntegerFrom(value: unknown, field: string): number {
   }
 
   return number;
+}
+
+export function outingIdFrom(value: unknown): number {
+  return positiveIntegerFrom(value, "outingId");
 }
 
 export function discoveryQueryFrom(
@@ -159,6 +197,22 @@ export function discoveryQueryFrom(
   };
 }
 
+export function recommendationQueryFrom(
+  query: Record<string, unknown>,
+): RecommendationQuery {
+  const page = query.page === undefined ? 1 : Number(query.page);
+
+  if (!Number.isInteger(page) || page < 1) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "page must be a positive integer",
+    );
+  }
+
+  return { page };
+}
+
 export function createOutingInputFrom(value: unknown): CreateOutingInput {
   const body = value as Record<string, unknown> | undefined;
   // title and description are required !
@@ -214,12 +268,17 @@ export function createOutingInputFrom(value: unknown): CreateOutingInput {
 
   const capacity = positiveIntegerFrom(body?.capacity, "capacity");
 
+  const budgetPerPersonValue = body?.budgetPerPerson;
   const budgetPerPerson =
-    body?.budgetPerPerson === undefined ||
-    body?.budgetPerPerson === null ||
-    body?.budgetPerPerson === ""
+    budgetPerPersonValue === undefined ||
+    budgetPerPersonValue === null ||
+    budgetPerPersonValue === ""
       ? null
-      : Number(body.budgetPerPerson);
+      : typeof budgetPerPersonValue === "number" ||
+          (typeof budgetPerPersonValue === "string" &&
+            budgetPerPersonValue.trim() !== "")
+        ? Number(budgetPerPersonValue)
+        : Number.NaN;
 
   if (
     budgetPerPerson !== null &&
@@ -293,4 +352,170 @@ export function createOutingInputFrom(value: unknown): CreateOutingInput {
     minAcademicYear,
     maxAcademicYear,
   };
+}
+
+export function updateOutingInputFrom(value: unknown): UpdateOutingInput {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "Request body must be an object",
+    );
+  }
+
+  const body = value as Record<string, unknown>;
+  const fields = Object.keys(body);
+
+  if (fields.length === 0) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "At least one outing field is required",
+    );
+  }
+
+  const unknownField = fields.find((field) => !UPDATE_OUTING_FIELDS.has(field));
+  if (unknownField) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      `${unknownField} cannot be updated`,
+    );
+  }
+
+  const input: UpdateOutingInput = {};
+
+  if (Object.hasOwn(body, "title")) {
+    input.title = requiredString(body.title, "title", 200);
+  }
+
+  if (Object.hasOwn(body, "description")) {
+    input.description = requiredString(body.description, "description", 5000);
+  }
+
+  if (Object.hasOwn(body, "imageUrl")) {
+    if (body.imageUrl === null) {
+      input.imageUrl = null;
+    } else {
+      if (typeof body.imageUrl !== "string") {
+        throw new AppError(
+          400,
+          "VALIDATION_ERROR",
+          "imageUrl must be a string or null",
+        );
+      }
+
+      const imageUrl = body.imageUrl.trim();
+      if (imageUrl.length === 0 || imageUrl.length > 2048) {
+        throw new AppError(
+          400,
+          "VALIDATION_ERROR",
+          "imageUrl must be a valid HTTP or HTTPS URL",
+        );
+      }
+
+      try {
+        const url = new URL(imageUrl);
+        if (url.protocol !== "http:" && url.protocol !== "https:") {
+          throw new Error();
+        }
+      } catch {
+        throw new AppError(
+          400,
+          "VALIDATION_ERROR",
+          "imageUrl must be a valid HTTP or HTTPS URL",
+        );
+      }
+
+      input.imageUrl = imageUrl;
+    }
+  }
+
+  if (Object.hasOwn(body, "interestId")) {
+    input.interestId = positiveIntegerFrom(body.interestId, "interestId");
+  }
+
+  if (Object.hasOwn(body, "venueId")) {
+    input.venueId = positiveIntegerFrom(body.venueId, "venueId");
+  }
+
+  if (Object.hasOwn(body, "startAt")) {
+    const startAt = new Date(requiredString(body.startAt, "startAt", 50));
+    if (Number.isNaN(startAt.getTime())) {
+      throw new AppError(
+        400,
+        "VALIDATION_ERROR",
+        "startAt must be a valid date",
+      );
+    }
+    input.startAt = startAt;
+  }
+
+  if (Object.hasOwn(body, "endAt")) {
+    const endAt = new Date(requiredString(body.endAt, "endAt", 50));
+    if (Number.isNaN(endAt.getTime())) {
+      throw new AppError(400, "VALIDATION_ERROR", "endAt must be a valid date");
+    }
+    input.endAt = endAt;
+  }
+
+  if (Object.hasOwn(body, "budgetPerPerson")) {
+    const budgetPerPersonValue = body.budgetPerPerson;
+    const budgetPerPerson =
+      budgetPerPersonValue === undefined ||
+      budgetPerPersonValue === null ||
+      budgetPerPersonValue === ""
+        ? null
+        : typeof budgetPerPersonValue === "number" ||
+            (typeof budgetPerPersonValue === "string" &&
+              budgetPerPersonValue.trim() !== "")
+          ? Number(budgetPerPersonValue)
+          : Number.NaN;
+
+    if (
+      budgetPerPerson !== null &&
+      (!Number.isFinite(budgetPerPerson) || budgetPerPerson < 0)
+    ) {
+      throw new AppError(
+        400,
+        "VALIDATION_ERROR",
+        "budgetPerPerson must be zero or a positive number",
+      );
+    }
+    input.budgetPerPerson = budgetPerPerson;
+  }
+
+  if (Object.hasOwn(body, "capacity")) {
+    input.capacity = positiveIntegerFrom(body.capacity, "capacity");
+  }
+
+  if (Object.hasOwn(body, "audienceGender")) {
+    if (
+      typeof body.audienceGender !== "string" ||
+      !["all", "female", "male"].includes(body.audienceGender)
+    ) {
+      throw new AppError(
+        400,
+        "VALIDATION_ERROR",
+        "audienceGender must be all, female or male",
+      );
+    }
+    input.audienceGender = body.audienceGender;
+  }
+
+  if (Object.hasOwn(body, "minAcademicYear")) {
+    input.minAcademicYear =
+      body.minAcademicYear === null || body.minAcademicYear === ""
+        ? null
+        : academicYearFrom(body.minAcademicYear);
+  }
+
+  if (Object.hasOwn(body, "maxAcademicYear")) {
+    input.maxAcademicYear =
+      body.maxAcademicYear === null || body.maxAcademicYear === ""
+        ? null
+        : academicYearFrom(body.maxAcademicYear);
+  }
+
+  return input;
 }

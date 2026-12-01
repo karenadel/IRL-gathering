@@ -5,9 +5,101 @@ import type { AuthContext } from "../auth/middleware";
 import type {
   CreateOutingInput,
   DiscoveryQuery,
+  RecommendationQuery,
+  UpdateOutingInput,
 } from "./outings.validation";
 
 const PAGE_SIZE = 20;
+
+const outingDetailsSelect = {
+  outingId: true,
+  hostStudentId: true,
+  title: true,
+  description: true,
+  imageUrl: true,
+  startAt: true,
+  endAt: true,
+  budgetPerPerson: true,
+  capacity: true,
+  audienceGender: true,
+  minAcademicYear: true,
+  maxAcademicYear: true,
+  status: true,
+  host: {
+    select: {
+      user: {
+        select: {
+          userId: true,
+          fullName: true,
+        },
+      },
+    },
+  },
+  interest: {
+    select: {
+      interestId: true,
+      interestName: true,
+      interestCategory: true,
+    },
+  },
+  venue: {
+    select: {
+      venueId: true,
+      venueName: true,
+      generalArea: true,
+      address: true,
+      locationLink: true,
+    },
+  },
+  _count: {
+    select: {
+      participations: {
+        where: {
+          joinStatus: "approved",
+        },
+      },
+    },
+  },
+} satisfies Prisma.OutingSelect;
+
+type OutingDetails = Prisma.OutingGetPayload<{
+  select: typeof outingDetailsSelect;
+}>;
+
+function outingDetailsDto(outing: OutingDetails, revealVenue: boolean) {
+  return {
+    id: String(outing.outingId),
+    title: outing.title,
+    description: outing.description,
+    imageUrl: outing.imageUrl,
+    startAt: outing.startAt,
+    endAt: outing.endAt,
+    budgetPerPerson: outing.budgetPerPerson?.toString() ?? null,
+    capacity: outing.capacity,
+    approvedParticipants: outing._count.participations,
+    availablePlaces: outing.capacity - outing._count.participations,
+    audienceGender: outing.audienceGender,
+    minAcademicYear: outing.minAcademicYear,
+    maxAcademicYear: outing.maxAcademicYear,
+    status: outing.status,
+    host: {
+      id: String(outing.host.user.userId),
+      name: outing.host.user.fullName,
+    },
+    interest: {
+      id: String(outing.interest.interestId),
+      name: outing.interest.interestName,
+      category: outing.interest.interestCategory,
+    },
+    venue: {
+      id: String(outing.venue.venueId),
+      name: outing.venue.venueName,
+      generalArea: outing.venue.generalArea,
+      address: revealVenue ? outing.venue.address : null,
+      locationLink: revealVenue ? outing.venue.locationLink : null,
+    },
+  };
+}
 
 export async function discoverOutings(
   auth: AuthContext,
@@ -30,9 +122,7 @@ export async function discoverOutings(
       ...(query.startDate ? { gte: query.startDate } : {}),
       ...(query.endDate ? { lte: query.endDate } : {}),
     },
-    ...(query.interestId !== undefined
-      ? { interestId: query.interestId }
-      : {}),
+    ...(query.interestId !== undefined ? { interestId: query.interestId } : {}),
     ...(query.maxBudget !== undefined
       ? { budgetPerPerson: { lte: query.maxBudget } }
       : {}),
@@ -211,6 +301,190 @@ export async function discoverOutings(
   };
 }
 
+export async function recommendOutings(
+  auth: AuthContext,
+  query: RecommendationQuery,
+) {
+  const student = auth.user.student;
+
+  if (!student) {
+    throw new AppError(
+      403,
+      "STUDENT_PROFILE_REQUIRED",
+      "Student profile is required",
+    );
+  }
+
+  const selectedInterests = await prisma.studentInterest.findMany({
+    where: {
+      studentId: auth.user.userId,
+    },
+    select: {
+      interestId: true,
+    },
+  });
+
+  if (selectedInterests.length === 0) {
+    return {
+      recommendations: [],
+      pagination: {
+        page: query.page,
+        pageSize: PAGE_SIZE,
+        total: 0,
+        totalPages: 0,
+      },
+    };
+  }
+
+  const where = {
+    status: "open",
+    startAt: {
+      gt: new Date(),
+    },
+    hostStudentId: {
+      not: auth.user.userId,
+    },
+    interestId: {
+      in: selectedInterests.map((interest) => interest.interestId),
+    },
+    ...(student.budgetPreference !== null
+      ? {
+          OR: [
+            { budgetPerPerson: null },
+            { budgetPerPerson: { lte: student.budgetPreference } },
+          ],
+        }
+      : {}),
+    host: {
+      user: {
+        blocksMade: {
+          none: {
+            blockedUserId: auth.user.userId,
+          },
+        },
+        blocksReceived: {
+          none: {
+            blockingUserId: auth.user.userId,
+          },
+        },
+      },
+    },
+    AND: [
+      {
+        OR: [{ audienceGender: "all" }, { audienceGender: auth.user.gender }],
+      },
+      {
+        OR: [
+          { minAcademicYear: null },
+          { minAcademicYear: { lte: student.academicYear } },
+        ],
+      },
+      {
+        OR: [
+          { maxAcademicYear: null },
+          { maxAcademicYear: { gte: student.academicYear } },
+        ],
+      },
+    ],
+  } satisfies Prisma.OutingWhereInput;
+
+  const [total, outings] = await prisma.$transaction([
+    prisma.outing.count({ where }),
+    prisma.outing.findMany({
+      where,
+      orderBy: {
+        startAt: "asc",
+      },
+      skip: (query.page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      select: {
+        outingId: true,
+        title: true,
+        description: true,
+        imageUrl: true,
+        startAt: true,
+        endAt: true,
+        budgetPerPerson: true,
+        capacity: true,
+        audienceGender: true,
+        minAcademicYear: true,
+        maxAcademicYear: true,
+        host: {
+          select: {
+            user: {
+              select: {
+                userId: true,
+                fullName: true,
+              },
+            },
+          },
+        },
+        interest: {
+          select: {
+            interestId: true,
+            interestName: true,
+            interestCategory: true,
+          },
+        },
+        venue: {
+          select: {
+            venueId: true,
+            venueName: true,
+            generalArea: true,
+          },
+        },
+        _count: {
+          select: {
+            participations: {
+              where: {
+                joinStatus: "approved",
+              },
+            },
+          },
+        },
+      },
+    }),
+  ]);
+
+  return {
+    recommendations: outings.map((outing) => ({
+      id: String(outing.outingId),
+      title: outing.title,
+      description: outing.description,
+      imageUrl: outing.imageUrl,
+      startAt: outing.startAt,
+      endAt: outing.endAt,
+      budgetPerPerson: outing.budgetPerPerson?.toString() ?? null,
+      capacity: outing.capacity,
+      approvedParticipants: outing._count.participations,
+      availablePlaces: outing.capacity - outing._count.participations,
+      audienceGender: outing.audienceGender,
+      minAcademicYear: outing.minAcademicYear,
+      maxAcademicYear: outing.maxAcademicYear,
+      host: {
+        id: String(outing.host.user.userId),
+        name: outing.host.user.fullName,
+      },
+      interest: {
+        id: String(outing.interest.interestId),
+        name: outing.interest.interestName,
+        category: outing.interest.interestCategory,
+      },
+      venue: {
+        id: String(outing.venue.venueId),
+        name: outing.venue.venueName,
+        generalArea: outing.venue.generalArea,
+      },
+    })),
+    pagination: {
+      page: query.page,
+      pageSize: PAGE_SIZE,
+      total,
+      totalPages: Math.ceil(total / PAGE_SIZE),
+    },
+  };
+}
+
 export async function createOuting(
   hostStudentId: number,
   input: CreateOutingInput,
@@ -266,5 +540,352 @@ export async function createOuting(
   return {
     id: String(outing.outingId),
     status: outing.status,
+  };
+}
+
+export async function getOutingDetails(auth: AuthContext, outingId: number) {
+  const student = auth.user.student;
+
+  if (!student) {
+    throw new AppError(
+      403,
+      "STUDENT_PROFILE_REQUIRED",
+      "Student profile is required",
+    );
+  }
+
+  const outing = await prisma.outing.findFirst({
+    where: {
+      outingId,
+      OR: [
+        { hostStudentId: auth.user.userId },
+        {
+          hostStudentId: { not: auth.user.userId },
+          host: {
+            user: {
+              blocksMade: {
+                none: {
+                  blockedUserId: auth.user.userId,
+                },
+              },
+              blocksReceived: {
+                none: {
+                  blockingUserId: auth.user.userId,
+                },
+              },
+            },
+          },
+          AND: [
+            {
+              OR: [
+                { audienceGender: "all" },
+                { audienceGender: auth.user.gender },
+              ],
+            },
+            {
+              OR: [
+                { minAcademicYear: null },
+                { minAcademicYear: { lte: student.academicYear } },
+              ],
+            },
+            {
+              OR: [
+                { maxAcademicYear: null },
+                { maxAcademicYear: { gte: student.academicYear } },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    select: outingDetailsSelect,
+  });
+
+  if (!outing) {
+    throw new AppError(404, "OUTING_NOT_FOUND", "Outing does not exist");
+  }
+
+  const isHost = outing.hostStudentId === auth.user.userId;
+  let isApprovedParticipant = false;
+
+  if (!isHost) {
+    const participation = await prisma.participation.findUnique({
+      where: {
+        studentId_outingId: {
+          studentId: auth.user.userId,
+          outingId,
+        },
+      },
+      select: {
+        joinStatus: true,
+      },
+    });
+    isApprovedParticipant = participation?.joinStatus === "approved";
+  }
+
+  return outingDetailsDto(outing, isHost || isApprovedParticipant);
+}
+
+export async function getHostedOutings(hostStudentId: number) {
+  const outings = await prisma.outing.findMany({
+    where: {
+      hostStudentId,
+    },
+    orderBy: {
+      startAt: "asc",
+    },
+    select: outingDetailsSelect,
+  });
+
+  return {
+    outings: outings.map((outing) => outingDetailsDto(outing, true)),
+  };
+}
+
+async function managedOutingFrom(outingId: number, hostStudentId: number) {
+  const outing = await prisma.outing.findUnique({
+    where: {
+      outingId,
+    },
+    select: {
+      outingId: true,
+      hostStudentId: true,
+      status: true,
+      startAt: true,
+      endAt: true,
+      minAcademicYear: true,
+      maxAcademicYear: true,
+      _count: {
+        select: {
+          participations: {
+            where: {
+              joinStatus: "approved",
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!outing) {
+    throw new AppError(404, "OUTING_NOT_FOUND", "Outing does not exist");
+  }
+
+  if (outing.hostStudentId !== hostStudentId) {
+    throw new AppError(
+      403,
+      "OUTING_FORBIDDEN",
+      "Only the outing host can manage this outing",
+    );
+  }
+
+  return outing;
+}
+
+function requireOpenOuting(status: string): void {
+  if (status !== "open") {
+    throw new AppError(409, "OUTING_STATE_CONFLICT", "The outing must be open");
+  }
+}
+
+export async function updateOuting(
+  outingId: number,
+  hostStudentId: number,
+  input: UpdateOutingInput,
+) {
+  const outing = await managedOutingFrom(outingId, hostStudentId);
+  requireOpenOuting(outing.status);
+
+  const now = new Date();
+  if (outing.startAt <= now) {
+    throw new AppError(
+      409,
+      "OUTING_TIME_CONFLICT",
+      "An outing cannot be updated after it starts",
+    );
+  }
+
+  const startAt = input.startAt ?? outing.startAt;
+  const endAt = input.endAt ?? outing.endAt;
+  if (startAt <= now) {
+    throw new AppError(
+      409,
+      "OUTING_TIME_CONFLICT",
+      "The outing must start in the future",
+    );
+  }
+  if (endAt <= startAt) {
+    throw new AppError(
+      409,
+      "OUTING_TIME_CONFLICT",
+      "End time must be after start time",
+    );
+  }
+
+  const minAcademicYear =
+    input.minAcademicYear === undefined
+      ? outing.minAcademicYear
+      : input.minAcademicYear;
+  const maxAcademicYear =
+    input.maxAcademicYear === undefined
+      ? outing.maxAcademicYear
+      : input.maxAcademicYear;
+
+  if ((minAcademicYear === null) !== (maxAcademicYear === null)) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "Both minimum and maximum academic years are required",
+    );
+  }
+  if (
+    minAcademicYear !== null &&
+    maxAcademicYear !== null &&
+    minAcademicYear > maxAcademicYear
+  ) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "Minimum academic year cannot exceed maximum academic year",
+    );
+  }
+
+  if (
+    input.capacity !== undefined &&
+    input.capacity < outing._count.participations
+  ) {
+    throw new AppError(
+      409,
+      "OUTING_CAPACITY_CONFLICT",
+      "Capacity cannot be lower than the approved participant count",
+    );
+  }
+
+  if (input.interestId !== undefined) {
+    const interest = await prisma.interest.findUnique({
+      where: { interestId: input.interestId },
+      select: { interestId: true },
+    });
+    if (!interest) {
+      throw new AppError(
+        400,
+        "UNKNOWN_INTEREST",
+        "The selected interest does not exist",
+      );
+    }
+  }
+
+  if (input.venueId !== undefined) {
+    const venue = await prisma.venue.findUnique({
+      where: { venueId: input.venueId },
+      select: { venueId: true },
+    });
+    if (!venue) {
+      throw new AppError(
+        400,
+        "UNKNOWN_VENUE",
+        "The selected venue does not exist",
+      );
+    }
+  }
+
+  const data: Prisma.OutingUncheckedUpdateInput = {};
+  if (input.title !== undefined) data.title = input.title;
+  if (input.description !== undefined) data.description = input.description;
+  if (input.imageUrl !== undefined) data.imageUrl = input.imageUrl;
+  if (input.interestId !== undefined) data.interestId = input.interestId;
+  if (input.venueId !== undefined) data.venueId = input.venueId;
+  if (input.startAt !== undefined) data.startAt = input.startAt;
+  if (input.endAt !== undefined) data.endAt = input.endAt;
+  if (input.budgetPerPerson !== undefined) {
+    data.budgetPerPerson = input.budgetPerPerson;
+  }
+  if (input.capacity !== undefined) data.capacity = input.capacity;
+  if (input.audienceGender !== undefined) {
+    data.audienceGender = input.audienceGender;
+  }
+  if (input.minAcademicYear !== undefined) {
+    data.minAcademicYear = input.minAcademicYear;
+  }
+  if (input.maxAcademicYear !== undefined) {
+    data.maxAcademicYear = input.maxAcademicYear;
+  }
+
+  const updated = await prisma.outing.update({
+    where: {
+      outingId,
+    },
+    data,
+    select: {
+      outingId: true,
+      status: true,
+    },
+  });
+
+  return {
+    id: String(updated.outingId),
+    status: updated.status,
+  };
+}
+
+export async function cancelOuting(outingId: number, hostStudentId: number) {
+  const outing = await managedOutingFrom(outingId, hostStudentId);
+  requireOpenOuting(outing.status);
+
+  if (outing.startAt <= new Date()) {
+    throw new AppError(
+      409,
+      "OUTING_TIME_CONFLICT",
+      "An outing cannot be cancelled after it starts",
+    );
+  }
+
+  const cancelled = await prisma.outing.update({
+    where: {
+      outingId,
+    },
+    data: {
+      status: "cancelled",
+    },
+    select: {
+      outingId: true,
+      status: true,
+    },
+  });
+
+  return {
+    id: String(cancelled.outingId),
+    status: cancelled.status,
+  };
+}
+
+export async function completeOuting(outingId: number, hostStudentId: number) {
+  const outing = await managedOutingFrom(outingId, hostStudentId);
+  requireOpenOuting(outing.status);
+
+  if (outing.endAt >= new Date()) {
+    throw new AppError(
+      409,
+      "OUTING_TIME_CONFLICT",
+      "An outing can only be completed after it ends",
+    );
+  }
+
+  const completed = await prisma.outing.update({
+    where: {
+      outingId,
+    },
+    data: {
+      status: "completed",
+    },
+    select: {
+      outingId: true,
+      status: true,
+    },
+  });
+
+  return {
+    id: String(completed.outingId),
+    status: completed.status,
   };
 }

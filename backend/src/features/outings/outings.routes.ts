@@ -8,10 +8,22 @@ import {
   requireVerifiedEmail,
 } from "../auth/middleware";
 import { uploadOutingImage } from "./outing-image.service";
-import { createOuting, discoverOutings } from "./outings.service";
+import {
+  cancelOuting,
+  completeOuting,
+  createOuting,
+  discoverOutings,
+  getHostedOutings,
+  getOutingDetails,
+  recommendOutings,
+  updateOuting,
+} from "./outings.service";
 import {
   createOutingInputFrom,
   discoveryQueryFrom,
+  outingIdFrom,
+  recommendationQueryFrom,
+  updateOutingInputFrom,
 } from "./outings.validation";
 
 export const outingsRouter = Router();
@@ -86,6 +98,47 @@ outingsRouter.get(
   },
 );
 
+outingsRouter.get(
+  "/mine",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const result = await getHostedOutings(auth.user.userId);
+
+    response.status(200).json(result);
+  },
+);
+
+outingsRouter.get(
+  "/recommended",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const query = recommendationQueryFrom(request.query);
+    const result = await recommendOutings(auth, query);
+
+    response.status(200).json(result);
+  },
+);
+
+outingsRouter.get(
+  "/:outingId",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const outingId = outingIdFrom(request.params.outingId);
+    const outing = await getOutingDetails(auth, outingId);
+
+    response.status(200).json(outing);
+  },
+);
+
 /**
  * Outing creation flow:
  * 1. The student enters the title and description.
@@ -108,5 +161,48 @@ outingsRouter.post(
     const outing = await createOuting(auth.user.userId, input);
 
     response.status(201).json(outing);
+  },
+);
+
+outingsRouter.patch(
+  "/:outingId/cancel",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const outingId = outingIdFrom(request.params.outingId);
+    const outing = await cancelOuting(outingId, auth.user.userId);
+
+    response.status(200).json(outing);
+  },
+);
+
+outingsRouter.patch(
+  "/:outingId/complete",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const outingId = outingIdFrom(request.params.outingId);
+    const outing = await completeOuting(outingId, auth.user.userId);
+
+    response.status(200).json(outing);
+  },
+);
+
+outingsRouter.patch(
+  "/:outingId",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const outingId = outingIdFrom(request.params.outingId);
+    const input = updateOutingInputFrom(request.body);
+    const outing = await updateOuting(outingId, auth.user.userId, input);
+
+    response.status(200).json(outing);
   },
 );
