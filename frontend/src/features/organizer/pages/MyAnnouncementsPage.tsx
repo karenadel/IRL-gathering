@@ -9,6 +9,8 @@ import type {
 
 import { formatAnnouncementDate } from "../utils/announcementDates";
 
+import { ErrorState, LoadingState } from "../../../shared/components/PageState";
+
 import "./AnnouncementPage.css";
 import "./MyAnnouncementsPage.css";
 
@@ -70,26 +72,16 @@ function MyAnnouncementsPage() {
   }
 
   if (isLoading) {
-    return (
-      <div
-        className="announcement-page announcement-page__state"
-        role="status"
-      >
-        <div className="announcement-page__spinner" />
-        <p>Loading announcements...</p>
-      </div>
-    );
+    return <LoadingState message="Loading announcements…" />;
   }
 
   if (error && announcements.length === 0) {
     return (
-      <div className="announcement-page announcement-page__state">
-        <h3>Couldn't load your announcements</h3>
-        <p>{error}</p>
-        <button type="button" onClick={() => void refetch()}>
-          Try again
-        </button>
-      </div>
+      <ErrorState
+        title="Couldn't load your announcements"
+        message={error}
+        onRetry={() => void refetch()}
+      />
     );
   }
 

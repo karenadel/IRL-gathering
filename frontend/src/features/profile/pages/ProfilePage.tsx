@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
+import { LoadingState } from "../../../shared/components/PageState";
 import OnboardingLayout from "../../onboarding/components/OnboardingLayout";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getOwnProfile, updateOwnProfile } from "../api/profile.api";
@@ -96,7 +97,7 @@ function ProfilePage({ preview = false }: Props) {
       title="Your profile."
       intro="Keep the account details other members and organizers use up to date."
     >
-      {loading && <p>Loading profile…</p>}
+      {loading && <LoadingState message="Loading profile…" />}
 
       {!loading && profile && (
         <form onSubmit={handleSubmit}>

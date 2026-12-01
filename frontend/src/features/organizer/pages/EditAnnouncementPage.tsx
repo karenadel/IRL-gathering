@@ -14,6 +14,8 @@ import type { AnnouncementPayload } from "../types/announcement.types";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 
+import { ErrorState, LoadingState } from "../../../shared/components/PageState";
+
 import "./AnnouncementPage.css";
 
 function EditAnnouncementPage() {
@@ -77,31 +79,20 @@ function EditAnnouncementPage() {
   }
 
   if (isLoading) {
-    return (
-      <div
-        className="announcement-page announcement-page__state"
-        role="status"
-      >
-        <div className="announcement-page__spinner" />
-        <p>Loading announcement...</p>
-      </div>
-    );
+    return <LoadingState message="Loading announcement…" />;
   }
 
   if (!announcement) {
     return (
-      <div className="announcement-page announcement-page__state">
-        <h3>Couldn't load this announcement</h3>
-        <p>{loadError ?? "Something went wrong while loading it."}</p>
-
-        <button type="button" onClick={() => void refetch()}>
-          Try again
-        </button>
-
+      <ErrorState
+        title="Couldn't load this announcement"
+        message={loadError ?? "Something went wrong while loading it."}
+        onRetry={() => void refetch()}
+      >
         <button type="button" onClick={backToList}>
           Back to announcements
         </button>
-      </div>
+      </ErrorState>
     );
   }
 
@@ -110,17 +101,19 @@ function EditAnnouncementPage() {
     announcement.lifecycleState !== "published"
   ) {
     return (
-      <div className="announcement-page announcement-page__state">
-        <h3>This announcement can't be edited</h3>
-        <p>
-          Only draft and published announcements can be edited. This one is{" "}
-          {announcement.lifecycleState}.
-        </p>
-
+      <ErrorState
+        title="This announcement can't be edited"
+        message={
+          <>
+            Only draft and published announcements can be edited. This one is{" "}
+            {announcement.lifecycleState}.
+          </>
+        }
+      >
         <button type="button" onClick={backToList}>
           Back to announcements
         </button>
-      </div>
+      </ErrorState>
     );
   }
 
