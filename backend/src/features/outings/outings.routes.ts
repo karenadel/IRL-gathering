@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { prisma } from "../../config/prisma";
+import multer from "multer";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
 import {
@@ -7,24 +7,26 @@ import {
   requireRole,
   requireVerifiedEmail,
 } from "../auth/middleware";
-import {
-  academicYearFrom,
-  requiredString,
-  optionalString,
-} from "../auth/validation";
-import multer from "multer";
 import { uploadOutingImage } from "./outing-image.service";
+import {
+  cancelOuting,
+  completeOuting,
+  createOuting,
+  discoverOutings,
+  getHostedOutings,
+  getOutingDetails,
+  recommendOutings,
+  updateOuting,
+} from "./outings.service";
+import {
+  createOutingInputFrom,
+  discoveryQueryFrom,
+  outingIdFrom,
+  recommendationQueryFrom,
+  updateOutingInputFrom,
+} from "./outings.validation";
+
 export const outingsRouter = Router();
-/**
- * Outing creation flow:
- * 1. The student enters the title and description.
- * 2. The student selects one interest.
- * 3. The student selects an existing venue or creates a new one.
- * 4. The student enters the outing date, start time, and end time.
- * 5. The student enters the optional budget and total capacity.
- * 6. The student selects the audience and academic-year restrictions.
- * 7. Validate all entered data and publish the outing.
- */
 
 const outingImageUpload = multer({
   storage: multer.memoryStorage(),
@@ -48,6 +50,7 @@ const outingImageUpload = multer({
     callback(null, true);
   },
 });
+
 outingsRouter.post(
   "/image",
   requireAuth,
@@ -72,6 +75,81 @@ outingsRouter.post(
     }
   },
 );
+
+/**
+ * Discovery flow:
+ * 1. Show open upcoming outings.
+ * 2. Apply gender and academic-year restrictions.
+ * 3. Hide outings when either student blocked the other.
+ * 4. Hide the exact venue address and location link.
+ * 5. Return capacity and available places.
+ */
+outingsRouter.get(
+  "/",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const query = discoveryQueryFrom(request.query);
+    const result = await discoverOutings(auth, query);
+
+    response.status(200).json(result);
+  },
+);
+
+outingsRouter.get(
+  "/mine",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const result = await getHostedOutings(auth.user.userId);
+
+    response.status(200).json(result);
+  },
+);
+
+outingsRouter.get(
+  "/recommended",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const query = recommendationQueryFrom(request.query);
+    const result = await recommendOutings(auth, query);
+
+    response.status(200).json(result);
+  },
+);
+
+outingsRouter.get(
+  "/:outingId",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const outingId = outingIdFrom(request.params.outingId);
+    const outing = await getOutingDetails(auth, outingId);
+
+    response.status(200).json(outing);
+  },
+);
+
+/**
+ * Outing creation flow:
+ * 1. The student enters the title and description.
+ * 2. The student selects one interest.
+ * 3. The student selects an existing venue or creates a new one.
+ * 4. The student enters the outing date, start time, and end time.
+ * 5. The student enters the optional budget and total capacity.
+ * 6. The student selects the audience and academic-year restrictions.
+ * 7. Validate all entered data and publish the outing.
+ */
+
 outingsRouter.post(
   "/",
   requireAuth,
@@ -79,201 +157,52 @@ outingsRouter.post(
   requireVerifiedEmail,
   async (request, response) => {
     const auth = request.auth as AuthContext;
-    const body = request.body as Record<string, unknown> | undefined;
-    // title and description are required !
-    const title = requiredString(body?.title, "title", 200);
-    const description = requiredString(body?.description, "description", 5000);
-    const imageUrl = optionalString(body?.imageUrl, "imageUrl", 2048);
+    const input = createOutingInputFrom(request.body);
+    const outing = await createOuting(auth.user.userId, input);
 
-    if (imageUrl) {
-      try {
-        const url = new URL(imageUrl);
+    response.status(201).json(outing);
+  },
+);
 
-        if (url.protocol !== "http:" && url.protocol !== "https:") {
-          throw new Error();
-        }
-      } catch {
-        throw new AppError(
-          400,
-          "INVALID_IMAGE_URL",
-          "imageUrl must be a valid HTTP or HTTPS URL",
-        );
-      }
-    }
+outingsRouter.patch(
+  "/:outingId/cancel",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const outingId = outingIdFrom(request.params.outingId);
+    const outing = await cancelOuting(outingId, auth.user.userId);
 
-    const interestId = Number(body?.interestId);
-    const venueId = Number(body?.venueId);
+    response.status(200).json(outing);
+  },
+);
 
-    if (!Number.isInteger(interestId) || interestId <= 0) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        "interestId must be a positive integer",
-      );
-    }
+outingsRouter.patch(
+  "/:outingId/complete",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const outingId = outingIdFrom(request.params.outingId);
+    const outing = await completeOuting(outingId, auth.user.userId);
 
-    if (!Number.isInteger(venueId) || venueId <= 0) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        "venueId must be a positive integer",
-      );
-    }
+    response.status(200).json(outing);
+  },
+);
 
-    const interest = await prisma.interest.findUnique({
-      where: { interestId },
-      select: { interestId: true },
-    });
+outingsRouter.patch(
+  "/:outingId",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const outingId = outingIdFrom(request.params.outingId);
+    const input = updateOutingInputFrom(request.body);
+    const outing = await updateOuting(outingId, auth.user.userId, input);
 
-    if (!interest) {
-      throw new AppError(
-        400,
-        "UNKNOWN_INTEREST",
-        "The selected interest does not exist",
-      );
-    }
-
-    const venue = await prisma.venue.findUnique({
-      where: { venueId },
-      select: { venueId: true },
-    });
-
-    if (!venue) {
-      throw new AppError(
-        400,
-        "UNKNOWN_VENUE",
-        "The selected venue does not exist",
-      );
-    }
-
-    const startAt = new Date(requiredString(body?.startAt, "startAt", 50));
-
-    const endAt = new Date(requiredString(body?.endAt, "endAt", 50));
-
-    if (Number.isNaN(startAt.getTime()) || Number.isNaN(endAt.getTime())) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        "Start and end times must be valid",
-      );
-    }
-
-    if (startAt <= new Date()) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        "The outing must start in the future",
-      );
-    }
-
-    if (endAt <= startAt) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        "End time must be after start time",
-      );
-    }
-
-    const capacity = Number(body?.capacity);
-
-    if (!Number.isInteger(capacity) || capacity <= 0) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        "capacity must be a positive integer",
-      );
-    }
-
-    const budgetPerPerson =
-      body?.budgetPerPerson === undefined ||
-      body?.budgetPerPerson === null ||
-      body?.budgetPerPerson === ""
-        ? null
-        : Number(body.budgetPerPerson);
-
-    if (
-      budgetPerPerson !== null &&
-      (!Number.isFinite(budgetPerPerson) || budgetPerPerson < 0)
-    ) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        "budgetPerPerson must be zero or a positive number",
-      );
-    }
-
-    const audienceGender = body?.audienceGender ?? "all";
-
-    if (
-      typeof audienceGender !== "string" ||
-      !["all", "female", "male"].includes(audienceGender)
-    ) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        "audienceGender must be all, female or male",
-      );
-    }
-
-    const minAcademicYear =
-      body?.minAcademicYear === undefined ||
-      body?.minAcademicYear === null ||
-      body?.minAcademicYear === ""
-        ? null
-        : academicYearFrom(body.minAcademicYear);
-
-    const maxAcademicYear =
-      body?.maxAcademicYear === undefined ||
-      body?.maxAcademicYear === null ||
-      body?.maxAcademicYear === ""
-        ? null
-        : academicYearFrom(body.maxAcademicYear);
-
-    if ((minAcademicYear === null) !== (maxAcademicYear === null)) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        "Both minimum and maximum academic years are required",
-      );
-    }
-
-    if (
-      minAcademicYear !== null &&
-      maxAcademicYear !== null &&
-      minAcademicYear > maxAcademicYear
-    ) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        "Minimum academic year cannot exceed maximum academic year",
-      );
-    }
-
-    const outing = await prisma.outing.create({
-      data: {
-        hostStudentId: auth.user.userId,
-        venueId,
-        interestId,
-        title,
-        description,
-        imageUrl,
-        startAt,
-        endAt,
-        budgetPerPerson,
-        capacity,
-        audienceGender,
-        minAcademicYear,
-        maxAcademicYear,
-      },
-      select: {
-        outingId: true,
-        status: true,
-      },
-    });
-
-    response.status(201).json({
-      id: String(outing.outingId),
-      status: outing.status,
-    });
+    response.status(200).json(outing);
   },
 );

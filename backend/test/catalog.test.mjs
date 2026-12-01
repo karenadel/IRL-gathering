@@ -1,0 +1,401 @@
+import assert from "node:assert/strict";
+import test, { after, before } from "node:test";
+import bcrypt from "bcryptjs";
+import "dotenv/config";
+
+if (
+  !process.env.TEST_DATABASE_URL ||
+  process.env.TEST_DATABASE_URL === process.env.DATABASE_URL ||
+  process.env.TEST_DATABASE_ISOLATED !== "yes"
+) {
+  throw new Error(
+    "Catalog tests require a distinct TEST_DATABASE_URL and TEST_DATABASE_ISOLATED=yes",
+  );
+}
+
+const databaseIdentity = (connectionString) => {
+  if (!connectionString) return null;
+  const parsed = new URL(connectionString);
+  const host = parsed.hostname.replace(/-pooler(?=\.)/, "").toLowerCase();
+  const schema = parsed.searchParams.get("schema") ?? "public";
+  return `${host}:${parsed.port}${parsed.pathname}:${schema}`;
+};
+
+if (
+  databaseIdentity(process.env.TEST_DATABASE_URL) ===
+  databaseIdentity(process.env.DATABASE_URL)
+) {
+  throw new Error(
+    "TEST_DATABASE_URL must point to a different database, not just a pooled URL",
+  );
+}
+
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+process.env.AUTH_MAIL_TRANSPORT = "memory";
+
+const { app } = await import("../dist/src/app.js");
+const { prisma } = await import("../dist/src/config/prisma.js");
+
+const run = `${Date.now().toString(36)}-${process.pid}`;
+const password = "CorrectHorse!2345";
+const users = {};
+const cookies = {};
+const createdUserIds = [];
+const createdInterestIds = [];
+const createdVenueIds = [];
+let server;
+let baseUrl;
+
+async function createUser(role, suffix) {
+  const passwordHash = await bcrypt.hash(password, 4);
+  const user = await prisma.$transaction(async (tx) => {
+    const created = await tx.user.create({
+      data: {
+        fullName: `Catalog ${role} ${suffix} ${run}`,
+        email:
+          role === "student"
+            ? `catalog.${suffix}.${run}@eng-st.cu.edu.eg`
+            : `catalog.${suffix}.${run}@irlg.test`,
+        passwordHash,
+        contact: "+201000000091",
+        gender: role === "student" ? "female" : "prefer_not_to_say",
+        role,
+        emailVerifiedAt: new Date(),
+      },
+    });
+
+    if (role === "student") {
+      await tx.student.create({
+        data: {
+          userId: created.userId,
+          academicYear: 2,
+        },
+      });
+    } else {
+      await tx.administrator.create({ data: { userId: created.userId } });
+    }
+    return created;
+  });
+  createdUserIds.push(user.userId);
+  return user;
+}
+
+async function call(path, { method = "GET", body, cookie } = {}) {
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (cookie) headers.Cookie = cookie;
+  if (method !== "GET") headers.Origin = baseUrl;
+
+  const response = await fetch(new URL(path, baseUrl), {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const text = await response.text();
+  let json = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
+  const setCookie = response.headers.get("set-cookie");
+  return {
+    status: response.status,
+    json,
+    cookie: setCookie ? setCookie.split(";")[0] : null,
+  };
+}
+
+async function login(user) {
+  const result = await call("/api/auth/login", {
+    method: "POST",
+    body: { email: user.email, password },
+  });
+  assert.equal(result.status, 200, JSON.stringify(result.json));
+  assert.ok(result.cookie);
+  return result.cookie;
+}
+
+async function createInterest(cookie, suffix) {
+  const result = await call("/api/interests/custom", {
+    method: "POST",
+    cookie,
+    body: {
+      name: `Catalog Interest ${suffix} ${run}`,
+      category: `Category ${run}`,
+    },
+  });
+  assert.equal(result.status, 201, JSON.stringify(result.json));
+  const id = Number(result.json.id);
+  createdInterestIds.push(id);
+  return { id, result };
+}
+
+before(async () => {
+  users.studentA = await createUser("student", "student-a");
+  users.studentB = await createUser("student", "student-b");
+  users.admin = await createUser("administrator", "admin");
+
+  server = app.listen(0);
+  await new Promise((resolve) => server.once("listening", resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  cookies.studentA = await login(users.studentA);
+  cookies.studentB = await login(users.studentB);
+  cookies.admin = await login(users.admin);
+});
+
+after(async () => {
+  if (server) await new Promise((resolve) => server.close(resolve));
+
+  if (createdUserIds.length > 0) {
+    await prisma.$transaction(async (tx) => {
+      await tx.studentInterest.deleteMany({
+        where: {
+          OR: [
+            { studentId: { in: createdUserIds } },
+            { interestId: { in: createdInterestIds } },
+          ],
+        },
+      });
+      await tx.interest.deleteMany({
+        where: { interestId: { in: createdInterestIds } },
+      });
+      await tx.venue.deleteMany({ where: { venueId: { in: createdVenueIds } } });
+      await tx.session.deleteMany({ where: { userId: { in: createdUserIds } } });
+      await tx.student.deleteMany({ where: { userId: { in: createdUserIds } } });
+      await tx.administrator.deleteMany({
+        where: { userId: { in: createdUserIds } },
+      });
+      await tx.user.deleteMany({ where: { userId: { in: createdUserIds } } });
+    });
+  }
+  await prisma.$disconnect();
+});
+
+test("Pair A interest catalog and student selections", async (t) => {
+  await t.test("interest lists require authentication and allow supported roles", async () => {
+    const unauthenticated = await call("/api/interests");
+    assert.equal(unauthenticated.status, 401);
+
+    const studentList = await call("/api/interests", {
+      cookie: cookies.studentA,
+    });
+    assert.equal(studentList.status, 200, JSON.stringify(studentList.json));
+
+    const adminList = await call("/api/interests", { cookie: cookies.admin });
+    assert.equal(adminList.status, 200, JSON.stringify(adminList.json));
+  });
+
+  const inUse = await createInterest(cookies.studentA, "in-use");
+  const deletable = await createInterest(cookies.studentA, "deletable");
+  const otherOwned = await createInterest(cookies.studentB, "other-owned");
+
+  await t.test("custom interest creation validates and prevents case-insensitive duplicates", async () => {
+    const duplicate = await call("/api/interests/custom", {
+      method: "POST",
+      cookie: cookies.studentA,
+      body: {
+        name: inUse.result.json.name.toUpperCase(),
+        category: "Duplicate",
+      },
+    });
+    assert.equal(duplicate.status, 409);
+    assert.equal(duplicate.json.error.code, "INTEREST_ALREADY_EXISTS");
+
+    const invalidName = await call("/api/interests/custom", {
+      method: "POST",
+      cookie: cookies.studentA,
+      body: { name: "x", category: "test" },
+    });
+    assert.equal(invalidName.status, 400);
+    assert.equal(invalidName.json.error.code, "INVALID_INTEREST_NAME");
+
+    const invalidCategory = await call("/api/interests/custom", {
+      method: "POST",
+      cookie: cookies.studentA,
+      body: { name: `Invalid Category ${run}`, category: "x".repeat(101) },
+    });
+    assert.equal(invalidCategory.status, 400);
+    assert.equal(invalidCategory.json.error.code, "INVALID_INTEREST_CATEGORY");
+  });
+
+  await t.test("selected interests validate, replace and complete onboarding", async () => {
+    const initiallySelected = await call("/api/profile/me/interests", {
+      cookie: cookies.studentA,
+    });
+    assert.equal(initiallySelected.status, 200);
+    assert.deepEqual(initiallySelected.json.interestIds, []);
+
+    const empty = await call("/api/profile/me/interests", {
+      method: "PUT",
+      cookie: cookies.studentA,
+      body: { interestIds: [] },
+    });
+    assert.equal(empty.status, 400);
+    assert.equal(empty.json.error.code, "INTEREST_REQUIRED");
+
+    const unknown = await call("/api/profile/me/interests", {
+      method: "PUT",
+      cookie: cookies.studentA,
+      body: { interestIds: [2147483647] },
+    });
+    assert.equal(unknown.status, 400);
+    assert.equal(unknown.json.error.code, "UNKNOWN_INTEREST");
+
+    const duplicate = await call("/api/profile/me/interests", {
+      method: "PUT",
+      cookie: cookies.studentA,
+      body: { interestIds: [inUse.id, inUse.id] },
+    });
+    assert.equal(duplicate.status, 400);
+    assert.equal(duplicate.json.error.code, "VALIDATION_ERROR");
+
+    const saved = await call("/api/profile/me/interests", {
+      method: "PUT",
+      cookie: cookies.studentA,
+      body: { interestIds: [inUse.id, deletable.id] },
+    });
+    assert.equal(saved.status, 200, JSON.stringify(saved.json));
+    assert.equal(saved.json.onboardingComplete, true);
+
+    const replaced = await call("/api/profile/me/interests", {
+      method: "PUT",
+      cookie: cookies.studentA,
+      body: { interestIds: [inUse.id] },
+    });
+    assert.deepEqual(replaced.json.interestIds, [String(inUse.id)]);
+
+    const selected = await call("/api/profile/me/interests", {
+      cookie: cookies.studentA,
+    });
+    assert.deepEqual(selected.json.interestIds, [String(inUse.id)]);
+
+    const student = await prisma.student.findUnique({
+      where: { userId: users.studentA.userId },
+      select: { onboardingCompletedAt: true },
+    });
+    assert.ok(student.onboardingCompletedAt);
+  });
+
+  await t.test("custom interest deletion enforces ownership and usage", async () => {
+    const deleted = await call(`/api/interests/custom/${deletable.id}`, {
+      method: "DELETE",
+      cookie: cookies.studentA,
+    });
+    assert.equal(deleted.status, 204);
+
+    const forbidden = await call(`/api/interests/custom/${otherOwned.id}`, {
+      method: "DELETE",
+      cookie: cookies.studentA,
+    });
+    assert.equal(forbidden.status, 403);
+    assert.equal(forbidden.json.error.code, "INTEREST_DELETE_FORBIDDEN");
+
+    const used = await call(`/api/interests/custom/${inUse.id}`, {
+      method: "DELETE",
+      cookie: cookies.studentA,
+    });
+    assert.equal(used.status, 409);
+    assert.equal(used.json.error.code, "INTEREST_IN_USE");
+
+    const invalid = await call("/api/interests/custom/not-an-id", {
+      method: "DELETE",
+      cookie: cookies.studentA,
+    });
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.json.error.code, "INVALID_INTEREST_ID");
+  });
+});
+
+test("Pair A student and administrator venue catalog", async (t) => {
+  const unauthenticated = await call("/api/venues");
+  assert.equal(unauthenticated.status, 401);
+
+  const name = `River Hall ${run}`;
+  const area = `Garden District ${run}`;
+  const address = `17 Cypress Avenue ${run}`;
+  const created = await call("/api/venues", {
+    method: "POST",
+    cookie: cookies.studentA,
+    body: {
+      name,
+      generalArea: area,
+      address,
+      locationLink: "https://maps.example.test/river-hall",
+    },
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.json));
+  const studentVenueId = Number(created.json.id);
+  createdVenueIds.push(studentVenueId);
+
+  await t.test("student venue is stored with its creator and is searchable", async () => {
+    const stored = await prisma.venue.findUnique({
+      where: { venueId: studentVenueId },
+      select: { createdByStudentId: true, createdByAdminId: true },
+    });
+    assert.equal(stored.createdByStudentId, users.studentA.userId);
+    assert.equal(stored.createdByAdminId, null);
+
+    const list = await call("/api/venues", { cookie: cookies.studentA });
+    assert.equal(list.status, 200, JSON.stringify(list.json));
+    assert.ok(list.json.venues.some((venue) => venue.id === created.json.id));
+
+    for (const search of ["RIVER HALL", "garden district", "CYPRESS AVENUE"]) {
+      const result = await call(`/api/venues?search=${encodeURIComponent(search)}`, {
+        cookie: cookies.studentA,
+      });
+      assert.equal(result.status, 200, JSON.stringify(result.json));
+      assert.ok(result.json.venues.some((venue) => venue.id === created.json.id));
+    }
+  });
+
+  await t.test("venue validation rejects duplicates and invalid links", async () => {
+    const duplicate = await call("/api/venues", {
+      method: "POST",
+      cookie: cookies.studentA,
+      body: { name: name.toUpperCase(), address: address.toUpperCase() },
+    });
+    assert.equal(duplicate.status, 409);
+    assert.equal(duplicate.json.error.code, "VENUE_ALREADY_EXISTS");
+
+    const invalidLink = await call("/api/venues", {
+      method: "POST",
+      cookie: cookies.studentA,
+      body: {
+        name: `Invalid Link Venue ${run}`,
+        address: `Invalid Link Address ${run}`,
+        locationLink: "ftp://example.test/place",
+      },
+    });
+    assert.equal(invalidLink.status, 400);
+    assert.equal(invalidLink.json.error.code, "INVALID_LOCATION_LINK");
+  });
+
+  await t.test("administrator lists and creates venues with admin ownership", async () => {
+    const list = await call("/api/admin/venues", { cookie: cookies.admin });
+    assert.equal(list.status, 200, JSON.stringify(list.json));
+    assert.ok(list.json.venues.some((venue) => venue.id === created.json.id));
+
+    const adminCreated = await call("/api/admin/venues", {
+      method: "POST",
+      cookie: cookies.admin,
+      body: {
+        name: `Admin Venue ${run}`,
+        generalArea: `Admin Area ${run}`,
+        address: `Admin Address ${run}`,
+      },
+    });
+    assert.equal(adminCreated.status, 201, JSON.stringify(adminCreated.json));
+    const adminVenueId = Number(adminCreated.json.id);
+    createdVenueIds.push(adminVenueId);
+
+    const stored = await prisma.venue.findUnique({
+      where: { venueId: adminVenueId },
+      select: { createdByStudentId: true, createdByAdminId: true },
+    });
+    assert.equal(stored.createdByStudentId, null);
+    assert.equal(stored.createdByAdminId, users.admin.userId);
+  });
+});
