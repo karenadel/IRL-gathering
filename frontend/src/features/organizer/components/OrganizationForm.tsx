@@ -56,10 +56,7 @@ function OrganizationForm({
     });
   }, [organization]);
 
-  function handleChange(
-    field: keyof FormValues,
-    value: string
-  ) {
+  function handleChange(field: keyof FormValues, value: string) {
     setValues((prev) => ({
       ...prev,
       [field]: value,
@@ -151,9 +148,13 @@ function OrganizationForm({
 
   return (
     <form className="organization-form" onSubmit={handleSubmit} noValidate>
-      <div className="organization-form__header">
+      {/* ---------- page head ---------- */}
+      <header className="organization-form__head">
         <div>
-          <h3>Organization information</h3>
+          
+          <h1>
+            Organization <em>information</em>
+          </h1>
           <p>
             Manage the information students see when they discover your
             organization.
@@ -169,145 +170,178 @@ function OrganizationForm({
             Edit profile
           </button>
         )}
-      </div>
+      </header>
 
-      <div className="organization-form__logo-section">
-        <div className="organization-form__logo">
-          {displayedLogo ? (
-            <img src={displayedLogo} alt="Organization logo" />
-          ) : (
-            <span>
-              {organization.organizationName.trim()[0]?.toUpperCase() ?? "?"}
-            </span>
-          )}
+      {/* ---------- identity ---------- */}
+      <section className="organization-form__row" aria-labelledby="h-logo">
+        <div className="organization-form__row-label">
+          <h2 id="h-logo">Identity</h2>
         </div>
 
-        <div>
-          <strong>Organization logo</strong>
-          <p>
-            {displayedLogo
-              ? "Your current organization logo."
-              : "No logo has been uploaded yet."}
-          </p>
-          <small>Logo editing will be available when image upload is supported.</small>
-        </div>
-      </div>
-
-      <div className="organization-form__grid">
-        <div className="organization-form__field">
-          <label htmlFor="organizationName">Organization name</label>
-
-          <input
-            id="organizationName"
-            value={values.organizationName}
-            disabled={!isEditing || isSaving}
-            onChange={(e) =>
-              handleChange("organizationName", e.target.value)
-            }
-            aria-invalid={Boolean(errors.organizationName || fieldErrors.organizationName)}
-          />
-
-          {(errors.organizationName || fieldErrors.organizationName) && (
-            <span className="organization-form__error">
-              {errors.organizationName || fieldErrors.organizationName}
-            </span>
-          )}
-        </div>
-
-        <div className="organization-form__field">
-          <label htmlFor="organizationType">Organization type</label>
-
-          <select
-            id="organizationType"
-            value={values.organizationType}
-            disabled={!isEditing || isSaving}
-            onChange={(e) =>
-              handleChange("organizationType", e.target.value)
-            }
-            aria-invalid={Boolean(errors.organizationType || fieldErrors.organizationType)}
+        <div className="organization-form__logo-block">
+          <div
+            className={`organization-form__logo${
+              displayedLogo ? " organization-form__logo--image" : ""
+            }`}
+            aria-hidden="true"
           >
-            <option value="" disabled>
-              Select organization type
-            </option>
+            {displayedLogo ? (
+              <img src={displayedLogo} alt="" />
+            ) : (
+              <span>
+                {organization.organizationName.trim()[0]?.toUpperCase() ?? "?"}
+              </span>
+            )}
+          </div>
 
-            {ORGANIZATION_TYPES.map((type) => (
-              <option key={type.value} value={type.value}>
-                {type.label}
+          <div>
+            <strong>Organization logo</strong>
+            <p>
+              {displayedLogo
+                ? "Your current organization logo."
+                : "No logo has been uploaded yet."}
+            </p>
+           
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- about ---------- */}
+      <section className="organization-form__row" aria-labelledby="h-about">
+        <div className="organization-form__row-label">
+          <h2 id="h-about">About</h2>
+          <p>Shown on your public listing and every announcement.</p>
+        </div>
+
+        <div className="organization-form__grid">
+          <div className="organization-form__field">
+            <label htmlFor="organizationName">Organization name</label>
+
+            <input
+              id="organizationName"
+              value={values.organizationName}
+              disabled={!isEditing || isSaving}
+              onChange={(e) => handleChange("organizationName", e.target.value)}
+              aria-invalid={Boolean(
+                errors.organizationName || fieldErrors.organizationName
+              )}
+            />
+
+            {(errors.organizationName || fieldErrors.organizationName) && (
+              <span className="organization-form__error">
+                {errors.organizationName || fieldErrors.organizationName}
+              </span>
+            )}
+          </div>
+
+          <div className="organization-form__field">
+            <label htmlFor="organizationType">Organization type</label>
+
+            <select
+              id="organizationType"
+              value={values.organizationType}
+              disabled={!isEditing || isSaving}
+              onChange={(e) => handleChange("organizationType", e.target.value)}
+              aria-invalid={Boolean(
+                errors.organizationType || fieldErrors.organizationType
+              )}
+            >
+              <option value="" disabled>
+                Select organization type
               </option>
-            ))}
-          </select>
 
-          {(errors.organizationType || fieldErrors.organizationType) && (
-            <span className="organization-form__error">
-              {errors.organizationType || fieldErrors.organizationType}
-            </span>
-          )}
+              {ORGANIZATION_TYPES.map((type) => (
+                <option key={type.value} value={type.value}>
+                  {type.label}
+                </option>
+              ))}
+            </select>
+
+            {(errors.organizationType || fieldErrors.organizationType) && (
+              <span className="organization-form__error">
+                {errors.organizationType || fieldErrors.organizationType}
+              </span>
+            )}
+          </div>
+
+          <div className="organization-form__field organization-form__field--full">
+            <label htmlFor="description">Description</label>
+
+            <textarea
+              id="description"
+              rows={5}
+              value={values.description}
+              disabled={!isEditing || isSaving}
+              onChange={(e) => handleChange("description", e.target.value)}
+              aria-invalid={Boolean(
+                errors.description || fieldErrors.description
+              )}
+            />
+
+            {(errors.description || fieldErrors.description) && (
+              <span className="organization-form__error">
+                {errors.description || fieldErrors.description}
+              </span>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- contact ---------- */}
+      <section
+        className="organization-form__row organization-form__row--last"
+        aria-labelledby="h-contact"
+      >
+        <div className="organization-form__row-label">
+          <h2 id="h-contact">Contact</h2>
+          <p>How students reach you about outings.</p>
         </div>
 
-        <div className="organization-form__field organization-form__field--full">
-          <label htmlFor="description">Description</label>
+        <div className="organization-form__grid">
+          <div className="organization-form__field">
+            <label htmlFor="contactPhone">Contact phone</label>
 
-          <textarea
-            id="description"
-            rows={5}
-            value={values.description}
-            disabled={!isEditing || isSaving}
-            onChange={(e) =>
-              handleChange("description", e.target.value)
-            }
-            aria-invalid={Boolean(errors.description || fieldErrors.description)}
-          />
+            <input
+              id="contactPhone"
+              type="tel"
+              value={values.contactPhone}
+              disabled={!isEditing || isSaving}
+              placeholder="+201012345678"
+              onChange={(e) => handleChange("contactPhone", e.target.value)}
+              aria-invalid={Boolean(
+                errors.contactPhone || fieldErrors.contactPhone
+              )}
+            />
 
-          {(errors.description || fieldErrors.description) && (
-            <span className="organization-form__error">
-              {errors.description || fieldErrors.description}
-            </span>
-          )}
+            {(errors.contactPhone || fieldErrors.contactPhone) && (
+              <span className="organization-form__error">
+                {errors.contactPhone || fieldErrors.contactPhone}
+              </span>
+            )}
+          </div>
+
+          <div className="organization-form__field">
+            <label htmlFor="contactEmail">Contact email</label>
+
+            <input
+              id="contactEmail"
+              type="email"
+              value={values.contactEmail}
+              disabled={!isEditing || isSaving}
+              onChange={(e) => handleChange("contactEmail", e.target.value)}
+              aria-invalid={Boolean(
+                errors.contactEmail || fieldErrors.contactEmail
+              )}
+            />
+
+            {(errors.contactEmail || fieldErrors.contactEmail) && (
+              <span className="organization-form__error">
+                {errors.contactEmail || fieldErrors.contactEmail}
+              </span>
+            )}
+          </div>
         </div>
-
-        <div className="organization-form__field">
-          <label htmlFor="contactPhone">Contact phone</label>
-
-          <input
-            id="contactPhone"
-            type="tel"
-            value={values.contactPhone}
-            disabled={!isEditing || isSaving}
-            placeholder="+201012345678"
-            onChange={(e) =>
-              handleChange("contactPhone", e.target.value)
-            }
-            aria-invalid={Boolean(errors.contactPhone || fieldErrors.contactPhone)}
-          />
-
-          {(errors.contactPhone || fieldErrors.contactPhone) && (
-            <span className="organization-form__error">
-              {errors.contactPhone || fieldErrors.contactPhone}
-            </span>
-          )}
-        </div>
-
-        <div className="organization-form__field">
-          <label htmlFor="contactEmail">Contact email</label>
-
-          <input
-            id="contactEmail"
-            type="email"
-            value={values.contactEmail}
-            disabled={!isEditing || isSaving}
-            onChange={(e) =>
-              handleChange("contactEmail", e.target.value)
-            }
-            aria-invalid={Boolean(errors.contactEmail || fieldErrors.contactEmail)}
-          />
-
-          {(errors.contactEmail || fieldErrors.contactEmail) && (
-            <span className="organization-form__error">
-              {errors.contactEmail || fieldErrors.contactEmail}
-            </span>
-          )}
-        </div>
-      </div>
+      </section>
 
       {isEditing && (
         <div className="organization-form__actions">

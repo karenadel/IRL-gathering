@@ -2,25 +2,18 @@ import { Outlet, useLocation, Link } from "react-router-dom";
 
 import GenericSidebar from "../../../shared/components/Sidebar/GenericSidebar";
 import {
+  getOrganizerPageMeta,
   organizerNavItems,
   organizerWorkspaceLabel,
 } from "../config/OrganizerSidebar";
 import { useAuth } from "../../auth/hooks/useAuth";
 import "./organizer-layout.css";
 
-const pageTitles: Record<string, string> = {
-  "/organizer/announcements": "My Announcements",
-  "/organizer/announcements/new": "Add Announcement",
-  "/organizer/organization": "Organization Profile",
-  "/organizer/account": "Account Profile",
-};
-
 function OrganizerLayout() {
   const { logout, user } = useAuth();
   const location = useLocation();
 
-  const currentTitle =
-    pageTitles[location.pathname] ?? "Organizer Workspace";
+  const currentPage = getOrganizerPageMeta(location.pathname);
 
   const initials = user?.fullName
     ? user.fullName
@@ -43,7 +36,9 @@ function OrganizerLayout() {
 
       <div className="organizer-main">
         <header className="organizer-topbar">
-          <h2>{currentTitle}</h2>
+          <div className="organizer-topbar__crumb">
+            <b>{currentPage.title}</b>
+          </div>
 
           <Link
             to="/organizer/account"
@@ -61,6 +56,7 @@ function OrganizerLayout() {
 
         <footer className="organizer-footer">
           <p>IRL - Gathering</p>
+          <em>In real life, together.</em>
         </footer>
       </div>
     </div>

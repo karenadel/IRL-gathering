@@ -62,8 +62,10 @@ function useOrganization() {
   };
 
   useEffect(() => {
+  queueMicrotask(() => {
     void fetchOrganization();
-  }, [fetchOrganization]);
+  });
+}, [fetchOrganization]);
 
   return {
     organization,

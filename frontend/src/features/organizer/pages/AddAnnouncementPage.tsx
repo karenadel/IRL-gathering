@@ -1,10 +1,6 @@
 function AddAnnouncementPage() {
-  return (
-    <div>
-      <h1>Add Announcement</h1>
-      <p>Create a new announcement for your organization.</p>
-    </div>
-  );
+  // The page title and description are rendered by OrganizerLayout.
+  return <div />;
 }
 
 export default AddAnnouncementPage;

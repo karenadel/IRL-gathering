@@ -1,10 +1,6 @@
 function OrganizerAccountPage() {
-  return (
-    <div>
-      <h1>Account Profile</h1>
-      <p>Manage your organizer account information.</p>
-    </div>
-  );
+  // The page title and description are rendered by OrganizerLayout.
+  return <div />;
 }
 
 export default OrganizerAccountPage;
