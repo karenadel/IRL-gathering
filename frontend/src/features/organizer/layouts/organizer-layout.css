@@ -74,6 +74,8 @@
 
 /* HEADER (dark plum with brand stripe) */
 
+
+
 .organizer-topbar {
   position: sticky;
   top: 0;
@@ -85,36 +87,76 @@
   justify-content: space-between;
   gap: 20px;
   box-sizing: border-box;
+  border-radius: 0px;
+  color: var(--cream-100);
 
   background:
-    /* glossy sheen on top */
+    /* soft mauve light bloom, upper right */
+    radial-gradient(
+      ellipse 22% 140% at 72% 0%,
+      rgba(216, 101, 150, 0.32) 0%,
+      rgba(216, 101, 150, 0.12) 50%,
+      rgba(216, 101, 150, 0) 100%
+    ),
+    /* berry glow hugging the right edge */
+    radial-gradient(
+      ellipse 30% 160% at 100% 60%,
+      rgba(150, 40, 90, 0.75) 0%,
+      rgba(124, 14, 68, 0.35) 55%,
+      rgba(124, 14, 68, 0) 100%
+    ),
+    /* faint top sheen for the glass feel */
     linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.38) 0%,
-      rgba(255, 255, 255, 0.10) 55%,
-      rgba(255, 255, 255, 0) 100%
+      rgba(255, 255, 255, 0.07) 0%,
+      rgba(255, 255, 255, 0) 45%
     ),
-    /* colour wash: light lavender -> pale lavender -> warm cream -> dusty rose */
+    /* dark plum-burgundy base */
     linear-gradient(
-      115deg,
-      rgba(213, 197, 234, 0.80) 0%,    /* light lavender */
-      rgba(223, 210, 239, 0.72) 35%,   /* lighter lavender */
-      rgba(246, 239, 236, 0.66) 72%,   /* warm cream-sand blend */
-      rgba(228, 197, 213, 0.64) 100%   /* soft blush */
+      100deg,
+      #5c1c41 0%,
+      #561a3c 55%,
+      #4d1736 100%
     );
 
-  -webkit-backdrop-filter: blur(20px) saturate(155%);
-  backdrop-filter: blur(20px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
 
-  border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+  /* thin light edge */
+  border: 1px solid rgba(255, 192, 222, 0.45);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 8px 24px rgba(67, 20, 44, 0.08);
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 10px 28px rgba(67, 20, 44, 0.28),
+    0 2px 6px rgba(67, 20, 44, 0.18);
+}
+
+.organizer-topbar__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--cream-100);
+}
+
+.organizer-topbar__avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--plum-900);
+  background: radial-gradient(circle at 35% 30%, #ffd6e8 0%, var(--pink-300) 100%);
+  box-shadow: 0 2px 8px rgba(37, 17, 30, 0.3);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .organizer-topbar {
-    background: linear-gradient(115deg, #d5c5ea, #dfd2ef 35%, var(--cream-200) 72%, var(--blush-200));
+    background: linear-gradient(100deg, #5c1c41, #561a3c 60%, #7a2653);
   }
 }
 
