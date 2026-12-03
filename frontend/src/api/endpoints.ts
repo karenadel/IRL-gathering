@@ -36,6 +36,16 @@ const ENDPOINTS = {
     LIST: "/interests",
   },
 
+  MODERATION: {
+    USERS: "/moderation/users",
+    ACCOUNT_SANCTIONS: "/moderation/account-sanctions",
+  },
+
+  ADMIN: {
+    MODERATOR_REQUESTS: "/admin/moderator-requests",
+    VENUES: "/admin/venues",
+  },
+
   STUDENT_VERIFICATION: {
     SUBMIT: "/student/verification-requests",
     LATEST: "/student/verification-requests/latest",

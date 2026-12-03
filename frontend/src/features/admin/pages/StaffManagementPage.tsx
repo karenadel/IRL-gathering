@@ -1,0 +1,345 @@
+import { useMemo, useState } from "react";
+
+import Toast from "../../../shared/components/Toast";
+import { useAuth } from "../../auth/hooks/useAuth";
+import AdminPageHeader from "../components/AdminPageHeader";
+import AdminTabs from "../components/AdminTabs";
+import BackendSupportNotice from "../components/BackendSupportNotice";
+import DataTable, { type DataTableColumn } from "../components/DataTable";
+import ModeratorDecisionModal from "../components/ModeratorDecisionModal";
+import ModeratorDetailsModal from "../components/ModeratorDetailsModal";
+import Notice from "../components/Notice";
+import {
+  AccountStateBadge,
+  ApprovalBadge,
+  StatusBadge,
+} from "../components/StatusBadge";
+import useModeratorRequests from "../hooks/useModeratorRequests";
+import type {
+  ModeratorDecision,
+  ModeratorStaff,
+  ModeratorStatusFilter,
+} from "../types/admin.types";
+import { formatAdminDate } from "../utils/formatAdminDate";
+
+import "./admin-pages.css";
+
+type StaffTab = "moderators" | "administrators";
+
+interface DecisionTarget {
+  request: ModeratorStaff;
+  decision: ModeratorDecision;
+}
+
+const STAFF_TABS = [
+  { id: "moderators", label: "Moderators" },
+  { id: "administrators", label: "Administrators" },
+];
+
+function StaffManagementPage() {
+  const { user } = useAuth();
+
+  const [tab, setTab] = useState<StaffTab>("moderators");
+  const [status, setStatus] = useState<ModeratorStatusFilter>("pending");
+  const [search, setSearch] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [decisionTarget, setDecisionTarget] =
+    useState<DecisionTarget | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const {
+    requests,
+    isLoading,
+    isRefreshing,
+    error,
+    actionError,
+    pendingUserId,
+    decide,
+    refetch,
+    clearActionError,
+  } = useModeratorRequests(status, {
+    includeAccountStates: tab === "moderators",
+    enabled: tab === "moderators",
+  });
+
+  const filteredRequests = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return requests;
+
+    return requests.filter(
+      (request) =>
+        request.fullName.toLowerCase().includes(query) ||
+        request.email.toLowerCase().includes(query)
+    );
+  }, [requests, search]);
+
+  const selectedRequest =
+    filteredRequests.find((request) => request.userId === selectedId) ?? null;
+
+  const columns: DataTableColumn<ModeratorStaff>[] = [
+    {
+      key: "name",
+      header: "Name",
+      render: (request) => (
+        <span className="admin-table__primary" title={request.fullName}>
+          {request.fullName}
+        </span>
+      ),
+    },
+    {
+      key: "email",
+      header: "Email",
+      render: (request) => (
+        <span className="admin-table__secondary" title={request.email}>
+          {request.email}
+        </span>
+      ),
+    },
+    {
+      key: "role",
+      header: "Role",
+      render: () => <span className="admin-table__role">Moderator</span>,
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (request) => (
+        <div className="admin-badge-row">
+          <ApprovalBadge status={request.status} />
+          {request.accountState ? (
+            <AccountStateBadge state={request.accountState} />
+          ) : (
+            <StatusBadge
+              tone="neutral"
+              title="Not present in the first 50 moderator directory results."
+            >
+              State n/a
+            </StatusBadge>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "requested",
+      header: "Requested",
+      render: (request) => (
+        <span className="admin-table__secondary">
+          {formatAdminDate(request.requestedAt)}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      render: (request) => (
+        <div className="admin-table__actions">
+          <button
+            type="button"
+            className="admin-button admin-button--small"
+            onClick={() => setSelectedId(request.userId)}
+          >
+            Review
+          </button>
+        </div>
+      ),
+    },
+  ];
+
+  async function submitDecision(reason: string): Promise<boolean> {
+    if (!decisionTarget) return false;
+
+    const succeeded = await decide(
+      decisionTarget.request.userId,
+      decisionTarget.decision,
+      reason
+    );
+
+    if (succeeded) {
+      setNotice(
+        decisionTarget.decision === "approved"
+          ? `${decisionTarget.request.fullName} was approved as a moderator.`
+          : `${decisionTarget.request.fullName}'s application was rejected.`
+      );
+    }
+
+    return succeeded;
+  }
+
+  function closeDecision() {
+    setDecisionTarget(null);
+    clearActionError();
+  }
+
+  return (
+    <section className="admin-page">
+      <AdminPageHeader
+        title={
+          <>
+            Staff <em>management</em>
+          </>
+        }
+        description="Review moderator applications and manage staff account access."
+      />
+
+      <AdminTabs
+        tabs={STAFF_TABS}
+        active={tab}
+        onChange={(id) => setTab(id as StaffTab)}
+      />
+
+      {tab === "moderators" ? (
+        <>
+          <div className="admin-toolbar admin-toolbar--staff">
+            <label className="admin-field">
+              <span>Search moderators</span>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search by name or email"
+                autoComplete="off"
+              />
+            </label>
+
+            <label className="admin-field">
+              <span>Application status</span>
+              <select
+                value={status}
+                onChange={(event) =>
+                  setStatus(event.target.value as ModeratorStatusFilter)
+                }
+              >
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+                <option value="all">All applications</option>
+              </select>
+            </label>
+          </div>
+
+          {error && (
+            <Notice tone="error" title="Couldn't load moderator applications">
+              {error}{" "}
+              <button
+                type="button"
+                className="admin-link-button"
+                onClick={() => void refetch()}
+              >
+                Try again
+              </button>
+            </Notice>
+          )}
+
+          <DataTable
+            columns={columns}
+            rows={filteredRequests}
+            getRowKey={(request) => request.userId}
+            isLoading={isLoading}
+            isRefreshing={isRefreshing}
+            caption="Moderator applications"
+            emptyTitle={
+              error ? "Applications are unavailable" : "No moderators found"
+            }
+            emptyMessage={
+              error
+                ? "Use the retry action above to load the application queue again."
+                : search.trim()
+                  ? "Try a different name or email."
+                  : "There are no applications with this status."
+            }
+          />
+
+          <p className="admin-table-hint">
+            Applications appear here after the applicant verifies their email.
+            Account state is merged from the moderation directory, which returns
+            at most 50 moderators per request.
+          </p>
+
+          <BackendSupportNotice
+            title="Staff creation and editing require backend support"
+            items={[
+              "Create a new moderator or administrator account.",
+              "Edit a staff member's name or email.",
+              "Directly activate or deactivate a staff account.",
+            ]}
+          >
+            <p>
+              The table above uses the real moderator application workflow.
+              Creating and editing staff records cannot be implemented until the
+              backend exposes the corresponding endpoints.
+            </p>
+          </BackendSupportNotice>
+        </>
+      ) : (
+        <div className="admin-staff-admin">
+          <div className="admin-staff-admin__current">
+            <span className="admin-staff-admin__avatar" aria-hidden="true">
+              {user?.fullName?.charAt(0).toUpperCase() ?? "A"}
+            </span>
+            <div>
+              <span className="admin-staff-admin__eyebrow">
+                Signed in as
+              </span>
+              <strong>
+                {user?.fullName ?? "Administrator preview"}
+              </strong>
+              <span>{user?.email ?? "No session in preview mode"}</span>
+            </div>
+            {user && (
+              <AccountStateBadge state={user.accountState} />
+            )}
+          </div>
+
+          <BackendSupportNotice
+            title="Administrator directory is not available yet"
+            items={[
+              "List all administrator accounts.",
+              "Create an administrator or staff account.",
+              "Edit another staff member's profile.",
+              "Activate or deactivate an administrator account.",
+              "Run an administrator-initiated password reset.",
+            ]}
+          >
+            <p>
+              The current backend only exposes the signed-in administrator
+              through <code>/api/auth/me</code>. It does not provide an
+              administrator directory or staff-creation endpoints, so the
+              administrator table and create/edit staff modals cannot be
+              implemented without backend changes.
+            </p>
+          </BackendSupportNotice>
+        </div>
+      )}
+
+      {notice && (
+        <Toast message={notice} onDismiss={() => setNotice(null)} />
+      )}
+
+      {selectedRequest && (
+        <ModeratorDetailsModal
+          request={selectedRequest}
+          onClose={() => setSelectedId(null)}
+          onOpenDecision={(decision) => {
+            clearActionError();
+            setDecisionTarget({ request: selectedRequest, decision });
+            setSelectedId(null);
+          }}
+          onChanged={() => void refetch()}
+        />
+      )}
+
+      {decisionTarget && (
+        <ModeratorDecisionModal
+          request={decisionTarget.request}
+          decision={decisionTarget.decision}
+          onClose={closeDecision}
+          onSubmit={submitDecision}
+          isBusy={pendingUserId === decisionTarget.request.userId}
+          error={actionError}
+        />
+      )}
+    </section>
+  );
+}
+
+export default StaffManagementPage;

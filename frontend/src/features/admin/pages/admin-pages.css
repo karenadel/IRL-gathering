@@ -1,0 +1,327 @@
+/* Page-level layouts for the admin dashboard. */
+
+/* ---------- overview stats ---------- */
+
+.admin-overview__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.admin-stat {
+  display: flex;
+  flex-direction: column;
+  min-height: 150px;
+  padding: 20px 22px;
+  border: 1px solid var(--pink-100);
+  border-radius: 4px;
+  background: linear-gradient(135deg, var(--cream-50), #ffffff);
+}
+
+.admin-stat__label {
+  font: 600 10px/1 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--plum-700);
+}
+
+.admin-stat__value {
+  margin-top: 10px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 42px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--berry-700);
+}
+
+.admin-stat__note {
+  margin: auto 0 0;
+  padding-top: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.admin-stat__link {
+  margin-top: auto;
+  padding-top: 12px;
+  font: 600 12px/1.4 var(--font-body);
+  color: var(--berry-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.admin-stat__link:hover {
+  color: var(--plum-700);
+}
+
+/* ---------- overview section cards ---------- */
+
+.admin-overview__heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+
+.admin-overview__heading h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 28px;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.admin-overview__heading p {
+  max-width: 48ch;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.admin-overview__links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 14px;
+}
+
+.admin-link-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--pink-100);
+  border-radius: 4px;
+  background: #ffffff;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 2px 6px rgba(40, 20, 33, 0.04);
+  transition:
+    border-color 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+.admin-link-card:hover {
+  border-color: var(--berry-500);
+  box-shadow:
+    0 4px 10px rgba(40, 20, 33, 0.07),
+    0 16px 36px rgba(40, 20, 33, 0.08);
+  transform: translateY(-2px);
+}
+
+.admin-link-card:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(216, 101, 150, 0.45);
+}
+
+.admin-link-card__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--lavender-100);
+  color: var(--plum-700);
+}
+
+.admin-link-card__copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-link-card__copy strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.admin-link-card__copy span {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.admin-link-card__arrow {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--berry-700);
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* ---------- staff page ---------- */
+
+.admin-toolbar--staff {
+  grid-template-columns: minmax(240px, 2fr) minmax(170px, 1fr);
+}
+
+.admin-staff-admin {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.admin-staff-admin__current {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--pink-100);
+  border-radius: 4px;
+  background: linear-gradient(135deg, var(--cream-50), #ffffff);
+}
+
+.admin-staff-admin__avatar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffd6e8 0%, var(--pink-300) 100%);
+  color: var(--plum-700);
+  font: 700 16px/1 var(--font-body);
+}
+
+.admin-staff-admin__current > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-staff-admin__current strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.admin-staff-admin__current div > span:not(.admin-staff-admin__eyebrow) {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.admin-staff-admin__eyebrow {
+  display: block;
+  font: 600 10px/1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--plum-700);
+}
+
+.admin-staff-admin .admin-notice code {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+}
+
+/* ---------- coming soon ---------- */
+
+.admin-coming-soon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 360px;
+  padding: 48px 24px;
+  border: 1px dashed var(--pink-200);
+  border-radius: 4px;
+  background:
+    radial-gradient(
+      ellipse 60% 80% at 50% 0%,
+      rgba(243, 223, 233, 0.55) 0%,
+      rgba(243, 223, 233, 0) 100%
+    ),
+    var(--cream-50);
+  text-align: center;
+}
+
+.admin-coming-soon__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 16px;
+  border: 1px solid var(--lavender-400);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--plum-700);
+}
+
+.admin-coming-soon__icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.admin-coming-soon__eyebrow {
+  font: 600 10px/1 var(--font-body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--berry-700);
+}
+
+.admin-coming-soon h2 {
+  margin: 10px 0 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 34px;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.admin-coming-soon p {
+  max-width: 46ch;
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 960px) {
+  .admin-overview__stats {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-overview__heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-overview__heading p {
+    text-align: left;
+  }
+}
+
+@media (max-width: 760px) {
+  .admin-toolbar--staff {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-staff-admin__current {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-link-card {
+    transition: none;
+  }
+}
