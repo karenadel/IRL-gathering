@@ -1,11 +1,18 @@
+import type { Gender, UserRole } from "../../auth/types/auth.types";
 
-import type { CurrentUser } from "../../auth/types/auth.types";
-import type { Interest } from "../../interests/types/interests.types";
-
-export interface StudentProfile {
-  user: CurrentUser;
-  gender: string | null;
-  contact: string | null;
-  budgetPreference: number | null;
-  interests: Interest[];
+export interface OwnProfile {
+  id: string;
+  fullName: string;
+  email: string;
+  role: UserRole;
+  gender: Gender;
+  contact: string;
+  academicYear: number | null;
 }
+
+export type OwnProfileUpdate = Pick<
+  OwnProfile,
+  "fullName" | "gender" | "contact"
+> & {
+  academicYear?: number;
+};

@@ -1,7 +1,10 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// IRL complete Prisma schema
+// PostgreSQL / Neon — no @map or @@map attributes.
+// Extra CHECK constraints and case-insensitive email uniqueness go in migration.sql.
+//
+// Relationship-timestamp mapping (D-005): a timestamp that belongs to a
+// one-to-many relationship is stored beside the child foreign key, for example
+// StudentInterest.selectedAt and Review.createdAt. No extra journal tables.
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +13,575 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// -------------------- Accounts and roles --------------------
+
+model User {
+  userId          Int       @id @default(autoincrement())
+  fullName        String    @db.VarChar(150)
+  email           String    @unique @db.VarChar(254)
+  passwordHash    String    @db.VarChar(255)
+  contact         String    @db.VarChar(40)
+  gender          String    @db.VarChar(20)
+  role            String    @db.VarChar(20)
+  accountState    String    @default("active") @db.VarChar(20)
+  emailVerifiedAt DateTime? @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+
+  student       Student?
+  organizer     Organizer?
+  moderator     Moderator?
+  administrator Administrator?
+
+  sessions          Session[]
+  emailVerification EmailVerification?
+  passwordResets    PasswordReset[]
+
+  managedInterests     Interest[]        @relation("ManagedInterests")
+  blocksMade           UserBlock[]       @relation("Blocker")
+  blocksReceived       UserBlock[]       @relation("BlockedUser")
+  deletedAnnouncements Announcement[]
+  reportsAgainstUser   Report[]          @relation("TargetUser")
+  receivedSanctions    AccountSanction[] @relation("ReceivedSanctions")
+  issuedSanctions      AccountSanction[] @relation("IssuedSanctions")
+  revokedSanctions     AccountSanction[] @relation("RevokedSanctions")
+}
+
+model Student {
+  userId                Int       @id
+  academicYear          Int
+  budgetPreference      Decimal?  @db.Decimal(10, 2)
+  onboardingCompletedAt DateTime? @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [userId])
+
+  createdInterests  Interest[]
+  selectedInterests StudentInterest[]
+  createdVenues     Venue[]
+  hostedOutings     Outing[]
+  participations    Participation[]
+  savedOutings      SavedOuting[]
+  savedAnnouncements SavedAnnouncement[]
+  reviews           Review[]
+  offeredRides      CarpoolRide[]
+  carpoolRequests   CarpoolRequest[]
+  submittedReports  Report[]
+  questCompletions  QuestCompletion[]
+  memories          Memory[]
+  memoryComments    MemoryComment[]
+  memoryReactions   MemoryReaction[]
+}
+
+model Organizer {
+  userId Int @id
+
+  user User @relation(fields: [userId], references: [userId])
+
+  organization         Organization?
+  createdAnnouncements Announcement[]
+}
+
+model Moderator {
+  userId           Int       @id
+  createdByAdminId Int?
+  approvalStatus   String    @default("pending") @db.VarChar(20)
+  requestedAt      DateTime  @default(now()) @db.Timestamptz(6)
+  decidedAt        DateTime? @db.Timestamptz(6)
+  decidedByAdminId Int?
+  decisionReason   String?   @db.Text
+
+  user           User           @relation(fields: [userId], references: [userId])
+  createdByAdmin Administrator? @relation("CreatedModerators", fields: [createdByAdminId], references: [userId])
+  decidedByAdmin Administrator? @relation("DecidedModeratorRequests", fields: [decidedByAdminId], references: [userId])
+
+  decidedReports Report[]
+
+  @@index([createdByAdminId])
+  @@index([decidedByAdminId])
+  @@index([approvalStatus])
+}
+
+model Administrator {
+  userId           Int  @id
+  createdByAdminId Int?
+
+  user User @relation(fields: [userId], references: [userId])
+
+  createdByAdmin Administrator? @relation("AdministratorCreator", fields: [createdByAdminId], references: [userId])
+
+  createdAdministrators    Administrator[] @relation("AdministratorCreator")
+  createdModerators        Moderator[]     @relation("CreatedModerators")
+  decidedModeratorRequests Moderator[]     @relation("DecidedModeratorRequests")
+  createdInterests         Interest[]
+  createdVenues            Venue[]
+  createdBadges            Badge[]
+  createdQuests            Quest[]
+
+  @@index([createdByAdminId])
+}
+
+// -------------------- Authentication persistence --------------------
+
+model Session {
+  sessionId Int       @id @default(autoincrement())
+  userId    Int
+  tokenHash String    @unique @db.Char(64)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  expiresAt DateTime  @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model EmailVerification {
+  userId         Int       @id
+  challengeId    String    @unique @db.VarChar(64)
+  email          String    @db.VarChar(254)
+  codeHash       String    @db.Char(64)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+  lastSentAt     DateTime  @default(now()) @db.Timestamptz(6)
+  expiresAt      DateTime  @db.Timestamptz(6)
+  failedAttempts Int       @default(0)
+  consumedAt     DateTime? @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+model PasswordReset {
+  passwordResetId Int       @id @default(autoincrement())
+  userId          Int
+  tokenHash       String    @unique @db.Char(64)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+  expiresAt       DateTime  @db.Timestamptz(6)
+  consumedAt      DateTime? @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// -------------------- Interests --------------------
+
+// No interest-approval state (D-004): every interest in this table is selectable.
+model Interest {
+  interestId       Int     @id @default(autoincrement())
+  interestName     String  @db.VarChar(100)
+  interestCategory String? @db.VarChar(100)
+  isCustom         Boolean @default(false)
+
+  createdByStudentId Int?
+  createdByAdminId   Int?
+  managedByUserId    Int?
+
+  createdByStudent Student?       @relation(fields: [createdByStudentId], references: [userId])
+  createdByAdmin   Administrator? @relation(fields: [createdByAdminId], references: [userId])
+  managedBy        User?          @relation("ManagedInterests", fields: [managedByUserId], references: [userId])
+
+  studentSelections StudentInterest[]
+  outings           Outing[]
+
+  @@index([createdByStudentId])
+  @@index([createdByAdminId])
+  @@index([managedByUserId])
+}
+
+model StudentInterest {
+  studentId  Int
+  interestId Int
+  selectedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  student  Student  @relation(fields: [studentId], references: [userId])
+  interest Interest @relation(fields: [interestId], references: [interestId])
+
+  @@id([studentId, interestId])
+  @@index([interestId])
+}
+
+// -------------------- Blocks --------------------
+
+model UserBlock {
+  blockingUserId Int
+  blockedUserId  Int
+  blockedAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  blocker     User @relation("Blocker", fields: [blockingUserId], references: [userId])
+  blockedUser User @relation("BlockedUser", fields: [blockedUserId], references: [userId])
+
+  @@id([blockingUserId, blockedUserId])
+  @@index([blockedUserId])
+}
+
+// -------------------- Venues and outings --------------------
+
+model Venue {
+  venueId      Int     @id @default(autoincrement())
+  venueName    String  @db.VarChar(150)
+  generalArea  String? @db.VarChar(150)
+  address      String  @db.Text
+  locationLink String? @db.Text
+
+  createdByStudentId Int?
+  createdByAdminId   Int?
+  // Student Creates Venue relationship timestamp, stored beside the child FK.
+  createdAt          DateTime? @db.Timestamptz(6)
+
+  createdByStudent Student?       @relation(fields: [createdByStudentId], references: [userId])
+  createdByAdmin   Administrator? @relation(fields: [createdByAdminId], references: [userId])
+
+  outings Outing[]
+
+  @@index([createdByStudentId])
+  @@index([createdByAdminId])
+}
+
+model Outing {
+  outingId      Int @id @default(autoincrement())
+  hostStudentId Int
+  venueId       Int
+  interestId    Int
+
+  title       String  @db.VarChar(200)
+  description String  @db.Text
+  imageUrl    String? @db.Text
+
+  startAt DateTime @db.Timestamptz(6)
+  endAt   DateTime @db.Timestamptz(6)
+
+  budgetPerPerson Decimal? @db.Decimal(10, 2)
+  capacity        Int
+  audienceGender  String   @default("all") @db.VarChar(20)
+  minAcademicYear Int?
+  maxAcademicYear Int?
+
+  status    String   @default("open") @db.VarChar(20)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  host     Student  @relation(fields: [hostStudentId], references: [userId])
+  venue    Venue    @relation(fields: [venueId], references: [venueId])
+  interest Interest @relation(fields: [interestId], references: [interestId])
+
+  participations Participation[]
+  saves          SavedOuting[]
+  reviews        Review[]
+  carpoolRides   CarpoolRide[]
+  memories       Memory[]
+  reports        Report[]
+
+  @@index([hostStudentId])
+  @@index([venueId])
+  @@index([interestId])
+}
+
+model Participation {
+  studentId Int
+  outingId  Int
+
+  requestedAt           DateTime @default(now()) @db.Timestamptz(6)
+  joinStatus            String   @default("pending") @db.VarChar(20)
+  attendanceStatus      String   @default("not_recorded") @db.VarChar(20)
+  studentContactConsent Boolean  @default(false)
+  hostContactConsent    Boolean  @default(false)
+
+  student Student @relation(fields: [studentId], references: [userId])
+  outing  Outing  @relation(fields: [outingId], references: [outingId])
+
+  @@id([studentId, outingId])
+  @@index([outingId])
+}
+
+model SavedOuting {
+  studentId Int
+  outingId  Int
+
+  savedAt         DateTime @default(now()) @db.Timestamptz(6)
+  reminderEnabled Boolean  @default(false)
+
+  student Student @relation(fields: [studentId], references: [userId])
+  outing  Outing  @relation(fields: [outingId], references: [outingId])
+
+  @@id([studentId, outingId])
+  @@index([outingId])
+}
+
+model Review {
+  reviewId  Int @id @default(autoincrement())
+  studentId Int
+  outingId  Int
+
+  rating    Int
+  comment   String?  @db.Text
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  student Student @relation(fields: [studentId], references: [userId])
+  outing  Outing  @relation(fields: [outingId], references: [outingId])
+
+  @@unique([studentId, outingId])
+  @@index([studentId])
+  @@index([outingId])
+}
+
+// -------------------- Carpool --------------------
+
+model CarpoolRide {
+  rideId          Int @id @default(autoincrement())
+  driverStudentId Int
+  outingId        Int
+
+  departureAt   DateTime @db.Timestamptz(6)
+  departureArea String   @db.VarChar(150)
+  seatCapacity  Int
+  rideStatus    String   @default("open") @db.VarChar(20)
+
+  driver Student @relation(fields: [driverStudentId], references: [userId])
+  outing Outing  @relation(fields: [outingId], references: [outingId])
+
+  requests CarpoolRequest[]
+
+  @@index([driverStudentId])
+  @@index([outingId])
+}
+
+model CarpoolRequest {
+  studentId Int
+  rideId    Int
+
+  requestedAt   DateTime @default(now()) @db.Timestamptz(6)
+  requestStatus String   @default("pending") @db.VarChar(20)
+
+  student Student     @relation(fields: [studentId], references: [userId])
+  ride    CarpoolRide @relation(fields: [rideId], references: [rideId])
+
+  @@id([studentId, rideId])
+  @@index([rideId])
+}
+
+// -------------------- Organizations and announcements --------------------
+
+model Organization {
+  organizationId   Int     @id @default(autoincrement())
+  organizerId      Int     @unique
+  organizationName String  @db.VarChar(200)
+  organizationType String  @db.VarChar(80)
+  contactEmail     String? @db.VarChar(254)
+  contactPhone     String? @db.VarChar(40)
+  description      String? @db.Text
+  logoUrl          String? @db.Text
+
+  organizer     Organizer      @relation(fields: [organizerId], references: [userId])
+  announcements Announcement[]
+
+  @@unique([organizationId, organizerId])
+}
+
+model Announcement {
+  announcementId       Int @id @default(autoincrement())
+  organizationId       Int
+  createdByOrganizerId Int
+
+  title            String  @db.VarChar(200)
+  description      String  @db.Text
+  category         String  @db.VarChar(80)
+  locationOrLink   String? @db.Text
+  registrationLink String? @db.Text
+  offerDetails     String? @db.Text
+  promoCode        String? @db.VarChar(100)
+
+  publishStartAt DateTime @db.Timestamptz(6)
+  publishEndAt   DateTime @db.Timestamptz(6)
+  lifecycleState String   @default("draft") @db.VarChar(20)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  deletedByUserId Int?
+  deletedAt       DateTime? @db.Timestamptz(6)
+
+  organization       Organization @relation(fields: [organizationId, createdByOrganizerId], references: [organizationId, organizerId])
+  createdByOrganizer Organizer    @relation(fields: [createdByOrganizerId], references: [userId])
+  deletedBy          User?        @relation(fields: [deletedByUserId], references: [userId])
+
+  reports Report[]
+  savedByStudents SavedAnnouncement[]
+
+  @@index([organizationId])
+  @@index([createdByOrganizerId])
+  @@index([deletedByUserId])
+}
+
+model SavedAnnouncement {
+  studentId     Int
+  announcementId Int
+  savedAt       DateTime @default(now()) @db.Timestamptz(6)
+
+  student      Student      @relation(fields: [studentId], references: [userId], onDelete: Restrict)
+  announcement Announcement @relation(fields: [announcementId], references: [announcementId], onDelete: Restrict)
+
+  @@id([studentId, announcementId])
+  @@index([announcementId])
+}
+
+// -------------------- Reports and sanctions --------------------
+
+model Report {
+  reportId Int @id @default(autoincrement())
+
+  submittedByStudentId Int
+  targetUserId         Int?
+  targetOutingId       Int?
+  targetAnnouncementId Int?
+
+  submittedAt DateTime @default(now()) @db.Timestamptz(6)
+  severity    String   @db.VarChar(20)
+  reason      String   @db.Text
+
+  decidedByModeratorId Int?
+  decisionType         String?   @db.VarChar(30)
+  decisionReason       String?   @db.Text
+  decidedAt            DateTime? @db.Timestamptz(6)
+
+  submittedBy        Student       @relation(fields: [submittedByStudentId], references: [userId], onDelete: Restrict)
+  targetUser         User?         @relation("TargetUser", fields: [targetUserId], references: [userId], onDelete: Restrict)
+  targetOuting       Outing?       @relation(fields: [targetOutingId], references: [outingId], onDelete: Restrict)
+  targetAnnouncement Announcement? @relation(fields: [targetAnnouncementId], references: [announcementId], onDelete: Restrict)
+  decidedBy          Moderator?    @relation(fields: [decidedByModeratorId], references: [userId], onDelete: Restrict)
+
+  sanctions AccountSanction[]
+
+  @@index([submittedByStudentId])
+  @@index([targetUserId])
+  @@index([targetOutingId])
+  @@index([targetAnnouncementId])
+  @@index([decidedByModeratorId])
+}
+
+model AccountSanction {
+  sanctionId Int @id @default(autoincrement())
+
+  receivedByUserId Int
+  issuedByUserId   Int
+  revokedByUserId  Int?
+  reportId         Int?
+
+  sanctionType String @db.VarChar(20)
+  reason       String @db.Text
+
+  issuedAt  DateTime  @default(now()) @db.Timestamptz(6)
+  expiresAt DateTime? @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+
+  receivedBy User  @relation("ReceivedSanctions", fields: [receivedByUserId], references: [userId])
+  issuedBy   User  @relation("IssuedSanctions", fields: [issuedByUserId], references: [userId])
+  revokedBy  User? @relation("RevokedSanctions", fields: [revokedByUserId], references: [userId])
+
+  report Report? @relation(fields: [reportId], references: [reportId], onDelete: Restrict)
+
+  @@index([receivedByUserId])
+  @@index([issuedByUserId])
+  @@index([revokedByUserId])
+  @@index([reportId])
+}
+
+// -------------------- Quests and badges --------------------
+
+model Badge {
+  badgeId          Int     @id @default(autoincrement())
+  badgeName        String  @db.VarChar(100)
+  description      String? @db.Text
+  badgeImageUrl    String? @db.Text
+  createdByAdminId Int?
+
+  createdByAdmin Administrator? @relation(fields: [createdByAdminId], references: [userId])
+
+  quests Quest[]
+
+  @@index([createdByAdminId])
+}
+
+model Quest {
+  questId          Int  @id @default(autoincrement())
+  createdByAdminId Int
+  badgeId          Int?
+
+  questName    String   @db.VarChar(150)
+  description  String?  @db.Text
+  questType    String   @db.VarChar(60)
+  targetValue  Int
+  rewardPoints Int
+  startAt      DateTime @db.Timestamptz(6)
+  endAt        DateTime @db.Timestamptz(6)
+  isEnabled    Boolean  @default(true)
+
+  createdByAdmin Administrator @relation(fields: [createdByAdminId], references: [userId])
+  badge          Badge?        @relation(fields: [badgeId], references: [badgeId])
+
+  completions QuestCompletion[]
+
+  @@index([createdByAdminId])
+  @@index([badgeId])
+}
+
+model QuestCompletion {
+  studentId   Int
+  questId     Int
+  completedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  student Student @relation(fields: [studentId], references: [userId])
+  quest   Quest   @relation(fields: [questId], references: [questId])
+
+  @@id([studentId, questId])
+  @@index([questId])
+}
+
+// -------------------- Memories --------------------
+
+model Memory {
+  memoryId  Int @id @default(autoincrement())
+  studentId Int
+  outingId  Int
+
+  note      String?  @db.Text
+  photoUrl  String?  @db.Text
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  student Student @relation(fields: [studentId], references: [userId])
+  outing  Outing  @relation(fields: [outingId], references: [outingId])
+
+  comments  MemoryComment[]
+  reactions MemoryReaction[]
+
+  @@index([studentId])
+  @@index([outingId])
+}
+
+model MemoryComment {
+  commentId Int @id @default(autoincrement())
+  studentId Int
+  memoryId  Int
+
+  content   String   @db.Text
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  student Student @relation(fields: [studentId], references: [userId])
+  memory  Memory  @relation(fields: [memoryId], references: [memoryId])
+
+  @@index([studentId])
+  @@index([memoryId])
+}
+
+model MemoryReaction {
+  studentId Int
+  memoryId  Int
+
+  student Student @relation(fields: [studentId], references: [userId])
+  memory  Memory  @relation(fields: [memoryId], references: [memoryId])
+
+  @@id([studentId, memoryId])
+  @@index([memoryId])
 }

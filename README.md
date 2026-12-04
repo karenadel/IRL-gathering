@@ -18,36 +18,34 @@ React/Vite frontend and Express/TypeScript backend using Prisma with PostgreSQL 
    cd IRL-gathering
    ```
 
-2. In **terminal 1**, install the backend dependencies and create a private environment file:
+2. Install the backend dependencies, create the private environment file, and generate Prisma Client:
 
    ```powershell
    cd backend
    npm ci
    Copy-Item .env.example .env
-   ```
-
-   On macOS/Linux, use `cp .env.example .env`. Edit `backend/.env`: replace `DATABASE_URL` with the team-approved Neon connection string and leave `PORT=3000`. Do not commit or paste this secret into a report or issue.
-
-3. Still in `backend/`, generate Prisma Client and start Express:
-
-   ```powershell
    npm run db:generate
-   npm run dev
    ```
 
-   Wait for `Backend listening on http://localhost:3000`.
+   On macOS/Linux, use `cp .env.example .env`. Edit `backend/.env` with the team-approved connection values. Development requires `TEST_DATABASE_URL` to point to a database separate from `DATABASE_URL` and `TEST_DATABASE_ISOLATED=yes`. Leave `PORT=3000`. Do not commit or paste secrets into a report or issue.
 
-4. In **terminal 2**, from the cloned repository root, install and start the frontend:
+3. Install the frontend dependencies, then return to the **IRLG repository root**—the folder containing `package.json`, `backend/`, and `frontend/`:
 
    ```powershell
-   cd frontend
+   cd ..\frontend
    npm ci
+   cd ..
+   ```
+
+4. From the **IRLG repository root**, start the backend, frontend, and Prisma Studio together:
+
+   ```powershell
    npm run dev
    ```
 
-   Open the URL Vite prints, usually <http://localhost:5173>. Keep both terminals running. Vite forwards `/api` requests to Express on port 3000.
+   The launcher uses `TEST_DATABASE_URL`, starts Express on port 3000, Vite on port 5173, and Prisma Studio on port 5555. Open <http://localhost:5173> and press `Ctrl+C` to stop all three services.
 
-5. In **terminal 3**, from `backend/`, run the read-only smoke test:
+5. In another terminal, run the read-only smoke test from `backend/`:
 
    ```powershell
    npm test
@@ -70,6 +68,7 @@ If the database check returns `503`, confirm the private URL, Neon access, and n
 
 | Folder | Command | Purpose |
 | --- | --- | --- |
+| repository root (`IRLG/`) | `npm run dev` | Start the backend, frontend, and Prisma Studio together on the isolated test database |
 | `backend/` | `npm run build` | Generate Prisma Client and compile TypeScript |
 | `backend/` | `npm test` | Run the smoke test while both dev servers are running |
 | `backend/` | `npm run db:generate` | Regenerate Prisma Client after editing the Prisma schema |

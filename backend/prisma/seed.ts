@@ -1,0 +1,905 @@
+import "dotenv/config";
+import bcrypt from "bcryptjs";
+import { PrismaPg } from "@prisma/adapter-pg";
+import {
+  PrismaClient,
+  type User,
+  type Interest,
+  type Venue,
+  type Outing,
+  type Organization,
+  type Badge,
+  type Quest,
+} from "../generated/prisma/client";
+
+// Repeatable F00 seed.
+//   SEED_MODE=bootstrap  reference data + initial administrator (default)
+//   SEED_MODE=demo       reference data + administrator + fictional demo dataset
+// Never sends email, never creates sessions/OTP/password-reset rows, never
+// overwrites an existing password or user-edited record.
+
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  console.error("DATABASE_URL is required");
+  process.exit(1);
+}
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString }),
+});
+
+const mode = (process.env.SEED_MODE ?? "bootstrap").toLowerCase();
+if (mode !== "bootstrap" && mode !== "demo") {
+  console.error(`SEED_MODE must be "bootstrap" or "demo" (got "${mode}")`);
+  process.exit(1);
+}
+
+// Demo credentials must come from the operator, not a shared default.
+const demoPassword = process.env.SEED_DEMO_PASSWORD;
+if (
+  mode === "demo" &&
+  (!demoPassword ||
+    process.env.SEED_DEMO_ISOLATED !== "yes" ||
+    process.env.NEON_BRANCH === "production")
+) {
+  throw new Error(
+    "Demo seed requires SEED_DEMO_PASSWORD, SEED_DEMO_ISOLATED=yes and a non-production branch",
+  );
+}
+const referenceNow = new Date("2026-11-26T12:00:00.000Z");
+const day = 24 * 60 * 60 * 1000;
+const at = (offsetDays: number) =>
+  new Date(referenceNow.getTime() + offsetDays * day);
+
+async function findOrCreate<T>(
+  find: () => Promise<T | null>,
+  create: () => Promise<T>,
+): Promise<T> {
+  const existing = await find();
+  return existing ?? create();
+}
+
+type AccountInput = {
+  email: string;
+  fullName: string;
+  role: "student" | "organizer" | "moderator" | "administrator";
+  passwordHash: string;
+  gender: string;
+  contact: string;
+  emailVerified?: boolean;
+  accountState?: string;
+  student?: { academicYear: number; onboardingCompletedAt?: Date | null };
+  moderator?: {
+    approvalStatus: "pending" | "approved" | "rejected";
+    createdByAdminId?: number | null;
+    decidedByAdminId?: number | null;
+    decidedAt?: Date | null;
+    decisionReason?: string | null;
+  };
+  administrator?: { createdByAdminId?: number | null };
+};
+
+/** Upsert User + exactly one subtype in one transaction (deferred role check). */
+async function ensureAccount(input: AccountInput) {
+  return prisma.$transaction(async (tx) => {
+    const user = await tx.user.upsert({
+      where: { email: input.email },
+      update: {},
+      create: {
+        fullName: input.fullName,
+        email: input.email,
+        passwordHash: input.passwordHash,
+        gender: input.gender,
+        contact: input.contact,
+        role: input.role,
+        accountState: input.accountState ?? "active",
+        emailVerifiedAt: input.emailVerified ? referenceNow : null,
+      },
+    });
+
+    switch (input.role) {
+      case "student":
+        await tx.student.upsert({
+          where: { userId: user.userId },
+          update: {},
+          create: {
+            userId: user.userId,
+            academicYear: input.student?.academicYear ?? 1,
+            onboardingCompletedAt: input.student?.onboardingCompletedAt ?? null,
+          },
+        });
+        break;
+      case "organizer":
+        await tx.organizer.upsert({
+          where: { userId: user.userId },
+          update: {},
+          create: { userId: user.userId },
+        });
+        break;
+      case "moderator": {
+        const m = input.moderator;
+        if (!m)
+          throw new Error(`moderator details required for ${input.email}`);
+        await tx.moderator.upsert({
+          where: { userId: user.userId },
+          update: {},
+          create: {
+            userId: user.userId,
+            approvalStatus: m.approvalStatus,
+            createdByAdminId: m.createdByAdminId ?? null,
+            decidedAt: m.decidedAt ?? null,
+            decidedByAdminId: m.decidedByAdminId ?? null,
+            decisionReason: m.decisionReason ?? null,
+          },
+        });
+        break;
+      }
+      case "administrator":
+        await tx.administrator.upsert({
+          where: { userId: user.userId },
+          update: {},
+          create: {
+            userId: user.userId,
+            createdByAdminId: input.administrator?.createdByAdminId ?? null,
+          },
+        });
+        break;
+    }
+
+    return user;
+  });
+}
+
+const interestSeed = [
+  ["Football", "Sports"],
+  ["Basketball", "Sports"],
+  ["Hiking", "Outdoors"],
+  ["Photography", "Arts"],
+  ["Board Games", "Social"],
+  ["Coding", "Technology"],
+  ["Music", "Arts"],
+  ["Volunteering", "Community"],
+  ["Food Tours", "Social"],
+  ["Museums", "Culture"],
+] as const;
+
+const venueSeed = [
+  ["Cairo Stadium Park", "Nasr City", "Sample meetup point, Nasr City"],
+  ["Wadi Degla Protectorate", "Maadi", "Sample meetup point, Maadi"],
+  ["Zamalek Art Gallery", "Zamalek", "Sample meetup point, Zamalek"],
+  ["Rawabet Townhouse", "Downtown", "Sample meetup point, Downtown"],
+  ["Bibliotheca Alexandrina", "Alexandria", "Sample meetup point, Alexandria"],
+  ["Al Azhar Park", "Salah Salem", "Sample meetup point, Cairo"],
+  ["Cairo Festival City", "New Cairo", "Sample meetup point, New Cairo"],
+  ["Maadi Corniche", "Maadi", "Sample meetup point, Maadi"],
+] as const;
+
+const studentNames = [
+  "Yasmine Hassan",
+  "Omar Khaled",
+  "Nour Adel",
+  "Ali Mostafa",
+  "Salma Ibrahim",
+  "Youssef Tarek",
+  "Mariam Fathy",
+  "Hassan Nabil",
+  "Dina Sherif",
+  "Karim Walid",
+  "Aya Mahmoud",
+  "Mohamed Ayman",
+  "Farida Gamal",
+  "Mostafa Hazem",
+  "Rana Ehab",
+  "Amr Sobhy",
+  "Laila Hany",
+  "Tamer Fouad",
+  "Hoda Kamel",
+  "Ziad Ashraf",
+  "Menna Hesham",
+  "Ahmed Ragab",
+  "Sara Magdy",
+  "Khalid Osama",
+] as const;
+
+const outingTitles = [
+  "Sunset football match",
+  "Pickup basketball evening",
+  "Desert trail hike",
+  "Golden hour photo walk",
+  "Board game night",
+  "Intro to TypeScript workshop",
+  "Open mic acoustic night",
+  "Nile cleanup volunteering",
+  "Downtown food crawl",
+  "Islamic Cairo museum tour",
+  "Morning stadium run",
+  "Weekend hiking trip",
+  "Street photography jam",
+  "Catan tournament",
+  "Hack night",
+  "Jazz listening session",
+  "Community tutoring session",
+  "Koshary tasting tour",
+  "Coptic Museum visit",
+  "Five-a-side football",
+  "Rooftop yoga",
+  "Film photography basics",
+  "Quiz night",
+  "Campus coding sprint",
+] as const;
+
+async function ensureReferenceData() {
+  const interests: Interest[] = [];
+  for (const [interestName, interestCategory] of interestSeed) {
+    interests.push(
+      await findOrCreate(
+        () => prisma.interest.findFirst({ where: { interestName } }),
+        () =>
+          prisma.interest.create({ data: { interestName, interestCategory } }),
+      ),
+    );
+  }
+
+  const venues: Venue[] = [];
+  for (const [venueName, generalArea, address] of venueSeed) {
+    venues.push(
+      await findOrCreate(
+        () => prisma.venue.findFirst({ where: { venueName } }),
+        () =>
+          prisma.venue.create({ data: { venueName, generalArea, address } }),
+      ),
+    );
+  }
+
+  return { interests, venues };
+}
+
+async function ensureAdministrator() {
+  const email = process.env.SEED_ADMIN_EMAIL;
+  const password = process.env.SEED_ADMIN_PASSWORD;
+  const fullName = process.env.SEED_ADMIN_NAME ?? "IRL Administrator";
+  const gender = process.env.SEED_ADMIN_GENDER;
+  const contact = process.env.SEED_ADMIN_CONTACT;
+
+  if (email && password) {
+    if (!gender || !contact) {
+      throw new Error("SEED_ADMIN_GENDER and SEED_ADMIN_CONTACT are required with admin credentials");
+    }
+    const existing = await prisma.user.findUnique({ where: { email } });
+
+    if (existing) {
+      // Never overwrite an existing password.
+      return existing;
+    }
+
+    return ensureAccount({
+      email,
+      fullName,
+      role: "administrator",
+      passwordHash: await bcrypt.hash(password, 12),
+      gender,
+      contact,
+      emailVerified: true,
+      administrator: {},
+    });
+  }
+
+  if (mode === "demo") {
+    return ensureAccount({
+      email: "admin@irlg.test",
+      fullName,
+      role: "administrator",
+      passwordHash: await bcrypt.hash(demoPassword!, 12),
+      gender: "prefer_not_to_say",
+      contact: "+201000000001",
+      emailVerified: true,
+      administrator: {},
+    });
+  }
+
+  console.warn(
+    "Skipped administrator: set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD.",
+  );
+
+  return null;
+}
+
+async function seedDemo(adminUserId: number) {
+  const { interests, venues } = await ensureReferenceData();
+  const passwordHash = await bcrypt.hash(demoPassword!, 12);
+
+  // --- Students ---------------------------------------------------------
+  const students: User[] = [];
+  for (let i = 0; i < studentNames.length; i += 1) {
+    const n = i + 1;
+    const user = await ensureAccount({
+      email: `student${String(n).padStart(2, "0")}@eng-st.cu.edu.eg`,
+      fullName: studentNames[i],
+      role: "student",
+      passwordHash,
+      gender: i % 2 === 0 ? "female" : "male",
+      contact: `+2010000${String(1000 + n).slice(-4)}`,
+      emailVerified: true,
+      student: {
+        academicYear: (i % 4) + 1,
+        onboardingCompletedAt: referenceNow,
+      },
+    });
+    students.push(user);
+  }
+
+  // Interests: 3 per student, rotating.
+  for (let i = 0; i < students.length; i += 1) {
+    for (let k = 0; k < 3; k += 1) {
+      const interest = interests[(i + k * 3) % interests.length];
+      await prisma.studentInterest.upsert({
+        where: {
+          studentId_interestId: {
+            studentId: students[i].userId,
+            interestId: interest.interestId,
+          },
+        },
+        update: {},
+        create: {
+          studentId: students[i].userId,
+          interestId: interest.interestId,
+          selectedAt: at(-30 + k),
+        },
+      });
+    }
+  }
+
+  // --- Organizers and organizations ------------------------------------
+  const organizerSpecs = [
+    {
+      email: "organizer01@irlg.test",
+      fullName: "Nadia Fouad",
+      name: "Cairo Tech Community",
+      type: "Technology",
+      description: "Student tech talks and workshops.",
+    },
+    {
+      email: "organizer02@irlg.test",
+      fullName: "Sherif Amin",
+      name: "Campus Arts Society",
+      type: "Arts",
+      description: "Music, photography and museum meetups.",
+    },
+  ];
+  const organizations: { user: User; organization: Organization }[] = [];
+  for (const spec of organizerSpecs) {
+    const organizerUser = await ensureAccount({
+      email: spec.email,
+      fullName: spec.fullName,
+      role: "organizer",
+      passwordHash,
+      gender: "prefer_not_to_say",
+      contact: "+201000000002",
+      emailVerified: true,
+    });
+    const organization = await findOrCreate(
+      () =>
+        prisma.organization.findUnique({
+          where: { organizerId: organizerUser.userId },
+        }),
+      () =>
+        prisma.organization.create({
+          data: {
+            organizerId: organizerUser.userId,
+            organizationName: spec.name,
+            organizationType: spec.type,
+            description: spec.description,
+            contactEmail: spec.email,
+            contactPhone: "+20223456789",
+          },
+        }),
+    );
+    organizations.push({ user: organizerUser, organization });
+  }
+
+  // --- Moderators -------------------------------------------------------
+  const approvedModerator = await ensureAccount({
+    email: "moderator01@irlg.test",
+    fullName: "Heba Salem",
+    role: "moderator",
+    passwordHash,
+    gender: "female",
+    contact: "+201000000003",
+    emailVerified: true,
+    moderator: {
+      approvalStatus: "approved",
+      createdByAdminId: adminUserId,
+      decidedByAdminId: adminUserId,
+      decidedAt: at(-20),
+      decisionReason: "Approved after interview.",
+    },
+  });
+  await ensureAccount({
+    email: "moderator02@irlg.test",
+    fullName: "Mona Adel",
+    role: "moderator",
+    passwordHash,
+    gender: "female",
+    contact: "+201000000004",
+    emailVerified: true,
+    moderator: { approvalStatus: "pending" },
+  });
+  await ensureAccount({
+    email: "moderator03@irlg.test",
+    fullName: "Omar Sabry",
+    role: "moderator",
+    passwordHash,
+    gender: "male",
+    contact: "+201000000005",
+    emailVerified: true,
+    moderator: { approvalStatus: "pending" },
+  });
+
+  // --- Outings ----------------------------------------------------------
+  const outings: Outing[] = [];
+  for (let i = 0; i < outingTitles.length; i += 1) {
+    const title = outingTitles[i];
+    const host = students[i % students.length];
+    const venue = venues[i % venues.length];
+    const interest = interests[i % interests.length];
+    const startAt = at(i - 12);
+    const outing = await findOrCreate(
+      () => prisma.outing.findFirst({ where: { title } }),
+      () =>
+        prisma.outing.create({
+          data: {
+            hostStudentId: host.userId,
+            venueId: venue.venueId,
+            interestId: interest.interestId,
+            title,
+            description: `${title} organised for ${interest.interestName.toLowerCase()} fans.`,
+            startAt,
+            endAt: new Date(startAt.getTime() + 3 * 60 * 60 * 1000),
+            budgetPerPerson: 50 + i * 10,
+            capacity: 8 + (i % 12),
+            audienceGender: i % 5 === 0 ? "female" : "all",
+            minAcademicYear: 1,
+            maxAcademicYear: 4,
+            status: i < 16 ? "completed" : "open",
+            createdAt: at(i - 20),
+          },
+        }),
+    );
+    outings.push(outing);
+  }
+
+  // --- Participation, saves, reviews, memories --------------------------
+  for (let i = 0; i < outings.length; i += 1) {
+    const outing = outings[i];
+    const isPast = i < 16;
+    for (let k = 1; k <= 5; k += 1) {
+      const student = students[(i + k * 2) % students.length];
+      if (student.userId === outing.hostStudentId) continue;
+      await prisma.participation.upsert({
+        where: {
+          studentId_outingId: {
+            studentId: student.userId,
+            outingId: outing.outingId,
+          },
+        },
+        update: {},
+        create: {
+          studentId: student.userId,
+          outingId: outing.outingId,
+          requestedAt: at(i - 15),
+          joinStatus: k <= 4 ? "accepted" : "pending",
+          attendanceStatus: isPast
+            ? k === 4
+              ? "no_show"
+              : "attended"
+            : "not_recorded",
+          studentContactConsent: k % 2 === 0,
+          hostContactConsent: k <= 2,
+        },
+      });
+      if (isPast && k <= 4) {
+        await prisma.review.upsert({
+          where: {
+            studentId_outingId: {
+              studentId: student.userId,
+              outingId: outing.outingId,
+            },
+          },
+          update: {},
+          create: {
+            studentId: student.userId,
+            outingId: outing.outingId,
+            rating: 3 + (k % 3),
+            comment: `Good ${outing.title.toLowerCase()}, would join again.`,
+            createdAt: at(i - 10),
+          },
+        });
+      }
+    }
+
+    if (i % 3 === 0) {
+      const saver = students[(i + 7) % students.length];
+      await prisma.savedOuting.upsert({
+        where: {
+          studentId_outingId: {
+            studentId: saver.userId,
+            outingId: outing.outingId,
+          },
+        },
+        update: {},
+        create: {
+          studentId: saver.userId,
+          outingId: outing.outingId,
+          savedAt: at(i - 8),
+          reminderEnabled: i % 2 === 0,
+        },
+      });
+    }
+
+    if (isPast && i % 2 === 0) {
+      const author = students[(i + 3) % students.length];
+      const memory = await findOrCreate(
+        () =>
+          prisma.memory.findFirst({
+            where: { studentId: author.userId, outingId: outing.outingId },
+          }),
+        () =>
+          prisma.memory.create({
+            data: {
+              studentId: author.userId,
+              outingId: outing.outingId,
+              note: `Highlights from ${outing.title.toLowerCase()}.`,
+              photoUrl: `https://example.test/memories/${outing.outingId}.jpg`,
+              createdAt: at(i - 9),
+            },
+          }),
+      );
+      const commenter = students[(i + 9) % students.length];
+      await findOrCreate(
+        () =>
+          prisma.memoryComment.findFirst({
+            where: { memoryId: memory.memoryId, studentId: commenter.userId },
+          }),
+        () =>
+          prisma.memoryComment.create({
+            data: {
+              memoryId: memory.memoryId,
+              studentId: commenter.userId,
+              content: "Great photos, thanks for sharing!",
+              createdAt: at(i - 8),
+            },
+          }),
+      );
+      await prisma.memoryReaction.upsert({
+        where: {
+          studentId_memoryId: {
+            studentId: commenter.userId,
+            memoryId: memory.memoryId,
+          },
+        },
+        update: {},
+        create: { studentId: commenter.userId, memoryId: memory.memoryId },
+      });
+    }
+  }
+
+  // --- Carpool ----------------------------------------------------------
+  for (let i = 0; i < 6; i += 1) {
+    const outing = outings[i + 16];
+    const driver = students[(i + 1) % students.length];
+    if (driver.userId === outing.hostStudentId) continue;
+    const departureArea = `Meeting point ${i + 1}`;
+    const ride = await findOrCreate(
+      () =>
+        prisma.carpoolRide.findFirst({
+          where: { outingId: outing.outingId, departureArea },
+        }),
+      () =>
+        prisma.carpoolRide.create({
+          data: {
+            driverStudentId: driver.userId,
+            outingId: outing.outingId,
+            departureAt: new Date(outing.startAt.getTime() - 45 * 60 * 1000),
+            departureArea,
+            seatCapacity: 3,
+            rideStatus: "open",
+          },
+        }),
+    );
+    for (let k = 0; k < 2; k += 1) {
+      const passenger = students[(i + 5 + k) % students.length];
+      if (passenger.userId === driver.userId) continue;
+      await prisma.carpoolRequest.upsert({
+        where: {
+          studentId_rideId: {
+            studentId: passenger.userId,
+            rideId: ride.rideId,
+          },
+        },
+        update: {},
+        create: {
+          studentId: passenger.userId,
+          rideId: ride.rideId,
+          requestedAt: at(i - 2),
+          requestStatus: k === 0 ? "accepted" : "pending",
+        },
+      });
+    }
+  }
+
+  // --- Announcements ----------------------------------------------------
+  for (let i = 0; i < 6; i += 1) {
+    const { user: organizerUser, organization } =
+      organizations[i % organizations.length];
+    const title = `Announcement ${i + 1}: ${i % 2 === 0 ? "tech meetup" : "arts workshop"}`;
+    await findOrCreate(
+      () => prisma.announcement.findFirst({ where: { title } }),
+      () =>
+        prisma.announcement.create({
+          data: {
+            organizationId: organization.organizationId,
+            createdByOrganizerId: organizerUser.userId,
+            title,
+            description: `Details for ${title.toLowerCase()}.`,
+            category: i % 2 === 0 ? "technology" : "arts",
+            locationOrLink: "https://example.test/announcements",
+            publishStartAt: at(-5),
+            publishEndAt: at(25),
+            lifecycleState: "published",
+            createdAt: at(-6),
+          },
+        }),
+    );
+  }
+
+  // --- Reports and sanctions -------------------------------------------
+  type ReportSpec = {
+    reason: string;
+    severity: string;
+    targetUserId?: number;
+    targetOutingId?: number;
+    decisionType?: string;
+    decisionReason?: string;
+  };
+  const reportSpecs: ReportSpec[] = [
+    {
+      reason: "Inappropriate comment on an outing",
+      severity: "medium",
+      targetUserId: students[4].userId,
+      decisionType: "warning",
+      decisionReason: "First warning issued.",
+    },
+    { reason: "Spam announcement", severity: "low" },
+    {
+      reason: "Unsafe behaviour at a meetup",
+      severity: "high",
+      targetOutingId: outings[2].outingId,
+      decisionType: "suspension",
+      decisionReason: "Temporary suspension.",
+    },
+  ];
+
+  for (const spec of reportSpecs) {
+    const targetAnnouncement = await prisma.announcement.findFirst({
+      where: { title: "Announcement 1: tech meetup" },
+    });
+    const report = await findOrCreate(
+      () => prisma.report.findFirst({ where: { reason: spec.reason } }),
+      () =>
+        prisma.report.create({
+          data: {
+            submittedByStudentId: students[0].userId,
+            targetUserId: spec.targetUserId ?? null,
+            targetOutingId: spec.targetOutingId ?? null,
+            targetAnnouncementId:
+              spec.targetUserId || spec.targetOutingId
+                ? null
+                : (targetAnnouncement?.announcementId ?? null),
+            submittedAt: at(-7),
+            severity: spec.severity,
+            reason: spec.reason,
+            decidedByModeratorId: spec.decisionType
+              ? approvedModerator.userId
+              : null,
+            decisionType: spec.decisionType ?? null,
+            decisionReason: spec.decisionReason ?? null,
+            decidedAt: spec.decisionType ? at(-5) : null,
+          },
+        }),
+    );
+
+    if (spec.decisionType === "suspension") {
+      await findOrCreate(
+        () =>
+          prisma.accountSanction.findFirst({
+            where: { reason: "Temporary suspension for unsafe behaviour" },
+          }),
+        () =>
+          prisma.accountSanction.create({
+            data: {
+              receivedByUserId: students[4].userId,
+              issuedByUserId: approvedModerator.userId,
+              reportId: report.reportId,
+              sanctionType: "suspension",
+              reason: "Temporary suspension for unsafe behaviour",
+              issuedAt: at(-5),
+              expiresAt: at(5),
+            },
+          }),
+      );
+    }
+  }
+
+  // --- Badges, quests, completions -------------------------------------
+  const badgeNames = [
+    "First Outing",
+    "Social Butterfly",
+    "Trail Blazer",
+    "Code Contributor",
+  ];
+  const badges: Badge[] = [];
+  for (const badgeName of badgeNames) {
+    badges.push(
+      await findOrCreate(
+        () => prisma.badge.findFirst({ where: { badgeName } }),
+        () =>
+          prisma.badge.create({
+            data: {
+              badgeName,
+              description: `${badgeName} badge`,
+              createdByAdminId: adminUserId,
+            },
+          }),
+      ),
+    );
+  }
+
+  const questSpecs = [
+    {
+      questName: "Join five outings",
+      questType: "participation",
+      targetValue: 5,
+      rewardPoints: 50,
+    },
+    {
+      questName: "Write three reviews",
+      questType: "review",
+      targetValue: 3,
+      rewardPoints: 30,
+    },
+    {
+      questName: "Share a memory",
+      questType: "memory",
+      targetValue: 1,
+      rewardPoints: 20,
+    },
+    {
+      questName: "Invite a friend",
+      questType: "referral",
+      targetValue: 1,
+      rewardPoints: 40,
+    },
+  ];
+  const quests: Quest[] = [];
+  for (let i = 0; i < questSpecs.length; i += 1) {
+    const spec = questSpecs[i];
+    quests.push(
+      await findOrCreate(
+        () => prisma.quest.findFirst({ where: { questName: spec.questName } }),
+        () =>
+          prisma.quest.create({
+            data: {
+              createdByAdminId: adminUserId,
+              badgeId: badges[i].badgeId,
+              questName: spec.questName,
+              description: spec.questName,
+              questType: spec.questType,
+              targetValue: spec.targetValue,
+              rewardPoints: spec.rewardPoints,
+              startAt: at(-30),
+              endAt: at(30),
+              isEnabled: true,
+            },
+          }),
+      ),
+    );
+  }
+
+  for (let i = 0; i < quests.length; i += 1) {
+    const student = students[i * 3];
+    await prisma.questCompletion.upsert({
+      where: {
+        studentId_questId: {
+          studentId: student.userId,
+          questId: quests[i].questId,
+        },
+      },
+      update: {},
+      create: {
+        studentId: student.userId,
+        questId: quests[i].questId,
+        completedAt: at(-2),
+      },
+    });
+  }
+
+  // --- Blocks -----------------------------------------------------------
+  for (let i = 0; i < 3; i += 1) {
+    const blocker = students[i * 2];
+    const blocked = students[i * 2 + 1];
+    await prisma.userBlock.upsert({
+      where: {
+        blockingUserId_blockedUserId: {
+          blockingUserId: blocker.userId,
+          blockedUserId: blocked.userId,
+        },
+      },
+      update: {},
+      create: {
+        blockingUserId: blocker.userId,
+        blockedUserId: blocked.userId,
+        blockedAt: at(-3),
+      },
+    });
+  }
+
+  return {
+    students,
+    outings,
+    interests,
+    venues,
+    organizations,
+    badges,
+    quests,
+  };
+}
+
+async function main() {
+  console.log(`Seeding in ${mode} mode.`);
+
+  const admin = await ensureAdministrator();
+
+  if (mode === "bootstrap") {
+    const { interests, venues } = await ensureReferenceData();
+    console.log(
+      `Bootstrap complete: ${interests.length} interests, ${venues.length} venues, administrator ${admin ? "present" : "skipped"}.`,
+    );
+    return;
+  }
+
+  if (!admin) throw new Error("Demo mode requires an administrator");
+  const demo = await seedDemo(admin.userId);
+
+  const counts = {
+    users: await prisma.user.count(),
+    students: await prisma.student.count(),
+    organizers: await prisma.organizer.count(),
+    moderators: await prisma.moderator.count(),
+    interests: await prisma.interest.count(),
+    venues: await prisma.venue.count(),
+    outings: await prisma.outing.count(),
+    participations: await prisma.participation.count(),
+    reviews: await prisma.review.count(),
+    memories: await prisma.memory.count(),
+    announcements: await prisma.announcement.count(),
+    reports: await prisma.report.count(),
+    quests: await prisma.quest.count(),
+  };
+
+  console.log("Demo seed complete:", counts);
+  console.log(
+    "Demo credentials were supplied privately; no password is printed.",
+  );
+  console.log(
+    `Students: ${demo.students.length}, outings: ${demo.outings.length}`,
+  );
+}
+
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

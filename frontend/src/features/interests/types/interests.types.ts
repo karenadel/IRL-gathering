@@ -1,8 +1,7 @@
-
 export interface Interest {
-  interestId: number;
-  interestName: string;
-  interestCategory: string | null;
-  approvalStatus: string;
+  id: number;
+  name: string;
+  category: string | null;
   isCustom: boolean;
+  canDelete: boolean;
 }

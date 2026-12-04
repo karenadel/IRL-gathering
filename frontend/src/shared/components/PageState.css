@@ -1,0 +1,88 @@
+/* Shared centered loading / error state. Matches the original
+   organization-profile state design so every page feels the same. */
+
+.page-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 350px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.page-state--full {
+  min-height: 100dvh;
+  padding: 24px;
+}
+
+.page-state p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.page-state h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.page-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.page-state button {
+  padding: 14px 22px;
+  border: 1px solid var(--berry-700);
+  border-radius: 4px;
+  background: var(--berry-700);
+  color: var(--cream-50);
+  font: 600 14px/1 var(--font-body);
+  cursor: pointer;
+  transition:
+    background 250ms var(--ease-out),
+    border-color 250ms var(--ease-out);
+}
+
+.page-state button:hover {
+  background: var(--plum-700);
+  border-color: var(--plum-700);
+}
+
+.page-state button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(216, 101, 150, 0.45);
+}
+
+.page-state__spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--pink-100);
+  border-top-color: var(--berry-700);
+  border-radius: 50%;
+  animation: page-state-spin 0.8s linear infinite;
+}
+
+@keyframes page-state-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-state__spinner {
+    animation-duration: 2.4s;
+  }
+
+  .page-state button {
+    transition: none;
+  }
+}

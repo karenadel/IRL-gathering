@@ -1,19 +1,35 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 
-import { registerStudent, registerOrganizer } from "../api/auth.api";
+import {
+  registerStudent,
+  registerOrganizer,
+  registerModerator,
+} from "../api/auth.api";
 import { ACCOUNT_TYPES } from "../config/accountTypes";
-import type { CurrentUser, SignupAccountType } from "../types/auth.types";
-import { getInterests } from "../../interests/api/interests.api";
-import type { Interest } from "../../interests/types/interests.types";
+import type {
+  CurrentUser,
+  EmailVerificationResult,
+  SignupAccountType,
+} from "../types/auth.types";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
-import { isValidUniversityEmail } from "../../../shared/utils/validateUniversityEmail";
+import {
+  isValidEmail,
+  isValidUniversityEmail,
+  normalizeEmail,
+} from "../../../shared/utils/validateUniversityEmail";
+import { authFieldErrors } from "../utils/authErrors";
+import { validatePassword } from "../utils/passwordPolicy";
+import { startCooldown, verifySendCooldownKey } from "../utils/cooldownStore";
 import PasswordInput from "./PasswordInput";
 import "./AuthForm.css";
 
 interface Props {
   type: SignupAccountType;
   onBack: () => void;
-  onRegistered?: (user: CurrentUser) => void;
+  onRegistered?: (
+    user: CurrentUser,
+    emailVerification: EmailVerificationResult
+  ) => void;
 }
 
 interface FieldProps {
@@ -39,57 +55,64 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [interests, setInterests] = useState<Interest[]>([]);
-  const [selected, setSelected] = useState<number[]>([]);
-
-  // Load interests only for the student form
-  useEffect(() => {
-    if (type !== "student") return;
-    let cancelled = false;
-
-    getInterests()
-      .then((list) => {
-        if (!cancelled) setInterests(list);
-      })
-      .catch(() => {
-        if (!cancelled) setMessage({ kind: "err", text: "Couldn’t load interests." });
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [type]);
-
-  function toggleInterest(id: number) {
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
+
     const form = new FormData(e.currentTarget);
     const get = (key: string) => String(form.get(key) ?? "").trim();
     const password = String(form.get("password") ?? "");
     const confirmPassword = String(form.get("confirmPassword") ?? "");
+    const email = normalizeEmail(get("email"));
 
     setErrors({});
     setMessage(null);
 
-    // TODO: no confirmed backend route for moderator requests yet.
-    if (type === "moderator") {
-      setMessage({ kind: "err", text: "Moderator requests aren’t available yet." });
-      return;
+    const phoneDigits = get("contact").replace(/[\s-]/g, "").replace(/^0/, "");
+    const fullName = get("fullName").replace(/\s+/g, " ");
+    const gender = get("gender");
+
+    // Client-side checks mirror the backend validation. confirmPassword is
+    // never sent to the API.
+    const problems: Record<string, string> = {};
+
+    if (fullName.length < 2) {
+      problems.fullName = "Enter your full name.";
+    } else if (fullName.length > 150) {
+      problems.fullName = "Use 150 characters or fewer.";
     }
 
-    // Client-side checks. confirmPassword is never sent to the API.
-    const problems: Record<string, string> = {};
-    if (type === "student" && !isValidUniversityEmail(get("email"))) {
+    if (!isValidEmail(email)) {
+      problems.email = "Enter a valid email address.";
+    } else if (type === "student" && !isValidUniversityEmail(email)) {
       problems.email = "Use your @eng-st.cu.edu.eg email.";
     }
-    if (password !== confirmPassword) {
+
+    const passwordProblem = validatePassword(password);
+    if (passwordProblem) problems.password = passwordProblem;
+
+    if (!confirmPassword) {
+      problems.confirmPassword = "Confirm your password.";
+    } else if (password !== confirmPassword) {
       problems.confirmPassword = "Passwords don’t match.";
     }
+
+    if (!/^1[0125]\d{8}$/.test(phoneDigits)) {
+      problems.contact = "Enter a valid Egyptian mobile number, e.g. 1012345678.";
+    }
+
+    if (gender !== "male" && gender !== "female") {
+      problems.gender = "Select a gender.";
+    }
+
+    if (type === "student") {
+      const academicYear = Number(get("academicYear"));
+      if (!Number.isInteger(academicYear) || academicYear < 1 || academicYear > 5) {
+        problems.academicYear = "Select your academic year.";
+      }
+    }
+
     if (Object.keys(problems).length > 0) {
       setErrors(problems);
       return;
@@ -97,28 +120,43 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
 
     setBusy(true);
     try {
+      const account = {
+        fullName,
+        email,
+        password,
+        gender: gender as "male" | "female",
+        contact: `+20${phoneDigits}`,
+      };
       const response =
         type === "student"
           ? await registerStudent({
-              fullName: get("fullName"),
-              email: get("email"),
-              password,
+              ...account,
               academicYear: Number(get("academicYear")),
-              interestIds: selected,
             })
-          : await registerOrganizer({
-              organizationName: get("organizationName"),
-              email: get("email"),
-              password,
-              description: get("description"),
-            });
+          : type === "organizer"
+            ? await registerOrganizer(account)
+            : await registerModerator(account);
+
+      if (
+        response.emailVerification.status === "sent" &&
+        response.emailVerification.retryAfterSeconds > 0
+      ) {
+        startCooldown(
+          verifySendCooldownKey(email),
+          response.emailVerification.retryAfterSeconds
+        );
+      }
 
       setMessage({ kind: "ok", text: "Account created." });
-      onRegistered?.(response.user); // use response.user to decide the next screen
+      onRegistered?.(response.user, response.emailVerification);
     } catch (err) {
       const apiError = getApiError(err);
-      setErrors(apiError.fieldErrors ?? {});
-      setMessage({ kind: "err", text: apiError.message });
+      const fieldErrors = authFieldErrors(apiError);
+
+      setErrors(fieldErrors);
+      if (Object.keys(fieldErrors).length === 0) {
+        setMessage({ kind: "err", text: apiError.message });
+      }
     } finally {
       setBusy(false);
     }
@@ -132,16 +170,16 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
       <h1>Create your account</h1>
       <p className="form-intro">{config.intro}</p>
 
-      <form onSubmit={handleSubmit}>
-        {type === "organizer" ? (
-          <Field id="organizationName" label="Organization name" error={errors.organizationName}>
-            <input id="organizationName" name="organizationName" required />
-          </Field>
-        ) : (
-          <Field id="fullName" label="Full name" error={errors.fullName}>
-            <input id="fullName" name="fullName" autoComplete="name" required />
-          </Field>
-        )}
+      <form onSubmit={handleSubmit} noValidate>
+        <Field id="fullName" label="Full name" error={errors.fullName}>
+          <input
+            id="fullName"
+            name="fullName"
+            autoComplete="name"
+            aria-invalid={Boolean(errors.fullName) || undefined}
+            required
+          />
+        </Field>
 
         <Field id="email" label="Email" error={errors.email}>
           <input
@@ -150,6 +188,7 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
             type="email"
             autoComplete="email"
             placeholder={type === "student" ? "you@eng-st.cu.edu.eg" : undefined}
+            aria-invalid={Boolean(errors.email) || undefined}
             required
           />
         </Field>
@@ -158,62 +197,79 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
           <PasswordInput
             id="password"
             name="password"
-            minLength={8}
+            minLength={12}
             autoComplete="new-password"
+            aria-invalid={Boolean(errors.password) || undefined}
             required
           />
+          <p className="form-hint">Use at least 12 characters.</p>
         </Field>
 
         <Field id="confirmPassword" label="Confirm password" error={errors.confirmPassword}>
           <PasswordInput
             id="confirmPassword"
             name="confirmPassword"
-            minLength={8}
+            minLength={12}
             autoComplete="new-password"
+            aria-invalid={Boolean(errors.confirmPassword) || undefined}
             required
           />
         </Field>
 
-        {type === "student" && (
-          <>
+        <>
+          {type === "student" && (
             <Field id="academicYear" label="Academic year" error={errors.academicYear}>
-              <select id="academicYear" name="academicYear" defaultValue="" required>
+              <select
+                id="academicYear"
+                name="academicYear"
+                defaultValue=""
+                aria-invalid={Boolean(errors.academicYear) || undefined}
+                required
+              >
                 <option value="" disabled>
                   Select
                 </option>
-                {[1, 2, 3, 4].map((y) => (
+                {[1, 2, 3, 4, 5].map((y) => (
                   <option key={y} value={y}>
                     Year {y}
                   </option>
                 ))}
               </select>
             </Field>
-
-            <div className="form-field">
-              <label>Interests</label>
-              <div className="chips">
-                {interests.map((i) => (
-                  <button
-                    key={i.interestId}
-                    type="button"
-                    className={`chip ${selected.includes(i.interestId) ? "chip--on" : ""}`}
-                    aria-pressed={selected.includes(i.interestId)}
-                    onClick={() => toggleInterest(i.interestId)}
-                  >
-                    {i.interestName}
-                  </button>
-                ))}
-              </div>
-              {errors.interestIds && <p className="form-field__error">{errors.interestIds}</p>}
-            </div>
-          </>
-        )}
-
-        {type === "organizer" && (
-          <Field id="description" label="Description" error={errors.description}>
-            <textarea id="description" name="description" rows={3} required />
+          )}
+          <Field id="gender" label="Gender" error={errors.gender}>
+            <select
+              id="gender"
+              name="gender"
+              defaultValue=""
+              aria-invalid={Boolean(errors.gender) || undefined}
+              required
+            >
+              <option value="" disabled>
+                Select
+              </option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
           </Field>
-        )}
+
+          <Field id="contact" label="Phone number" error={errors.contact}>
+            <div className="phone-input">
+              <span className="phone-input__prefix">+20</span>
+              <input
+                id="contact"
+                name="contact"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                placeholder="1012345678"
+                maxLength={11}
+                aria-invalid={Boolean(errors.contact) || undefined}
+                required
+              />
+            </div>
+          </Field>
+        </>
 
         <button className="form-submit" type="submit" disabled={busy}>
           {busy ? "Please wait…" : config.submitLabel}

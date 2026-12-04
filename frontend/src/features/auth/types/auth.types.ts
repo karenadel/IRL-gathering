@@ -10,25 +10,44 @@ export type AccountState =
   | "banned"
   | "deactivated";
 
-export type StudentIdStatus =
-  | "not_submitted"
-  | "pending"
-  | "approved"
-  | "rejected";
+export type Gender = "male" | "female" | "prefer_not_to_say";
+export type ModeratorApprovalStatus = "pending" | "approved" | "rejected";
 
 export interface CurrentUser {
   id: string;
-  fullName: string | null;
+  fullName: string;
   email: string;
   role: UserRole;
   accountState: AccountState;
   emailVerified: boolean;
-  studentIdStatus: StudentIdStatus | null;
   academicYear: number | null;
+  onboardingComplete: boolean;
+  moderatorApprovalStatus: ModeratorApprovalStatus | null;
 }
 
 export interface IdentityResponse {
   user: CurrentUser;
+}
+
+export interface EmailVerificationResult {
+  status: "sent" | "failed";
+  retryAfterSeconds: number;
+}
+
+export interface RegistrationResponse extends IdentityResponse {
+  emailVerification: EmailVerificationResult;
+}
+
+export interface EmailVerificationSendResponse {
+  emailVerification: EmailVerificationResult;
+}
+
+export interface PasswordResetRequestResponse {
+  message: string;
+}
+
+export interface PasswordResetVerifyResponse {
+  resetToken: string;
 }
 
 export interface LoginCredentials {
@@ -37,28 +56,26 @@ export interface LoginCredentials {
 }
 
 
-export interface StudentSignupData {
+export interface AccountSignupData {
   fullName: string;
   email: string;
   password: string;
-  academicYear: number;
-  interestIds: number[];
+  gender: Gender;
+  contact: string;
 }
 
-
-export interface OrganizerSignupData {
-  organizationName: string;
-  email: string;
-  password: string;
-  description: string;
+export interface StudentSignupData extends AccountSignupData {
+  academicYear: number;
 }
 
 export interface EmailVerificationData {
   code: string;
 }
 
-
-
 // The three account types a person can pick on the signup page.
 // (UserRole also contains "administrator", but admins are never self-registered.)
 export type SignupAccountType = "student" | "organizer" | "moderator";
+export interface ChangePasswordData {
+  currentPassword: string;
+  newPassword: string;
+}

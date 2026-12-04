@@ -1,14 +1,49 @@
-import cors from "cors";
 import express from "express";
 import swaggerUi from "swagger-ui-express";
+import { env } from "./config/env";
 import { prisma } from "./config/prisma";
+import { administrationRouter } from "./features/administration/moderator-requests.routes";
+import { adminVenuesRouter } from "./features/administration/venues.routes";
+import { authRouter } from "./features/auth/routes";
+import { interestsRouter } from "./features/catalog/interests.routes";
+import { organizationsRouter } from "./features/organizations/organization.routes";
+import { profileRouter } from "./features/profiles/interests.routes";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware";
+import { AppError } from "./shared/errors";
 import { openApiDocument } from "./openapi";
-
+import { venuesRouter } from "./features/catalog/venues.routes";
+import { outingsRouter } from "./features/outings/outings.routes";
+import { blocksRouter } from "./features/moderation/blocks.routes";
+import { accountRestrictionsRouter } from "./features/moderation/account-restrictions.routes";
+import { organizerAnnouncementsRouter } from "./features/announcements/announcement.routes";
+import { savedAnnouncementsRouter } from "./features/announcements/saved-announcement.routes";
 export const app = express();
 
-app.use(cors());
 app.use(express.json());
+// Cookie authentication is intended for same-origin requests (including the
+// Vite proxy). A browser-supplied Origin must be explicitly trusted for writes.
+app.use("/api", (request, _response, next) => {
+  if (["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+    next();
+    return;
+  }
+  const origin = request.headers.origin;
+  const host = request.headers.host;
+  const sameOrigin = host && origin === `${request.protocol}://${host}`;
+  if (origin && !sameOrigin && !env.allowedOrigins.includes(origin)) {
+    next(
+      new AppError(403, "ORIGIN_FORBIDDEN", "Request origin is not allowed"),
+    );
+    return;
+  }
+  // Browsers send Origin on state-changing requests. Tests and CLI clients
+  // without one must use the bearer-free login/signup or supply a trusted Origin.
+  if (!origin && request.headers.cookie) {
+    next(new AppError(403, "ORIGIN_REQUIRED", "Request origin is required"));
+    return;
+  }
+  next();
+});
 app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
 
 app.get("/health", (_request, response) => {
@@ -24,6 +59,19 @@ app.get("/api/db-health", async (_request, response) => {
     response.status(503).json({ status: "database-unavailable" });
   }
 });
+
+app.use("/api/auth", authRouter);
+app.use("/api/interests", interestsRouter);
+app.use("/api/profile", profileRouter);
+app.use("/api/organizations", organizationsRouter);
+app.use("/api/admin/venues", adminVenuesRouter);
+app.use("/api/admin", administrationRouter);
+app.use("/api/venues", venuesRouter);
+app.use("/api/outings", outingsRouter);
+app.use("/api/blocks", blocksRouter);
+app.use("/api/moderation", accountRestrictionsRouter);
+app.use("/api/organizer/announcements", organizerAnnouncementsRouter);
+app.use("/api/announcements", savedAnnouncementsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
