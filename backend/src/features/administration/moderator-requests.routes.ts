@@ -71,7 +71,10 @@ administrationRouter.post(
       throw new AppError(400, "VALIDATION_ERROR", "decision must be approved or rejected");
     }
 
-    const reason = optionalString(data.reason, "reason", 1000);
+    // Approval has no reason field; rejection may record an optional explanation.
+    const reason = decision === "rejected"
+      ? optionalString(data.reason, "reason", 1000)
+      : null;
 
     const applicant = await prisma.moderator.findUnique({
       where: { userId },

@@ -201,6 +201,7 @@ export const administrationOpenApiPaths = {
     post: {
       tags: ["Administration"],
       summary: "Approve or reject a pending moderator application",
+      description: "Approvals require only a decision and record no reason. A rejection may include an optional reason (up to 1000 characters).",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -220,12 +221,35 @@ export const administrationOpenApiPaths = {
               type: "string",
               enum: ["approved", "rejected"],
             },
-            reason: { type: "string", maxLength: 1000, nullable: true },
+            reason: {
+              type: "string",
+              maxLength: 1000,
+              nullable: true,
+              description: "Optional for rejection; ignored for approval.",
+            },
           },
         }),
       },
       responses: {
-        "200": { description: "Application decided" },
+        "200": {
+          description: "Application decided; approval returns decisionReason: null",
+          ...jsonContent({
+            type: "object",
+            required: ["request"],
+            properties: {
+              request: {
+                type: "object",
+                required: ["userId", "status", "decidedAt", "decisionReason"],
+                properties: {
+                  userId: { type: "string" },
+                  status: { type: "string", enum: ["approved", "rejected"] },
+                  decidedAt: { type: "string", format: "date-time" },
+                  decisionReason: { type: "string", nullable: true },
+                },
+              },
+            },
+          }),
+        },
         "400": errorResponse("Decision is invalid"),
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Administrator role required"),
