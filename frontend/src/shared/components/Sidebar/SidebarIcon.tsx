@@ -104,6 +104,55 @@ function SidebarIcon({ name }: SidebarIconProps) {
             <path d="M10 12v2h4v-2" />
           </svg>
         );
+
+      case "dashboard":
+        return (
+          <svg {...commonProps}>
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+        );
+
+      case "users":
+        return (
+          <svg {...commonProps}>
+            <circle cx="9" cy="8" r="3.2" />
+            <path d="M3.5 20c0-3.1 2.4-5.3 5.5-5.3s5.5 2.2 5.5 5.3" />
+            <path d="M16 5.2a3 3 0 0 1 0 5.6" />
+            <path d="M17.5 14.8c1.9.6 3 2.2 3 4.2" />
+          </svg>
+        );
+
+      case "staff":
+        return (
+          <svg {...commonProps}>
+            <rect x="4" y="5" width="16" height="14" rx="2" />
+            <circle cx="9" cy="10" r="2" />
+            <path d="M6.5 16c0-1.6 1.2-2.6 2.5-2.6s2.5 1 2.5 2.6" />
+            <path d="M14 9h3.5M14 12h3.5M14 15h2.5" />
+          </svg>
+        );
+
+      case "reports":
+        return (
+          <svg {...commonProps}>
+            <path d="M5 21V4" />
+            <path d="M5 4h11l-2 3.5L16 11H5" />
+          </svg>
+        );
+
+      case "statistics":
+        return (
+          <svg {...commonProps}>
+            <path d="M4 20V4" />
+            <path d="M4 20h16" />
+            <rect x="8" y="12" width="3" height="5" rx="0.6" />
+            <rect x="13" y="8" width="3" height="9" rx="0.6" />
+            <rect x="18" y="5" width="2.5" height="12" rx="0.6" />
+          </svg>
+        );
   }
 }
 

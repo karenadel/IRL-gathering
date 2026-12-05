@@ -1,5 +1,6 @@
 
 import { Routes, Route, Navigate } from "react-router-dom";
+
 import AuthPage from "./features/auth/pages/AuthPage";
 import { useAuth } from "./features/auth/hooks/useAuth";
 import RestrictedAccountPage from "./features/auth/pages/RestrictedAccountPage";
@@ -7,14 +8,18 @@ import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RoleRoute from "./features/auth/components/RoleRoute";
 import VerifyEmailRoute from "./features/auth/components/VerifyEmailRoute";
 import GuestRoute from "./features/auth/components/GuestRoute";
+
 import OnboardingRoute from "./features/onboarding/components/OnboardingRoute";
 import InterestsOnboardingPage from "./features/onboarding/pages/InterestsOnboardingPage";
 import OrganizationSetupPage from "./features/onboarding/pages/OrganizationSetupPage";
 import AwaitingApprovalPage from "./features/onboarding/pages/AwaitingApprovalPage";
-import ProfilePage from "./features/profile/pages/ProfilePage";
 import ModeratorRejectedPage from "./features/onboarding/pages/ModeratorRejectedPage";
+
+import ProfilePage from "./features/profile/pages/ProfilePage";
+
 import ChangePasswordPage from "./features/auth/pages/ChangePasswordPage";
 import PasswordResetPage from "./features/auth/pages/PasswordResetPage";
+
 import OrganizerLayout from "./features/organizer/layouts/OrganizerLayout";
 import MyAnnouncementsPage from "./features/organizer/pages/MyAnnouncementsPage";
 import AddAnnouncementPage from "./features/organizer/pages/AddAnnouncementPage";
@@ -22,21 +27,42 @@ import EditAnnouncementPage from "./features/organizer/pages/EditAnnouncementPag
 import OrganizationProfilePage from "./features/organizer/pages/OrganizationProfilePage";
 import OrganizerAccountPage from "./features/organizer/pages/OrganizerAccountPage";
 
+import AdminLayout from "./features/admin/layouts/AdminLayout";
+import AdminOverviewPage from "./features/admin/pages/AdminOverviewPage";
+import AccountManagementPage from "./features/admin/pages/AccountManagementPage";
+import StaffManagementPage from "./features/admin/pages/StaffManagementPage";
+import ReportsModerationPage from "./features/admin/pages/ReportsModerationPage";
+import InterestManagementPage from "./features/admin/pages/InterestManagementPage";
+import VenueManagementPage from "./features/admin/pages/VenueManagementPage";
+import QuestsBadgesPage from "./features/admin/pages/QuestsBadgesPage";
+import StatisticsPage from "./features/admin/pages/StatisticsPage";
+
+import ModeratorLayout from "./features/moderator/layouts/ModeratorLayout";
+import ModeratorOverviewPage from "./features/moderator/pages/ModeratorOverviewPage";
+import ModeratorVenueManagementPage from "./features/moderator/pages/ModeratorVenueManagementPage";
+import ModeratorAnnouncementReviewPage from "./features/moderator/pages/ModeratorAnnouncementReviewPage";
+import ModeratorOutingModerationPage from "./features/moderator/pages/ModeratorOutingModerationPage";
+import ModeratorReportsModerationPage from "./features/moderator/pages/ModeratorReportsModerationPage";
+
 import StudentHomePage from "./features/student-home/pages/StudentHomePage";
 import CreateOutingPage from "./features/outings/pages/CreateOutingPage";
 
 function HomePage() {
-  return <h1>IRL Gathering</h1>;
-}
+  const { user } = useAuth();
 
-function AdminPage() {
-  return <h1>Admin Dashboard</h1>;
+  if (
+    user?.role === "moderator" &&
+    user.moderatorApprovalStatus === "approved"
+  ) {
+    return <Navigate to="/moderator" replace />;
+  }
+
+  return <h1>IRL Gathering</h1>;
 }
 
 function App() {
   const { authError } = useAuth();
 
-  // Show restriction message for suspended accounts.
   if (authError?.code === "ACCOUNT_SUSPENDED") {
     return <RestrictedAccountPage />;
   }
@@ -116,50 +142,79 @@ function App() {
             element={<ChangePasswordPage />}
           />
 
+          {/* Student previews */}
+          <Route
+            path="/student/home"
+            element={<StudentHomePage />}
+          />
+
+          <Route
+            path="/student/outings/create"
+            element={<CreateOutingPage />}
+          />
+
+          {/* Organizer preview */}
           <Route path="/preview/organizer" element={<OrganizerLayout />}>
             <Route
               index
               element={<Navigate to="announcements" replace />}
             />
-
             <Route
               path="announcements"
               element={<MyAnnouncementsPage />}
             />
-
             <Route
               path="announcements/new"
               element={<AddAnnouncementPage />}
             />
-
             <Route
               path="announcements/:id/edit"
               element={<EditAnnouncementPage />}
             />
-
             <Route
               path="organization"
               element={<OrganizationProfilePage />}
             />
-
             <Route
               path="account"
               element={<OrganizerAccountPage />}
             />
           </Route>
+
+          {/* Admin preview */}
+          <Route path="/preview/admin" element={<AdminLayout />}>
+            <Route index element={<Navigate to="overview" replace />} />
+            <Route path="overview" element={<AdminOverviewPage />} />
+            <Route path="accounts" element={<AccountManagementPage />} />
+            <Route path="staff" element={<StaffManagementPage />} />
+            <Route path="reports" element={<ReportsModerationPage />} />
+            <Route path="interests" element={<InterestManagementPage />} />
+            <Route path="venues" element={<VenueManagementPage />} />
+            <Route path="quests" element={<QuestsBadgesPage />} />
+            <Route path="quests/badges" element={<QuestsBadgesPage />} />
+            <Route path="statistics" element={<StatisticsPage />} />
+          </Route>
+
+          {/* Moderator preview */}
+          <Route path="/preview/moderator" element={<ModeratorLayout />}>
+            <Route index element={<Navigate to="overview" replace />} />
+            <Route path="overview" element={<ModeratorOverviewPage />} />
+            <Route path="venues" element={<ModeratorVenueManagementPage />} />
+            <Route
+              path="announcements"
+              element={<ModeratorAnnouncementReviewPage />}
+            />
+            <Route
+              path="outings"
+              element={<ModeratorOutingModerationPage />}
+            />
+            <Route
+              path="reports"
+              element={<ModeratorReportsModerationPage />}
+            />
+          </Route>
         </>
       )}
-
-      {/* Student preview routes */}
-      <Route
-        path="/student/home"
-        element={<StudentHomePage />}
-      />
-
-      <Route
-        path="/student/outings/create"
-        element={<CreateOutingPage />}
-      />
 
       {/* Authenticated routes */}
       <Route element={<ProtectedRoute />}>
@@ -172,7 +227,39 @@ function App() {
 
         {/* Admin routes */}
         <Route element={<RoleRoute allowedRoles={["administrator"]} />}>
-          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<Navigate to="overview" replace />} />
+            <Route path="overview" element={<AdminOverviewPage />} />
+            <Route path="accounts" element={<AccountManagementPage />} />
+            <Route path="staff" element={<StaffManagementPage />} />
+            <Route path="reports" element={<ReportsModerationPage />} />
+            <Route path="interests" element={<InterestManagementPage />} />
+            <Route path="venues" element={<VenueManagementPage />} />
+            <Route path="quests" element={<QuestsBadgesPage />} />
+            <Route path="quests/badges" element={<QuestsBadgesPage />} />
+            <Route path="statistics" element={<StatisticsPage />} />
+          </Route>
+        </Route>
+
+        {/* Moderator routes */}
+        <Route element={<RoleRoute allowedRoles={["moderator"]} />}>
+          <Route path="/moderator" element={<ModeratorLayout />}>
+            <Route index element={<Navigate to="overview" replace />} />
+            <Route path="overview" element={<ModeratorOverviewPage />} />
+            <Route path="venues" element={<ModeratorVenueManagementPage />} />
+            <Route
+              path="announcements"
+              element={<ModeratorAnnouncementReviewPage />}
+            />
+            <Route
+              path="outings"
+              element={<ModeratorOutingModerationPage />}
+            />
+            <Route
+              path="reports"
+              element={<ModeratorReportsModerationPage />}
+            />
+          </Route>
         </Route>
 
         {/* Organizer routes */}
@@ -182,27 +269,22 @@ function App() {
               index
               element={<Navigate to="announcements" replace />}
             />
-
             <Route
               path="announcements"
               element={<MyAnnouncementsPage />}
             />
-
             <Route
               path="announcements/new"
               element={<AddAnnouncementPage />}
             />
-
             <Route
               path="announcements/:id/edit"
               element={<EditAnnouncementPage />}
             />
-
             <Route
               path="organization"
               element={<OrganizationProfilePage />}
             />
-
             <Route
               path="account"
               element={<OrganizerAccountPage />}

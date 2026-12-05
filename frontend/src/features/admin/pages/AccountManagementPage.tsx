@@ -1,0 +1,195 @@
+import { useState } from "react";
+
+import AdminPageHeader from "../components/AdminPageHeader";
+import AccountDetailsModal from "../components/AccountDetailsModal";
+import DataTable, { type DataTableColumn } from "../components/DataTable";
+import Notice from "../components/Notice";
+import { AccountStateBadge } from "../components/StatusBadge";
+import { ROLE_LABELS } from "../config/adminPresentation";
+import useAccounts from "../hooks/useAccounts";
+import type {
+  AccountDirectoryEntry,
+  AccountRoleFilter,
+  AccountStateFilter,
+} from "../types/admin.types";
+
+import "./admin-pages.css";
+
+function AccountManagementPage() {
+  const [search, setSearch] = useState("");
+  const [role, setRole] = useState<AccountRoleFilter>("all");
+  const [state, setState] = useState<AccountStateFilter>("all");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const {
+    accounts,
+    isLoading,
+    isRefreshing,
+    error,
+    refetch,
+    appliedSearch,
+  } = useAccounts({ search, role, state });
+
+  const selectedAccount =
+    accounts.find((account) => account.id === selectedId) ?? null;
+
+  const columns: DataTableColumn<AccountDirectoryEntry>[] = [
+    {
+      key: "name",
+      header: "Name",
+      render: (account) => (
+        <span
+          className="admin-table__primary"
+          title={account.fullName}
+        >
+          {account.fullName}
+        </span>
+      ),
+    },
+    {
+      key: "email",
+      header: "Email",
+      render: (account) => (
+        <span className="admin-table__secondary" title={account.email}>
+          {account.email}
+        </span>
+      ),
+    },
+    {
+      key: "role",
+      header: "Role",
+      render: (account) => (
+        <span className="admin-table__role">
+          {ROLE_LABELS[account.role]}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (account) => (
+        <AccountStateBadge state={account.accountState} />
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      render: (account) => (
+        <div className="admin-table__actions">
+          <button
+            type="button"
+            className="admin-button admin-button--small"
+            onClick={() => setSelectedId(account.id)}
+          >
+            Manage
+          </button>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <section className="admin-page">
+      <AdminPageHeader
+        title={
+          <>
+            Account <em>management</em>
+          </>
+        }
+        description="Find student and organizer accounts, review their sanction history and manage restrictions."
+      />
+
+      <div className="admin-toolbar">
+        <label className="admin-field">
+          <span>Search accounts</span>
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search by name or email"
+            maxLength={150}
+            autoComplete="off"
+          />
+        </label>
+
+        <label className="admin-field">
+          <span>Account type</span>
+          <select
+            value={role}
+            onChange={(event) =>
+              setRole(event.target.value as AccountRoleFilter)
+            }
+          >
+            <option value="all">All types</option>
+            <option value="student">Student</option>
+            <option value="organizer">Organizer</option>
+          </select>
+        </label>
+
+        <label className="admin-field">
+          <span>Account state</span>
+          <select
+            value={state}
+            onChange={(event) =>
+              setState(event.target.value as AccountStateFilter)
+            }
+          >
+            <option value="all">All states</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+            <option value="banned">Banned</option>
+            <option value="deactivated">Deactivated</option>
+          </select>
+        </label>
+      </div>
+
+      {error && (
+        <Notice tone="error" title="Couldn't load accounts">
+          {error}{" "}
+          <button
+            type="button"
+            className="admin-link-button"
+            onClick={() => void refetch()}
+          >
+            Try again
+          </button>
+        </Notice>
+      )}
+
+      <DataTable
+        columns={columns}
+        rows={accounts}
+        getRowKey={(account) => account.id}
+        isLoading={isLoading}
+        isRefreshing={isRefreshing}
+        caption="Student and organizer accounts"
+        emptyTitle={
+          error ? "Accounts are unavailable" : "No accounts found"
+        }
+        emptyMessage={
+          error
+            ? "Use the retry action above to try loading the directory again."
+            : "Try a different name, email, account type or state."
+        }
+      />
+
+      <p className="admin-table-hint">
+        The moderation directory returns at most 50 accounts per request.
+        Refine your search to narrow the results.
+        {appliedSearch
+          ? ` Showing matches for “${appliedSearch}”.`
+          : ""}
+      </p>
+
+      {selectedAccount && (
+        <AccountDetailsModal
+          account={selectedAccount}
+          onClose={() => setSelectedId(null)}
+          onAccountChanged={() => void refetch()}
+        />
+      )}
+    </section>
+  );
+}
+
+export default AccountManagementPage;

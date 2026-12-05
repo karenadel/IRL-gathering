@@ -1,0 +1,484 @@
+import { useMemo, useState } from "react";
+
+import { createAdminVenue } from "../api/admin.api";
+import AdminPageHeader from "../components/AdminPageHeader";
+import BackendSupportNotice from "../components/BackendSupportNotice";
+import DataTable, { type DataTableColumn } from "../components/DataTable";
+import Modal from "../components/Modal";
+import Notice from "../components/Notice";
+import useVenues from "../hooks/useVenues";
+import type { AdminVenue, CreateVenueInput } from "../types/admin.types";
+import { getApiError } from "../../../shared/utils/getErrorMessage";
+
+import "./admin-pages.css";
+
+interface VenueFormState {
+  name: string;
+  generalArea: string;
+  address: string;
+  locationLink: string;
+}
+
+const EMPTY_FORM: VenueFormState = {
+  name: "",
+  generalArea: "",
+  address: "",
+  locationLink: "",
+};
+
+function validateVenueForm(form: VenueFormState): string | null {
+  const name = form.name.trim();
+  const address = form.address.trim();
+  const generalArea = form.generalArea.trim();
+  const locationLink = form.locationLink.trim();
+
+  if (name.length === 0) return "Venue name is required.";
+  if (name.length > 150) return "Venue name must be 150 characters or fewer.";
+  if (address.length === 0) return "Address is required.";
+  if (address.length > 500) return "Address must be 500 characters or fewer.";
+  if (generalArea.length > 150) {
+    return "General area must be 150 characters or fewer.";
+  }
+
+  if (locationLink.length > 2048) {
+    return "Location link must be 2048 characters or fewer.";
+  }
+
+  if (locationLink) {
+    try {
+      const url = new URL(locationLink);
+      if (url.protocol !== "http:" && url.protocol !== "https:") {
+        return "Location link must start with http:// or https://.";
+      }
+    } catch {
+      return "Location link must be a valid URL.";
+    }
+  }
+
+  return null;
+}
+
+function VenueManagementPage() {
+  const { venues, isLoading, isRefreshing, error, refetch } = useVenues();
+
+  const [search, setSearch] = useState("");
+  const [area, setArea] = useState("all");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [form, setForm] = useState<VenueFormState>(EMPTY_FORM);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const areas = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          venues
+            .map((venue) => venue.generalArea)
+            .filter((value): value is string => Boolean(value))
+        )
+      ).sort((left, right) => left.localeCompare(right)),
+    [venues]
+  );
+
+  const filteredVenues = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return venues.filter((venue) => {
+      const matchesSearch =
+        !query ||
+        venue.name.toLowerCase().includes(query) ||
+        venue.address.toLowerCase().includes(query) ||
+        (venue.generalArea ?? "").toLowerCase().includes(query);
+      const matchesArea =
+        area === "all" || (venue.generalArea ?? "") === area;
+
+      return matchesSearch && matchesArea;
+    });
+  }, [venues, search, area]);
+
+  const selectedVenue =
+    filteredVenues.find((venue) => venue.id === selectedId) ??
+    venues.find((venue) => venue.id === selectedId) ??
+    null;
+
+  function updateForm(field: keyof VenueFormState, value: string) {
+    setForm((current) => ({ ...current, [field]: value }));
+    setFormError(null);
+  }
+
+  function openCreate() {
+    setForm(EMPTY_FORM);
+    setFormError(null);
+    setCreateOpen(true);
+  }
+
+  function closeCreate() {
+    if (isSubmitting) return;
+
+    setCreateOpen(false);
+    setFormError(null);
+  }
+
+  async function submitCreate() {
+    const validationError = validateVenueForm(form);
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+
+    const input: CreateVenueInput = {
+      name: form.name.trim(),
+      address: form.address.trim(),
+      ...(form.generalArea.trim()
+        ? { generalArea: form.generalArea.trim() }
+        : {}),
+      ...(form.locationLink.trim()
+        ? { locationLink: form.locationLink.trim() }
+        : {}),
+    };
+
+    setIsSubmitting(true);
+    setFormError(null);
+
+    try {
+      const venue = await createAdminVenue(input);
+      setCreateOpen(false);
+      setForm(EMPTY_FORM);
+      setNotice(`“${venue.name}” was added to the venue catalog.`);
+      refetch();
+    } catch (err) {
+      setFormError(getApiError(err).message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  const columns: DataTableColumn<AdminVenue>[] = [
+    {
+      key: "name",
+      header: "Venue name",
+      render: (venue) => (
+        <span className="admin-table__primary" title={venue.name}>
+          {venue.name}
+        </span>
+      ),
+    },
+    {
+      key: "area",
+      header: "General area",
+      render: (venue) => (
+        <span className="admin-table__secondary">
+          {venue.generalArea ?? "—"}
+        </span>
+      ),
+    },
+    {
+      key: "address",
+      header: "Address",
+      render: (venue) => (
+        <span className="admin-table__secondary" title={venue.address}>
+          {venue.address}
+        </span>
+      ),
+    },
+    {
+      key: "location",
+      header: "Location",
+      render: (venue) =>
+        venue.locationLink ? (
+          <a
+            className="admin-link-button"
+            href={venue.locationLink}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open location
+          </a>
+        ) : (
+          <span className="admin-table__secondary">—</span>
+        ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      render: (venue) => (
+        <div className="admin-table__actions">
+          <button
+            type="button"
+            className="admin-button admin-button--small"
+            onClick={() => setSelectedId(venue.id)}
+          >
+            View
+          </button>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <section className="admin-page">
+      <AdminPageHeader
+        title={
+          <>
+            Venue <em>management</em>
+          </>
+        }
+        description="Review the venue catalog used by outings and add new venues for organizers and students."
+        actions={
+          <button
+            type="button"
+            className="admin-button admin-button--primary"
+            onClick={openCreate}
+          >
+            Add venue
+          </button>
+        }
+      />
+
+      {notice && (
+        <Notice tone="success" title="Venue added">
+          {notice}
+        </Notice>
+      )}
+
+      <div className="admin-toolbar">
+        <label className="admin-field">
+          <span>Search venues</span>
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search by name, area or address"
+            maxLength={150}
+            autoComplete="off"
+          />
+        </label>
+
+        <label className="admin-field">
+          <span>General area</span>
+          <select value={area} onChange={(event) => setArea(event.target.value)}>
+            <option value="all">All areas</option>
+            {areas.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {error && (
+        <Notice tone="error" title="Couldn't load venues">
+          {error}{" "}
+          <button
+            type="button"
+            className="admin-link-button"
+            onClick={() => void refetch()}
+          >
+            Try again
+          </button>
+        </Notice>
+      )}
+
+      <DataTable
+        columns={columns}
+        rows={filteredVenues}
+        getRowKey={(venue) => venue.id}
+        isLoading={isLoading}
+        isRefreshing={isRefreshing}
+        caption="Venue catalog"
+        emptyTitle={error ? "Venues are unavailable" : "No venues found"}
+        emptyMessage={
+          error
+            ? "Use the retry action above to load the catalog again."
+            : "Try a different name or general area."
+        }
+      />
+
+      <p className="admin-table-hint">
+        Showing {filteredVenues.length} of {venues.length} venues. The
+        administrator venue endpoint returns the full catalog without
+        pagination.
+      </p>
+
+      <BackendSupportNotice
+        title="Venue catalog is create-only"
+        items={[
+          "Edit an existing venue.",
+          "Approve or reject a venue.",
+          "Deactivate a venue or hide it from outing creation.",
+          "Delete a venue that is referenced by outings.",
+        ]}
+      >
+        <p>
+          The current schema has no approval-status or availability field for
+          venues, and the backend exposes only administrator list and create
+          operations. Existing outings keep their venue references.
+        </p>
+      </BackendSupportNotice>
+
+      {selectedVenue && (
+        <Modal
+          title={selectedVenue.name}
+          description={selectedVenue.generalArea ?? "Venue details"}
+          onClose={() => setSelectedId(null)}
+          footer={
+            <button
+              type="button"
+              className="admin-button"
+              onClick={() => setSelectedId(null)}
+            >
+              Close
+            </button>
+          }
+        >
+          <div className="admin-detail-grid">
+            <div className="admin-detail">
+              <span className="admin-detail__label">Venue name</span>
+              <span className="admin-detail__value">{selectedVenue.name}</span>
+            </div>
+
+            <div className="admin-detail">
+              <span className="admin-detail__label">General area</span>
+              <span className="admin-detail__value">
+                {selectedVenue.generalArea ?? "—"}
+              </span>
+            </div>
+
+            <div className="admin-detail admin-detail--full">
+              <span className="admin-detail__label">Address</span>
+              <span className="admin-detail__value">
+                {selectedVenue.address}
+              </span>
+            </div>
+
+            <div className="admin-detail admin-detail--full">
+              <span className="admin-detail__label">Location link</span>
+              <span className="admin-detail__value">
+                {selectedVenue.locationLink ? (
+                  <a
+                    href={selectedVenue.locationLink}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open location
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </span>
+            </div>
+
+            <div className="admin-detail">
+              <span className="admin-detail__label">Venue ID</span>
+              <span className="admin-detail__value">#{selectedVenue.id}</span>
+            </div>
+          </div>
+
+          <Notice tone="info" title="No approval or availability state">
+            The venue model does not currently record approval or availability,
+            so this view cannot show whether the venue is selectable.
+          </Notice>
+        </Modal>
+      )}
+
+      {createOpen && (
+        <Modal
+          title="Add venue"
+          description="Create a venue in the shared catalog used by outings."
+          onClose={closeCreate}
+          footer={
+            <>
+              <button
+                type="button"
+                className="admin-button"
+                onClick={closeCreate}
+                disabled={isSubmitting}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="admin-venue-form"
+                className="admin-button admin-button--primary"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "Adding…" : "Add venue"}
+              </button>
+            </>
+          }
+        >
+          <form
+            id="admin-venue-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submitCreate();
+            }}
+          >
+            <label className="admin-field" htmlFor="venue-name">
+              <span>Venue name</span>
+              <input
+                id="venue-name"
+                value={form.name}
+                onChange={(event) => updateForm("name", event.target.value)}
+                maxLength={150}
+                required
+                disabled={isSubmitting}
+              />
+            </label>
+            <p className="admin-field__hint">{form.name.length}/150 characters</p>
+
+            <label className="admin-field" htmlFor="venue-area">
+              <span>General area (optional)</span>
+              <input
+                id="venue-area"
+                value={form.generalArea}
+                onChange={(event) =>
+                  updateForm("generalArea", event.target.value)
+                }
+                maxLength={150}
+                disabled={isSubmitting}
+              />
+            </label>
+
+            <label className="admin-field" htmlFor="venue-address">
+              <span>Address</span>
+              <input
+                id="venue-address"
+                value={form.address}
+                onChange={(event) => updateForm("address", event.target.value)}
+                maxLength={500}
+                required
+                disabled={isSubmitting}
+              />
+            </label>
+
+            <label className="admin-field" htmlFor="venue-link">
+              <span>Location link (optional)</span>
+              <input
+                id="venue-link"
+                type="url"
+                value={form.locationLink}
+                onChange={(event) =>
+                  updateForm("locationLink", event.target.value)
+                }
+                maxLength={2048}
+                placeholder="https://maps.example.com/…"
+                disabled={isSubmitting}
+              />
+            </label>
+            <p className="admin-field__hint">
+              Must be a valid HTTP or HTTPS URL.
+            </p>
+
+            {formError && <Notice tone="error">{formError}</Notice>}
+          </form>
+        </Modal>
+      )}
+    </section>
+  );
+}
+
+export default VenueManagementPage;

@@ -8,7 +8,12 @@ export type IconName =
   | "quests"
   | "profile"
   | "add"
-  | "organization";
+  | "organization"
+  | "dashboard"
+  | "users"
+  | "staff"
+  | "reports"
+  | "statistics";
 
 export interface NavItem {
   label: string;
