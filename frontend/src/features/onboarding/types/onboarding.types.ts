@@ -6,5 +6,4 @@ export interface OrganizationProfileData {
   description: string;
   contactPhone: string; // "+20" followed by 10 digits
   contactEmail: string;
-  logo: File | null;
 }

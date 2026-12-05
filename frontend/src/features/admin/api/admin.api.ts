@@ -3,8 +3,11 @@ import ENDPOINTS from "../../../api/endpoints";
 
 import type {
   AccountDirectoryEntry,
+  AccountDetail,
   AccountListResponse,
+  AdministratorListResponse,
   AccountSanction,
+  AccountSanctionType,
   AccountStateFilter,
   AdminInterest,
   AdminVenue,
@@ -23,15 +26,46 @@ const SANCTIONS_BASE = ENDPOINTS.MODERATION.ACCOUNT_SANCTIONS;
 const MODERATOR_REQUESTS_BASE = ENDPOINTS.ADMIN.MODERATOR_REQUESTS;
 const VENUES_BASE = ENDPOINTS.ADMIN.VENUES;
 
+export const listAdministrators = async (
+  search: string,
+  page = 1
+): Promise<AdministratorListResponse> => {
+  const response = await api.get<AdministratorListResponse>(
+    "/admin/administrators",
+    { params: { ...(search.trim() ? { search: search.trim() } : {}), page } }
+  );
+  return response.data;
+};
+
+export const issueAccountSanction = async (
+  userId: string,
+  type: AccountSanctionType,
+  reason: string
+): Promise<AccountSanction> => {
+  const response = await api.post<SanctionResponse>(
+    `${USERS_BASE}/${encodeURIComponent(userId)}/account-sanctions`,
+    { type, reason }
+  );
+  return response.data.sanction;
+};
+
+export const getAccountDetail = async (userId: string): Promise<AccountDetail> => {
+  const response = await api.get<{ account: AccountDetail }>(
+    `/admin/accounts/${encodeURIComponent(userId)}`
+  );
+  return response.data.account;
+};
+
 interface ListAccountsParams {
   search?: string;
   role?: "student" | "organizer" | "moderator" | "all";
   state?: AccountStateFilter;
+  page?: number;
 }
 
-export const listAccounts = async (
+export const listAccountsPage = async (
   params: ListAccountsParams = {}
-): Promise<AccountDirectoryEntry[]> => {
+): Promise<AccountListResponse> => {
   const response = await api.get<AccountListResponse>(USERS_BASE, {
     params: {
       ...(params.search?.trim() ? { search: params.search.trim() } : {}),
@@ -39,12 +73,16 @@ export const listAccounts = async (
       ...(params.state && params.state !== "all"
         ? { state: params.state }
         : {}),
+      ...(params.page ? { page: params.page } : {}),
     },
   });
 
-  return response.data.users;
+  return response.data;
 };
 
+export const listAccounts = async (
+  params: ListAccountsParams = {}
+): Promise<AccountDirectoryEntry[]> => (await listAccountsPage(params)).users;
 export const listAccountSanctions = async (
   userId: string,
   status: "active" | "revoked" | "all" = "all"

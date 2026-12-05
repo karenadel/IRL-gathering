@@ -15,7 +15,7 @@ export const moderatorPages: AdminPageConfig[] = [
     title: "Venue Management",
     navLabel: "Venue Management",
     description:
-      "Review venues suggested by students and manage venue approvals.",
+      "Inspect venue records and moderate reported venue content when supported.",
     icon: "organization",
   },
   {

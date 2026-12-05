@@ -143,7 +143,7 @@ export const moderationOpenApiPaths = {
       tags: ["Moderation"],
       summary: "Search non-administrator users for moderation",
       description:
-        "Returns at most 50 users. Available only to approved moderators and administrators.",
+        "Paginated, at most 50 users per page. Available only to approved moderators and administrators.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -170,9 +170,50 @@ export const moderationOpenApiPaths = {
             default: "all",
           },
         },
+        {
+          in: "query",
+          name: "page",
+          schema: { type: "integer", minimum: 1, default: 1 },
+        },
+        {
+          in: "query",
+          name: "pageSize",
+          schema: { type: "integer", minimum: 1, maximum: 50, default: 50 },
+        },
       ],
       responses: {
-        "200": { description: "Matching moderation targets" },
+        "200": {
+          description: "Matching moderation targets with pagination",
+          ...jsonContent({
+            type: "object",
+            required: ["users", "page", "pageSize", "total", "hasMore"],
+            properties: {
+              users: {
+                type: "array",
+                items: {
+                  type: "object",
+                  required: ["id", "fullName", "email", "role", "accountState", "moderatorApprovalStatus"],
+                  properties: {
+                    id: { type: "string" },
+                    fullName: { type: "string" },
+                    email: { type: "string" },
+                    role: { type: "string", enum: ["student", "organizer", "moderator"] },
+                    accountState: { type: "string" },
+                    moderatorApprovalStatus: {
+                      type: "string",
+                      enum: ["pending", "approved", "rejected"],
+                      nullable: true,
+                    },
+                  },
+                },
+              },
+              page: { type: "integer" },
+              pageSize: { type: "integer" },
+              total: { type: "integer" },
+              hasMore: { type: "boolean" },
+            },
+          }),
+        },
         "400": errorResponse("Search or filter is invalid"),
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Approved moderator or administrator required"),

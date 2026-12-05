@@ -35,7 +35,7 @@ function ModeratorOverviewPage() {
 
       <Notice tone="warning" title="Limited backend support">
         <p>
-          Venue review, announcement review, outing removal and report
+          Venue inspection, announcement removal, outing removal and report
           decisions do not have backend endpoints yet. Those sections stay
           visible but read-only so nobody mistakes a missing API for an empty
           queue. The account sanctions workspace uses the real moderation API.

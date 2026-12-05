@@ -27,6 +27,9 @@ function AccountManagementPage() {
     isRefreshing,
     error,
     refetch,
+    loadMore,
+    hasMore,
+    isLoadingMore,
     appliedSearch,
   } = useAccounts({ search, role, state });
 
@@ -173,9 +176,13 @@ function AccountManagementPage() {
         }
       />
 
+      {hasMore && (
+        <button type="button" className="admin-button" disabled={isLoadingMore} onClick={() => void loadMore()}>
+          {isLoadingMore ? "Loading…" : "Load more accounts"}
+        </button>
+      )}
       <p className="admin-table-hint">
-        The moderation directory returns at most 50 accounts per request.
-        Refine your search to narrow the results.
+        Results load in pages of up to 50 per account type. Refine your search to narrow them.
         {appliedSearch
           ? ` Showing matches for “${appliedSearch}”.`
           : ""}

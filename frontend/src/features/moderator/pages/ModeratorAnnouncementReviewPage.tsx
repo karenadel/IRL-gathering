@@ -77,21 +77,18 @@ function ModeratorAnnouncementReviewPage() {
         eyebrow="Moderator workspace"
         title={
           <>
-            Announcement <em>review</em>
+            Announcement <em>moderation</em>
           </>
         }
-        description="Review announcements, their lifecycle and reported content, then take the appropriate moderation action."
+        description="Inspect reported announcements and remove violating content when moderation support is available."
       />
 
       <BackendSupportNotice
-        title="Announcement review is not available yet"
+        title="Announcement moderation is not available yet"
         items={[
-          "List announcements for moderators, including drafts and removed records.",
-          "Search by title and filter by category, organization or lifecycle.",
-          "Open an announcement's full details and related reports.",
-          "Approve or publish an announcement through a moderation workflow.",
-          "Reject an announcement with a mandatory reason.",
-          "Remove or restore an announcement without deleting its history.",
+          "List reported announcements for moderators.",
+          "Open an announcement's details and related reports.",
+          "Soft-remove an announcement with an auditable reason.",
         ]}
       >
         <p>
@@ -102,8 +99,8 @@ function ModeratorAnnouncementReviewPage() {
         <p>
           The model uses a free-form <code>lifecycleState</code> plus{" "}
           <code>deletedAt</code> and <code>deletedByUserId</code> for soft
-          removal, but it has no review-status, reviewer or decision-reason
-          fields.
+          removal, but no staff-removal reason or route. Announcements are
+          published by organizers; no approval queue is planned.
         </p>
       </BackendSupportNotice>
 
@@ -141,7 +138,7 @@ function ModeratorAnnouncementReviewPage() {
         columns={columns}
         rows={[]}
         getRowKey={(announcement) => announcement.id}
-        caption="Announcement review queue"
+        caption="Reported announcements"
         emptyTitle="Announcement data is unavailable"
         emptyMessage="The backend does not expose an announcement list that a moderator is authorized to read, so no announcements can be displayed."
         minWidth={980}

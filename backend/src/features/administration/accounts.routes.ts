@@ -1,0 +1,153 @@
+import { Router } from "express";
+import { prisma } from "../../config/prisma";
+import { AppError } from "../../shared/errors";
+import { requireAuth, requireRole } from "../auth/middleware";
+
+export const adminAccountsRouter = Router();
+
+adminAccountsRouter.get(
+  "/administrators",
+  requireAuth,
+  requireRole("administrator"),
+  async (request, response) => {
+    const search = request.query.search;
+    if (search !== undefined && (typeof search !== "string" || search.length > 150)) {
+      throw new AppError(400, "VALIDATION_ERROR", "search must be at most 150 characters");
+    }
+    const pageRaw = request.query.page ?? "1";
+    if (typeof pageRaw !== "string" || !/^[1-9]\d*$/.test(pageRaw) || !Number.isSafeInteger(Number(pageRaw))) {
+      throw new AppError(400, "VALIDATION_ERROR", "page must be a positive integer");
+    }
+    const page = Number(pageRaw);
+    const pageSize = 25;
+    if ((page - 1) * pageSize > 2_147_483_647) {
+      throw new AppError(400, "VALIDATION_ERROR", "page is too large");
+    }
+    const where = {
+      role: "administrator",
+      ...(search?.trim()
+        ? {
+            OR: [
+              { fullName: { contains: search.trim(), mode: "insensitive" as const } },
+              { email: { contains: search.trim(), mode: "insensitive" as const } },
+            ],
+          }
+        : {}),
+    };
+    const [admins, total] = await Promise.all([
+      prisma.user.findMany({
+        where,
+        include: { administrator: { select: { createdByAdminId: true } } },
+        orderBy: [{ fullName: "asc" }, { userId: "asc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      prisma.user.count({ where }),
+    ]);
+    response.json({
+      administrators: admins.map((user) => ({
+        id: String(user.userId),
+        fullName: user.fullName,
+        email: user.email,
+        accountState: user.accountState,
+        createdAt: user.createdAt,
+        createdByAdminId: user.administrator?.createdByAdminId === null || !user.administrator
+          ? null
+          : String(user.administrator.createdByAdminId),
+      })),
+      page,
+      pageSize,
+      total,
+      hasMore: page * pageSize < total,
+    });
+  },
+);
+
+adminAccountsRouter.get(
+  "/accounts/:userId",
+  requireAuth,
+  requireRole("administrator"),
+  async (request, response) => {
+    const rawId = request.params.userId;
+    const userId = typeof rawId === "string" && /^[1-9]\d*$/.test(rawId)
+      ? Number(rawId)
+      : NaN;
+    if (!Number.isSafeInteger(userId)) {
+      throw new AppError(400, "VALIDATION_ERROR", "userId must be a positive integer");
+    }
+
+    // Contact and role details are private: never serve this through the shared directory.
+    const user = await prisma.user.findUnique({
+      where: { userId },
+      include: {
+        student: true,
+        organizer: { include: { organization: true } },
+        moderator: true,
+        administrator: true,
+      },
+    });
+    if (!user) throw new AppError(404, "USER_NOT_FOUND", "Account not found");
+
+    const [reportsAgainst, activeSanctions, completedOutings] = await Promise.all([
+      prisma.report.count({ where: { targetUserId: userId } }),
+      prisma.accountSanction.count({
+        where: { receivedByUserId: userId, revokedAt: null },
+      }),
+      user.student
+        ? prisma.outing.count({ where: { hostStudentId: userId, status: "completed" } })
+        : Promise.resolve(0),
+    ]);
+
+    response.status(200).json({
+      account: {
+        id: String(user.userId),
+        fullName: user.fullName,
+        email: user.email,
+        contact: user.contact,
+        gender: user.gender,
+        role: user.role,
+        accountState: user.accountState,
+        emailVerifiedAt: user.emailVerifiedAt,
+        createdAt: user.createdAt,
+        student: user.student
+          ? {
+              academicYear: user.student.academicYear,
+              budgetPreference: user.student.budgetPreference?.toString() ?? null,
+              onboardingCompletedAt: user.student.onboardingCompletedAt,
+            }
+          : null,
+        organizer: user.organizer
+          ? {
+              organization: user.organizer.organization
+                ? {
+                    id: String(user.organizer.organization.organizationId),
+                    name: user.organizer.organization.organizationName,
+                    type: user.organizer.organization.organizationType,
+                    logoUrl: user.organizer.organization.logoUrl,
+                  }
+                : null,
+            }
+          : null,
+        moderator: user.moderator
+          ? {
+              approvalStatus: user.moderator.approvalStatus,
+              requestedAt: user.moderator.requestedAt,
+              decidedAt: user.moderator.decidedAt,
+              decisionReason: user.moderator.decisionReason,
+              createdByAdminId: user.moderator.createdByAdminId === null
+                ? null
+                : String(user.moderator.createdByAdminId),
+            }
+          : null,
+        administrator: user.administrator
+          ? {
+              createdByAdminId: user.administrator.createdByAdminId === null
+                ? null
+                : String(user.administrator.createdByAdminId),
+            }
+          : null,
+        counts: { reportsAgainst, activeSanctions, completedOutings },
+      },
+    });
+  },
+);

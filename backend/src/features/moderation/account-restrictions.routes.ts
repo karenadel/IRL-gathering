@@ -104,27 +104,48 @@ accountRestrictionsRouter.get(
       );
     }
 
-    const users = await prisma.user.findMany({
-      where: {
-        role: role === "all" ? { not: "administrator" } : role,
-        ...(state === "all" ? {} : { accountState: state }),
-        ...(search
-          ? {
-              OR: [
-                { fullName: { contains: search, mode: "insensitive" } },
-                { email: { contains: search, mode: "insensitive" } },
-              ],
-            }
-          : {}),
-      },
-      orderBy: [{ fullName: "asc" }, { userId: "asc" }],
-      take: 50,
-      include: {
-        moderator: {
-          select: { approvalStatus: true },
+    const pageFrom = (value: unknown, name: string, fallback: number) => {
+      if (value === undefined) return fallback;
+      if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) {
+        throw new AppError(400, "VALIDATION_ERROR", `${name} must be a positive integer`);
+      }
+      const parsed = Number(value);
+      if (!Number.isSafeInteger(parsed)) {
+        throw new AppError(400, "VALIDATION_ERROR", `${name} must be a positive integer`);
+      }
+      return parsed;
+    };
+    const page = pageFrom(request.query.page, "page", 1);
+    const pageSize = pageFrom(request.query.pageSize, "pageSize", 50);
+    if (pageSize > 50 || (page - 1) * pageSize > 2_147_483_647) {
+      throw new AppError(400, "VALIDATION_ERROR", "pageSize must be at most 50 and page must be valid");
+    }
+    const where = {
+      role: role === "all" ? { not: "administrator" } : role,
+      ...(state === "all" ? {} : { accountState: state }),
+      ...(search
+        ? {
+            OR: [
+              { fullName: { contains: search, mode: "insensitive" as const } },
+              { email: { contains: search, mode: "insensitive" as const } },
+            ],
+          }
+        : {}),
+    };
+    const [users, total] = await Promise.all([
+      prisma.user.findMany({
+        where,
+        orderBy: [{ fullName: "asc" }, { userId: "asc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        include: {
+          moderator: {
+            select: { approvalStatus: true },
+          },
         },
-      },
-    });
+      }),
+      prisma.user.count({ where }),
+    ]);
 
     response.status(200).json({
       users: users.map((user) => ({
@@ -135,6 +156,10 @@ accountRestrictionsRouter.get(
         accountState: user.accountState,
         moderatorApprovalStatus: user.moderator?.approvalStatus ?? null,
       })),
+      page,
+      pageSize,
+      total,
+      hasMore: page * pageSize < total,
     });
   },
 );

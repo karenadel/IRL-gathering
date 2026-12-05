@@ -157,7 +157,7 @@ function ModeratorDetailsModal({
               ) : (
                 <StatusBadge
                   tone="neutral"
-                  title="Not present in the first 50 moderator directory results."
+                   title="Account state is unavailable."
                 >
                   Not listed
                 </StatusBadge>

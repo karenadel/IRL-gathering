@@ -140,9 +140,16 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
+  overflow: hidden;
   background: radial-gradient(circle at 35% 30%, #ffd6e8 0%, var(--pink-300) 100%);
   color: var(--plum-700);
   font: 700 15px/1 var(--font-body);
+}
+
+.admin-detail-head__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .admin-detail-head > div {
