@@ -105,6 +105,7 @@ model Moderator {
 model Administrator {
   userId           Int  @id
   createdByAdminId Int?
+  isAbsolute       Boolean @default(false)
 
   user User @relation(fields: [userId], references: [userId])
 
@@ -119,6 +120,7 @@ model Administrator {
   createdQuests            Quest[]
 
   @@index([createdByAdminId])
+  // The partial unique index enforcing at most one absolute admin lives in SQL.
 }
 
 // -------------------- Authentication persistence --------------------
