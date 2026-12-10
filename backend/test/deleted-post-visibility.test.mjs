@@ -33,6 +33,9 @@ test("Swagger describes deleted-owner visibility for changed student reads", () 
     assert.match(openApiDocument.paths[path].get?.description ?? openApiDocument.paths[path].put.description, /delet/i);
   }
   assert.match(openApiDocument.paths["/api/outings/{outingId}/participation"].post.description, /delet/i);
+  assert.match(openApiDocument.paths["/api/outings/{outingId}/participation"].get.description, /delet/i);
+  assert.match(openApiDocument.paths["/api/outings/{outingId}/participation/requests"].get.description, /delet/i);
+  assert.match(openApiDocument.paths["/api/outings/{outingId}"].get.description, /delet/i);
 });
 
 test("deleted hosts' outings and organizers' announcements disappear from student reads", async () => {
@@ -41,6 +44,7 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
   const hash = await bcrypt.hash(password, 4);
   const created = [];
   let outingId;
+  let participantOutingId;
   let announcementId;
   let organizationId;
   let interestId;
@@ -81,6 +85,7 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
     }
     const host = await user("student", "host");
     const viewer = await user("student", "viewer");
+    const participant = await user("student", "participant");
     const organizer = await user("organizer", "organizer");
     const interest = await prisma.interest.create({
       data: { interestName: `Privacy ${suffix}`, createdByStudentId: host.userId, isCustom: true },
@@ -96,6 +101,20 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
       },
     });
     outingId = outing.outingId;
+    const visibleOuting = await prisma.outing.create({
+      data: {
+        title: `Visible outing ${suffix}`, description: "Outing with a deleted participant",
+        hostStudentId: viewer.userId, venueId: venue.venueId, interestId,
+        startAt: new Date(now + 86_400_000), endAt: new Date(now + 90_000_000), capacity: 5,
+      },
+    });
+    participantOutingId = visibleOuting.outingId;
+    await prisma.participation.create({
+      data: {
+        outingId: participantOutingId, studentId: participant.userId,
+        joinStatus: "accepted", studentContactConsent: true, hostContactConsent: true,
+      },
+    });
     const org = await prisma.organization.create({
       data: { organizerId: organizer.userId, organizationName: `Privacy org ${suffix}`, organizationType: "club" },
     });
@@ -140,9 +159,15 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
     await prisma.participation.delete({
       where: { studentId_outingId: { studentId: viewer.userId, outingId } },
     });
+    const visibleBeforeDeletion = await read(`/api/outings/${participantOutingId}`);
+    assert.equal(visibleBeforeDeletion.status, 200);
+    assert.equal(visibleBeforeDeletion.json.participants[0].fullName, participant.fullName);
+    const requestsBeforeDeletion = await read(`/api/outings/${participantOutingId}/participation/requests`);
+    assert.equal(requestsBeforeDeletion.json.requests[0].fullName, participant.fullName);
+    assert.equal(requestsBeforeDeletion.json.requests[0].studentContact, participant.contact);
 
     await prisma.user.updateMany({
-      where: { userId: { in: [host.userId, organizer.userId] } },
+      where: { userId: { in: [host.userId, participant.userId, organizer.userId] } },
       data: { accountState: "deactivated", deletedAt: new Date(), deletedByAdminId: absolute.userId },
     });
 
@@ -159,6 +184,46 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
     assert.equal(await prisma.participation.count({
       where: { outingId, studentId: viewer.userId },
     }), 0, "a hidden outing must not gain a new join request");
+    // Existing historical requests stay stored, but must not reopen a hidden
+    // outing or reveal a deleted host's mutually consented contact.
+    await prisma.participation.create({
+      data: {
+        outingId, studentId: viewer.userId, joinStatus: "accepted",
+        studentContactConsent: true, hostContactConsent: true,
+      },
+    });
+    assert.equal((await read(`/api/outings/${outingId}/participation`)).status, 404);
+    const consent = await fetch(`${url}/api/outings/${outingId}/participation/contact-consent`, {
+      method: "PATCH",
+      headers: { Cookie: cookie, Origin: url, "Content-Type": "application/json" },
+      body: JSON.stringify({ consent: true }),
+    });
+    assert.equal(consent.status, 404);
+    const withdraw = await fetch(`${url}/api/outings/${outingId}/participation`, {
+      method: "DELETE", headers: { Cookie: cookie, Origin: url },
+    });
+    assert.equal(withdraw.status, 404);
+    assert.equal(await prisma.participation.count({ where: { outingId } }), 1);
+
+    // The visible outing keeps the deleted participant in its count/history,
+    // but neither the public detail nor the host's request list reveals them.
+    const visibleAfterDeletion = await read(`/api/outings/${participantOutingId}`);
+    assert.equal(visibleAfterDeletion.status, 200);
+    assert.equal(visibleAfterDeletion.json.approvedParticipants, 1);
+    assert.deepEqual(visibleAfterDeletion.json.participants[0], { id: null, fullName: "Deleted account" });
+    const requestsAfterDeletion = await read(`/api/outings/${participantOutingId}/participation/requests`);
+    assert.equal(requestsAfterDeletion.status, 200);
+    assert.equal(requestsAfterDeletion.json.requests[0].fullName, "Deleted account");
+    assert.equal(requestsAfterDeletion.json.requests[0].studentId, null);
+    assert.equal(requestsAfterDeletion.json.requests[0].academicYear, null);
+    assert.equal(requestsAfterDeletion.json.requests[0].gender, null);
+    assert.equal(requestsAfterDeletion.json.requests[0].studentContact, null);
+    const hostConsent = await fetch(`${url}/api/outings/${participantOutingId}/participation/${participant.userId}/contact-consent`, {
+      method: "PATCH",
+      headers: { Cookie: cookie, Origin: url, "Content-Type": "application/json" },
+      body: JSON.stringify({ consent: true }),
+    });
+    assert.equal(hostConsent.status, 404);
 
     const announcements = await read("/api/announcements");
     assert.equal(announcements.status, 200);
@@ -188,6 +253,10 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
       if (outingId) {
         await prisma.participation.deleteMany({ where: { outingId } });
         await prisma.outing.delete({ where: { outingId } });
+      }
+      if (participantOutingId) {
+        await prisma.participation.deleteMany({ where: { outingId: participantOutingId } });
+        await prisma.outing.delete({ where: { outingId: participantOutingId } });
       }
       if (interestId) {
         await prisma.studentInterest.deleteMany({ where: { interestId } });
