@@ -237,7 +237,7 @@ model Venue {
 
   createdByStudentId Int?
   createdByAdminId   Int?
-  // Student Creates Venue relationship timestamp, stored beside the child FK.
+  // Venue creation time for either creator; old admin rows may lack a date.
   createdAt          DateTime? @db.Timestamptz(6)
 
   createdByStudent Student?       @relation(fields: [createdByStudentId], references: [userId])

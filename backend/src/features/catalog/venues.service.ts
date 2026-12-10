@@ -131,9 +131,9 @@ export async function createVenue(
       locationLink,
       createdByStudentId: creator.studentId ?? null,
       createdByAdminId: creator.adminId ?? null,
-      // This timestamp belongs to Student Creates Venue; the database requires
-      // it to be null when the creator is an administrator.
-      createdAt: creator.studentId ? new Date() : null,
+      // New venues share one creation date regardless of creator; older
+      // admin venues with unknown dates are not backfilled by the migration.
+      createdAt: new Date(),
     },
     select: {
       venueId: true,

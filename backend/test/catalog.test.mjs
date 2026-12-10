@@ -470,6 +470,6 @@ test("Pair A student and administrator venue catalog", async (t) => {
     });
     assert.equal(stored.createdByStudentId, null);
     assert.equal(stored.createdByAdminId, users.admin.userId);
-    assert.equal(stored.createdAt, null);
+    assert.ok(stored.createdAt instanceof Date);
   });
 });
