@@ -66,6 +66,49 @@ export const moderationOpenApiSchemas = {
 } as const;
 
 export const moderationOpenApiPaths = {
+  "/api/reports": {
+    post: {
+      tags: ["Moderation"],
+      summary: "Submit a student report about one visible target",
+      description: "A verified student may report a non-deleted user, an outing they may view, or a currently published announcement from a non-deleted organizer. This creates a pending report; triage and decisions are separate endpoints not implemented here. Each report targets exactly one record.",
+      security: [{ cookieAuth: [] }],
+      requestBody: {
+        required: true,
+        ...jsonContent({
+          type: "object",
+          additionalProperties: false,
+          required: ["targetType", "targetId", "severity", "reason"],
+          properties: {
+            targetType: { type: "string", enum: ["user", "outing", "announcement"] },
+            targetId: { type: "integer", minimum: 1 },
+            severity: { type: "string", enum: ["low", "medium", "high"] },
+            reason: { type: "string", minLength: 10, maxLength: 2000 },
+          },
+        }),
+      },
+      responses: {
+        "201": {
+          description: "Pending report created",
+          ...jsonContent({
+            type: "object",
+            required: ["id", "targetType", "targetId", "severity", "reason", "submittedAt"],
+            properties: {
+              id: { type: "string" },
+              targetType: { type: "string", enum: ["user", "outing", "announcement"] },
+              targetId: { type: "string" },
+              severity: { type: "string", enum: ["low", "medium", "high"] },
+              reason: { type: "string" },
+              submittedAt: { type: "string", format: "date-time" },
+            },
+          }),
+        },
+        "400": errorResponse("Invalid report or self-report"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified student required"),
+        "404": errorResponse("Target not found or unavailable"),
+      },
+    },
+  },
   "/api/blocks": {
     get: {
       tags: ["Blocks"],
