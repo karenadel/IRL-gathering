@@ -172,6 +172,7 @@ export async function discoverOutings(
       : {}),
     host: {
       user: {
+        deletedAt: null,
         blocksMade: {
           none: {
             blockedUserId: auth.user.userId,
@@ -357,6 +358,7 @@ export async function recommendOutings(
       : {}),
     host: {
       user: {
+        deletedAt: null,
         blocksMade: {
           none: {
             blockedUserId: auth.user.userId,
@@ -557,6 +559,7 @@ export async function getOutingDetails(auth: AuthContext, outingId: number) {
   const outing = await prisma.outing.findFirst({
     where: {
       outingId,
+      host: { user: { deletedAt: null } },
       OR: [
         { hostStudentId: auth.user.userId },
         {
