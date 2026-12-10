@@ -4,6 +4,7 @@ import Toast from "../../../shared/components/Toast";
 import { useAuth } from "../../auth/hooks/useAuth";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
+import AdministratorAccountModal from "../components/AdministratorAccountModal";
 import BackendSupportNotice from "../components/BackendSupportNotice";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import ModeratorDecisionModal from "../components/ModeratorDecisionModal";
@@ -46,6 +47,7 @@ function StaffManagementPage() {
   const [search, setSearch] = useState("");
   const [adminSearch, setAdminSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedAdminId, setSelectedAdminId] = useState<string | null>(null);
   const [decisionTarget, setDecisionTarget] =
     useState<DecisionTarget | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -93,6 +95,21 @@ function StaffManagementPage() {
       header: "Created",
       render: (admin) => <span className="admin-table__secondary">{formatAdminDate(admin.createdAt)}</span>,
     },
+    {
+      key: "actions",
+      header: "Actions",
+      render: (admin) => (
+        <div className="admin-table__actions">
+          <button
+            type="button"
+            className="admin-button admin-button--small"
+            onClick={() => setSelectedAdminId(admin.id)}
+          >
+            Manage
+          </button>
+        </div>
+      ),
+    },
   ];
 
   const filteredRequests = useMemo(() => {
@@ -108,6 +125,9 @@ function StaffManagementPage() {
 
   const selectedRequest =
     filteredRequests.find((request) => request.userId === selectedId) ?? null;
+  const selectedAdministrator =
+    adminDirectory.administrators.find((admin) => admin.id === selectedAdminId) ??
+    null;
 
   const columns: DataTableColumn<ModeratorStaff>[] = [
     {
@@ -347,7 +367,7 @@ function StaffManagementPage() {
           )}
           <BackendSupportNotice title="Staff creation and editing still need backend support"
             items={["Create a moderator or administrator account.", "Edit another staff member.", "Deactivate or reactivate staff accounts."]}>
-            <p>The directory above is live. Creation and state changes remain unavailable until their guarded backend routes exist.</p>
+            <p>The directory above is live. Only the absolute administrator can soft-delete a regular administrator, using the separate owner deletion password; creation, editing and other state changes remain unavailable until their guarded backend routes exist.</p>
           </BackendSupportNotice>
         </div>
       )}
@@ -366,6 +386,20 @@ function StaffManagementPage() {
             setSelectedId(null);
           }}
           onChanged={() => void refetch()}
+        />
+      )}
+
+      {selectedAdministrator && (
+        <AdministratorAccountModal
+          administrator={selectedAdministrator}
+          onClose={() => setSelectedAdminId(null)}
+          onDeleted={() => {
+            setSelectedAdminId(null);
+            setNotice(
+              `${selectedAdministrator.fullName} was deleted. Public posts are now hidden.`
+            );
+            adminDirectory.refetch();
+          }}
         />
       )}
 

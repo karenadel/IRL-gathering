@@ -13,6 +13,7 @@ import type {
   AccountSanctionType,
 } from "../types/admin.types";
 import ConfirmDialog from "./ConfirmDialog";
+import DeleteAccountDialog from "./DeleteAccountDialog";
 import Modal from "./Modal";
 import Notice from "./Notice";
 import SanctionList from "./SanctionList";
@@ -24,12 +25,14 @@ interface AccountDetailsModalProps {
   account: AccountDirectoryEntry;
   onClose: () => void;
   onAccountChanged: () => void;
+  onDeleted?: () => void;
 }
 
 function AccountDetailsModal({
   account,
   onClose,
   onAccountChanged,
+  onDeleted,
 }: AccountDetailsModalProps) {
   const {
     sanctions,
@@ -54,6 +57,7 @@ function AccountDetailsModal({
   const [confirmIssueOpen, setConfirmIssueOpen] = useState(false);
   const [issuing, setIssuing] = useState(false);
   const [issueError, setIssueError] = useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const logoUrl = detail?.organizer?.organization?.logoUrl;
 
   useEffect(() => {
@@ -326,6 +330,24 @@ function AccountDetailsModal({
             </p>
           )}
         </section>
+
+        {!account.deletedAt && (
+          <section className="admin-section">
+            <h3>Danger zone</h3>
+            <p className="admin-muted">
+              Soft-deleting hides this account and its public posts while keeping
+              moderation history. It requires the separate owner deletion
+              password and cannot be undone here.
+            </p>
+            <button
+              type="button"
+              className="admin-button admin-button--danger"
+              onClick={() => setDeleteOpen(true)}
+            >
+              Delete account
+            </button>
+          </section>
+        )}
       </Modal>
 
       {sanctionToRevoke && (
@@ -362,6 +384,18 @@ function AccountDetailsModal({
           <p className="admin-muted">Reason: {sanctionReason.trim()}</p>
           <p className="admin-muted">Suspensions and bans revoke all active sessions immediately. This action remains in the sanction history.</p>
         </ConfirmDialog>
+      )}
+      {deleteOpen && (
+        <DeleteAccountDialog
+          accountId={account.id}
+          accountName={account.fullName}
+          onClose={() => setDeleteOpen(false)}
+          onDeleted={() => {
+            setDeleteOpen(false);
+            onAccountChanged();
+            onDeleted?.();
+          }}
+        />
       )}
     </>
   );

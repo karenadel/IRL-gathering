@@ -23,6 +23,7 @@ import type {
 
 const USERS_BASE = ENDPOINTS.MODERATION.USERS;
 const SANCTIONS_BASE = ENDPOINTS.MODERATION.ACCOUNT_SANCTIONS;
+const ACCOUNTS_BASE = ENDPOINTS.ADMIN.ACCOUNTS;
 const MODERATOR_REQUESTS_BASE = ENDPOINTS.ADMIN.MODERATOR_REQUESTS;
 const VENUES_BASE = ENDPOINTS.ADMIN.VENUES;
 
@@ -51,9 +52,19 @@ export const issueAccountSanction = async (
 
 export const getAccountDetail = async (userId: string): Promise<AccountDetail> => {
   const response = await api.get<{ account: AccountDetail }>(
-    `/admin/accounts/${encodeURIComponent(userId)}`
+    `${ACCOUNTS_BASE}/${encodeURIComponent(userId)}`
   );
   return response.data.account;
+};
+
+/** Soft deletion; the server verifies the owner password and actor eligibility. */
+export const deleteAccount = async (
+  userId: string,
+  deletionPassword: string
+): Promise<void> => {
+  await api.delete(`${ACCOUNTS_BASE}/${encodeURIComponent(userId)}`, {
+    data: { deletionPassword },
+  });
 };
 
 interface ListAccountsParams {

@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import Toast from "../../../shared/components/Toast";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AccountDetailsModal from "../components/AccountDetailsModal";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
@@ -20,6 +21,7 @@ function AccountManagementPage() {
   const [role, setRole] = useState<AccountRoleFilter>("all");
   const [state, setState] = useState<AccountStateFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const {
     accounts,
@@ -197,8 +199,14 @@ function AccountManagementPage() {
           account={selectedAccount}
           onClose={() => setSelectedId(null)}
           onAccountChanged={() => void refetch()}
+          onDeleted={() => {
+            setSelectedId(null);
+            setNotice(`${selectedAccount.fullName} was deleted. Public posts are now hidden.`);
+          }}
         />
       )}
+
+      {notice && <Toast message={notice} onDismiss={() => setNotice(null)} />}
     </section>
   );
 }
