@@ -118,6 +118,9 @@ test("only the owner password plus an eligible administrator deletes an account"
     const adminBCookie = await login(adminB);
     const targetCookie = await login(target);
     assert.equal((await call("/api/auth/me", { cookie: targetCookie })).status, 200);
+    const adminIdentity = await call("/api/auth/me", { cookie: adminACookie });
+    assert.equal(adminIdentity.json.user.isAbsolute, false);
+    assert.equal(openApiDocument.components.schemas.PublicIdentity.properties.isAbsolute.type, "boolean");
 
     const deleteAs = (cookie, userId, deletionPassword = ownerPassword) =>
       call(`/api/admin/accounts/${userId}`, {

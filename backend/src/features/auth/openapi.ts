@@ -52,6 +52,7 @@ export const authOpenApiSchemas = {
       "academicYear",
       "onboardingComplete",
       "moderatorApprovalStatus",
+      "isAbsolute",
     ],
     properties: {
       id: { type: "string", example: "45" },
@@ -66,6 +67,11 @@ export const authOpenApiSchemas = {
       academicYear: { type: "integer", nullable: true, minimum: 0, maximum: 5 },
       onboardingComplete: { type: "boolean", example: false },
       moderatorApprovalStatus: { type: "string", nullable: true, example: null },
+      isAbsolute: {
+        type: "boolean",
+        description: "True only for the designated absolute administrator.",
+        example: false,
+      },
     },
   },
   EmailVerificationResult: {
