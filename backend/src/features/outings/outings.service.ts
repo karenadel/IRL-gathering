@@ -51,11 +51,31 @@ const outingDetailsSelect = {
       locationLink: true,
     },
   },
+  participations: {
+    where: {
+      joinStatus: "accepted",
+    },
+    orderBy: {
+      requestedAt: "asc",
+    },
+    select: {
+      student: {
+        select: {
+          user: {
+            select: {
+              userId: true,
+              fullName: true,
+            },
+          },
+        },
+      },
+    },
+  },
   _count: {
     select: {
       participations: {
         where: {
-          joinStatus: "approved",
+          joinStatus: "accepted",
         },
       },
     },
@@ -86,6 +106,10 @@ function outingDetailsDto(outing: OutingDetails, revealVenue: boolean) {
       id: String(outing.host.user.userId),
       name: outing.host.user.fullName,
     },
+    participants: outing.participations.map((participation) => ({
+      id: String(participation.student.user.userId),
+      fullName: participation.student.user.fullName,
+    })),
     interest: {
       id: String(outing.interest.interestId),
       name: outing.interest.interestName,
@@ -253,7 +277,7 @@ export async function discoverOutings(
           select: {
             participations: {
               where: {
-                joinStatus: "approved",
+                joinStatus: "accepted",
               },
             },
           },
@@ -437,7 +461,7 @@ export async function recommendOutings(
           select: {
             participations: {
               where: {
-                joinStatus: "approved",
+                joinStatus: "accepted",
               },
             },
           },
@@ -620,7 +644,7 @@ export async function getOutingDetails(auth: AuthContext, outingId: number) {
         joinStatus: true,
       },
     });
-    isApprovedParticipant = participation?.joinStatus === "approved";
+    isApprovedParticipant = participation?.joinStatus === "accepted";
   }
 
   return outingDetailsDto(outing, isHost || isApprovedParticipant);
@@ -659,7 +683,7 @@ async function managedOutingFrom(outingId: number, hostStudentId: number) {
         select: {
           participations: {
             where: {
-              joinStatus: "approved",
+              joinStatus: "accepted",
             },
           },
         },
@@ -757,7 +781,7 @@ export async function updateOuting(
     throw new AppError(
       409,
       "OUTING_CAPACITY_CONFLICT",
-      "Capacity cannot be lower than the approved participant count",
+      "Capacity cannot be lower than the accepted participant count",
     );
   }
 
@@ -871,18 +895,29 @@ export async function completeOuting(outingId: number, hostStudentId: number) {
     );
   }
 
-  const completed = await prisma.outing.update({
-    where: {
-      outingId,
-    },
-    data: {
-      status: "completed",
-    },
-    select: {
-      outingId: true,
-      status: true,
-    },
-  });
+  const [completed] = await prisma.$transaction([
+    prisma.outing.update({
+      where: {
+        outingId,
+      },
+      data: {
+        status: "completed",
+      },
+      select: {
+        outingId: true,
+        status: true,
+      },
+    }),
+    prisma.participation.updateMany({
+      where: {
+        outingId,
+        joinStatus: "pending",
+      },
+      data: {
+        joinStatus: "rejected",
+      },
+    }),
+  ]);
 
   return {
     id: String(completed.outingId),
