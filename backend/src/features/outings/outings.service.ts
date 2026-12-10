@@ -51,6 +51,26 @@ const outingDetailsSelect = {
       locationLink: true,
     },
   },
+  participations: {
+    where: {
+      joinStatus: "accepted",
+    },
+    orderBy: {
+      requestedAt: "asc",
+    },
+    select: {
+      student: {
+        select: {
+          user: {
+            select: {
+              userId: true,
+              fullName: true,
+            },
+          },
+        },
+      },
+    },
+  },
   _count: {
     select: {
       participations: {
@@ -86,6 +106,10 @@ function outingDetailsDto(outing: OutingDetails, revealVenue: boolean) {
       id: String(outing.host.user.userId),
       name: outing.host.user.fullName,
     },
+    participants: outing.participations.map((participation) => ({
+      id: String(participation.student.user.userId),
+      fullName: participation.student.user.fullName,
+    })),
     interest: {
       id: String(outing.interest.interestId),
       name: outing.interest.interestName,

@@ -18,6 +18,8 @@
   outing starts.
 - A student can read their own participation and consent state for an outing.
 - Completing an outing changes all remaining `pending` requests to `rejected`.
+- Outing details include the id and full name of every `accepted` participant
+  for authenticated students who can view the outing.
 
 ## Attendance
 
