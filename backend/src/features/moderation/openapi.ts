@@ -38,6 +38,31 @@ export const moderationOpenApiSchemas = {
       revokedAt: { type: "string", format: "date-time", nullable: true },
     },
   },
+  BlockList: {
+    type: "object",
+    required: ["blocks"],
+    properties: {
+      blocks: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["user", "blockedAt"],
+          properties: {
+            user: {
+              type: "object",
+              required: ["id", "fullName", "role"],
+              properties: {
+                id: { type: "string" },
+                fullName: { type: "string", description: "'Deleted account' for a deleted user" },
+                role: { type: "string", nullable: true, enum: ["student", "organizer", "moderator", "administrator", null] },
+              },
+            },
+            blockedAt: { type: "string", format: "date-time" },
+          },
+        },
+      },
+    },
+  },
 } as const;
 
 export const moderationOpenApiPaths = {
@@ -48,7 +73,10 @@ export const moderationOpenApiPaths = {
       description: "A deleted blocked user is shown as 'Deleted account' with no role; the record stays unblockable by ID.",
       security: [{ cookieAuth: [] }],
       responses: {
-        "200": { description: "Current block list" },
+        "200": {
+          description: "Current block list; deleted users keep an id for unblocking but expose no role",
+          ...jsonContent({ $ref: "#/components/schemas/BlockList" }),
+        },
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Verified email required"),
       },

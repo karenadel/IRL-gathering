@@ -158,7 +158,7 @@ export const administrationOpenApiPaths = {
     delete: {
       tags: ["Administration"],
       summary: "Soft-delete an account with the separate owner password",
-      description: "Administrators may delete non-admins; only the designated absolute administrator may delete another regular administrator. Never deletes the actor or the absolute administrator. Preserves history, invalidates sessions and reset codes, and hides the account's public posts. No restore action exists.",
+      description: "Administrators may delete non-admins; only the designated absolute administrator may delete another regular administrator. Never deletes the actor or the absolute administrator. Preserves history, invalidates sessions and reset codes, and sets the account state to deactivated. Currently implemented public outings and announcements by the deleted owner are hidden; memories, comments and reactions are future routes and are not covered yet. No restore action exists.",
       security: [{ cookieAuth: [] }],
       parameters: [{
         in: "path",

@@ -206,7 +206,8 @@ test("only the owner password plus an eligible administrator deletes an account"
     assert.equal((await call("/api/auth/me", { cookie: adminACookie })).status, 200);
     assert.equal((await call("/api/auth/me", { cookie: adminBCookie })).status, 200);
 
-    // Two eligible deletes racing on one target: the row lock serializes them.
+    // Two eligible deletes racing on one target: the row lock serializes them
+    // and the conditional update makes the loser a 409.
     const concurrent = await Promise.all([
       deleteAs(raceCookie, raceTarget.userId),
       deleteAs(raceCookie, raceTarget.userId),
@@ -220,7 +221,10 @@ test("only the owner password plus an eligible administrator deletes an account"
     });
     assert.equal(raceRow.deletedByAdminId, raceAdmin.userId);
 
-    // Login racing deletion must never leave a usable session.
+    // Login racing deletion must never leave a usable session. The owner
+    // password check (bcrypt cost 12) usually lets login finish first; the
+    // locked INSERT then re-checks deletedAt, so 401 is also correct if the
+    // delete commits between login's read and its session insert.
     const loginRace = await Promise.all([
       deleteAs(loginRaceCookie, loginRaceTarget.userId),
       call("/api/auth/login", {
@@ -230,7 +234,7 @@ test("only the owner password plus an eligible administrator deletes an account"
     ]);
     const [loginRaceDelete, loginRaceLogin] = loginRace;
     assert.equal(loginRaceDelete.status, 204);
-    assert.ok([200, 403].includes(loginRaceLogin.status));
+    assert.ok([200, 401, 403].includes(loginRaceLogin.status));
     if (loginRaceLogin.status === 200) {
       const racedIdentity = await call("/api/auth/me", {
         cookie: loginRaceLogin.cookie,
@@ -242,28 +246,26 @@ test("only the owner password plus an eligible administrator deletes an account"
     });
     assert.ok(loginRaceSessions.every((session) => session.revokedAt instanceof Date));
 
-    // Sanction revocation racing deletion: either revocation lands first or it
-    // is refused after deletion; the account never returns to active.
+    // Revoking a suspension after deletion must be refused. A successful
+    // revoke would recalculate the account to "active", violating the deletion
+    // CHECK, so this fails loudly if the deleted-target guard is removed. A
+    // truly concurrent HTTP interleaving cannot be forced because the owner
+    // password is verified before the transaction opens.
     const raceSanction = await prisma.accountSanction.create({
       data: {
         receivedByUserId: sanctionTarget.userId,
         issuedByUserId: sanctionAdmin.userId,
-        sanctionType: "warning",
+        sanctionType: "suspension",
         reason: "Deletion race fixture",
       },
     });
-    const [sanctionDeletion, sanctionRevocation] = await Promise.all([
-      deleteAs(sanctionCookie, sanctionTarget.userId),
-      call(`/api/moderation/account-sanctions/${raceSanction.sanctionId}/revoke`, {
-        method: "POST",
-        cookie: sanctionCookie,
-      }),
-    ]);
-    assert.equal(sanctionDeletion.status, 204);
-    assert.ok([200, 409].includes(sanctionRevocation.status));
-    if (sanctionRevocation.status === 409) {
-      assert.equal(sanctionRevocation.json.error.code, "ACCOUNT_DELETED");
-    }
+    assert.equal((await deleteAs(sanctionCookie, sanctionTarget.userId)).status, 204);
+    const sanctionRevocation = await call(
+      `/api/moderation/account-sanctions/${raceSanction.sanctionId}/revoke`,
+      { method: "POST", cookie: sanctionCookie },
+    );
+    assert.equal(sanctionRevocation.status, 409);
+    assert.equal(sanctionRevocation.json.error.code, "ACCOUNT_DELETED");
     const sanctionRaceRow = await prisma.user.findUniqueOrThrow({
       where: { userId: sanctionTarget.userId },
     });
@@ -280,6 +282,21 @@ test("only the owner password plus an eligible administrator deletes an account"
     assert.equal(absoluteDeleted.accountState, "deactivated");
     await assert.rejects(
       () => deleteAccount(adminTarget.userId, deletedActorTarget.userId),
+      (error) => error.status === 403,
+    );
+    // A regular admin cannot delete an administrator even if the route-level
+    // role check is bypassed; the service refuses before locking (pre-check).
+    await assert.rejects(
+      () => deleteAccount(adminA.userId, absolute.userId),
+      (error) => error.status === 403,
+    );
+    const suspendedAdmin = await create("administrator", "suspended-admin");
+    await prisma.user.update({
+      where: { userId: suspendedAdmin.userId },
+      data: { accountState: "suspended" },
+    });
+    await assert.rejects(
+      () => deleteAccount(suspendedAdmin.userId, deletedActorTarget.userId),
       (error) => error.status === 403,
     );
 
