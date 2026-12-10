@@ -1,10 +1,11 @@
 import { useState } from "react";
 
+import Toast from "../../../shared/components/Toast";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AccountDetailsModal from "../components/AccountDetailsModal";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Notice from "../components/Notice";
-import { AccountStateBadge } from "../components/StatusBadge";
+import { AccountStateBadge, StatusBadge } from "../components/StatusBadge";
 import { ROLE_LABELS } from "../config/adminPresentation";
 import useAccounts from "../hooks/useAccounts";
 import type {
@@ -20,6 +21,7 @@ function AccountManagementPage() {
   const [role, setRole] = useState<AccountRoleFilter>("all");
   const [state, setState] = useState<AccountStateFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const {
     accounts,
@@ -27,6 +29,9 @@ function AccountManagementPage() {
     isRefreshing,
     error,
     refetch,
+    loadMore,
+    hasMore,
+    isLoadingMore,
     appliedSearch,
   } = useAccounts({ search, role, state });
 
@@ -68,7 +73,10 @@ function AccountManagementPage() {
       key: "status",
       header: "Status",
       render: (account) => (
-        <AccountStateBadge state={account.accountState} />
+        <div className="admin-badge-row">
+          <AccountStateBadge state={account.accountState} />
+          {account.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
+        </div>
       ),
     },
     {
@@ -96,7 +104,7 @@ function AccountManagementPage() {
             Account <em>management</em>
           </>
         }
-        description="Find student and organizer accounts, review their sanction history and manage restrictions."
+        description="Find student, organizer and moderator accounts, review their sanction history and manage restrictions. Deleted accounts are read-only audit records."
       />
 
       <div className="admin-toolbar">
@@ -123,6 +131,7 @@ function AccountManagementPage() {
             <option value="all">All types</option>
             <option value="student">Student</option>
             <option value="organizer">Organizer</option>
+            <option value="moderator">Moderator</option>
           </select>
         </label>
 
@@ -139,6 +148,7 @@ function AccountManagementPage() {
             <option value="suspended">Suspended</option>
             <option value="banned">Banned</option>
             <option value="deactivated">Deactivated</option>
+            <option value="deleted">Deleted (archive)</option>
           </select>
         </label>
       </div>
@@ -162,7 +172,7 @@ function AccountManagementPage() {
         getRowKey={(account) => account.id}
         isLoading={isLoading}
         isRefreshing={isRefreshing}
-        caption="Student and organizer accounts"
+        caption="Student, organizer and moderator accounts"
         emptyTitle={
           error ? "Accounts are unavailable" : "No accounts found"
         }
@@ -173,9 +183,13 @@ function AccountManagementPage() {
         }
       />
 
+      {hasMore && (
+        <button type="button" className="admin-button" disabled={isLoadingMore} onClick={() => void loadMore()}>
+          {isLoadingMore ? "Loading…" : "Load more accounts"}
+        </button>
+      )}
       <p className="admin-table-hint">
-        The moderation directory returns at most 50 accounts per request.
-        Refine your search to narrow the results.
+        Results load in pages of up to 50 per account type. Refine your search to narrow them.
         {appliedSearch
           ? ` Showing matches for “${appliedSearch}”.`
           : ""}
@@ -186,8 +200,14 @@ function AccountManagementPage() {
           account={selectedAccount}
           onClose={() => setSelectedId(null)}
           onAccountChanged={() => void refetch()}
+          onDeleted={() => {
+            setSelectedId(null);
+            setNotice(`${selectedAccount.fullName} was deleted. Public posts are now hidden.`);
+          }}
         />
       )}
+
+      {notice && <Toast message={notice} onDismiss={() => setNotice(null)} />}
     </section>
   );
 }

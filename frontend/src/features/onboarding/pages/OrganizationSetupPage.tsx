@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { createOrganizationProfile } from "../api/onboarding.api";
+import { uploadOrganizationLogo } from "../../organizer/api/organization.api";
 import FormField from "../components/FormField";
 import OnboardingLayout from "../components/OnboardingLayout";
 import { ORGANIZATION_TYPES } from "../config/organizationTypes";
@@ -28,6 +29,7 @@ function OrganizationSetupPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [profileCreated, setProfileCreated] = useState(false);
 
   // Free the preview URL when leaving the page.
   useEffect(() => {
@@ -66,6 +68,23 @@ function OrganizationSetupPage() {
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
+
+    // A failed upload must not repeat POST /organizations/me (which would 409).
+    if (profileCreated) {
+      setBusy(true);
+      setMessage(null);
+      try {
+        if (logo) await uploadOrganizationLogo(logo.file);
+        await finishStep();
+      } catch (err) {
+        setMessage(`Logo upload failed. Retry, or continue without it. ${getApiError(err).message}`);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     const form = new FormData(e.currentTarget);
     const get = (key: string) => String(form.get(key) ?? "").trim();
 
@@ -100,21 +119,26 @@ function OrganizationSetupPage() {
     }
 
     setBusy(true);
+    let created = false;
     try {
-      // TODO(F10 backend): the profile endpoint accepts JSON only, so the logo
-      // is still a local preview. Upload it and send `logoUrl` once storage exists.
       await createOrganizationProfile({
         organizationName,
         organizationType: organizationType as OrganizationType,
         description,
         contactPhone: `+20${phoneDigits}`,
         contactEmail,
-        logo: logo?.file ?? null,
       });
+      created = true;
+      setProfileCreated(true);
+      if (logo) await uploadOrganizationLogo(logo.file);
     } catch (err) {
       const apiError = getApiError(err);
       setErrors(apiError.fieldErrors ?? {});
-      setMessage(apiError.message);
+      setMessage(
+        created
+          ? `Organization created, but logo upload failed. Retry, or continue without it. ${apiError.message}`
+          : apiError.message
+      );
       setBusy(false);
       return;
     }
@@ -154,7 +178,6 @@ function OrganizationSetupPage() {
             ) : (
               <p className="form-field__hint">
                 Optional. PNG, JPG or WebP, up to {LOGO_MAX_MB} MB. Square works best.
-                {logo && " Preview only — upload support is coming soon."}
               </p>
             )}
           </div>
@@ -168,65 +191,72 @@ function OrganizationSetupPage() {
           />
         </div>
 
-        <FormField id="organizationName" label="Organization name" error={errors.organizationName}>
-          <input
-            id="organizationName"
-            name="organizationName"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </FormField>
-
-        <FormField id="organizationType" label="Organization type" error={errors.organizationType}>
-          <select id="organizationType" name="organizationType" defaultValue="">
-            <option value="" disabled>
-              Select
-            </option>
-            {ORGANIZATION_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </FormField>
-
-        <FormField id="description" label="Description" error={errors.description}>
-          <textarea id="description" name="description" rows={4} />
-        </FormField>
-
-        <FormField id="contactPhone" label="Contact phone" error={errors.contactPhone}>
-          <div className="phone-input">
-            <span className="phone-input__prefix">+20</span>
+        <fieldset disabled={profileCreated} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+          <FormField id="organizationName" label="Organization name" error={errors.organizationName}>
             <input
-              id="contactPhone"
-              name="contactPhone"
-              type="tel"
-              inputMode="numeric"
-              autoComplete="tel-national"
-              placeholder="1012345678"
-              maxLength={11}
+              id="organizationName"
+              name="organizationName"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
             />
-          </div>
-        </FormField>
+          </FormField>
 
-        <FormField
-          id="contactEmail"
-          label="Contact email"
-          error={errors.contactEmail}
-          hint="Where students and admins can reach you."
-        >
-          <input
+          <FormField id="organizationType" label="Organization type" error={errors.organizationType}>
+            <select id="organizationType" name="organizationType" defaultValue="">
+              <option value="" disabled>
+                Select
+              </option>
+              {ORGANIZATION_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </FormField>
+
+          <FormField id="description" label="Description" error={errors.description}>
+            <textarea id="description" name="description" rows={4} />
+          </FormField>
+
+          <FormField id="contactPhone" label="Contact phone" error={errors.contactPhone}>
+            <div className="phone-input">
+              <span className="phone-input__prefix">+20</span>
+              <input
+                id="contactPhone"
+                name="contactPhone"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                placeholder="1012345678"
+                maxLength={11}
+              />
+            </div>
+          </FormField>
+
+          <FormField
             id="contactEmail"
-            name="contactEmail"
-            type="email"
-            autoComplete="email"
-            defaultValue={user?.email ?? ""}
-          />
-        </FormField>
+            label="Contact email"
+            error={errors.contactEmail}
+            hint="Where students and admins can reach you."
+          >
+            <input
+              id="contactEmail"
+              name="contactEmail"
+              type="email"
+              autoComplete="email"
+              defaultValue={user?.email ?? ""}
+            />
+          </FormField>
+        </fieldset>
 
         <button className="form-submit" type="submit" disabled={busy}>
-          {busy ? "Please wait…" : "Create organization"}
+          {busy ? "Please wait…" : profileCreated ? (logo ? "Retry logo upload" : "Continue") : "Create organization"}
         </button>
+        {profileCreated && (
+          <button type="button" className="form-secondary" disabled={busy} onClick={() => void finishStep()}>
+            Continue without logo
+          </button>
+        )}
 
         {message && (
           <p className="form-message form-message--err" role="alert">

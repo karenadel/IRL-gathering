@@ -2,11 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   decideModeratorRequest,
-  listAccounts,
   listModeratorRequests,
 } from "../api/admin.api";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
-import type { AccountState } from "../../auth/types/auth.types";
 import type {
   ModeratorDecision,
   ModeratorStaff,
@@ -58,20 +56,12 @@ function useModeratorRequests(
       try {
         const applications = await listModeratorRequests(status);
 
-        let states = new Map<string, AccountState>();
-        if (includeAccountStates) {
-          const accounts = await listAccounts({ role: "moderator" });
-          states = new Map(
-            accounts.map((account) => [account.id, account.accountState])
-          );
-        }
-
         if (requestIdRef.current !== requestId) return;
 
         setRequests(
           applications.map((request) => ({
             ...request,
-            accountState: states.get(request.userId) ?? null,
+            accountState: includeAccountStates ? request.accountState : null,
           }))
         );
         hasLoadedRef.current = true;

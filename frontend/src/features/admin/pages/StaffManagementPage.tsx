@@ -4,6 +4,7 @@ import Toast from "../../../shared/components/Toast";
 import { useAuth } from "../../auth/hooks/useAuth";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
+import AdministratorAccountModal from "../components/AdministratorAccountModal";
 import BackendSupportNotice from "../components/BackendSupportNotice";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import ModeratorDecisionModal from "../components/ModeratorDecisionModal";
@@ -15,7 +16,9 @@ import {
   StatusBadge,
 } from "../components/StatusBadge";
 import useModeratorRequests from "../hooks/useModeratorRequests";
+import useAdministrators from "../hooks/useAdministrators";
 import type {
+  AdministratorEntry,
   ModeratorDecision,
   ModeratorStaff,
   ModeratorStatusFilter,
@@ -42,7 +45,9 @@ function StaffManagementPage() {
   const [tab, setTab] = useState<StaffTab>("moderators");
   const [status, setStatus] = useState<ModeratorStatusFilter>("pending");
   const [search, setSearch] = useState("");
+  const [adminSearch, setAdminSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedAdminId, setSelectedAdminId] = useState<string | null>(null);
   const [decisionTarget, setDecisionTarget] =
     useState<DecisionTarget | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -61,6 +66,51 @@ function StaffManagementPage() {
     includeAccountStates: tab === "moderators",
     enabled: tab === "moderators",
   });
+  const adminDirectory = useAdministrators(adminSearch, tab === "administrators");
+
+  const adminColumns: DataTableColumn<AdministratorEntry>[] = [
+    {
+      key: "name",
+      header: "Name",
+      render: (admin) => <span className="admin-table__primary">{admin.fullName}</span>,
+    },
+    {
+      key: "email",
+      header: "Email",
+      render: (admin) => <span className="admin-table__secondary">{admin.email}</span>,
+    },
+    {
+      key: "state",
+      header: "State",
+      render: (admin) => (
+        <div className="admin-badge-row">
+          <AccountStateBadge state={admin.accountState} />
+          {admin.isAbsolute && <StatusBadge tone="info">Absolute</StatusBadge>}
+          {admin.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
+        </div>
+      ),
+    },
+    {
+      key: "created",
+      header: "Created",
+      render: (admin) => <span className="admin-table__secondary">{formatAdminDate(admin.createdAt)}</span>,
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      render: (admin) => (
+        <div className="admin-table__actions">
+          <button
+            type="button"
+            className="admin-button admin-button--small"
+            onClick={() => setSelectedAdminId(admin.id)}
+          >
+            Manage
+          </button>
+        </div>
+      ),
+    },
+  ];
 
   const filteredRequests = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -75,6 +125,9 @@ function StaffManagementPage() {
 
   const selectedRequest =
     filteredRequests.find((request) => request.userId === selectedId) ?? null;
+  const selectedAdministrator =
+    adminDirectory.administrators.find((admin) => admin.id === selectedAdminId) ??
+    null;
 
   const columns: DataTableColumn<ModeratorStaff>[] = [
     {
@@ -111,7 +164,7 @@ function StaffManagementPage() {
           ) : (
             <StatusBadge
               tone="neutral"
-              title="Not present in the first 50 moderator directory results."
+                title="Account state is unavailable."
             >
               State n/a
             </StatusBadge>
@@ -251,8 +304,7 @@ function StaffManagementPage() {
 
           <p className="admin-table-hint">
             Applications appear here after the applicant verifies their email.
-            Account state is merged from the moderation directory, which returns
-            at most 50 moderators per request.
+            Account state is returned with each application.
           </p>
 
           <BackendSupportNotice
@@ -290,23 +342,32 @@ function StaffManagementPage() {
             )}
           </div>
 
-          <BackendSupportNotice
-            title="Administrator directory is not available yet"
-            items={[
-              "List all administrator accounts.",
-              "Create an administrator or staff account.",
-              "Edit another staff member's profile.",
-              "Activate or deactivate an administrator account.",
-              "Run an administrator-initiated password reset.",
-            ]}
-          >
-            <p>
-              The current backend only exposes the signed-in administrator
-              through <code>/api/auth/me</code>. It does not provide an
-              administrator directory or staff-creation endpoints, so the
-              administrator table and create/edit staff modals cannot be
-              implemented without backend changes.
-            </p>
+          <label className="admin-field">
+            <span>Search administrators</span>
+            <input type="search" value={adminSearch} maxLength={150}
+              onChange={(event) => setAdminSearch(event.target.value)}
+              placeholder="Search by name or email" />
+          </label>
+          {adminDirectory.error && (
+            <Notice tone="error" title="Couldn't load administrators">
+              {adminDirectory.error}{" "}
+              <button type="button" className="admin-link-button" onClick={adminDirectory.refetch}>Try again</button>
+            </Notice>
+          )}
+          <DataTable columns={adminColumns} rows={adminDirectory.administrators}
+            getRowKey={(admin) => admin.id} caption="Administrators"
+            isLoading={adminDirectory.loading && adminDirectory.administrators.length === 0}
+            emptyTitle={adminDirectory.error ? "Administrators unavailable" : "No administrators found"}
+            emptyMessage="Try another search or retry the request." />
+          {adminDirectory.hasMore && (
+            <button type="button" className="admin-button" disabled={adminDirectory.loading}
+              onClick={() => void adminDirectory.loadMore()}>
+              {adminDirectory.loading ? "Loading…" : "Load more administrators"}
+            </button>
+          )}
+          <BackendSupportNotice title="Staff creation and editing still need backend support"
+            items={["Create a moderator or administrator account.", "Edit another staff member.", "Deactivate or reactivate staff accounts."]}>
+            <p>The directory above is live. Only the absolute administrator can soft-delete a regular administrator, using the separate owner deletion password; creation, editing and other state changes remain unavailable until their guarded backend routes exist.</p>
           </BackendSupportNotice>
         </div>
       )}
@@ -325,6 +386,20 @@ function StaffManagementPage() {
             setSelectedId(null);
           }}
           onChanged={() => void refetch()}
+        />
+      )}
+
+      {selectedAdministrator && (
+        <AdministratorAccountModal
+          administrator={selectedAdministrator}
+          onClose={() => setSelectedAdminId(null)}
+          onDeleted={() => {
+            setSelectedAdminId(null);
+            setNotice(
+              `${selectedAdministrator.fullName} was deleted. Public posts are now hidden.`
+            );
+            adminDirectory.refetch();
+          }}
         />
       )}
 

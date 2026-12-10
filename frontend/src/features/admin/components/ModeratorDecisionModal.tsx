@@ -32,7 +32,7 @@ function ModeratorDecisionModal({
   const isApprove = decision === "approved";
 
   async function handleConfirm() {
-    const trimmedReason = reason.trim();
+    const trimmedReason = isApprove ? "" : reason.trim();
 
     if (trimmedReason.length > 1000) {
       setValidationError("Use 1000 characters or fewer.");
@@ -84,26 +84,26 @@ function ModeratorDecisionModal({
           : "Rejecting closes this application. The applicant will see the rejected state when they sign in."}
       </p>
 
-      <label className="admin-field" htmlFor="moderator-decision-reason">
-        <span>Reason (optional)</span>
-        <textarea
-          id="moderator-decision-reason"
-          value={reason}
-          onChange={(event) => {
-            setReason(event.target.value);
-            setValidationError(null);
-          }}
-          maxLength={1000}
-          rows={4}
-          placeholder={
-            isApprove
-              ? "Optional note for the decision record"
-              : "Explain why the application was rejected"
-          }
-          disabled={isBusy}
-        />
-      </label>
-      <p className="admin-field__hint">{reason.length}/1000 characters</p>
+      {!isApprove && (
+        <>
+          <label className="admin-field" htmlFor="moderator-decision-reason">
+            <span>Reason (optional)</span>
+            <textarea
+              id="moderator-decision-reason"
+              value={reason}
+              onChange={(event) => {
+                setReason(event.target.value);
+                setValidationError(null);
+              }}
+              maxLength={1000}
+              rows={4}
+              placeholder="Explain why the application was rejected"
+              disabled={isBusy}
+            />
+          </label>
+          <p className="admin-field__hint">{reason.length}/1000 characters</p>
+        </>
+      )}
 
       {validationError && <Notice tone="error">{validationError}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}

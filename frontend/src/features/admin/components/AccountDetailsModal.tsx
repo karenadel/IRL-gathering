@@ -1,17 +1,23 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { getInitials } from "../../../shared/utils/initials";
-import { ROLE_LABELS, SANCTION_REVOKE_LABELS } from "../config/adminPresentation";
+import { ROLE_LABELS, SANCTION_REVOKE_LABELS, SANCTION_TYPE_LABELS } from "../config/adminPresentation";
+import { issueAccountSanction } from "../api/admin.api";
 import useAccountSanctions from "../hooks/useAccountSanctions";
+import { getAccountDetail } from "../api/admin.api";
+import { getApiError } from "../../../shared/utils/getErrorMessage";
 import type {
+  AccountDetail,
   AccountDirectoryEntry,
   AccountSanction,
+  AccountSanctionType,
 } from "../types/admin.types";
 import ConfirmDialog from "./ConfirmDialog";
+import DeleteAccountDialog from "./DeleteAccountDialog";
 import Modal from "./Modal";
 import Notice from "./Notice";
 import SanctionList from "./SanctionList";
-import { AccountStateBadge, ApprovalBadge } from "./StatusBadge";
+import { AccountStateBadge, ApprovalBadge, StatusBadge } from "./StatusBadge";
 
 import "./admin-modal.css";
 
@@ -19,12 +25,14 @@ interface AccountDetailsModalProps {
   account: AccountDirectoryEntry;
   onClose: () => void;
   onAccountChanged: () => void;
+  onDeleted?: () => void;
 }
 
 function AccountDetailsModal({
   account,
   onClose,
   onAccountChanged,
+  onDeleted,
 }: AccountDetailsModalProps) {
   const {
     sanctions,
@@ -40,6 +48,30 @@ function AccountDetailsModal({
   const [sanctionToRevoke, setSanctionToRevoke] =
     useState<AccountSanction | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [detail, setDetail] = useState<AccountDetail | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
+  const [sanctionType, setSanctionType] = useState<AccountSanctionType>("warning");
+  const [sanctionReason, setSanctionReason] = useState("");
+  const [sanctionFormError, setSanctionFormError] = useState<string | null>(null);
+  const [confirmIssueOpen, setConfirmIssueOpen] = useState(false);
+  const [issuing, setIssuing] = useState(false);
+  const [issueError, setIssueError] = useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const logoUrl = detail?.organizer?.organization?.logoUrl;
+
+  useEffect(() => {
+    let active = true;
+    void getAccountDetail(account.id).then(
+      (result) => {
+        if (active) setDetail(result);
+      },
+      (error: unknown) => {
+        if (active) setDetailError(getApiError(error).message);
+      }
+    );
+    return () => { active = false; };
+  }, [account.id]);
 
   async function confirmRevoke() {
     if (!sanctionToRevoke) return;
@@ -49,6 +81,7 @@ function AccountDetailsModal({
     if (revoked) {
       setSanctionToRevoke(null);
       setNotice("Sanction revoked. The account state was recalculated.");
+      void getAccountDetail(account.id).then(setDetail).catch(() => setDetail(null));
       onAccountChanged();
     }
   }
@@ -56,6 +89,36 @@ function AccountDetailsModal({
   function closeConfirm() {
     setSanctionToRevoke(null);
     clearActionError();
+  }
+
+  function reviewIssue() {
+    const trimmed = sanctionReason.trim();
+    if (!trimmed || trimmed.length > 2000) {
+      setSanctionFormError("Provide a reason of 1–2000 characters.");
+      return;
+    }
+    setSanctionFormError(null);
+    setIssueError(null);
+    setConfirmIssueOpen(true);
+  }
+
+  async function confirmIssue() {
+    if (issuing) return;
+    setIssuing(true);
+    setIssueError(null);
+    try {
+      await issueAccountSanction(account.id, sanctionType, sanctionReason.trim());
+      setConfirmIssueOpen(false);
+      setNotice(`${SANCTION_TYPE_LABELS[sanctionType]} recorded.`);
+      setSanctionReason("");
+      refetch();
+      void getAccountDetail(account.id).then(setDetail).catch(() => setDetail(null));
+      onAccountChanged();
+    } catch (err) {
+      setIssueError(getApiError(err).message);
+    } finally {
+      setIssuing(false);
+    }
   }
 
   return (
@@ -77,13 +140,18 @@ function AccountDetailsModal({
       >
         <div className="admin-detail-head">
           <span className="admin-detail-head__avatar" aria-hidden="true">
-            {getInitials(account.fullName)}
+            {logoUrl && failedLogoUrl !== logoUrl ? (
+              <img src={logoUrl} alt="" onError={() => setFailedLogoUrl(logoUrl)} />
+            ) : (
+              getInitials(account.fullName)
+            )}
           </span>
           <div>
             <strong>{account.fullName}</strong>
             <span>{account.email}</span>
           </div>
           <AccountStateBadge state={account.accountState} />
+          {account.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
         </div>
 
         {notice && (
@@ -132,10 +200,68 @@ function AccountDetailsModal({
           )}
         </div>
 
-        <Notice tone="info" title="Limited account metadata">
-          Account creation date and related reports are not returned by the
-          current API, so they are not shown here.
-        </Notice>
+        {detailError && (
+          <Notice tone="error" title="Couldn't load account details">
+            {detailError}
+          </Notice>
+        )}
+        {!detail && !detailError && <p className="admin-muted">Loading account details…</p>}
+        {detail && (
+          <div className="admin-detail-grid">
+            <div className="admin-detail">
+              <span className="admin-detail__label">Created</span>
+              <span className="admin-detail__value">{new Date(detail.createdAt).toLocaleString()}</span>
+            </div>
+            {detail.deletedAt && (
+              <>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Deleted</span>
+                  <span className="admin-detail__value">
+                    {new Date(detail.deletedAt).toLocaleString()}
+                  </span>
+                </div>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Deleted by admin</span>
+                  <span className="admin-detail__value">
+                    {detail.deletedByAdminId ? `#${detail.deletedByAdminId}` : "Unknown"}
+                  </span>
+                </div>
+              </>
+            )}
+            <div className="admin-detail">
+              <span className="admin-detail__label">Email verified</span>
+              <span className="admin-detail__value">{detail.emailVerifiedAt ? "Yes" : "No"}</span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Contact</span>
+              <span className="admin-detail__value">{detail.contact}</span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Gender</span>
+              <span className="admin-detail__value">{detail.gender}</span>
+            </div>
+            {detail.student && (
+              <div className="admin-detail">
+                <span className="admin-detail__label">Academic year</span>
+                <span className="admin-detail__value">{detail.student.academicYear}</span>
+              </div>
+            )}
+            {detail.organizer?.organization && (
+              <div className="admin-detail">
+                <span className="admin-detail__label">Organization</span>
+                <span className="admin-detail__value">{detail.organizer.organization.name}</span>
+              </div>
+            )}
+            <div className="admin-detail">
+              <span className="admin-detail__label">Reports against account</span>
+              <span className="admin-detail__value">{detail.counts.reportsAgainst}</span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Completed hosted outings</span>
+              <span className="admin-detail__value">{detail.counts.completedOutings}</span>
+            </div>
+          </div>
+        )}
 
         <section className="admin-section">
           <div className="admin-section__head">
@@ -149,7 +275,7 @@ function AccountDetailsModal({
             pendingRevokeId={pendingRevokeId}
             emptyMessage="No sanctions have been recorded for this account."
             onRetry={() => void refetch()}
-            onRevoke={(sanction) => {
+            onRevoke={account.deletedAt ? undefined : (sanction) => {
               clearActionError();
               setSanctionToRevoke(sanction);
             }}
@@ -159,12 +285,32 @@ function AccountDetailsModal({
         <section className="admin-section">
           <h3>Account actions</h3>
 
+          {account.accountState !== "deactivated" && (
+            <form onSubmit={(event) => { event.preventDefault(); reviewIssue(); }}>
+              <label className="admin-field" htmlFor="admin-sanction-type">
+                <span>Sanction type</span>
+                <select id="admin-sanction-type" value={sanctionType}
+                  onChange={(event) => setSanctionType(event.target.value as AccountSanctionType)}
+                  disabled={issuing}>
+                  <option value="warning">Warning</option>
+                  <option value="suspension">Suspension</option>
+                  <option value="ban">Ban</option>
+                </select>
+              </label>
+              <label className="admin-field" htmlFor="admin-sanction-reason">
+                <span>Reason</span>
+                <textarea id="admin-sanction-reason" value={sanctionReason}
+                  onChange={(event) => setSanctionReason(event.target.value)}
+                  maxLength={2000} rows={3} required disabled={issuing} />
+              </label>
+              {sanctionFormError && <Notice tone="error">{sanctionFormError}</Notice>}
+              <button type="submit" className="admin-button admin-button--danger" disabled={issuing}>
+                Review sanction
+              </button>
+            </form>
+          )}
           {account.accountState === "active" && (
-            <p className="admin-muted">
-              Deactivation is not supported by the current backend, which does
-              not expose an endpoint that changes an account state directly.
-              Use sanctions when an account needs to be restricted.
-            </p>
+            <p className="admin-muted">Direct deactivation is not available yet; a suspension or ban revokes existing sessions.</p>
           )}
 
           {(account.accountState === "suspended" ||
@@ -178,11 +324,30 @@ function AccountDetailsModal({
 
           {account.accountState === "deactivated" && (
             <p className="admin-muted">
-              Reactivation requires backend support. The current API cannot
-              change a deactivated account back to active.
+              {account.deletedAt
+                ? "This account was soft-deleted. Its sessions were revoked, its public posts are hidden, and its history is retained for audit. There is no restore action."
+                : "Reactivation requires backend support. The current API cannot change a deactivated account back to active."}
             </p>
           )}
         </section>
+
+        {!account.deletedAt && (
+          <section className="admin-section">
+            <h3>Danger zone</h3>
+            <p className="admin-muted">
+              Soft-deleting hides this account and its public posts while keeping
+              moderation history. It requires the separate owner deletion
+              password and cannot be undone here.
+            </p>
+            <button
+              type="button"
+              className="admin-button admin-button--danger"
+              onClick={() => setDeleteOpen(true)}
+            >
+              Delete account
+            </button>
+          </section>
+        )}
       </Modal>
 
       {sanctionToRevoke && (
@@ -204,6 +369,33 @@ function AccountDetailsModal({
             Reason on record: {sanctionToRevoke.reason}
           </p>
         </ConfirmDialog>
+      )}
+      {confirmIssueOpen && (
+        <ConfirmDialog
+          title={`Issue ${SANCTION_TYPE_LABELS[sanctionType].toLowerCase()}`}
+          confirmLabel={`Issue ${SANCTION_TYPE_LABELS[sanctionType].toLowerCase()}`}
+          tone="danger"
+          isBusy={issuing}
+          error={issueError}
+          onConfirm={() => void confirmIssue()}
+          onClose={() => { if (!issuing) setConfirmIssueOpen(false); }}
+        >
+          <p>Issue a {sanctionType} for <strong>{account.fullName}</strong>?</p>
+          <p className="admin-muted">Reason: {sanctionReason.trim()}</p>
+          <p className="admin-muted">Suspensions and bans revoke all active sessions immediately. This action remains in the sanction history.</p>
+        </ConfirmDialog>
+      )}
+      {deleteOpen && (
+        <DeleteAccountDialog
+          accountId={account.id}
+          accountName={account.fullName}
+          onClose={() => setDeleteOpen(false)}
+          onDeleted={() => {
+            setDeleteOpen(false);
+            onAccountChanged();
+            onDeleted?.();
+          }}
+        />
       )}
     </>
   );

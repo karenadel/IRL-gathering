@@ -88,17 +88,15 @@ function ModeratorVenueManagementPage() {
             Venue <em>management</em>
           </>
         }
-        description="Review venues suggested by students, inspect their details and manage the approval process."
+        description="Inspect venue records and address reported content when moderation support is available."
       />
 
       <BackendSupportNotice
-        title="Venue review is not available yet"
+        title="Venue moderation is not available yet"
         items={[
           "List venues for moderators.",
-          "Filter by pending, approved or rejected venues.",
           "Open a venue and inspect the student who suggested it.",
-          "Approve a venue and record the reviewing moderator.",
-          "Reject a venue with a mandatory reason.",
+          "Handle reports about venue content if that workflow is agreed.",
         ]}
       >
         <p>
@@ -107,11 +105,9 @@ function ModeratorVenueManagementPage() {
           approved moderator receives <code>403 ROLE_FORBIDDEN</code> from both.
         </p>
         <p>
-          The current <code>Venue</code> model also has no{" "}
-          <code>approvalStatus</code>, <code>reviewedAt</code>,{" "}
-          <code>decisionReason</code> or <code>reviewedByModeratorId</code>. It
-          stores only the name, area, address, location link, creator and an
-          optional creation timestamp.
+          Venue approval is not part of the project plan. The current model
+          stores the name, area, address, location link, creator and an optional
+          creation timestamp; no moderator venue action is implemented.
         </p>
       </BackendSupportNotice>
 
@@ -125,24 +121,17 @@ function ModeratorVenueManagementPage() {
           />
         </label>
 
-        <label className="admin-field">
-          <span>Approval status</span>
-          <select disabled defaultValue="unavailable">
-            <option value="unavailable">Not supported by the backend</option>
-          </select>
-        </label>
       </div>
 
       <p className="admin-table-hint">
-        These controls are disabled because no moderator venue endpoint or
-        approval field exists.
+        Search is disabled because no moderator venue endpoint exists.
       </p>
 
       <DataTable
         columns={columns}
         rows={[]}
         getRowKey={(venue) => venue.id}
-        caption="Venue review queue"
+        caption="Venue records"
         emptyTitle="Venue data is unavailable"
         emptyMessage="The backend does not expose a venue list that a moderator is authorized to read, so no venue records can be shown."
         minWidth={980}
@@ -152,8 +141,7 @@ function ModeratorVenueManagementPage() {
         <p>
           Students can create venues through <code>POST /api/venues</code>, and
           administrators can list or create venues through{" "}
-          <code>/api/admin/venues</code>. There is no approval workflow,
-          rejection reason or reviewer field in the current schema.
+          <code>/api/admin/venues</code>. Venues do not require approval.
         </p>
       </Notice>
     </section>

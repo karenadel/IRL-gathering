@@ -38,6 +38,31 @@ export const moderationOpenApiSchemas = {
       revokedAt: { type: "string", format: "date-time", nullable: true },
     },
   },
+  BlockList: {
+    type: "object",
+    required: ["blocks"],
+    properties: {
+      blocks: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["user", "blockedAt"],
+          properties: {
+            user: {
+              type: "object",
+              required: ["id", "fullName", "role"],
+              properties: {
+                id: { type: "string" },
+                fullName: { type: "string", description: "'Deleted account' for a deleted user" },
+                role: { type: "string", nullable: true, enum: ["student", "organizer", "moderator", "administrator", null] },
+              },
+            },
+            blockedAt: { type: "string", format: "date-time" },
+          },
+        },
+      },
+    },
+  },
 } as const;
 
 export const moderationOpenApiPaths = {
@@ -45,9 +70,13 @@ export const moderationOpenApiPaths = {
     get: {
       tags: ["Blocks"],
       summary: "List users blocked by the signed-in user",
+      description: "A deleted blocked user is shown as 'Deleted account' with no role; the record stays unblockable by ID.",
       security: [{ cookieAuth: [] }],
       responses: {
-        "200": { description: "Current block list" },
+        "200": {
+          description: "Current block list; deleted users keep an id for unblocking but expose no role",
+          ...jsonContent({ $ref: "#/components/schemas/BlockList" }),
+        },
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Verified email required"),
       },
@@ -57,7 +86,7 @@ export const moderationOpenApiPaths = {
     put: {
       tags: ["Blocks"],
       summary: "Block a user",
-      description: "Idempotent: blocking an already blocked user remains successful.",
+      description: "Idempotent for non-deleted users. Deleted accounts cannot be newly blocked.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -100,7 +129,7 @@ export const moderationOpenApiPaths = {
     get: {
       tags: ["Moderation"],
       summary: "List account sanctions",
-      description: "Available to approved moderators and administrators.",
+      description: "Deleted targets' sanctions are visible only to administrators; approved moderators see non-deleted targets.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -143,7 +172,7 @@ export const moderationOpenApiPaths = {
       tags: ["Moderation"],
       summary: "Search non-administrator users for moderation",
       description:
-        "Returns at most 50 users. Available only to approved moderators and administrators.",
+        "Paginated, at most 50 users per page. Deleted accounts are excluded by default; only administrators may use state=deleted for history. Available to approved moderators and administrators.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -166,13 +195,55 @@ export const moderationOpenApiPaths = {
           name: "state",
           schema: {
             type: "string",
-            enum: ["active", "suspended", "banned", "deactivated", "all"],
+            enum: ["active", "suspended", "banned", "deactivated", "deleted", "all"],
             default: "all",
           },
         },
+        {
+          in: "query",
+          name: "page",
+          schema: { type: "integer", minimum: 1, default: 1 },
+        },
+        {
+          in: "query",
+          name: "pageSize",
+          schema: { type: "integer", minimum: 1, maximum: 50, default: 50 },
+        },
       ],
       responses: {
-        "200": { description: "Matching moderation targets" },
+        "200": {
+          description: "Matching moderation targets with pagination",
+          ...jsonContent({
+            type: "object",
+            required: ["users", "page", "pageSize", "total", "hasMore"],
+            properties: {
+              users: {
+                type: "array",
+                items: {
+                  type: "object",
+                  required: ["id", "fullName", "email", "role", "accountState", "moderatorApprovalStatus"],
+                  properties: {
+                    id: { type: "string" },
+                    fullName: { type: "string" },
+                    email: { type: "string" },
+                    role: { type: "string", enum: ["student", "organizer", "moderator"] },
+                    accountState: { type: "string" },
+                    deletedAt: { type: "string", format: "date-time", nullable: true },
+                    moderatorApprovalStatus: {
+                      type: "string",
+                      enum: ["pending", "approved", "rejected"],
+                      nullable: true,
+                    },
+                  },
+                },
+              },
+              page: { type: "integer" },
+              pageSize: { type: "integer" },
+              total: { type: "integer" },
+              hasMore: { type: "boolean" },
+            },
+          }),
+        },
         "400": errorResponse("Search or filter is invalid"),
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Approved moderator or administrator required"),
@@ -184,7 +255,7 @@ export const moderationOpenApiPaths = {
       tags: ["Moderation"],
       summary: "Issue a warning, suspension, or ban",
       description:
-        "Approved moderators and administrators may issue sanctions. Suspensions and bans revoke all target sessions immediately and remain active until an administrator revokes them.",
+        "Approved moderators and administrators may issue sanctions to non-deleted targets. Suspensions and bans revoke all target sessions immediately and remain active until an administrator revokes them.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -257,7 +328,7 @@ export const moderationOpenApiPaths = {
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Administrator role required"),
         "404": errorResponse("Sanction not found"),
-        "409": errorResponse("Sanction is already revoked"),
+        "409": errorResponse("Sanction is already revoked or its target account was deleted"),
       },
     },
   },

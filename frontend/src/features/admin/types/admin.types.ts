@@ -11,9 +11,9 @@ export type DirectoryRole = Extract<
   "student" | "organizer" | "moderator"
 >;
 
-export type AccountRoleFilter = "all" | "student" | "organizer";
+export type AccountRoleFilter = "all" | "student" | "organizer" | "moderator";
 
-export type AccountStateFilter = "all" | AccountState;
+export type AccountStateFilter = "all" | AccountState | "deleted";
 
 export type ModeratorStatusFilter = ModeratorApprovalStatus | "all";
 
@@ -24,6 +24,59 @@ export interface AccountDirectoryEntry {
   role: DirectoryRole;
   accountState: AccountState;
   moderatorApprovalStatus: ModeratorApprovalStatus | null;
+  deletedAt: string | null;
+}
+
+/** The admin detail endpoint returns the same fields except the directory-only
+ * moderator approval status, and it can also describe an administrator. */
+export interface AccountDetail
+  extends Omit<AccountDirectoryEntry, "moderatorApprovalStatus" | "role"> {
+  role: UserRole;
+  contact: string;
+  gender: string;
+  createdAt: string;
+  emailVerifiedAt: string | null;
+  deletedByAdminId: string | null;
+  student: {
+    academicYear: number;
+    budgetPreference: string | null;
+    onboardingCompletedAt: string | null;
+  } | null;
+  organizer: {
+    organization: { id: string; name: string; type: string; logoUrl: string | null } | null;
+  } | null;
+  moderator: {
+    approvalStatus: ModeratorApprovalStatus;
+    requestedAt: string;
+    decidedAt: string | null;
+    decisionReason: string | null;
+    createdByAdminId: string | null;
+  } | null;
+  administrator: { createdByAdminId: string | null; isAbsolute: boolean } | null;
+  counts: {
+    reportsAgainst: number;
+    activeSanctions: number;
+    completedOutings: number;
+  };
+}
+
+export interface AdministratorEntry {
+  id: string;
+  fullName: string;
+  email: string;
+  accountState: AccountState;
+  deletedAt: string | null;
+  isAbsolute: boolean;
+  createdAt: string;
+  createdByAdminId: string | null;
+}
+
+export interface AdministratorListResponse {
+  administrators: AdministratorEntry[];
+  page: number;
+  pageSize: number;
+  total: number;
+  hasMore: boolean;
 }
 
 export type AccountSanctionType = "warning" | "suspension" | "ban";
@@ -45,21 +98,24 @@ export interface ModeratorRequest {
   userId: string;
   fullName: string;
   email: string;
+  accountState: AccountState;
   status: ModeratorApprovalStatus;
   requestedAt: string;
   decidedAt: string | null;
   decisionReason: string | null;
 }
 
-/** A moderator application enriched with the account state from the
- * moderation user directory. The state can be null if the moderator is not
- * present in the first 50 directory results. */
-export interface ModeratorStaff extends ModeratorRequest {
+/** Account state comes directly from the administrator application queue. */
+export interface ModeratorStaff extends Omit<ModeratorRequest, "accountState"> {
   accountState: AccountState | null;
 }
 
 export interface AccountListResponse {
   users: AccountDirectoryEntry[];
+  page: number;
+  pageSize: number;
+  total: number;
+  hasMore: boolean;
 }
 
 export interface SanctionListResponse {

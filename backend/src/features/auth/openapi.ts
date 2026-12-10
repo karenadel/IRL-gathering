@@ -52,6 +52,7 @@ export const authOpenApiSchemas = {
       "academicYear",
       "onboardingComplete",
       "moderatorApprovalStatus",
+      "isAbsolute",
     ],
     properties: {
       id: { type: "string", example: "45" },
@@ -66,6 +67,11 @@ export const authOpenApiSchemas = {
       academicYear: { type: "integer", nullable: true, minimum: 0, maximum: 5 },
       onboardingComplete: { type: "boolean", example: false },
       moderatorApprovalStatus: { type: "string", nullable: true, example: null },
+      isAbsolute: {
+        type: "boolean",
+        description: "True only for the designated absolute administrator.",
+        example: false,
+      },
     },
   },
   EmailVerificationResult: {
@@ -360,7 +366,7 @@ export const authOpenApiPaths = {
     post: {
       tags: ["Auth"],
       summary: "Request a password-reset OTP",
-      description: "Returns the same response whether or not the email is registered.",
+      description: "Returns the same response whether or not the email is registered or the account was deleted; deleted accounts receive no reset code.",
       requestBody: {
         required: true,
         ...jsonContent({ $ref: "#/components/schemas/PasswordResetRequest" }),
