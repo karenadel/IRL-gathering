@@ -1,3 +1,4 @@
+
 import type {
   AccountState,
   ModeratorApprovalStatus,
@@ -105,10 +106,11 @@ export interface ModeratorRequest {
   decisionReason: string | null;
 }
 
-/** Account state comes directly from the administrator application queue. */
-export interface ModeratorStaff extends Omit<ModeratorRequest, "accountState"> {
-  accountState: AccountState | null;
-}
+/**
+ * Account state is returned with every application by the backend, so this is
+ * the same shape as `ModeratorRequest`.
+ */
+export type ModeratorStaff = ModeratorRequest;
 
 export interface AccountListResponse {
   users: AccountDirectoryEntry[];

@@ -8,6 +8,7 @@ import {
   SANCTION_TYPE_LABELS,
 } from "../../admin/config/adminPresentation";
 import ConfirmDialog from "../../admin/components/ConfirmDialog";
+import CollapsibleSection from "../../admin/components/CollapsibleSection";
 import Modal from "../../admin/components/Modal";
 import Notice from "../../admin/components/Notice";
 import SanctionList from "../../admin/components/SanctionList";
@@ -48,6 +49,7 @@ function ModeratorAccountModal({
     sanctions,
     isLoading,
     error,
+    fetchedAt,
     refetch,
   } = useAccountSanctions(account.id);
 
@@ -158,30 +160,6 @@ function ModeratorAccountModal({
 
         <div className="admin-detail-grid">
           <div className="admin-detail">
-            <span className="admin-detail__label">Full name</span>
-            <span className="admin-detail__value">{account.fullName}</span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">Email</span>
-            <span className="admin-detail__value">{account.email}</span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">Role</span>
-            <span className="admin-detail__value">
-              {ROLE_LABELS[account.role]}
-            </span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">Account state</span>
-            <span className="admin-detail__value">
-              <AccountStateBadge state={account.accountState} />
-            </span>
-          </div>
-
-          <div className="admin-detail">
             <span className="admin-detail__label">Account ID</span>
             <span className="admin-detail__value">#{account.id}</span>
           </div>
@@ -205,22 +183,18 @@ function ModeratorAccountModal({
           </p>
         </Notice>
 
-        <section className="admin-section">
-          <div className="admin-section__head">
-            <h3>Sanctions &amp; history</h3>
-          </div>
-
+        <CollapsibleSection title="Sanctions & history" defaultOpen>
           <SanctionList
             sanctions={sanctions}
             isLoading={isLoading}
             error={error}
+            now={fetchedAt}
             emptyMessage="No sanctions have been recorded for this account."
             onRetry={() => void refetch()}
           />
-        </section>
+        </CollapsibleSection>
 
-        <section className="admin-section">
-          <h3>Issue a sanction</h3>
+        <CollapsibleSection title="Issue a sanction" defaultOpen>
 
           {isSelf && (
             <Notice tone="warning" title="You cannot sanction yourself">
@@ -282,6 +256,11 @@ function ModeratorAccountModal({
               </p>
 
               <p className="admin-muted">{effectFor(type)}</p>
+              <p className="admin-muted">
+                The current API accepts a type and reason only. It does not
+                accept an expiry date, so sanctions stay in force until an
+                administrator revokes them.
+              </p>
 
               {formError && <Notice tone="error">{formError}</Notice>}
 
@@ -294,7 +273,7 @@ function ModeratorAccountModal({
               </button>
             </form>
           )}
-        </section>
+        </CollapsibleSection>
       </Modal>
 
       {confirmOpen && (

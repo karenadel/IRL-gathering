@@ -189,6 +189,9 @@ function AccountSanctionsTab() {
     isRefreshing,
     error,
     refetch,
+    loadMore,
+    hasMore,
+    isLoadingMore,
     appliedSearch,
   } = useModeratorAccounts({ search, role, state });
 
@@ -350,9 +353,20 @@ function AccountSanctionsTab() {
         minWidth={960}
       />
 
+      {hasMore && (
+        <button
+          type="button"
+          className="admin-button"
+          disabled={isLoadingMore}
+          onClick={() => void loadMore()}
+        >
+          {isLoadingMore ? "Loading…" : "Load more accounts"}
+        </button>
+      )}
+
       <p className="admin-table-hint">
-        The moderation directory returns at most 50 accounts and excludes
-        administrators. Refine your search to narrow the results.
+        The moderation directory is paginated at 50 accounts per page and
+        excludes administrators. Refine your search to narrow the results.
         {appliedSearch
           ? ` Showing matches for “${appliedSearch}”.`
           : ""}

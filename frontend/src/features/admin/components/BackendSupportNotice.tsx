@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import CollapsibleSection from "./CollapsibleSection";
 import Notice from "./Notice";
 
 interface BackendSupportNoticeProps {
@@ -10,7 +11,8 @@ interface BackendSupportNoticeProps {
 
 /**
  * Shared explanation for operations the current backend cannot perform.
- * Keeping this explicit prevents the UI from pretending an action worked.
+ * The notice title stays visible; the long explanation collapses so repeated
+ * placeholder blocks do not dominate a page.
  */
 function BackendSupportNotice({
   title = "Backend support required",
@@ -19,18 +21,20 @@ function BackendSupportNotice({
 }: BackendSupportNoticeProps) {
   return (
     <Notice tone="info" title={title}>
-      {children ?? (
-        <p>
-          This operation is not available because the current backend does not
-          expose an endpoint for it.
-        </p>
-      )}
+      <CollapsibleSection variant="compact" title="What this needs">
+        {children ?? (
+          <p>
+            This operation is not available because the current backend does not
+            expose an endpoint for it.
+          </p>
+        )}
 
-      <ul>
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
+        <ul>
+          {items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </CollapsibleSection>
     </Notice>
   );
 }

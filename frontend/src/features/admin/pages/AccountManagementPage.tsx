@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 
 import Toast from "../../../shared/components/Toast";
@@ -189,7 +190,8 @@ function AccountManagementPage() {
         </button>
       )}
       <p className="admin-table-hint">
-        Results load in pages of up to 50 per account type. Refine your search to narrow them.
+        Results load 50 accounts at a time; administrators are managed in Staff
+        Management. Refine your search to narrow them.
         {appliedSearch
           ? ` Showing matches for “${appliedSearch}”.`
           : ""}

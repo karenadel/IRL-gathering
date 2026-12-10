@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../hooks/useAuth";
 import { nextAuthStep } from "../utils/nextAuthStep";
+import { accountRestrictionInfo } from "../utils/accountRestriction";
 import { LoadingState } from "../../../shared/components/PageState";
 import RestrictedAccountPage from "../pages/RestrictedAccountPage";
 
@@ -13,8 +14,8 @@ const ProtectedRoute = () => {
     return <LoadingState fullPage message="Checking your session…" />;
   }
 
-  if (authError?.code === "ACCOUNT_SUSPENDED") {
-    return <RestrictedAccountPage />;
+  if (accountRestrictionInfo(authError)) {
+    return <RestrictedAccountPage error={authError} />;
   }
 
   if (authError) {

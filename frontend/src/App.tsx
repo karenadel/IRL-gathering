@@ -3,7 +3,10 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 import AuthPage from "./features/auth/pages/AuthPage";
 import { useAuth } from "./features/auth/hooks/useAuth";
+import { nextAuthStep } from "./features/auth/utils/nextAuthStep";
+import { accountRestrictionInfo } from "./features/auth/utils/accountRestriction";
 import RestrictedAccountPage from "./features/auth/pages/RestrictedAccountPage";
+import { LoadingState } from "./shared/components/PageState";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RoleRoute from "./features/auth/components/RoleRoute";
 import VerifyEmailRoute from "./features/auth/components/VerifyEmailRoute";
@@ -47,29 +50,50 @@ import ModeratorReportsModerationPage from "./features/moderator/pages/Moderator
 import StudentHomePage from "./features/student-home/pages/StudentHomePage";
 import CreateOutingPage from "./features/outings/pages/CreateOutingPage";
 
-function HomePage() {
-  const { user } = useAuth();
+/**
+ * "/" resolves to the signed-in user's home. Onboarding and approval steps win
+ * first so a user can never jump over them; signed-out visitors keep the public
+ * landing page.
+ */
+function RoleHome() {
+  const { user, isLoading } = useAuth();
 
-  if (
-    user?.role === "moderator" &&
-    user.moderatorApprovalStatus === "approved"
-  ) {
-    return <Navigate to="/moderator" replace />;
+  if (isLoading) {
+    return <LoadingState fullPage message="Loading…" />;
   }
 
-  return <h1>IRL Gathering</h1>;
+  if (!user) {
+    return <h1>IRL Gathering</h1>;
+  }
+
+  const step = nextAuthStep(user);
+  if (step) {
+    return <Navigate to={step} replace />;
+  }
+
+  switch (user.role) {
+    case "administrator":
+      return <Navigate to="/admin/overview" replace />;
+    case "moderator":
+      return <Navigate to="/moderator/overview" replace />;
+    case "organizer":
+      return <Navigate to="/organizer/announcements" replace />;
+    default:
+      return <Navigate to="/home" replace />;
+  }
 }
 
 function App() {
   const { authError } = useAuth();
 
-  if (authError?.code === "ACCOUNT_SUSPENDED") {
-    return <RestrictedAccountPage />;
+  // Only known account-restriction codes replace the whole app.
+  if (accountRestrictionInfo(authError)) {
+    return <RestrictedAccountPage error={authError} />;
   }
 
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
+      <Route path="/" element={<RoleHome />} />
 
       {/* Guest routes */}
       <Route element={<GuestRoute />}>
@@ -79,29 +103,14 @@ function App() {
       </Route>
 
       {/* Email verification */}
-      <Route
-        path="/verify-email"
-        element={<VerifyEmailRoute />}
-      />
+      <Route path="/verify-email" element={<VerifyEmailRoute />} />
 
       {/* Onboarding */}
       <Route element={<OnboardingRoute />}>
-        <Route
-          path="/onboarding/interests"
-          element={<InterestsOnboardingPage />}
-        />
-        <Route
-          path="/onboarding/organization"
-          element={<OrganizationSetupPage />}
-        />
-        <Route
-          path="/awaiting-approval"
-          element={<AwaitingApprovalPage />}
-        />
-        <Route
-          path="/moderator-rejected"
-          element={<ModeratorRejectedPage />}
-        />
+        <Route path="/onboarding/interests" element={<InterestsOnboardingPage />} />
+        <Route path="/onboarding/organization" element={<OrganizationSetupPage />} />
+        <Route path="/awaiting-approval" element={<AwaitingApprovalPage />} />
+        <Route path="/moderator-rejected" element={<ModeratorRejectedPage />} />
       </Route>
 
       {/* Development previews */}
@@ -111,74 +120,25 @@ function App() {
             path="/preview/verify-email"
             element={<AuthPage previewEmail="you@eng-st.cu.edu.eg" />}
           />
-
-          <Route
-            path="/preview/interests"
-            element={<InterestsOnboardingPage />}
-          />
-
-          <Route
-            path="/preview/organization"
-            element={<OrganizationSetupPage />}
-          />
-
-          <Route
-            path="/preview/awaiting-approval"
-            element={<AwaitingApprovalPage />}
-          />
-
-          <Route
-            path="/preview/moderator-rejected"
-            element={<ModeratorRejectedPage />}
-          />
-
-          <Route
-            path="/preview/profile"
-            element={<ProfilePage preview />}
-          />
-
-          <Route
-            path="/preview/change-password"
-            element={<ChangePasswordPage />}
-          />
+          <Route path="/preview/interests" element={<InterestsOnboardingPage />} />
+          <Route path="/preview/organization" element={<OrganizationSetupPage />} />
+          <Route path="/preview/awaiting-approval" element={<AwaitingApprovalPage />} />
+          <Route path="/preview/moderator-rejected" element={<ModeratorRejectedPage />} />
+          <Route path="/preview/profile" element={<ProfilePage preview />} />
+          <Route path="/preview/change-password" element={<ChangePasswordPage />} />
 
           {/* Student previews */}
-          <Route
-            path="/student/home"
-            element={<StudentHomePage />}
-          />
-
-          <Route
-            path="/student/outings/create"
-            element={<CreateOutingPage />}
-          />
+          <Route path="/student/home" element={<StudentHomePage />} />
+          <Route path="/student/outings/create" element={<CreateOutingPage />} />
 
           {/* Organizer preview */}
           <Route path="/preview/organizer" element={<OrganizerLayout />}>
-            <Route
-              index
-              element={<Navigate to="announcements" replace />}
-            />
-            <Route
-              path="announcements"
-              element={<MyAnnouncementsPage />}
-            />
-            <Route
-              path="announcements/new"
-              element={<AddAnnouncementPage />}
-            />
-            <Route
-              path="announcements/:id/edit"
-              element={<EditAnnouncementPage />}
-            />
-            <Route
-              path="organization"
-              element={<OrganizationProfilePage />}
-            />
-            <Route
-              path="account"
-              element={<OrganizerAccountPage />}
-            />
+            <Route index element={<Navigate to="announcements" replace />} />
+            <Route path="announcements" element={<MyAnnouncementsPage />} />
+            <Route path="announcements/new" element={<AddAnnouncementPage />} />
+            <Route path="announcements/:id/edit" element={<EditAnnouncementPage />} />
+            <Route path="organization" element={<OrganizationProfilePage />} />
+            <Route path="account" element={<OrganizerAccountPage />} />
           </Route>
 
           {/* Admin preview */}
@@ -200,30 +160,21 @@ function App() {
             <Route index element={<Navigate to="overview" replace />} />
             <Route path="overview" element={<ModeratorOverviewPage />} />
             <Route path="venues" element={<ModeratorVenueManagementPage />} />
-            <Route
-              path="announcements"
-              element={<ModeratorAnnouncementReviewPage />}
-            />
-            <Route
-              path="outings"
-              element={<ModeratorOutingModerationPage />}
-            />
-            <Route
-              path="reports"
-              element={<ModeratorReportsModerationPage />}
-            />
+            <Route path="announcements" element={<ModeratorAnnouncementReviewPage />} />
+            <Route path="outings" element={<ModeratorOutingModerationPage />} />
+            <Route path="reports" element={<ModeratorReportsModerationPage />} />
           </Route>
         </>
       )}
 
       {/* Authenticated routes */}
       <Route element={<ProtectedRoute />}>
-        <Route path="/profile" element={<ProfilePage />} />
+        <Route element={<RoleRoute allowedRoles={["student"]} />}>
+          <Route path="/home" element={<StudentHomePage />} />
+        </Route>
 
-        <Route
-          path="/change-password"
-          element={<ChangePasswordPage />}
-        />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/change-password" element={<ChangePasswordPage />} />
 
         {/* Admin routes */}
         <Route element={<RoleRoute allowedRoles={["administrator"]} />}>
@@ -247,48 +198,21 @@ function App() {
             <Route index element={<Navigate to="overview" replace />} />
             <Route path="overview" element={<ModeratorOverviewPage />} />
             <Route path="venues" element={<ModeratorVenueManagementPage />} />
-            <Route
-              path="announcements"
-              element={<ModeratorAnnouncementReviewPage />}
-            />
-            <Route
-              path="outings"
-              element={<ModeratorOutingModerationPage />}
-            />
-            <Route
-              path="reports"
-              element={<ModeratorReportsModerationPage />}
-            />
+            <Route path="announcements" element={<ModeratorAnnouncementReviewPage />} />
+            <Route path="outings" element={<ModeratorOutingModerationPage />} />
+            <Route path="reports" element={<ModeratorReportsModerationPage />} />
           </Route>
         </Route>
 
         {/* Organizer routes */}
         <Route element={<RoleRoute allowedRoles={["organizer"]} />}>
           <Route path="/organizer" element={<OrganizerLayout />}>
-            <Route
-              index
-              element={<Navigate to="announcements" replace />}
-            />
-            <Route
-              path="announcements"
-              element={<MyAnnouncementsPage />}
-            />
-            <Route
-              path="announcements/new"
-              element={<AddAnnouncementPage />}
-            />
-            <Route
-              path="announcements/:id/edit"
-              element={<EditAnnouncementPage />}
-            />
-            <Route
-              path="organization"
-              element={<OrganizationProfilePage />}
-            />
-            <Route
-              path="account"
-              element={<OrganizerAccountPage />}
-            />
+            <Route index element={<Navigate to="announcements" replace />} />
+            <Route path="announcements" element={<MyAnnouncementsPage />} />
+            <Route path="announcements/new" element={<AddAnnouncementPage />} />
+            <Route path="announcements/:id/edit" element={<EditAnnouncementPage />} />
+            <Route path="organization" element={<OrganizationProfilePage />} />
+            <Route path="account" element={<OrganizerAccountPage />} />
           </Route>
         </Route>
       </Route>

@@ -2,7 +2,6 @@ import api from "../../../api/client";
 import ENDPOINTS from "../../../api/endpoints";
 
 import type {
-  AccountDirectoryEntry,
   AccountDetail,
   AccountListResponse,
   AdministratorListResponse,
@@ -91,9 +90,6 @@ export const listAccountsPage = async (
   return response.data;
 };
 
-export const listAccounts = async (
-  params: ListAccountsParams = {}
-): Promise<AccountDirectoryEntry[]> => (await listAccountsPage(params)).users;
 export const listAccountSanctions = async (
   userId: string,
   status: "active" | "revoked" | "all" = "all"
@@ -128,15 +124,11 @@ export const listModeratorRequests = async (
 
 export const decideModeratorRequest = async (
   userId: string,
-  decision: ModeratorDecision,
-  reason?: string
+  decision: ModeratorDecision
 ): Promise<ModeratorDecisionResponse["request"]> => {
   const response = await api.post<ModeratorDecisionResponse>(
     `${MODERATOR_REQUESTS_BASE}/${encodeURIComponent(userId)}/decision`,
-    {
-      decision,
-      ...(reason?.trim() ? { reason: reason.trim() } : {}),
-    }
+    { decision }
   );
 
   return response.data.request;

@@ -15,6 +15,11 @@ interface SanctionListProps {
   onRetry: () => void;
   /** Omit for read-only lists, such as the moderator workspace. */
   onRevoke?: (sanction: AccountSanction) => void;
+  /**
+   * Timestamp captured when the sanction list was fetched. Expiry is evaluated
+   * against it so rendering stays pure. Null means "not loaded yet".
+   */
+  now?: number | null;
 }
 
 function SanctionList({
@@ -25,6 +30,7 @@ function SanctionList({
   emptyMessage,
   onRetry,
   onRevoke,
+  now = null,
 }: SanctionListProps) {
   if (isLoading) {
     return (
@@ -57,7 +63,13 @@ function SanctionList({
   return (
     <div className="admin-sanction-list">
       {sanctions.map((sanction) => {
-        const isActive = sanction.revokedAt === null;
+        const isRevoked = sanction.revokedAt !== null;
+        const isExpired =
+          !isRevoked &&
+          sanction.expiresAt !== null &&
+          now !== null &&
+          new Date(sanction.expiresAt).getTime() <= now;
+        const isActive = !isRevoked && !isExpired;
         const isBusy = pendingRevokeId === sanction.id;
 
         return (
@@ -69,8 +81,17 @@ function SanctionList({
             <div className="admin-sanction__head">
               <div className="admin-badge-row">
                 <SanctionTypeBadge type={sanction.type} />
-                <StatusBadge tone={isActive ? "warning" : "neutral"}>
-                  {isActive ? "Active" : "Revoked"}
+                <StatusBadge
+                  tone={isActive ? "warning" : "neutral"}
+                  title={
+                    isActive
+                      ? "This sanction is currently in force."
+                      : isExpired
+                        ? "This sanction passed its expiry date."
+                        : "This sanction was revoked."
+                  }
+                >
+                  {isActive ? "Active" : isExpired ? "Expired" : "Revoked"}
                 </StatusBadge>
               </div>
 
@@ -90,9 +111,13 @@ function SanctionList({
 
             <div className="admin-sanction__meta">
               <span>Issued {formatAdminDate(sanction.issuedAt)}</span>
-              {sanction.expiresAt && (
-                <span>Expires {formatAdminDate(sanction.expiresAt)}</span>
-              )}
+              <span>
+                {sanction.expiresAt
+                  ? isExpired
+                    ? `Expired ${formatAdminDate(sanction.expiresAt)}`
+                    : `Expires ${formatAdminDate(sanction.expiresAt)}`
+                  : "No expiry"}
+              </span>
               {sanction.revokedAt && (
                 <span>Revoked {formatAdminDate(sanction.revokedAt)}</span>
               )}
