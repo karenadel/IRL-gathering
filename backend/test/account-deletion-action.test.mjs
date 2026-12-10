@@ -1,0 +1,210 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import bcrypt from "bcryptjs";
+import "dotenv/config";
+
+const identity = (url) => {
+  const parsed = new URL(url);
+  return `${parsed.hostname.replace(/-pooler(?=\.)/, "").toLowerCase()}:${parsed.port}${parsed.pathname}:${parsed.searchParams.get("schema") ?? "public"}`;
+};
+if (
+  process.env.TEST_DATABASE_ISOLATED !== "yes" ||
+  !process.env.TEST_DATABASE_URL ||
+  !process.env.DATABASE_URL ||
+  identity(process.env.TEST_DATABASE_URL) === identity(process.env.DATABASE_URL)
+) throw new Error("Deletion action tests require a distinct isolated test DB");
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+process.env.AUTH_MAIL_TRANSPORT = "memory";
+
+const ownerPassword = "Owner deletion test passphrase 2026";
+// The production verifier rejects weak bcrypt cost factors, so use cost 12.
+process.env.ACCOUNT_DELETION_PASSWORD_HASH = await bcrypt.hash(ownerPassword, 12);
+
+const { app } = await import("../dist/src/app.js");
+const { prisma } = await import("../dist/src/config/prisma.js");
+const { deletionPermission } = await import(
+  "../dist/src/features/administration/account-deletion.service.js"
+);
+const { openApiDocument } = await import("../dist/src/openapi.js");
+
+test("deletion permission matrix matches D-032/D-033", () => {
+  assert.equal(deletionPermission(1, false, 2, "student", false), true);
+  assert.equal(deletionPermission(1, false, 2, "moderator", false), true);
+  assert.equal(deletionPermission(1, false, 2, "administrator", false), false);
+  assert.equal(deletionPermission(1, true, 2, "administrator", false), true);
+  assert.equal(deletionPermission(1, true, 2, "administrator", true), false);
+  assert.equal(deletionPermission(1, true, 1, "administrator", true), false);
+  assert.match(
+    openApiDocument.paths["/api/admin/accounts/{userId}"].delete.summary,
+    /owner password/i,
+  );
+});
+
+test("only the owner password plus an eligible administrator deletes an account", async () => {
+  const users = [];
+  const suffix = `${Date.now()}-${process.pid}`;
+  const accountPassword = "Test-only account password 43";
+  const passwordHash = await bcrypt.hash(accountPassword, 4);
+  let server;
+  try {
+    const create = async (role, name) => {
+      const user = await prisma.$transaction(async (tx) => {
+        const row = await tx.user.create({
+          data: {
+            email: `delete.action.${name}.${suffix}@${role === "student" ? "eng-st.cu.edu.eg" : "irlg.test"}`,
+            fullName: `Action ${name}`,
+            role,
+            gender: "female",
+            contact: `+201000000${String(users.length + 10).padStart(3, "0")}`,
+            passwordHash,
+            emailVerifiedAt: new Date(),
+          },
+        });
+        if (role === "administrator") {
+          await tx.administrator.create({ data: { userId: row.userId } });
+        } else {
+          await tx.student.create({
+            data: { userId: row.userId, academicYear: 2, onboardingCompletedAt: new Date() },
+          });
+        }
+        return row;
+      });
+      users.push(user.userId);
+      return user;
+    };
+    const adminA = await create("administrator", "admin-a");
+    const adminB = await create("administrator", "admin-b");
+    const target = await create("student", "target");
+
+    const absolute = await prisma.administrator.findFirst({
+      where: { isAbsolute: true, user: { deletedAt: null } },
+      select: { userId: true },
+    });
+    assert.ok(absolute, "the isolated DB must have a designated absolute admin");
+    assert.ok(
+      !users.includes(absolute.userId),
+      "the disposable actors must not include the designated absolute admin",
+    );
+
+    server = app.listen(0);
+    await new Promise((resolve) => server.once("listening", resolve));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const call = async (path, { method = "GET", cookie, body } = {}) => {
+      const response = await fetch(`${base}${path}`, {
+        method,
+        headers: {
+          ...(cookie ? { Cookie: cookie } : {}),
+          ...(method !== "GET" ? { Origin: base } : {}),
+          ...(body ? { "Content-Type": "application/json" } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const text = await response.text();
+      return {
+        status: response.status,
+        json: text ? JSON.parse(text) : null,
+        cookie: response.headers.get("set-cookie")?.split(";")[0],
+      };
+    };
+    const login = async (user) => {
+      const result = await call("/api/auth/login", {
+        method: "POST",
+        body: { email: user.email, password: accountPassword },
+      });
+      assert.equal(result.status, 200);
+      return result.cookie;
+    };
+    const adminACookie = await login(adminA);
+    const adminBCookie = await login(adminB);
+    const targetCookie = await login(target);
+    assert.equal((await call("/api/auth/me", { cookie: targetCookie })).status, 200);
+
+    const deleteAs = (cookie, userId, deletionPassword = ownerPassword) =>
+      call(`/api/admin/accounts/${userId}`, {
+        method: "DELETE",
+        cookie,
+        body: { deletionPassword },
+      });
+
+    assert.equal((await deleteAs(targetCookie, adminB.userId)).status, 403);
+    const wrong = await deleteAs(adminACookie, target.userId, "Wrong owner password 2026");
+    assert.equal(wrong.status, 403);
+    assert.equal(wrong.json.error.code, "INVALID_DELETION_PASSWORD");
+    assert.equal((await deleteAs(adminACookie, adminB.userId)).status, 403);
+    assert.equal((await deleteAs(adminACookie, absolute.userId)).status, 403);
+    assert.equal((await deleteAs(adminACookie, adminA.userId)).status, 403);
+    assert.equal((await deleteAs(adminACookie, "abc")).status, 400);
+    assert.equal(
+      await prisma.user.findUnique({ where: { userId: target.userId } }).then((u) => u.deletedAt),
+      null,
+    );
+
+    // Valid password and eligible target: the transaction deletes and invalidates.
+    await prisma.emailVerification.create({
+      data: {
+        userId: target.userId,
+        challengeId: `challenge-${suffix}`,
+        email: target.email,
+        codeHash: "a".repeat(64),
+        expiresAt: new Date(Date.now() + 600_000),
+      },
+    });
+    await prisma.passwordReset.create({
+      data: {
+        userId: target.userId,
+        tokenHash: "b".repeat(64),
+        expiresAt: new Date(Date.now() + 600_000),
+      },
+    });
+
+    const deleted = await deleteAs(adminACookie, target.userId);
+    assert.equal(deleted.status, 204);
+
+    const row = await prisma.user.findUniqueOrThrow({ where: { userId: target.userId } });
+    assert.ok(row.deletedAt instanceof Date);
+    assert.equal(row.deletedByAdminId, adminA.userId);
+    assert.equal(row.accountState, "deactivated");
+    const sessions = await prisma.session.findMany({ where: { userId: target.userId } });
+    assert.ok(sessions.length >= 1);
+    assert.ok(sessions.every((session) => session.revokedAt instanceof Date));
+    assert.equal(
+      await prisma.passwordReset.count({ where: { userId: target.userId, consumedAt: null } }),
+      0,
+    );
+    assert.equal(
+      await prisma.emailVerification.count({ where: { userId: target.userId, consumedAt: null } }),
+      0,
+    );
+    assert.equal((await call("/api/auth/me", { cookie: targetCookie })).status, 401);
+    const relogin = await call("/api/auth/login", {
+      method: "POST",
+      body: { email: target.email, password: accountPassword },
+    });
+    assert.equal(relogin.status, 403);
+    assert.equal(relogin.json.error.code, "ACCOUNT_SUSPENDED");
+
+    const repeated = await deleteAs(adminACookie, target.userId);
+    assert.equal(repeated.status, 409);
+    assert.equal(repeated.json.error.code, "ACCOUNT_ALREADY_DELETED");
+    assert.equal((await deleteAs(adminACookie, 2_147_483_647)).status, 404);
+    assert.equal((await call("/api/auth/me", { cookie: adminACookie })).status, 200);
+    assert.equal((await call("/api/auth/me", { cookie: adminBCookie })).status, 200);
+  } finally {
+    if (server) await new Promise((resolve) => server.close(resolve));
+    if (users.length) {
+      await prisma.$transaction(async (tx) => {
+        await tx.user.updateMany({
+          where: { userId: { in: users } },
+          data: { deletedAt: null, deletedByAdminId: null },
+        });
+        await tx.emailVerification.deleteMany({ where: { userId: { in: users } } });
+        await tx.passwordReset.deleteMany({ where: { userId: { in: users } } });
+        await tx.session.deleteMany({ where: { userId: { in: users } } });
+        await tx.student.deleteMany({ where: { userId: { in: users } } });
+        await tx.administrator.deleteMany({ where: { userId: { in: users } } });
+        await tx.user.deleteMany({ where: { userId: { in: users } } });
+      });
+    }
+    await prisma.$disconnect();
+  }
+});

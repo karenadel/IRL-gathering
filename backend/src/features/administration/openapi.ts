@@ -155,6 +155,38 @@ export const administrationOpenApiPaths = {
         "404": errorResponse("Account not found"),
       },
     },
+    delete: {
+      tags: ["Administration"],
+      summary: "Soft-delete an account with the separate owner password",
+      description: "Administrators may delete non-admins; only the designated absolute administrator may delete another regular administrator. Never deletes the actor or the absolute administrator. Preserves history, invalidates sessions and reset codes, and hides the account's public posts. No restore action exists.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{
+        in: "path",
+        name: "userId",
+        required: true,
+        schema: { type: "integer", minimum: 1 },
+      }],
+      requestBody: {
+        required: true,
+        ...jsonContent({
+          type: "object",
+          required: ["deletionPassword"],
+          properties: {
+            deletionPassword: { type: "string", format: "password", minLength: 12 },
+          },
+        }),
+      },
+      responses: {
+        "204": { description: "Account soft-deleted; historical records retained" },
+        "400": errorResponse("Invalid user ID"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Role, target or deletion password forbidden"),
+        "404": errorResponse("Account not found"),
+        "409": errorResponse("Account already deleted"),
+        "429": errorResponse("Deletion attempt rate limit reached"),
+        "503": errorResponse("Owner deletion hash or absolute administrator not configured"),
+      },
+    },
   },
   "/api/admin/moderator-requests": {
     get: {
