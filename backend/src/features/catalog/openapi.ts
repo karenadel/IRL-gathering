@@ -144,6 +144,33 @@ export const catalogOpenApiPaths = {
       },
     },
   },
+  "/api/admin/interests": {
+    post: {
+      tags: ["Catalog"],
+      summary: "Create an official interest (verified administrator)",
+      description: "Creates an official interest linked to the signed-in administrator. A duplicate name ignoring case and surrounding whitespace, whether custom or official, returns 409. No approval step.",
+      security: [{ cookieAuth: [] }],
+      requestBody: {
+        required: true,
+        ...jsonContent({
+          type: "object",
+          additionalProperties: false,
+          required: ["name"],
+          properties: {
+            name: { type: "string", minLength: 2, maxLength: 100 },
+            category: { type: "string", maxLength: 100 },
+          },
+        }),
+      },
+      responses: {
+        "201": { description: "Official interest created", ...jsonContent({ $ref: "#/components/schemas/Interest" }) },
+        "400": errorResponse("Invalid name, category or extra fields"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified administrator required"),
+        "409": errorResponse("Interest name already exists"),
+      },
+    },
+  },
   "/api/interests/custom/{interestId}": {
     delete: {
       tags: ["Catalog"],
