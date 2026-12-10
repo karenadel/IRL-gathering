@@ -25,3 +25,17 @@ When backend endpoints for those remaining actions land, replace the notice for 
 ## Before telling someone it works
 
 Run frontend build/lint and backend build, then test through the UI using an isolated test database. Check an organizer with a real logo in `/admin/accounts` → Manage; check moderator approval without a reason; issue/revoke a sanction on a test-owned account. The real JPEG upload, persistence, reachable Cloudinary image, and account-detail HTTP response were checked on the isolated branch. The user confirmed the logo displayed as a separate image; the subsequent change to the circular avatar still needs a browser recheck. None of these checks establishes that the unfinished screens work.
+
+## Planned: existing-user staff invitations (D-029; NOT IMPLEMENTED)
+
+**Agreed behavior:** Keep the current moderator signup/application and admin approval flow as a separate path. An admin may invite an **existing** user to switch to moderator or admin. Their current role and screens do not change until they accept. The user may decline; an admin may revoke a pending invitation. Past activity remains. Never remove the last active administrator.
+
+| Screen to build after backend support lands | What the user should see/do | Do not do yet |
+| --- | --- | --- |
+| `/admin/accounts` → Manage for an eligible user | Offer **Invite as moderator** or **Invite as administrator**. Show the current role, the consequence of switching, pending invitation state and an admin revoke option. | Do not update roles from React or show a fake success message. |
+| `/admin/staff` | List pending staff invitations **separately** from existing moderator applications. Manage active staff roles only when a guarded removal API exists. | Do not treat application approval as invited-user acceptance, or expose a removal button without backend support. |
+| Signed-in recipient screen (placement TBD) | Show who invited them and the proposed role, with **Accept / Decline**. Explain that accepting switches their one active role and requires signing in again. Declining leaves their current role unchanged. | No auto-accept, recipient-supplied role, or storing invitation secrets in localStorage. |
+
+**Backend handoff:** No invitation API/schema/Swagger contract exists yet. Do not guess paths or payloads from this table. Ask backend for the implemented Swagger paths and response shapes before connecting each button. The existing `GET /api/moderation/users` excludes admins; the admin directory uses `GET /api/admin/administrators`.
+
+**Frontend checks when wired:** An ordinary user or moderator cannot invite; recipient can decline; admin can revoke; duplicate invitation gives a helpful error; after accepting, the old session cannot be used and a fresh login enters the new role's workspace. Until a matching verified backend slice exists, label new controls **not connected**. Never show private credentials or invitation secrets in logs or screenshots.
