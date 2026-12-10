@@ -1,0 +1,160 @@
+import api from "../../../api/client";
+import ENDPOINTS from "../../../api/endpoints";
+
+import type {
+  AccountDirectoryEntry,
+  AccountDetail,
+  AccountListResponse,
+  AdministratorListResponse,
+  AccountSanction,
+  AccountSanctionType,
+  AccountStateFilter,
+  AdminInterest,
+  AdminVenue,
+  CreateVenueInput,
+  ModeratorDecision,
+  ModeratorDecisionResponse,
+  ModeratorRequest,
+  ModeratorRequestListResponse,
+  ModeratorStatusFilter,
+  SanctionListResponse,
+  SanctionResponse,
+} from "../types/admin.types";
+
+const USERS_BASE = ENDPOINTS.MODERATION.USERS;
+const SANCTIONS_BASE = ENDPOINTS.MODERATION.ACCOUNT_SANCTIONS;
+const MODERATOR_REQUESTS_BASE = ENDPOINTS.ADMIN.MODERATOR_REQUESTS;
+const VENUES_BASE = ENDPOINTS.ADMIN.VENUES;
+
+export const listAdministrators = async (
+  search: string,
+  page = 1
+): Promise<AdministratorListResponse> => {
+  const response = await api.get<AdministratorListResponse>(
+    "/admin/administrators",
+    { params: { ...(search.trim() ? { search: search.trim() } : {}), page } }
+  );
+  return response.data;
+};
+
+export const issueAccountSanction = async (
+  userId: string,
+  type: AccountSanctionType,
+  reason: string
+): Promise<AccountSanction> => {
+  const response = await api.post<SanctionResponse>(
+    `${USERS_BASE}/${encodeURIComponent(userId)}/account-sanctions`,
+    { type, reason }
+  );
+  return response.data.sanction;
+};
+
+export const getAccountDetail = async (userId: string): Promise<AccountDetail> => {
+  const response = await api.get<{ account: AccountDetail }>(
+    `/admin/accounts/${encodeURIComponent(userId)}`
+  );
+  return response.data.account;
+};
+
+interface ListAccountsParams {
+  search?: string;
+  role?: "student" | "organizer" | "moderator" | "all";
+  state?: AccountStateFilter;
+  page?: number;
+}
+
+export const listAccountsPage = async (
+  params: ListAccountsParams = {}
+): Promise<AccountListResponse> => {
+  const response = await api.get<AccountListResponse>(USERS_BASE, {
+    params: {
+      ...(params.search?.trim() ? { search: params.search.trim() } : {}),
+      ...(params.role && params.role !== "all" ? { role: params.role } : {}),
+      ...(params.state && params.state !== "all"
+        ? { state: params.state }
+        : {}),
+      ...(params.page ? { page: params.page } : {}),
+    },
+  });
+
+  return response.data;
+};
+
+export const listAccounts = async (
+  params: ListAccountsParams = {}
+): Promise<AccountDirectoryEntry[]> => (await listAccountsPage(params)).users;
+export const listAccountSanctions = async (
+  userId: string,
+  status: "active" | "revoked" | "all" = "all"
+): Promise<AccountSanction[]> => {
+  const response = await api.get<SanctionListResponse>(SANCTIONS_BASE, {
+    params: { userId, status },
+  });
+
+  return response.data.sanctions;
+};
+
+export const revokeAccountSanction = async (
+  sanctionId: string
+): Promise<AccountSanction> => {
+  const response = await api.post<SanctionResponse>(
+    `${SANCTIONS_BASE}/${encodeURIComponent(sanctionId)}/revoke`
+  );
+
+  return response.data.sanction;
+};
+
+export const listModeratorRequests = async (
+  status: ModeratorStatusFilter = "pending"
+): Promise<ModeratorRequest[]> => {
+  const response = await api.get<ModeratorRequestListResponse>(
+    MODERATOR_REQUESTS_BASE,
+    { params: { status } }
+  );
+
+  return response.data.requests;
+};
+
+export const decideModeratorRequest = async (
+  userId: string,
+  decision: ModeratorDecision,
+  reason?: string
+): Promise<ModeratorDecisionResponse["request"]> => {
+  const response = await api.post<ModeratorDecisionResponse>(
+    `${MODERATOR_REQUESTS_BASE}/${encodeURIComponent(userId)}/decision`,
+    {
+      decision,
+      ...(reason?.trim() ? { reason: reason.trim() } : {}),
+    }
+  );
+
+  return response.data.request;
+};
+
+/**
+ * The interest catalog endpoint is shared with students. Administrators may
+ * read it, but the backend does not expose administrator create, edit or
+ * availability endpoints yet.
+ */
+export const listAdminInterests = async (): Promise<AdminInterest[]> => {
+  const response = await api.get<{ interests: AdminInterest[] }>(
+    ENDPOINTS.INTERESTS.LIST
+  );
+
+  return response.data.interests;
+};
+
+export const listAdminVenues = async (): Promise<AdminVenue[]> => {
+  const response = await api.get<{ venues: AdminVenue[] }>(VENUES_BASE);
+
+  return response.data.venues;
+};
+
+/** Creates a venue through the existing administrator venue endpoint. */
+export const createAdminVenue = async (
+  input: CreateVenueInput
+): Promise<AdminVenue> => {
+  const response = await api.post<AdminVenue>(VENUES_BASE, input);
+
+  return response.data;
+};

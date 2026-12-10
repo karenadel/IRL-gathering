@@ -1,0 +1,159 @@
+import type {
+  AccountState,
+  ModeratorApprovalStatus,
+  UserRole,
+} from "../../auth/types/auth.types";
+
+/** Roles that can appear in the account directory. Administrators are managed
+ * separately and are intentionally excluded from the moderation user endpoint. */
+export type DirectoryRole = Extract<
+  UserRole,
+  "student" | "organizer" | "moderator"
+>;
+
+export type AccountRoleFilter = "all" | "student" | "organizer";
+
+export type AccountStateFilter = "all" | AccountState;
+
+export type ModeratorStatusFilter = ModeratorApprovalStatus | "all";
+
+export interface AccountDirectoryEntry {
+  id: string;
+  fullName: string;
+  email: string;
+  role: DirectoryRole;
+  accountState: AccountState;
+  moderatorApprovalStatus: ModeratorApprovalStatus | null;
+}
+
+export interface AccountDetail extends AccountDirectoryEntry {
+  contact: string;
+  gender: string;
+  createdAt: string;
+  emailVerifiedAt: string | null;
+  student: {
+    academicYear: number;
+    budgetPreference: string | null;
+    onboardingCompletedAt: string | null;
+  } | null;
+  organizer: {
+    organization: { id: string; name: string; type: string; logoUrl: string | null } | null;
+  } | null;
+  moderator: {
+    approvalStatus: ModeratorApprovalStatus;
+    requestedAt: string;
+    decidedAt: string | null;
+    decisionReason: string | null;
+    createdByAdminId: string | null;
+  } | null;
+  administrator: { createdByAdminId: string | null } | null;
+  counts: {
+    reportsAgainst: number;
+    activeSanctions: number;
+    completedOutings: number;
+  };
+}
+
+export interface AdministratorEntry {
+  id: string;
+  fullName: string;
+  email: string;
+  accountState: AccountState;
+  createdAt: string;
+  createdByAdminId: string | null;
+}
+
+export interface AdministratorListResponse {
+  administrators: AdministratorEntry[];
+  page: number;
+  pageSize: number;
+  total: number;
+  hasMore: boolean;
+}
+
+export type AccountSanctionType = "warning" | "suspension" | "ban";
+
+export interface AccountSanction {
+  id: string;
+  receivedByUserId: string;
+  issuedByUserId: string;
+  revokedByUserId: string | null;
+  reportId: string | null;
+  type: AccountSanctionType;
+  reason: string;
+  issuedAt: string;
+  expiresAt: string | null;
+  revokedAt: string | null;
+}
+
+export interface ModeratorRequest {
+  userId: string;
+  fullName: string;
+  email: string;
+  accountState: AccountState;
+  status: ModeratorApprovalStatus;
+  requestedAt: string;
+  decidedAt: string | null;
+  decisionReason: string | null;
+}
+
+/** Account state comes directly from the administrator application queue. */
+export interface ModeratorStaff extends Omit<ModeratorRequest, "accountState"> {
+  accountState: AccountState | null;
+}
+
+export interface AccountListResponse {
+  users: AccountDirectoryEntry[];
+  page: number;
+  pageSize: number;
+  total: number;
+  hasMore: boolean;
+}
+
+export interface SanctionListResponse {
+  sanctions: AccountSanction[];
+}
+
+export interface SanctionResponse {
+  sanction: AccountSanction;
+}
+
+export interface ModeratorRequestListResponse {
+  requests: ModeratorRequest[];
+}
+
+export interface ModeratorDecisionResponse {
+  request: {
+    userId: string;
+    status: ModeratorApprovalStatus;
+    decidedAt: string;
+    decisionReason: string | null;
+  };
+}
+
+export type ModeratorDecision = "approved" | "rejected";
+
+/** Catalog interest as returned by GET /api/interests. */
+export interface AdminInterest {
+  id: string;
+  name: string;
+  category: string | null;
+  isCustom: boolean;
+  canDelete: boolean;
+}
+
+/** Venue as returned by the administrator venue endpoints. */
+export interface AdminVenue {
+  id: string;
+  name: string;
+  generalArea: string | null;
+  address: string;
+  locationLink: string | null;
+}
+
+export interface CreateVenueInput {
+  name: string;
+  generalArea?: string;
+  address: string;
+  locationLink?: string;
+}
