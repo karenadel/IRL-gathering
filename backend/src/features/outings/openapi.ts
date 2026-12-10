@@ -70,4 +70,21 @@ export const outingOpenApiPaths = {
       },
     },
   },
+  "/api/outings/{outingId}/participation": {
+    post: {
+      tags: ["Outings"],
+      summary: "Request to join an outing",
+      description: "Requires a verified student and an open future outing. An outing hosted by a deleted account is unavailable even by direct ID; no participation request is created. Eligibility and block rules also apply.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "outingId", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: {
+        "201": { description: "Pending participation request created (or a rejected request reapplied)" },
+        "400": errorResponse("Invalid outing ID"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified student or outing eligibility required"),
+        "404": errorResponse("Outing not found or unavailable"),
+        "409": errorResponse("Outing not open, has started, or request already exists"),
+      },
+    },
+  },
 } as const;

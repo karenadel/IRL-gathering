@@ -59,9 +59,10 @@ export async function requestParticipation(
       "Student profile is required",
     );
   }
-  // exisitng outing
-  const outing = await prisma.outing.findUnique({
-    where: { outingId },
+  // A direct join must not reopen an outing hidden by its host's deletion.
+  // Match the outing detail endpoint's 404 instead of revealing the record.
+  const outing = await prisma.outing.findFirst({
+    where: { outingId, host: { user: { deletedAt: null } } },
     select: {
       outingId: true,
       hostStudentId: true,
