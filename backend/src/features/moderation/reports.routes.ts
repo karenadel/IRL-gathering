@@ -1,11 +1,62 @@
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
-import { requireAuth, requireRole, requireVerifiedEmail } from "../auth/middleware";
+import { requireAuth, requireApprovedModerator, requireRole, requireVerifiedEmail } from "../auth/middleware";
 import { getOutingDetails } from "../outings/outings.service";
 
 export const reportsRouter = Router();
+export const reportModerationRouter = Router();
+
+function reportIdFrom(raw: unknown): number {
+  if (typeof raw !== "string" || !/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
+    throw new AppError(400, "VALIDATION_ERROR", "reportId must be a positive integer");
+  }
+  return Number(raw);
+}
+
+const requireReportReader: RequestHandler = (request, _response, next) => {
+  const user = request.auth?.user;
+  if (user?.role === "administrator" || (user?.role === "moderator" && user.moderator?.approvalStatus === "approved")) {
+    next();
+    return;
+  }
+  next(new AppError(403, "ROLE_FORBIDDEN", "Approved moderator or administrator required"));
+};
+
+// Moderators should not see reports about deleted people or their hidden
+// primary posts. Administrators still have the full audit trail.
+const moderatorVisibleReports = {
+  submittedBy: { user: { deletedAt: null } },
+  OR: [
+    { targetUser: { deletedAt: null } },
+    { targetOuting: { host: { user: { deletedAt: null } } } },
+    { targetAnnouncement: { createdByOrganizer: { user: { deletedAt: null } } } },
+  ],
+};
+
+function reportDto(report: {
+  reportId: number; submittedByStudentId: number; targetUserId: number | null;
+  targetOutingId: number | null; targetAnnouncementId: number | null;
+  severity: string; reason: string; submittedAt: Date;
+  decisionType: string | null; decisionReason: string | null;
+  decidedByModeratorId: number | null; decidedAt: Date | null;
+}) {
+  const targetType = report.targetUserId !== null ? "user" : report.targetOutingId !== null ? "outing" : "announcement";
+  return {
+    id: String(report.reportId),
+    submittedByStudentId: String(report.submittedByStudentId),
+    targetType,
+    targetId: String(report.targetUserId ?? report.targetOutingId ?? report.targetAnnouncementId),
+    severity: report.severity,
+    reason: report.reason,
+    submittedAt: report.submittedAt,
+    decisionType: report.decisionType,
+    decisionReason: report.decisionReason,
+    decidedByModeratorId: report.decidedByModeratorId === null ? null : String(report.decidedByModeratorId),
+    decidedAt: report.decidedAt,
+  };
+}
 
 reportsRouter.post(
   "/",
@@ -91,5 +142,94 @@ reportsRouter.post(
       reason: fields.reason.trim(),
       submittedAt: report.submittedAt,
     });
+  },
+);
+
+reportModerationRouter.get(
+  "/",
+  requireAuth,
+  requireReportReader,
+  requireVerifiedEmail,
+  async (request, response) => {
+    const status = request.query.status ?? "pending";
+    const page = request.query.page ?? "1";
+    if (!["pending", "decided", "all"].includes(String(status)) ||
+      typeof page !== "string" || !/^[1-9]\d*$/.test(page) ||
+      !Number.isSafeInteger(Number(page)) || Number(page) > 100_000) {
+      throw new AppError(400, "VALIDATION_ERROR", "Invalid report status or page");
+    }
+    const where = {
+      ...(status === "all" ? {} : { decidedAt: status === "pending" ? null : { not: null } }),
+      ...(request.auth?.user.role === "administrator" ? {} : moderatorVisibleReports),
+    };
+    const [reports, total] = await prisma.$transaction([
+      prisma.report.findMany({
+        where,
+        orderBy: [{ submittedAt: "desc" }, { reportId: "desc" }],
+        skip: (Number(page) - 1) * 20, take: 20,
+      }),
+      prisma.report.count({ where }),
+    ]);
+    response.status(200).json({
+      reports: reports.map(reportDto), page: Number(page), total,
+      hasMore: Number(page) * 20 < total,
+    });
+  },
+);
+
+reportModerationRouter.patch(
+  "/:reportId/decision",
+  requireAuth,
+  requireRole("moderator"),
+  requireApprovedModerator,
+  requireVerifiedEmail,
+  async (request, response) => {
+    const reportId = reportIdFrom(request.params.reportId);
+    const body: unknown = request.body;
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).some((key) => !["decisionType", "reason"].includes(key))) {
+      throw new AppError(400, "VALIDATION_ERROR", "Only decisionType and reason are allowed");
+    }
+    const fields = body as Record<string, unknown>;
+    if (!["dismissed", "resolved"].includes(String(fields.decisionType)) ||
+      (fields.reason !== undefined && typeof fields.reason !== "string") ||
+      (typeof fields.reason === "string" && fields.reason.trim().length > 1000)) {
+      throw new AppError(400, "VALIDATION_ERROR", "Decision must be dismissed or resolved; reason is at most 1000 characters");
+    }
+    const moderatorId = (request.auth as AuthContext).user.userId;
+    const result = await prisma.$transaction(async (tx) => {
+      // Lock the actor so an account deletion cannot invalidate moderator
+      // approval between the route guard and the recorded decision.
+      await tx.$queryRaw`SELECT "userId" FROM "User" WHERE "userId" = ${moderatorId} FOR UPDATE`;
+      const actor = await tx.user.findUniqueOrThrow({
+        where: { userId: moderatorId },
+        select: {
+          role: true, accountState: true, deletedAt: true, emailVerifiedAt: true,
+          moderator: { select: { approvalStatus: true } },
+        },
+      });
+      if (actor.role !== "moderator" || actor.accountState !== "active" || actor.deletedAt ||
+        !actor.emailVerifiedAt || actor.moderator?.approvalStatus !== "approved") {
+        throw new AppError(403, "ROLE_FORBIDDEN", "Approved active moderator required");
+      }
+      const available = await tx.report.findFirst({
+        where: { reportId, ...moderatorVisibleReports },
+        select: { reportId: true, decidedAt: true },
+      });
+      if (!available) throw new AppError(404, "REPORT_NOT_FOUND", "Report not found");
+      if (available.decidedAt) throw new AppError(409, "REPORT_ALREADY_DECIDED", "Report already decided");
+      const updated = await tx.report.updateMany({
+        where: { reportId, decidedAt: null, decisionType: null },
+        data: {
+          decisionType: fields.decisionType as string,
+          decisionReason: typeof fields.reason === "string" ? fields.reason.trim() || null : null,
+          decidedAt: new Date(),
+          decidedByModeratorId: moderatorId,
+        },
+      });
+      if (updated.count !== 1) throw new AppError(409, "REPORT_ALREADY_DECIDED", "Report already decided");
+      return tx.report.findUniqueOrThrow({ where: { reportId } });
+    });
+    response.status(200).json({ report: reportDto(result) });
   },
 );

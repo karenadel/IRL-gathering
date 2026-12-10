@@ -8,6 +8,23 @@ const errorResponse = (description: string) => ({
 });
 
 export const moderationOpenApiSchemas = {
+  Report: {
+    type: "object",
+    required: ["id", "submittedByStudentId", "targetType", "targetId", "severity", "reason", "submittedAt", "decisionType", "decisionReason", "decidedByModeratorId", "decidedAt"],
+    properties: {
+      id: { type: "string" },
+      submittedByStudentId: { type: "string" },
+      targetType: { type: "string", enum: ["user", "outing", "announcement"] },
+      targetId: { type: "string" },
+      severity: { type: "string", enum: ["low", "medium", "high"] },
+      reason: { type: "string" },
+      submittedAt: { type: "string", format: "date-time" },
+      decisionType: { type: "string", enum: ["dismissed", "resolved"], nullable: true },
+      decisionReason: { type: "string", nullable: true },
+      decidedByModeratorId: { type: "string", nullable: true },
+      decidedAt: { type: "string", format: "date-time", nullable: true },
+    },
+  },
   AccountSanction: {
     type: "object",
     required: [
@@ -66,6 +83,66 @@ export const moderationOpenApiSchemas = {
 } as const;
 
 export const moderationOpenApiPaths = {
+  "/api/moderation/reports": {
+    get: {
+      tags: ["Moderation"],
+      summary: "List reports for approved moderators or administrators",
+      description: "Defaults to pending, 20 per page. Administrators see retained history; moderators cannot list reports from deleted submitters or about deleted targets/hidden posts. No report target names or contacts are returned.",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        { in: "query", name: "status", schema: { type: "string", enum: ["pending", "decided", "all"], default: "pending" } },
+        { in: "query", name: "page", schema: { type: "integer", minimum: 1, default: 1 } },
+      ],
+      responses: {
+        "200": {
+          description: "Paginated report queue",
+          ...jsonContent({
+            type: "object", required: ["reports", "page", "total", "hasMore"],
+            properties: {
+              reports: { type: "array", items: { $ref: "#/components/schemas/Report" } },
+              page: { type: "integer" }, total: { type: "integer" }, hasMore: { type: "boolean" },
+            },
+          }),
+        },
+        "400": errorResponse("Invalid filter"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Approved moderator or administrator required"),
+      },
+    },
+  },
+  "/api/moderation/reports/{reportId}/decision": {
+    patch: {
+      tags: ["Moderation"],
+      summary: "Record one moderator decision",
+      description: "Approved, verified moderators may dismiss or resolve an undecided, visible report once. This records the decision only; it does not remove content or issue a sanction (those are separate slices). Administrators may read the queue but cannot write this moderator FK decision.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "reportId", required: true, schema: { type: "integer", minimum: 1 } }],
+      requestBody: {
+        required: true,
+        ...jsonContent({
+          type: "object", additionalProperties: false, required: ["decisionType"],
+          properties: {
+            decisionType: { type: "string", enum: ["dismissed", "resolved"] },
+            reason: { type: "string", maxLength: 1000 },
+          },
+        }),
+      },
+      responses: {
+        "200": {
+          description: "Decision recorded and report returned",
+          ...jsonContent({
+            type: "object", required: ["report"],
+            properties: { report: { $ref: "#/components/schemas/Report" } },
+          }),
+        },
+        "400": errorResponse("Invalid report ID or decision"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Approved verified moderator required"),
+        "404": errorResponse("Report not found or deleted target is hidden"),
+        "409": errorResponse("Report already decided"),
+      },
+    },
+  },
   "/api/reports": {
     post: {
       tags: ["Moderation"],
