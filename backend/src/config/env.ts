@@ -110,4 +110,6 @@ export const env = {
     maxBytes: 72,
     bcryptRounds: 12,
   },
+  // Optional until the delete endpoint is enabled; absence must fail closed.
+  accountDeletionPasswordHash: process.env.ACCOUNT_DELETION_PASSWORD_HASH,
 } as const;
