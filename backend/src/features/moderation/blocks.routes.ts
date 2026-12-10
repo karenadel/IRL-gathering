@@ -32,6 +32,7 @@ blocksRouter.get(
             userId: true,
             fullName: true,
             role: true,
+            deletedAt: true,
           },
         },
       },
@@ -41,7 +42,7 @@ blocksRouter.get(
       blocks: blocks.map((block) => ({
         user: {
           id: String(block.blockedUser.userId),
-          fullName: block.blockedUser.fullName,
+          fullName: block.blockedUser.deletedAt ? "Deleted account" : block.blockedUser.fullName,
           role: block.blockedUser.role,
         },
         blockedAt: block.blockedAt,
@@ -63,9 +64,9 @@ blocksRouter.put(
 
     const target = await prisma.user.findUnique({
       where: { userId: blockedUserId },
-      select: { userId: true },
+      select: { userId: true, deletedAt: true },
     });
-    if (!target) {
+    if (!target || target.deletedAt) {
       throw new AppError(404, "USER_NOT_FOUND", "User does not exist");
     }
 

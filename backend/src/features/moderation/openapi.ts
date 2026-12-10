@@ -45,6 +45,7 @@ export const moderationOpenApiPaths = {
     get: {
       tags: ["Blocks"],
       summary: "List users blocked by the signed-in user",
+      description: "A deleted blocked user's name is shown as 'Deleted account'; blocks remain for local history/unblocking.",
       security: [{ cookieAuth: [] }],
       responses: {
         "200": { description: "Current block list" },
@@ -57,7 +58,7 @@ export const moderationOpenApiPaths = {
     put: {
       tags: ["Blocks"],
       summary: "Block a user",
-      description: "Idempotent: blocking an already blocked user remains successful.",
+      description: "Idempotent for non-deleted users. Deleted accounts cannot be newly blocked.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -100,7 +101,7 @@ export const moderationOpenApiPaths = {
     get: {
       tags: ["Moderation"],
       summary: "List account sanctions",
-      description: "Available to approved moderators and administrators.",
+      description: "Deleted targets' sanctions are visible only to administrators; approved moderators see non-deleted targets.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -143,7 +144,7 @@ export const moderationOpenApiPaths = {
       tags: ["Moderation"],
       summary: "Search non-administrator users for moderation",
       description:
-        "Paginated, at most 50 users per page. Available only to approved moderators and administrators.",
+        "Paginated, at most 50 users per page. Deleted accounts are excluded by default; only administrators may use state=deleted for history. Available to approved moderators and administrators.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -166,7 +167,7 @@ export const moderationOpenApiPaths = {
           name: "state",
           schema: {
             type: "string",
-            enum: ["active", "suspended", "banned", "deactivated", "all"],
+            enum: ["active", "suspended", "banned", "deactivated", "deleted", "all"],
             default: "all",
           },
         },
@@ -199,6 +200,7 @@ export const moderationOpenApiPaths = {
                     email: { type: "string" },
                     role: { type: "string", enum: ["student", "organizer", "moderator"] },
                     accountState: { type: "string" },
+                    deletedAt: { type: "string", format: "date-time", nullable: true },
                     moderatorApprovalStatus: {
                       type: "string",
                       enum: ["pending", "approved", "rejected"],
@@ -225,7 +227,7 @@ export const moderationOpenApiPaths = {
       tags: ["Moderation"],
       summary: "Issue a warning, suspension, or ban",
       description:
-        "Approved moderators and administrators may issue sanctions. Suspensions and bans revoke all target sessions immediately and remain active until an administrator revokes them.",
+        "Approved moderators and administrators may issue sanctions to non-deleted targets. Suspensions and bans revoke all target sessions immediately and remain active until an administrator revokes them.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -298,7 +300,7 @@ export const moderationOpenApiPaths = {
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Administrator role required"),
         "404": errorResponse("Sanction not found"),
-        "409": errorResponse("Sanction is already revoked"),
+        "409": errorResponse("Sanction is already revoked or its target account was deleted"),
       },
     },
   },

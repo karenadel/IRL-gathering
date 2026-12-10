@@ -360,7 +360,7 @@ export const authOpenApiPaths = {
     post: {
       tags: ["Auth"],
       summary: "Request a password-reset OTP",
-      description: "Returns the same response whether or not the email is registered.",
+      description: "Returns the same response whether or not the email is registered or the account was deleted; deleted accounts receive no reset code.",
       requestBody: {
         required: true,
         ...jsonContent({ $ref: "#/components/schemas/PasswordResetRequest" }),

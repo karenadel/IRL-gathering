@@ -37,7 +37,7 @@ adminAccountsRouter.get(
     const [admins, total] = await Promise.all([
       prisma.user.findMany({
         where,
-        include: { administrator: { select: { createdByAdminId: true } } },
+        include: { administrator: { select: { createdByAdminId: true, isAbsolute: true } } },
         orderBy: [{ fullName: "asc" }, { userId: "asc" }],
         skip: (page - 1) * pageSize,
         take: pageSize,
@@ -50,7 +50,9 @@ adminAccountsRouter.get(
         fullName: user.fullName,
         email: user.email,
         accountState: user.accountState,
+        deletedAt: user.deletedAt,
         createdAt: user.createdAt,
+        isAbsolute: user.administrator?.isAbsolute ?? false,
         createdByAdminId: user.administrator?.createdByAdminId === null || !user.administrator
           ? null
           : String(user.administrator.createdByAdminId),
@@ -107,6 +109,8 @@ adminAccountsRouter.get(
         gender: user.gender,
         role: user.role,
         accountState: user.accountState,
+        deletedAt: user.deletedAt,
+        deletedByAdminId: user.deletedByAdminId === null ? null : String(user.deletedByAdminId),
         emailVerifiedAt: user.emailVerifiedAt,
         createdAt: user.createdAt,
         student: user.student
@@ -141,6 +145,7 @@ adminAccountsRouter.get(
           : null,
         administrator: user.administrator
           ? {
+              isAbsolute: user.administrator.isAbsolute,
               createdByAdminId: user.administrator.createdByAdminId === null
                 ? null
                 : String(user.administrator.createdByAdminId),

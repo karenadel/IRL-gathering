@@ -1,0 +1,153 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import bcrypt from "bcryptjs";
+import "dotenv/config";
+
+const identity = (url) => {
+  const parsed = new URL(url);
+  return `${parsed.hostname.replace(/-pooler(?=\.)/, "").toLowerCase()}:${parsed.port}${parsed.pathname}:${parsed.searchParams.get("schema") ?? "public"}`;
+};
+if (
+  process.env.TEST_DATABASE_ISOLATED !== "yes" ||
+  !process.env.TEST_DATABASE_URL ||
+  !process.env.DATABASE_URL ||
+  identity(process.env.TEST_DATABASE_URL) === identity(process.env.DATABASE_URL)
+) throw new Error("Deletion privacy checks require a distinct isolated test DB");
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+process.env.AUTH_MAIL_TRANSPORT = "memory";
+const { app } = await import("../dist/src/app.js");
+const { prisma } = await import("../dist/src/config/prisma.js");
+const { openApiDocument } = await import("../dist/src/openapi.js");
+
+test("deleted identities are admin-only and cannot recover or change moderation state", async () => {
+  const users = [];
+  const suffix = `${Date.now()}-${process.pid}`;
+  const password = "Test-only account password 42";
+  const passwordHash = await bcrypt.hash(password, 4);
+  let server;
+  let sanctionId;
+  try {
+    const create = async (role, name) => {
+      const user = await prisma.$transaction(async (tx) => {
+        const row = await tx.user.create({
+          data: {
+            email: `delete.privacy.${name}.${suffix}@${role === "student" ? "eng-st.cu.edu.eg" : "irlg.test"}`,
+            fullName: `Privacy ${name}`, role, gender: "female",
+            contact: "+201000000094", passwordHash, emailVerifiedAt: new Date(),
+          },
+        });
+        if (role === "administrator") {
+          await tx.administrator.create({ data: { userId: row.userId } });
+        } else if (role === "moderator") {
+          await tx.moderator.create({
+            data: {
+              userId: row.userId,
+              approvalStatus: "approved",
+              decidedAt: new Date(),
+              decidedByAdminId: users[0],
+            },
+          });
+        } else {
+          await tx.student.create({ data: { userId: row.userId, academicYear: 2, onboardingCompletedAt: new Date() } });
+        }
+        return row;
+      });
+      users.push(user.userId);
+      return user;
+    };
+    const admin = await create("administrator", "admin");
+    const moderator = await create("moderator", "moderator");
+    const viewer = await create("student", "viewer");
+    const target = await create("student", "target");
+    await prisma.userBlock.create({ data: { blockingUserId: viewer.userId, blockedUserId: target.userId } });
+    const sanction = await prisma.accountSanction.create({
+      data: { receivedByUserId: target.userId, issuedByUserId: admin.userId, sanctionType: "warning", reason: "Test history" },
+    });
+    sanctionId = sanction.sanctionId;
+
+    server = app.listen(0);
+    await new Promise((resolve) => server.once("listening", resolve));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const call = async (path, { method = "GET", cookie, body } = {}) => {
+      const response = await fetch(`${base}${path}`, {
+        method,
+        headers: {
+          ...(cookie ? { Cookie: cookie } : {}),
+          ...(method !== "GET" ? { Origin: base } : {}),
+          ...(body ? { "Content-Type": "application/json" } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const text = await response.text();
+      return { status: response.status, json: text ? JSON.parse(text) : null, cookie: response.headers.get("set-cookie")?.split(";")[0] };
+    };
+    const login = async (user) => {
+      const result = await call("/api/auth/login", { method: "POST", body: { email: user.email, password } });
+      assert.equal(result.status, 200);
+      return result.cookie;
+    };
+    const adminCookie = await login(admin);
+    const moderatorCookie = await login(moderator);
+    const viewerCookie = await login(viewer);
+
+    await prisma.user.update({
+      where: { userId: target.userId },
+      data: { accountState: "deactivated", deletedAt: new Date(), deletedByAdminId: admin.userId },
+    });
+
+    for (const cookie of [moderatorCookie, adminCookie]) {
+      const list = await call("/api/moderation/users?state=all", { cookie });
+      assert.equal(list.status, 200);
+      assert.ok(!list.json.users.some((u) => u.id === String(target.userId)));
+    }
+    assert.equal((await call("/api/moderation/users?state=deleted", { cookie: moderatorCookie })).status, 403);
+    const archived = await call("/api/moderation/users?state=deleted", { cookie: adminCookie });
+    assert.equal(archived.status, 200);
+    assert.ok(archived.json.users.some((u) => u.id === String(target.userId) && u.deletedAt));
+    const detail = await call(`/api/admin/accounts/${target.userId}`, { cookie: adminCookie });
+    assert.equal(detail.status, 200);
+    assert.equal(detail.json.account.deletedByAdminId, String(admin.userId));
+    assert.ok(detail.json.account.deletedAt);
+    assert.equal((await call(`/api/moderation/account-sanctions?userId=${target.userId}`, { cookie: moderatorCookie })).status, 404);
+    const history = await call(`/api/moderation/account-sanctions?userId=${target.userId}`, { cookie: adminCookie });
+    assert.equal(history.status, 200);
+    assert.equal(history.json.sanctions.length, 1);
+
+    const blocks = await call("/api/blocks", { cookie: viewerCookie });
+    assert.equal(blocks.status, 200);
+    assert.equal(blocks.json.blocks[0].user.fullName, "Deleted account");
+    assert.equal((await call(`/api/blocks/${target.userId}`, { method: "PUT", cookie: viewerCookie })).status, 404);
+    const reset = await call("/api/auth/password-resets", { method: "POST", body: { email: target.email } });
+    assert.equal(reset.status, 202);
+    assert.equal(await prisma.passwordReset.count({ where: { userId: target.userId } }), 0);
+    assert.equal((await call(`/api/moderation/account-sanctions/${sanctionId}/revoke`, {
+      method: "POST", cookie: adminCookie,
+    })).status, 409);
+    assert.equal((await call(`/api/moderation/users/${target.userId}/account-sanctions`, {
+      method: "POST", cookie: adminCookie, body: { type: "warning", reason: "Not allowed" },
+    })).status, 409);
+    assert.equal((await prisma.user.findUnique({ where: { userId: target.userId } })).accountState, "deactivated");
+    assert.match(openApiDocument.paths["/api/moderation/users"].get.description, /delet/i);
+  } finally {
+    if (server) await new Promise((resolve) => server.close(resolve));
+    if (users.length) {
+      await prisma.user.updateMany({
+        where: { userId: { in: users }, deletedAt: { not: null } },
+        data: { deletedAt: null, deletedByAdminId: null, accountState: "deactivated" },
+      });
+      await prisma.userBlock.deleteMany({ where: { OR: [
+        { blockingUserId: { in: users } }, { blockedUserId: { in: users } },
+      ] } });
+      if (sanctionId) await prisma.accountSanction.delete({ where: { sanctionId } });
+      await prisma.passwordReset.deleteMany({ where: { userId: { in: users } } });
+      await prisma.session.deleteMany({ where: { userId: { in: users } } });
+      await prisma.$transaction(async (tx) => {
+        await tx.student.deleteMany({ where: { userId: { in: users } } });
+        await tx.moderator.deleteMany({ where: { userId: { in: users } } });
+        await tx.administrator.deleteMany({ where: { userId: { in: users } } });
+        await tx.user.deleteMany({ where: { userId: { in: users } } });
+      });
+    }
+    await prisma.$disconnect();
+  }
+});

@@ -96,12 +96,15 @@ accountRestrictionsRouter.get(
 
     const state =
       typeof request.query.state === "string" ? request.query.state : "all";
-    if (!["active", "suspended", "banned", "deactivated", "all"].includes(state)) {
+    if (!["active", "suspended", "banned", "deactivated", "deleted", "all"].includes(state)) {
       throw new AppError(
         400,
         "VALIDATION_ERROR",
-        "state must be active, suspended, banned, deactivated or all",
+        "state must be active, suspended, banned, deactivated, deleted or all",
       );
+    }
+    if (state === "deleted" && request.auth?.user.role !== "administrator") {
+      throw new AppError(403, "ROLE_FORBIDDEN", "Deleted accounts are visible to administrators only");
     }
 
     const pageFrom = (value: unknown, name: string, fallback: number) => {
@@ -122,7 +125,9 @@ accountRestrictionsRouter.get(
     }
     const where = {
       role: role === "all" ? { not: "administrator" } : role,
-      ...(state === "all" ? {} : { accountState: state }),
+      ...(state === "deleted"
+        ? { deletedAt: { not: null } }
+        : { deletedAt: null, ...(state === "all" ? {} : { accountState: state }) }),
       ...(search
         ? {
             OR: [
@@ -154,6 +159,7 @@ accountRestrictionsRouter.get(
         email: user.email,
         role: user.role,
         accountState: user.accountState,
+        deletedAt: user.deletedAt,
         moderatorApprovalStatus: user.moderator?.approvalStatus ?? null,
       })),
       page,
@@ -183,9 +189,19 @@ accountRestrictionsRouter.get(
       );
     }
 
+    if (userId !== undefined && request.auth?.user.role !== "administrator") {
+      const target = await prisma.user.findUnique({
+        where: { userId },
+        select: { deletedAt: true },
+      });
+      if (target?.deletedAt) throw new AppError(404, "USER_NOT_FOUND", "Account not found");
+    }
     const sanctions = await prisma.accountSanction.findMany({
       where: {
         ...(userId === undefined ? {} : { receivedByUserId: userId }),
+        ...(request.auth?.user.role === "administrator"
+          ? {}
+          : { receivedBy: { deletedAt: null } }),
         ...(status === "all"
           ? {}
           : { revokedAt: status === "active" ? null : { not: null } }),
@@ -238,7 +254,7 @@ accountRestrictionsRouter.post(
 
       const target = await tx.user.findUnique({
         where: { userId: receivedByUserId },
-        select: { userId: true, role: true, accountState: true },
+        select: { userId: true, role: true, accountState: true, deletedAt: true },
       });
       if (!target) {
         throw new AppError(404, "USER_NOT_FOUND", "User does not exist");
@@ -250,7 +266,7 @@ accountRestrictionsRouter.post(
           "Administrator accounts cannot be sanctioned through this endpoint",
         );
       }
-      if (target.accountState === "deactivated") {
+      if (target.deletedAt || target.accountState === "deactivated") {
         throw new AppError(
           409,
           "ACCOUNT_DEACTIVATED",
@@ -333,6 +349,13 @@ accountRestrictionsRouter.post(
         WHERE "userId" = ${current.receivedByUserId}
         FOR UPDATE
       `;
+      const target = await tx.user.findUniqueOrThrow({
+        where: { userId: current.receivedByUserId },
+        select: { deletedAt: true },
+      });
+      if (target.deletedAt) {
+        throw new AppError(409, "ACCOUNT_DELETED", "Deleted accounts cannot change sanction state");
+      }
 
       const revokedAt = new Date();
       const changed = await tx.accountSanction.updateMany({
