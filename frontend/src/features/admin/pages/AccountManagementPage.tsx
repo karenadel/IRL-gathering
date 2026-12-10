@@ -99,7 +99,7 @@ function AccountManagementPage() {
             Account <em>management</em>
           </>
         }
-        description="Find student and organizer accounts, review their sanction history and manage restrictions."
+        description="Find student, organizer and moderator accounts, review their sanction history and manage restrictions."
       />
 
       <div className="admin-toolbar">
@@ -126,6 +126,7 @@ function AccountManagementPage() {
             <option value="all">All types</option>
             <option value="student">Student</option>
             <option value="organizer">Organizer</option>
+            <option value="moderator">Moderator</option>
           </select>
         </label>
 
@@ -182,7 +183,8 @@ function AccountManagementPage() {
         </button>
       )}
       <p className="admin-table-hint">
-        Results load in pages of up to 50 per account type. Refine your search to narrow them.
+        Results load 50 accounts at a time; administrators are managed in Staff
+        Management. Refine your search to narrow them.
         {appliedSearch
           ? ` Showing matches for “${appliedSearch}”.`
           : ""}

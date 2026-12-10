@@ -15,15 +15,13 @@ interface UseAccountsOptions {
   state: AccountStateFilter;
 }
 
-function sortByName(
-  left: AccountDirectoryEntry,
-  right: AccountDirectoryEntry
-): number {
-  return left.fullName.localeCompare(right.fullName, undefined, {
-    sensitivity: "base",
-  });
-}
-
+/**
+ * Paginated administrator account directory.
+ *
+ * `role: "all"` is sent as a single request because the backend already
+ * supports it; merging separate per-role page streams made the client-side
+ * order drift between pages.
+ */
 function useAccounts({ search, role, state }: UseAccountsOptions) {
   const debouncedSearch = useDebouncedValue(search, 300);
 
@@ -52,21 +50,17 @@ function useAccounts({ search, role, state }: UseAccountsOptions) {
       setIsLoadingMore(false);
 
       try {
-        const query = { search: debouncedSearch, state };
-
-        const results =
-          role === "all"
-            ? await Promise.all([
-                listAccountsPage({ ...query, role: "student" }),
-                listAccountsPage({ ...query, role: "organizer" }),
-              ])
-            : [await listAccountsPage({ ...query, role })];
+        const result = await listAccountsPage({
+          search: debouncedSearch,
+          role,
+          state,
+        });
 
         if (requestIdRef.current !== requestId) return;
 
-        setAccounts(results.flatMap((result) => result.users).sort(sortByName));
+        setAccounts(result.users);
         setPage(1);
-        setHasMore(results.some((result) => result.hasMore));
+        setHasMore(result.hasMore);
         hasLoadedRef.current = true;
       } catch (err) {
         if (requestIdRef.current !== requestId) return;
@@ -96,25 +90,28 @@ function useAccounts({ search, role, state }: UseAccountsOptions) {
 
   const loadMore = useCallback(async () => {
     if (!hasMore || isLoadingMore) return;
+
     const requestId = requestIdRef.current;
     const nextPage = page + 1;
     setIsLoadingMore(true);
+
     try {
-      const query = { search: debouncedSearch, state, page: nextPage };
-      const results = role === "all"
-        ? await Promise.all([
-            listAccountsPage({ ...query, role: "student" }),
-            listAccountsPage({ ...query, role: "organizer" }),
-          ])
-        : [await listAccountsPage({ ...query, role })];
+      const result = await listAccountsPage({
+        search: debouncedSearch,
+        role,
+        state,
+        page: nextPage,
+      });
+
       if (requestIdRef.current !== requestId) return;
-      setAccounts((current) =>
-        [...current, ...results.flatMap((result) => result.users)].sort(sortByName)
-      );
+
+      setAccounts((current) => [...current, ...result.users]);
       setPage(nextPage);
-      setHasMore(results.some((result) => result.hasMore));
+      setHasMore(result.hasMore);
     } catch (err) {
-      if (requestIdRef.current === requestId) setError(getApiError(err).message);
+      if (requestIdRef.current === requestId) {
+        setError(getApiError(err).message);
+      }
     } finally {
       if (requestIdRef.current === requestId) setIsLoadingMore(false);
     }

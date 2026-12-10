@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import type {
   ModeratorDecision,
   ModeratorStaff,
@@ -13,7 +11,7 @@ interface ModeratorDecisionModalProps {
   request: ModeratorStaff;
   decision: ModeratorDecision;
   onClose: () => void;
-  onSubmit: (reason: string) => Promise<boolean>;
+  onSubmit: () => Promise<boolean>;
   isBusy: boolean;
   error: string | null;
 }
@@ -26,21 +24,10 @@ function ModeratorDecisionModal({
   isBusy,
   error,
 }: ModeratorDecisionModalProps) {
-  const [reason, setReason] = useState("");
-  const [validationError, setValidationError] = useState<string | null>(null);
-
   const isApprove = decision === "approved";
 
   async function handleConfirm() {
-    const trimmedReason = isApprove ? "" : reason.trim();
-
-    if (trimmedReason.length > 1000) {
-      setValidationError("Use 1000 characters or fewer.");
-      return;
-    }
-
-    setValidationError(null);
-    const succeeded = await onSubmit(trimmedReason);
+    const succeeded = await onSubmit();
 
     if (succeeded) onClose();
   }
@@ -84,28 +71,13 @@ function ModeratorDecisionModal({
           : "Rejecting closes this application. The applicant will see the rejected state when they sign in."}
       </p>
 
-      {!isApprove && (
-        <>
-          <label className="admin-field" htmlFor="moderator-decision-reason">
-            <span>Reason (optional)</span>
-            <textarea
-              id="moderator-decision-reason"
-              value={reason}
-              onChange={(event) => {
-                setReason(event.target.value);
-                setValidationError(null);
-              }}
-              maxLength={1000}
-              rows={4}
-              placeholder="Explain why the application was rejected"
-              disabled={isBusy}
-            />
-          </label>
-          <p className="admin-field__hint">{reason.length}/1000 characters</p>
-        </>
-      )}
+      <Notice tone="info" title="No reason is recorded">
+        <p>
+          The backend records the decision only. Neither approval nor rejection
+          stores a message, so this dialog has no reason field.
+        </p>
+      </Notice>
 
-      {validationError && <Notice tone="error">{validationError}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
     </Modal>
   );

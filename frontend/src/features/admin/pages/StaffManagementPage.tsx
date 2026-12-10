@@ -12,7 +12,6 @@ import Notice from "../components/Notice";
 import {
   AccountStateBadge,
   ApprovalBadge,
-  StatusBadge,
 } from "../components/StatusBadge";
 import useModeratorRequests from "../hooks/useModeratorRequests";
 import useAdministrators from "../hooks/useAdministrators";
@@ -61,7 +60,6 @@ function StaffManagementPage() {
     refetch,
     clearActionError,
   } = useModeratorRequests(status, {
-    includeAccountStates: tab === "moderators",
     enabled: tab === "moderators",
   });
   const adminDirectory = useAdministrators(adminSearch, tab === "administrators");
@@ -133,16 +131,7 @@ function StaffManagementPage() {
       render: (request) => (
         <div className="admin-badge-row">
           <ApprovalBadge status={request.status} />
-          {request.accountState ? (
-            <AccountStateBadge state={request.accountState} />
-          ) : (
-            <StatusBadge
-              tone="neutral"
-                title="Account state is unavailable."
-            >
-              State n/a
-            </StatusBadge>
-          )}
+          <AccountStateBadge state={request.accountState} />
         </div>
       ),
     },
@@ -172,13 +161,12 @@ function StaffManagementPage() {
     },
   ];
 
-  async function submitDecision(reason: string): Promise<boolean> {
+  async function submitDecision(): Promise<boolean> {
     if (!decisionTarget) return false;
 
     const succeeded = await decide(
       decisionTarget.request.userId,
-      decisionTarget.decision,
-      reason
+      decisionTarget.decision
     );
 
     if (succeeded) {

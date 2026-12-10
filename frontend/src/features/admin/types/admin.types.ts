@@ -11,7 +11,7 @@ export type DirectoryRole = Extract<
   "student" | "organizer" | "moderator"
 >;
 
-export type AccountRoleFilter = "all" | "student" | "organizer";
+export type AccountRoleFilter = "all" | "student" | "organizer" | "moderator";
 
 export type AccountStateFilter = "all" | AccountState;
 
@@ -26,9 +26,19 @@ export interface AccountDirectoryEntry {
   moderatorApprovalStatus: ModeratorApprovalStatus | null;
 }
 
-export interface AccountDetail extends AccountDirectoryEntry {
+/**
+ * Administrator-only account detail (`GET /api/admin/accounts/:userId`). It is
+ * a standalone shape: the endpoint returns the moderator approval status nested
+ * under `moderator`, not as a top-level directory field.
+ */
+export interface AccountDetail {
+  id: string;
+  fullName: string;
+  email: string;
   contact: string;
   gender: string;
+  role: UserRole;
+  accountState: AccountState;
   createdAt: string;
   emailVerifiedAt: string | null;
   student: {
@@ -97,10 +107,11 @@ export interface ModeratorRequest {
   decisionReason: string | null;
 }
 
-/** Account state comes directly from the administrator application queue. */
-export interface ModeratorStaff extends Omit<ModeratorRequest, "accountState"> {
-  accountState: AccountState | null;
-}
+/**
+ * Account state is returned with every application by the backend, so this is
+ * the same shape as `ModeratorRequest`.
+ */
+export type ModeratorStaff = ModeratorRequest;
 
 export interface AccountListResponse {
   users: AccountDirectoryEntry[];

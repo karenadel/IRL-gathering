@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react";
 
 import { getInitials } from "../../../shared/utils/initials";
-import { ROLE_LABELS, SANCTION_REVOKE_LABELS, SANCTION_TYPE_LABELS } from "../config/adminPresentation";
-import { issueAccountSanction } from "../api/admin.api";
+import {
+  ROLE_LABELS,
+  SANCTION_REVOKE_LABELS,
+  SANCTION_TYPE_LABELS,
+} from "../config/adminPresentation";
+import {
+  getAccountDetail,
+  issueAccountSanction,
+} from "../api/admin.api";
 import useAccountSanctions from "../hooks/useAccountSanctions";
-import { getAccountDetail } from "../api/admin.api";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import type {
   AccountDetail,
@@ -12,6 +18,8 @@ import type {
   AccountSanction,
   AccountSanctionType,
 } from "../types/admin.types";
+import { formatAdminDate } from "../utils/formatAdminDate";
+import CollapsibleSection from "./CollapsibleSection";
 import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
 import Notice from "./Notice";
@@ -37,6 +45,7 @@ function AccountDetailsModal({
     error,
     actionError,
     pendingRevokeId,
+    fetchedAt,
     revoke,
     refetch,
     clearActionError,
@@ -155,103 +164,171 @@ function AccountDetailsModal({
           </Notice>
         )}
 
-        <div className="admin-detail-grid">
-          <div className="admin-detail">
-            <span className="admin-detail__label">Full name</span>
-            <span className="admin-detail__value">{account.fullName}</span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">Email</span>
-            <span className="admin-detail__value">{account.email}</span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">Role</span>
-            <span className="admin-detail__value">
-              {ROLE_LABELS[account.role]}
-            </span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">Account state</span>
-            <span className="admin-detail__value">
-              <AccountStateBadge state={account.accountState} />
-            </span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">Account ID</span>
-            <span className="admin-detail__value">#{account.id}</span>
-          </div>
-
-          {account.moderatorApprovalStatus && (
-            <div className="admin-detail">
-              <span className="admin-detail__label">Moderator approval</span>
-              <span className="admin-detail__value">
-                <ApprovalBadge status={account.moderatorApprovalStatus} />
-              </span>
-            </div>
+        <CollapsibleSection title="Profile facts" defaultOpen>
+          {detailError && (
+            <Notice tone="error" title="Couldn't load account details">
+              {detailError}
+            </Notice>
           )}
-        </div>
+          {!detail && !detailError && (
+            <p className="admin-muted">Loading account details…</p>
+          )}
 
-        {detailError && (
-          <Notice tone="error" title="Couldn't load account details">
-            {detailError}
-          </Notice>
-        )}
-        {!detail && !detailError && <p className="admin-muted">Loading account details…</p>}
-        {detail && (
           <div className="admin-detail-grid">
             <div className="admin-detail">
-              <span className="admin-detail__label">Created</span>
-              <span className="admin-detail__value">{new Date(detail.createdAt).toLocaleString()}</span>
+              <span className="admin-detail__label">Account ID</span>
+              <span className="admin-detail__value">#{account.id}</span>
             </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Email verified</span>
-              <span className="admin-detail__value">{detail.emailVerifiedAt ? "Yes" : "No"}</span>
-            </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Contact</span>
-              <span className="admin-detail__value">{detail.contact}</span>
-            </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Gender</span>
-              <span className="admin-detail__value">{detail.gender}</span>
-            </div>
-            {detail.student && (
-              <div className="admin-detail">
-                <span className="admin-detail__label">Academic year</span>
-                <span className="admin-detail__value">{detail.student.academicYear}</span>
-              </div>
-            )}
-            {detail.organizer?.organization && (
-              <div className="admin-detail">
-                <span className="admin-detail__label">Organization</span>
-                <span className="admin-detail__value">{detail.organizer.organization.name}</span>
-              </div>
-            )}
-            <div className="admin-detail">
-              <span className="admin-detail__label">Reports against account</span>
-              <span className="admin-detail__value">{detail.counts.reportsAgainst}</span>
-            </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Completed hosted outings</span>
-              <span className="admin-detail__value">{detail.counts.completedOutings}</span>
-            </div>
-          </div>
-        )}
 
-        <section className="admin-section">
-          <div className="admin-section__head">
-            <h3>Sanctions &amp; history</h3>
-          </div>
+            {detail && (
+              <>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Contact</span>
+                  <span className="admin-detail__value">{detail.contact}</span>
+                </div>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Gender</span>
+                  <span className="admin-detail__value">{detail.gender}</span>
+                </div>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Created</span>
+                  <span className="admin-detail__value">
+                    {formatAdminDate(detail.createdAt)}
+                  </span>
+                </div>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Email verified</span>
+                  <span className="admin-detail__value">
+                    {detail.emailVerifiedAt ? "Yes" : "No"}
+                  </span>
+                </div>
 
+                {detail.student && (
+                  <>
+                    <div className="admin-detail">
+                      <span className="admin-detail__label">Academic year</span>
+                      <span className="admin-detail__value">
+                        {detail.student.academicYear}
+                      </span>
+                    </div>
+                    <div className="admin-detail">
+                      <span className="admin-detail__label">Budget preference</span>
+                      <span className="admin-detail__value">
+                        {detail.student.budgetPreference ?? "Not set"}
+                      </span>
+                    </div>
+                    <div className="admin-detail">
+                      <span className="admin-detail__label">Onboarding completed</span>
+                      <span className="admin-detail__value">
+                        {detail.student.onboardingCompletedAt
+                          ? formatAdminDate(detail.student.onboardingCompletedAt)
+                          : "Not yet"}
+                      </span>
+                    </div>
+                  </>
+                )}
+
+                {detail.organizer?.organization && (
+                  <>
+                    <div className="admin-detail">
+                      <span className="admin-detail__label">Organization</span>
+                      <span className="admin-detail__value">
+                        {detail.organizer.organization.name}
+                      </span>
+                    </div>
+                    <div className="admin-detail">
+                      <span className="admin-detail__label">Organization type</span>
+                      <span className="admin-detail__value">
+                        {detail.organizer.organization.type}
+                      </span>
+                    </div>
+                  </>
+                )}
+
+                {detail.moderator && (
+                  <>
+                    <div className="admin-detail">
+                      <span className="admin-detail__label">Moderator approval</span>
+                      <span className="admin-detail__value">
+                        <ApprovalBadge status={detail.moderator.approvalStatus} />
+                      </span>
+                    </div>
+                    <div className="admin-detail">
+                      <span className="admin-detail__label">Requested</span>
+                      <span className="admin-detail__value">
+                        {formatAdminDate(detail.moderator.requestedAt)}
+                      </span>
+                    </div>
+                    <div className="admin-detail">
+                      <span className="admin-detail__label">Decided</span>
+                      <span className="admin-detail__value">
+                        {formatAdminDate(detail.moderator.decidedAt)}
+                      </span>
+                    </div>
+                    <div className="admin-detail">
+                      <span className="admin-detail__label">Created by admin</span>
+                      <span className="admin-detail__value">
+                        {detail.moderator.createdByAdminId
+                          ? `#${detail.moderator.createdByAdminId}`
+                          : "Self-registered"}
+                      </span>
+                    </div>
+                  </>
+                )}
+
+                {detail.administrator && (
+                  <div className="admin-detail">
+                    <span className="admin-detail__label">Created by admin</span>
+                    <span className="admin-detail__value">
+                      {detail.administrator.createdByAdminId
+                        ? `#${detail.administrator.createdByAdminId}`
+                        : "Primary administrator"}
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </CollapsibleSection>
+
+        <CollapsibleSection title="Account activity" defaultOpen>
+          {detail ? (
+            <div className="admin-detail-grid">
+              <div className="admin-detail">
+                <span className="admin-detail__label">Reports against</span>
+                <span className="admin-detail__value">
+                  {detail.counts.reportsAgainst}
+                </span>
+              </div>
+              <div className="admin-detail">
+                <span className="admin-detail__label">Active sanctions</span>
+                <span className="admin-detail__value">
+                  {detail.counts.activeSanctions}
+                </span>
+              </div>
+              <div className="admin-detail">
+                <span className="admin-detail__label">
+                  Completed hosted outings
+                </span>
+                <span className="admin-detail__value">
+                  {detail.counts.completedOutings}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <p className="admin-muted">
+              Activity counts are unavailable right now.
+            </p>
+          )}
+        </CollapsibleSection>
+
+        <CollapsibleSection title="Sanctions & history" defaultOpen>
           <SanctionList
             sanctions={sanctions}
             isLoading={isLoading}
             error={error}
             pendingRevokeId={pendingRevokeId}
+            now={fetchedAt}
             emptyMessage="No sanctions have been recorded for this account."
             onRetry={() => void refetch()}
             onRevoke={(sanction) => {
@@ -259,11 +336,9 @@ function AccountDetailsModal({
               setSanctionToRevoke(sanction);
             }}
           />
-        </section>
+        </CollapsibleSection>
 
-        <section className="admin-section">
-          <h3>Account actions</h3>
-
+        <CollapsibleSection title="Account actions" defaultOpen>
           {account.accountState !== "deactivated" && (
             <form onSubmit={(event) => { event.preventDefault(); reviewIssue(); }}>
               <label className="admin-field" htmlFor="admin-sanction-type">
@@ -282,6 +357,11 @@ function AccountDetailsModal({
                   onChange={(event) => setSanctionReason(event.target.value)}
                   maxLength={2000} rows={3} required disabled={issuing} />
               </label>
+              <p className="admin-field__hint">
+                The current API records a reason and the sanction type only. It
+                does not accept an expiry, so every sanction remains in force
+                until an administrator revokes it.
+              </p>
               {sanctionFormError && <Notice tone="error">{sanctionFormError}</Notice>}
               <button type="submit" className="admin-button admin-button--danger" disabled={issuing}>
                 Review sanction
@@ -307,7 +387,13 @@ function AccountDetailsModal({
               change a deactivated account back to active.
             </p>
           )}
-        </section>
+
+          <p className="admin-muted">
+            Account deletion is not implemented: there is no delete endpoint, no
+            reason-code validation and no confirmation-password check in the
+            current API.
+          </p>
+        </CollapsibleSection>
       </Modal>
 
       {sanctionToRevoke && (

@@ -13,6 +13,7 @@ function useAccountSanctions(userId: string | null) {
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingRevokeId, setPendingRevokeId] = useState<string | null>(null);
+  const [fetchedAt, setFetchedAt] = useState<number | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const requestIdRef = useRef(0);
@@ -24,6 +25,7 @@ function useAccountSanctions(userId: string | null) {
       if (!userId) {
         setSanctions([]);
         setError(null);
+        setFetchedAt(null);
         setIsLoading(false);
         return;
       }
@@ -33,7 +35,10 @@ function useAccountSanctions(userId: string | null) {
 
       try {
         const data = await listAccountSanctions(userId, "all");
-        if (requestIdRef.current === requestId) setSanctions(data);
+        if (requestIdRef.current === requestId) {
+          setSanctions(data);
+          setFetchedAt(Date.now());
+        }
       } catch (err) {
         if (requestIdRef.current === requestId) {
           setError(getApiError(err).message);
@@ -79,6 +84,7 @@ function useAccountSanctions(userId: string | null) {
     error,
     actionError,
     pendingRevokeId,
+    fetchedAt,
     revoke,
     refetch,
     clearActionError: () => setActionError(null),

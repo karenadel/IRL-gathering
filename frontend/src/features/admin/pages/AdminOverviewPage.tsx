@@ -14,9 +14,7 @@ function AdminOverviewPage() {
     isLoading,
     error,
     refetch,
-  } = useModeratorRequests("all", {
-    includeAccountStates: false,
-  });
+  } = useModeratorRequests("all");
 
   const pendingCount = requests.filter(
     (request) => request.status === "pending"

@@ -525,6 +525,92 @@
   color: var(--text-muted);
 }
 
+/* ---------- collapsible sections ---------- */
+
+.admin-collapsible__trigger {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-collapsible__trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(216, 101, 150, 0.45);
+}
+
+.admin-collapsible__title {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 21px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--plum-700);
+}
+
+.admin-collapsible__chevron {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  margin-left: auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  color: var(--text-muted);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 150ms ease;
+}
+
+.admin-collapsible__trigger[aria-expanded="true"] .admin-collapsible__chevron {
+  transform: rotate(-135deg) translateY(-1px);
+}
+
+.admin-collapsible__panel {
+  padding-top: 12px;
+}
+
+.admin-collapsible--section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--pink-100);
+}
+
+.admin-collapsible--compact {
+  margin-top: 6px;
+}
+
+.admin-collapsible--compact .admin-collapsible__trigger {
+  gap: 8px;
+}
+
+.admin-collapsible--compact .admin-collapsible__title {
+  font: 600 12px/1.4 var(--font-body);
+  letter-spacing: 0.02em;
+  color: inherit;
+}
+
+.admin-collapsible--compact .admin-collapsible__chevron {
+  width: 7px;
+  height: 7px;
+}
+
+.admin-collapsible--compact .admin-collapsible__panel {
+  padding-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-collapsible__chevron {
+    transition: none;
+  }
+}
+
 @keyframes admin-spin {
   to {
     transform: rotate(360deg);
