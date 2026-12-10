@@ -11,7 +11,7 @@ export type DirectoryRole = Extract<
   "student" | "organizer" | "moderator"
 >;
 
-export type AccountRoleFilter = "all" | "student" | "organizer";
+export type AccountRoleFilter = "all" | "student" | "organizer" | "moderator";
 
 export type AccountStateFilter = "all" | AccountState | "deleted";
 

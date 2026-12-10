@@ -104,7 +104,7 @@ function AccountManagementPage() {
             Account <em>management</em>
           </>
         }
-        description="Find student and organizer accounts, review their sanction history and manage restrictions. Deleted accounts are read-only audit records."
+        description="Find student, organizer and moderator accounts, review their sanction history and manage restrictions. Deleted accounts are read-only audit records."
       />
 
       <div className="admin-toolbar">
@@ -131,6 +131,7 @@ function AccountManagementPage() {
             <option value="all">All types</option>
             <option value="student">Student</option>
             <option value="organizer">Organizer</option>
+            <option value="moderator">Moderator</option>
           </select>
         </label>
 
@@ -171,7 +172,7 @@ function AccountManagementPage() {
         getRowKey={(account) => account.id}
         isLoading={isLoading}
         isRefreshing={isRefreshing}
-        caption="Student and organizer accounts"
+        caption="Student, organizer and moderator accounts"
         emptyTitle={
           error ? "Accounts are unavailable" : "No accounts found"
         }

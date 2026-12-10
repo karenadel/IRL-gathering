@@ -59,6 +59,7 @@ function useAccounts({ search, role, state }: UseAccountsOptions) {
             ? await Promise.all([
                 listAccountsPage({ ...query, role: "student" }),
                 listAccountsPage({ ...query, role: "organizer" }),
+                listAccountsPage({ ...query, role: "moderator" }),
               ])
             : [await listAccountsPage({ ...query, role })];
 
@@ -105,6 +106,7 @@ function useAccounts({ search, role, state }: UseAccountsOptions) {
         ? await Promise.all([
             listAccountsPage({ ...query, role: "student" }),
             listAccountsPage({ ...query, role: "organizer" }),
+            listAccountsPage({ ...query, role: "moderator" }),
           ])
         : [await listAccountsPage({ ...query, role })];
       if (requestIdRef.current !== requestId) return;
