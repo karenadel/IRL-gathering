@@ -405,10 +405,11 @@ test("Pair A student and administrator venue catalog", async (t) => {
   await t.test("student venue is stored with its creator and is searchable", async () => {
     const stored = await prisma.venue.findUnique({
       where: { venueId: studentVenueId },
-      select: { createdByStudentId: true, createdByAdminId: true },
+      select: { createdByStudentId: true, createdByAdminId: true, createdAt: true },
     });
     assert.equal(stored.createdByStudentId, users.studentA.userId);
     assert.equal(stored.createdByAdminId, null);
+    assert.ok(stored.createdAt instanceof Date);
 
     const list = await call("/api/venues", { cookie: cookies.studentA });
     assert.equal(list.status, 200, JSON.stringify(list.json));
@@ -465,9 +466,10 @@ test("Pair A student and administrator venue catalog", async (t) => {
 
     const stored = await prisma.venue.findUnique({
       where: { venueId: adminVenueId },
-      select: { createdByStudentId: true, createdByAdminId: true },
+      select: { createdByStudentId: true, createdByAdminId: true, createdAt: true },
     });
     assert.equal(stored.createdByStudentId, null);
     assert.equal(stored.createdByAdminId, users.admin.userId);
+    assert.equal(stored.createdAt, null);
   });
 });

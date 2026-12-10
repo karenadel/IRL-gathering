@@ -131,7 +131,9 @@ export async function createVenue(
       locationLink,
       createdByStudentId: creator.studentId ?? null,
       createdByAdminId: creator.adminId ?? null,
-      createdAt: new Date(),
+      // This timestamp belongs to Student Creates Venue; the database requires
+      // it to be null when the creator is an administrator.
+      createdAt: creator.studentId ? new Date() : null,
     },
     select: {
       venueId: true,

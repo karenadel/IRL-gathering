@@ -65,6 +65,10 @@ const venueCollectionPath = (roles: string) => ({
   post: {
     tags: ["Catalog"],
     summary: `Create a venue (${roles})`,
+    description:
+      roles === "administrator"
+        ? "Records the administrator as creator; the student-creation timestamp is null."
+        : "Records the student and their venue-creation timestamp.",
     security: [{ cookieAuth: [] }],
     requestBody: {
       required: true,
