@@ -59,9 +59,10 @@ export async function requestParticipation(
       "Student profile is required",
     );
   }
-  // exisitng outing
-  const outing = await prisma.outing.findUnique({
-    where: { outingId },
+  // A direct join must not reopen an outing hidden by its host's deletion.
+  // Match the outing detail endpoint's 404 instead of revealing the record.
+  const outing = await prisma.outing.findFirst({
+    where: { outingId, host: { user: { deletedAt: null } } },
     select: {
       outingId: true,
       hostStudentId: true,
@@ -199,8 +200,8 @@ export async function removeParticipation(
   studentId: number,
   outingId: number,
 ): Promise<void> {
-  const participation = await prisma.participation.findUnique({
-    where: participationKey(studentId, outingId),
+  const participation = await prisma.participation.findFirst({
+    where: { studentId, outingId, outing: { host: { user: { deletedAt: null } } } },
     select: {
       joinStatus: true,
       outing: {
@@ -239,8 +240,8 @@ export async function removeParticipation(
 }
 
 export async function getOwnParticipation(studentId: number, outingId: number) {
-  const participation = await prisma.participation.findUnique({
-    where: participationKey(studentId, outingId),
+  const participation = await prisma.participation.findFirst({
+    where: { studentId, outingId, outing: { host: { user: { deletedAt: null } } } },
     select: {
       requestedAt: true,
       joinStatus: true,
@@ -319,6 +320,7 @@ export async function getParticipationRequests(
               fullName: true,
               gender: true,
               contact: true,
+              deletedAt: true,
             },
           },
         },
@@ -328,16 +330,17 @@ export async function getParticipationRequests(
 
   return {
     requests: requests.map((request) => ({
-      studentId: String(request.studentId),
-      fullName: request.student.user.fullName,
-      academicYear: request.student.academicYear,
-      gender: request.student.user.gender,
+      studentId: request.student.user.deletedAt ? null : String(request.studentId),
+      fullName: request.student.user.deletedAt ? "Deleted account" : request.student.user.fullName,
+      academicYear: request.student.user.deletedAt ? null : request.student.academicYear,
+      gender: request.student.user.deletedAt ? null : request.student.user.gender,
       requestedAt: request.requestedAt,
       joinStatus: request.joinStatus,
       attendanceStatus: request.attendanceStatus,
       studentContactConsent: request.studentContactConsent,
       hostContactConsent: request.hostContactConsent,
       studentContact:
+        !request.student.user.deletedAt &&
         request.joinStatus === "accepted" &&
         request.studentContactConsent &&
         request.hostContactConsent
@@ -553,8 +556,8 @@ export async function setStudentContactConsent(
   outingId: number,
   consent: boolean,
 ) {
-  const participation = await prisma.participation.findUnique({
-    where: participationKey(studentId, outingId),
+  const participation = await prisma.participation.findFirst({
+    where: { studentId, outingId, outing: { host: { user: { deletedAt: null } } } },
     select: {
       joinStatus: true,
       hostContactConsent: true,
@@ -608,8 +611,8 @@ export async function setHostContactConsent(
   studentId: number,
   consent: boolean,
 ) {
-  const participation = await prisma.participation.findUnique({
-    where: participationKey(studentId, outingId),
+  const participation = await prisma.participation.findFirst({
+    where: { studentId, outingId, student: { user: { deletedAt: null } } },
     select: {
       joinStatus: true,
       studentContactConsent: true,

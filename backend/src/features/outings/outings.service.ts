@@ -65,6 +65,7 @@ const outingDetailsSelect = {
             select: {
               userId: true,
               fullName: true,
+              deletedAt: true,
             },
           },
         },
@@ -107,8 +108,8 @@ function outingDetailsDto(outing: OutingDetails, revealVenue: boolean) {
       name: outing.host.user.fullName,
     },
     participants: outing.participations.map((participation) => ({
-      id: String(participation.student.user.userId),
-      fullName: participation.student.user.fullName,
+      id: participation.student.user.deletedAt ? null : String(participation.student.user.userId),
+      fullName: participation.student.user.deletedAt ? "Deleted account" : participation.student.user.fullName,
     })),
     interest: {
       id: String(outing.interest.interestId),
