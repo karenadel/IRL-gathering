@@ -147,7 +147,7 @@ export const moderationOpenApiPaths = {
     post: {
       tags: ["Moderation"],
       summary: "Submit a student report about one visible target",
-      description: "A verified student may report a non-deleted user, an outing they may view, or a currently published announcement from a non-deleted organizer. This creates a pending report; triage and decisions are separate endpoints not implemented here. Each report targets exactly one record.",
+      description: "A verified student may report a non-deleted user, an outing they may view, or a currently published announcement from a non-deleted organizer. A PostgreSQL stored procedure creates one pending report for exactly one target; triage and decisions use separate endpoints.",
       security: [{ cookieAuth: [] }],
       requestBody: {
         required: true,

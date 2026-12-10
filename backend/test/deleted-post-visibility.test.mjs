@@ -179,6 +179,8 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
     const reportBody = (targetType, targetId) => ({
       targetType, targetId, severity: "medium", reason: "This item needs a moderator to check it",
     });
+    const procedures = await prisma.$queryRaw`SELECT prokind::text AS kind FROM pg_proc WHERE proname = 'irl_submit_report'`;
+    assert.ok(procedures.some((procedure) => procedure.kind === "p"));
     assert.equal((await report(reportBody("user", host.userId), false)).status, 401);
     const organizerLogin = await fetch(`${url}/api/auth/login`, {
       method: "POST", headers: { "Content-Type": "application/json" },

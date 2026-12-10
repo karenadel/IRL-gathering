@@ -122,25 +122,31 @@ reportsRouter.post(
       if (!target) throw new AppError(404, "TARGET_NOT_FOUND", "Report target is unavailable");
     }
 
-    const report = await prisma.report.create({
-      data: {
-        submittedByStudentId: auth.user.userId,
-        targetUserId: targetType === "user" ? targetId : null,
-        targetOutingId: targetType === "outing" ? targetId : null,
-        targetAnnouncementId: targetType === "announcement" ? targetId : null,
-        severity: fields.severity as string,
-        reason: fields.reason.trim(),
-      },
-      select: { reportId: true, submittedAt: true },
-    });
+    const targetUserId = targetType === "user" ? targetId : null;
+    const targetOutingId = targetType === "outing" ? targetId : null;
+    const targetAnnouncementId = targetType === "announcement" ? targetId : null;
+    // F14: this real app write calls a PostgreSQL procedure instead of merely
+    // declaring one for the coursework. Bound parameters cannot inject SQL.
+    const [report] = await prisma.$queryRaw<{ p_report_id: number; p_submitted_at: Date }[]>`
+      CALL "irl_submit_report"(
+        ${auth.user.userId}::integer,
+        ${targetUserId}::integer,
+        ${targetOutingId}::integer,
+        ${targetAnnouncementId}::integer,
+        ${fields.severity as string}::text,
+        ${fields.reason.trim()}::text,
+        NULL::integer,
+        NULL::timestamptz
+      )
+    `;
 
     response.status(201).json({
-      id: String(report.reportId),
+      id: String(report.p_report_id),
       targetType,
       targetId: String(targetId),
       severity: fields.severity,
       reason: fields.reason.trim(),
-      submittedAt: report.submittedAt,
+      submittedAt: report.p_submitted_at,
     });
   },
 );
