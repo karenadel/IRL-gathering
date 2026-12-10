@@ -1,13 +1,13 @@
 # Backend/frontend implementation tracker
 
-Last code inventory: **2026-11-29**, `main` after `e09dee0`.
+Last code inventory: **2026-12-05**, `integeration/admin-mod` at `7c5434a` before this tracker edit. This branch is not merged into local `main`.
 
-This file tracks code merged into `main`, not plans or unmerged branches. “Implemented” means the relevant code exists; the **Evidence / next check** column records whether integration or manual browser verification is still needed.
+This inventory describes the current checkout, including branch-only work. “Implemented” means the relevant code exists; the **Evidence / next check** column records whether integration or manual browser verification is still needed.
 
 ## How to maintain this tracker
 
 - Track a small user-visible slice, not an entire multi-part feature, in one row.
-- Move a row only after inspecting the merged backend route and frontend page/API call.
+- Move a row only after inspecting the backend route and frontend page/API call; note whether the work is merged.
 - Mark browser or integration checks only after somebody actually runs them.
 - Do not list placeholders, preview-only screens, plans, or remote branch work as completed.
 - Update the date and commit above whenever this inventory changes.
@@ -23,31 +23,31 @@ This file tracks code merged into `main`, not plans or unmerged branches. “Imp
 | Change password | Current-password check, password update, and all-session revocation | Protected change-password page | Backend integration passed; browser flow pending |
 | Own account profile | Authenticated profile read/update routes | Profile read/edit page | Proxy round-trip passed before latest UI update; browser recheck pending |
 | Organizer onboarding | Create organization profile route | Organization setup page and API call | JSON creation proxy round-trip passed; logo upload is tracked separately below |
-| Moderator applicant state | Pending/rejected status is returned with identity; approved-moderator middleware exists for future internal routes | Awaiting-approval and rejection pages with onboarding guards | Pending/rejected browser accounts still needed; no moderator internal feature route exists yet |
+| Moderator applicant state | Pending/rejected status is returned with identity; approved-moderator middleware guards moderation routes | Awaiting-approval and rejection pages with onboarding guards | Browser recheck with pending/rejected accounts needed |
 | Restricted account handling | Non-active accounts are denied with `ACCOUNT_SUSPENDED` | Generic restricted-account page | Requires manual suspended/banned/deactivated account checks |
 | Student interest onboarding | Catalog and selected-interest read/replace routes | Real API catalog, existing selections, and save flow | Build/lint pass and database catalog is reachable; browser flow pending |
+| Organizer announcement management | Owned CRUD and publish/close/withdraw routes | Organizer announcement pages and API client | Code present on this branch; browser flow needs verification |
+| Organization profile and logo management | GET/PATCH profile and Cloudinary upload/remove | Organizer profile page, form, logo API client | Code present on this branch; actual Cloudinary upload needs credentials and browser verification |
+| Admin moderator applications and account directory | Application queue/decision and protected user search | Admin staff/account pages and API calls | Code present on this branch; browser flow needs verification |
+| Moderator standalone sanctions and admin revocation | Approved-moderator issue/list and admin revoke | Moderator account modal and admin sanction history | Code present on this branch; browser flow needs verification |
+| Administrator venue list/create | Protected venue catalog endpoints | Admin venue page and API calls | List/create code present; venue edits/state remain unsupported |
 
 ## 2. Frontend implemented; backend still needed
 
 | Slice/page | Existing frontend | Missing backend work | Next action |
 | --- | --- | --- | --- |
-| None currently observed | — | — | Reclassify here when a merged frontend page has no supporting backend contract |
+| Admin staff creation/account activation | Staff and account-management screens contain disabled/unavailable actions | No agreed staff creation or activation endpoint | Decide contracts before implementing; do not mistake notices for working controls |
+| Admin interest writes and venue edits/state | Management screens display backend-support notices | Read/create APIs only; no admin interest write or venue update/state contracts | Implement as separate reviewed slices after agreeing required transitions |
+| Report/quest/statistics and moderator moderation sections | Routed pages, mostly unavailable-state notices | Report triage, quests, managerial statistics, and moderation APIs not built | Follow F11/F12/F14 plans in ordered slices; venue/announcement *approval* is explicitly out of scope |
 
 ## 3. Backend implemented; frontend still needed or incomplete
 
 | Slice/API | Existing backend | Missing/incomplete frontend | Next action |
 | --- | --- | --- | --- |
-| Organization logo persistence | Cloudinary-backed `PUT/DELETE /api/organizations/me/logo` | Picker only creates a local preview and does not send multipart data | Upload field `logo` after organization creation and use returned `logoUrl` |
 | User blocking | Authenticated list plus idempotent block/unblock routes | No Block/Unblock controls or blocked-users screen | Integrate where user/member profiles become available |
-| Account sanctions | Approved moderator/admin list and issue routes; admin revoke; session revocation and state recalculation | No user selector, sanction form/list, or revoke controls | Build moderation/admin screens from the Swagger contract |
-| Organizer announcements | Organizer list/detail/create/edit/publish/close/withdraw/soft-delete routes | No announcement management screens or API client | Build organizer announcement UI from Swagger |
-| Saved announcements | Student save/unsave/list routes and relationship migration | No browse/save controls or saved-announcements screen | Replay migration on an isolated database, then build student UI |
+| Student announcements | Active browse/detail/filter and save/unsave/list routes | No student announcement browse/detail/saved pages in current frontend | Add student UI; verify migration state on deployment |
 | Custom interests | Create and delete custom-interest routes | No controls or API calls for adding/deleting custom interests | Add UI only after confirming required product flow |
-| Student venue catalog | Authenticated venue search and creation routes | No merged venue picker/creation page on `main` | Integrate with the outing-creation UI |
-| Administrator venue catalog | Administrator venue search and creation routes | No administrator venue-management page | Add the admin venue screen and API client |
-| Moderator request administration | Administrator list and approve/reject routes | `/admin` is only a placeholder; no request queue or decision UI | Build the admin moderator-request page with role guarding |
-| Existing organization profile | `GET/PATCH /api/organizations/me` | No organization profile read/manage page or API call | Add organization profile display/edit support |
 
 ## Not counted as implemented
 
-The following have plans, placeholders, empty module folders, or unmerged branch work, but are not complete end-to-end features on `main`: outings, joins/attendance, saved outings, contact consent, carpool, reports, reviews, Memories, quests/badges/leaderboard, managerial reports, and stored procedures.
+Not established end-to-end on this branch: joins/attendance, saved outings, contact consent, carpool, reports, reviews, Memories, quests/badges/leaderboard, managerial reports, and stored procedures. Outing code now exists but needs separate integration verification.

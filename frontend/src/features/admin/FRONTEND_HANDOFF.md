@@ -39,3 +39,7 @@ Run frontend build/lint and backend build, then test through the UI using an iso
 **Backend handoff:** No invitation API/schema/Swagger contract exists yet. Do not guess paths or payloads from this table. Ask backend for the implemented Swagger paths and response shapes before connecting each button. The existing `GET /api/moderation/users` excludes admins; the admin directory uses `GET /api/admin/administrators`.
 
 **Frontend checks when wired:** An ordinary user or moderator cannot invite; recipient can decline; admin can revoke; duplicate invitation gives a helpful error; after accepting, the old session cannot be used and a fresh login enters the new role's workspace. Until a matching verified backend slice exists, label new controls **not connected**. Never show private credentials or invitation secrets in logs or screenshots.
+
+## Planned: admin-created official interests (D-030; NOT IMPLEMENTED)
+
+The administrator **will** be able to add an official interest, but the current `/admin/interests` screen is still read-only and the backend has no create route. Use [OFFICIAL_INTEREST_CONTRACT.md](./OFFICIAL_INTEREST_CONTRACT.md) for the **proposed** backend/frontend contract, error states and handoff checks. Coordinate the shared catalog change with Pair A for review; do not wire the button before the backend endpoint and Swagger are implemented and checked.
