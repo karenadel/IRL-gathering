@@ -239,3 +239,51 @@ reportModerationRouter.patch(
     response.status(200).json({ report: reportDto(result) });
   },
 );
+
+reportModerationRouter.patch(
+  "/:reportId/remove-announcement",
+  requireAuth,
+  requireRole("moderator"),
+  requireApprovedModerator,
+  requireVerifiedEmail,
+  async (request, response) => {
+    const reportId = reportIdFrom(request.params.reportId);
+    const actorId = (request.auth as AuthContext).user.userId;
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "userId" FROM "User" WHERE "userId" = ${actorId} FOR UPDATE`;
+      const actor = await tx.user.findUniqueOrThrow({
+        where: { userId: actorId },
+        select: {
+          role: true, accountState: true, deletedAt: true, emailVerifiedAt: true,
+          moderator: { select: { approvalStatus: true } },
+        },
+      });
+      if (actor.role !== "moderator" || actor.accountState !== "active" ||
+        actor.deletedAt || !actor.emailVerifiedAt ||
+        actor.moderator?.approvalStatus !== "approved") {
+        throw new AppError(403, "ROLE_FORBIDDEN", "Approved active moderator required");
+      }
+      const report = await tx.report.findFirst({
+        where: { reportId, ...moderatorVisibleReports },
+        select: { targetAnnouncementId: true, decisionType: true },
+      });
+      if (!report) throw new AppError(404, "REPORT_NOT_FOUND", "Report not found");
+      if (report.targetAnnouncementId === null) {
+        throw new AppError(409, "REPORT_TARGET_MISMATCH", "Report is not about an announcement");
+      }
+      if (report.decisionType !== "resolved") {
+        throw new AppError(409, "REPORT_NOT_RESOLVED", "Resolve the report before removing content");
+      }
+      // Announcement deletedAt is already honored by student browse, detail
+      // and saved reads. Keep the row, saved links and report for audit.
+      const removed = await tx.announcement.updateMany({
+        where: { announcementId: report.targetAnnouncementId, deletedAt: null },
+        data: { deletedAt: new Date(), deletedByUserId: actorId },
+      });
+      if (removed.count !== 1) {
+        throw new AppError(409, "ANNOUNCEMENT_ALREADY_REMOVED", "Announcement is already removed");
+      }
+    });
+    response.status(204).send();
+  },
+);

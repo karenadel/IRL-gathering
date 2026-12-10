@@ -143,6 +143,23 @@ export const moderationOpenApiPaths = {
       },
     },
   },
+  "/api/moderation/reports/{reportId}/remove-announcement": {
+    patch: {
+      tags: ["Moderation"],
+      summary: "Remove an announcement after resolving its report",
+      description: "An approved verified moderator may remove an announcement only through a resolved report about that announcement. The announcement, report and saved rows stay stored for audit; student browse, detail and saved views no longer show it. Repeated removal returns 409. Outing removal is a separate feature.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "reportId", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: {
+        "204": { description: "Announcement hidden; history retained" },
+        "400": errorResponse("Invalid report ID"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Approved verified moderator required"),
+        "404": errorResponse("Report not found or unavailable"),
+        "409": errorResponse("Report is unresolved, wrong target or announcement already removed"),
+      },
+    },
+  },
   "/api/reports": {
     post: {
       tags: ["Moderation"],
