@@ -18,6 +18,7 @@ import { blocksRouter } from "./features/moderation/blocks.routes";
 import { accountRestrictionsRouter } from "./features/moderation/account-restrictions.routes";
 import { organizerAnnouncementsRouter } from "./features/announcements/announcement.routes";
 import { savedAnnouncementsRouter } from "./features/announcements/saved-announcement.routes";
+import { participationRouter } from "./features/participation/participation.routes";
 export const app = express();
 
 app.use(express.json());
@@ -70,6 +71,7 @@ app.use("/api/admin", adminAccountsRouter);
 app.use("/api/admin", administrationRouter);
 app.use("/api/venues", venuesRouter);
 app.use("/api/outings", outingsRouter);
+app.use("/api/outings", participationRouter);
 app.use("/api/blocks", blocksRouter);
 app.use("/api/moderation", accountRestrictionsRouter);
 app.use("/api/organizer/announcements", organizerAnnouncementsRouter);
