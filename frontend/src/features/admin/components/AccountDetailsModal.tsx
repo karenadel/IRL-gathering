@@ -16,7 +16,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
 import Notice from "./Notice";
 import SanctionList from "./SanctionList";
-import { AccountStateBadge, ApprovalBadge } from "./StatusBadge";
+import { AccountStateBadge, ApprovalBadge, StatusBadge } from "./StatusBadge";
 
 import "./admin-modal.css";
 
@@ -147,6 +147,7 @@ function AccountDetailsModal({
             <span>{account.email}</span>
           </div>
           <AccountStateBadge state={account.accountState} />
+          {account.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
         </div>
 
         {notice && (
@@ -207,6 +208,22 @@ function AccountDetailsModal({
               <span className="admin-detail__label">Created</span>
               <span className="admin-detail__value">{new Date(detail.createdAt).toLocaleString()}</span>
             </div>
+            {detail.deletedAt && (
+              <>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Deleted</span>
+                  <span className="admin-detail__value">
+                    {new Date(detail.deletedAt).toLocaleString()}
+                  </span>
+                </div>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Deleted by admin</span>
+                  <span className="admin-detail__value">
+                    {detail.deletedByAdminId ? `#${detail.deletedByAdminId}` : "Unknown"}
+                  </span>
+                </div>
+              </>
+            )}
             <div className="admin-detail">
               <span className="admin-detail__label">Email verified</span>
               <span className="admin-detail__value">{detail.emailVerifiedAt ? "Yes" : "No"}</span>
@@ -254,7 +271,7 @@ function AccountDetailsModal({
             pendingRevokeId={pendingRevokeId}
             emptyMessage="No sanctions have been recorded for this account."
             onRetry={() => void refetch()}
-            onRevoke={(sanction) => {
+            onRevoke={account.deletedAt ? undefined : (sanction) => {
               clearActionError();
               setSanctionToRevoke(sanction);
             }}
@@ -303,8 +320,9 @@ function AccountDetailsModal({
 
           {account.accountState === "deactivated" && (
             <p className="admin-muted">
-              Reactivation requires backend support. The current API cannot
-              change a deactivated account back to active.
+              {account.deletedAt
+                ? "This account was soft-deleted. Its sessions were revoked, its public posts are hidden, and its history is retained for audit. There is no restore action."
+                : "Reactivation requires backend support. The current API cannot change a deactivated account back to active."}
             </p>
           )}
         </section>

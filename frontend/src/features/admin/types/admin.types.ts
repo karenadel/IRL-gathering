@@ -13,7 +13,7 @@ export type DirectoryRole = Extract<
 
 export type AccountRoleFilter = "all" | "student" | "organizer";
 
-export type AccountStateFilter = "all" | AccountState;
+export type AccountStateFilter = "all" | AccountState | "deleted";
 
 export type ModeratorStatusFilter = ModeratorApprovalStatus | "all";
 
@@ -24,6 +24,7 @@ export interface AccountDirectoryEntry {
   role: DirectoryRole;
   accountState: AccountState;
   moderatorApprovalStatus: ModeratorApprovalStatus | null;
+  deletedAt: string | null;
 }
 
 export interface AccountDetail extends AccountDirectoryEntry {
@@ -31,6 +32,7 @@ export interface AccountDetail extends AccountDirectoryEntry {
   gender: string;
   createdAt: string;
   emailVerifiedAt: string | null;
+  deletedByAdminId: string | null;
   student: {
     academicYear: number;
     budgetPreference: string | null;
@@ -46,7 +48,7 @@ export interface AccountDetail extends AccountDirectoryEntry {
     decisionReason: string | null;
     createdByAdminId: string | null;
   } | null;
-  administrator: { createdByAdminId: string | null } | null;
+  administrator: { createdByAdminId: string | null; isAbsolute: boolean } | null;
   counts: {
     reportsAgainst: number;
     activeSanctions: number;
@@ -59,6 +61,8 @@ export interface AdministratorEntry {
   fullName: string;
   email: string;
   accountState: AccountState;
+  deletedAt: string | null;
+  isAbsolute: boolean;
   createdAt: string;
   createdByAdminId: string | null;
 }

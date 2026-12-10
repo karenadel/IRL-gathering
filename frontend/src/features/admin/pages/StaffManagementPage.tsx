@@ -80,7 +80,13 @@ function StaffManagementPage() {
     {
       key: "state",
       header: "State",
-      render: (admin) => <AccountStateBadge state={admin.accountState} />,
+      render: (admin) => (
+        <div className="admin-badge-row">
+          <AccountStateBadge state={admin.accountState} />
+          {admin.isAbsolute && <StatusBadge tone="info">Absolute</StatusBadge>}
+          {admin.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
+        </div>
+      ),
     },
     {
       key: "created",

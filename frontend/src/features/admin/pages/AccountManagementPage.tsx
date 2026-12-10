@@ -4,7 +4,7 @@ import AdminPageHeader from "../components/AdminPageHeader";
 import AccountDetailsModal from "../components/AccountDetailsModal";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Notice from "../components/Notice";
-import { AccountStateBadge } from "../components/StatusBadge";
+import { AccountStateBadge, StatusBadge } from "../components/StatusBadge";
 import { ROLE_LABELS } from "../config/adminPresentation";
 import useAccounts from "../hooks/useAccounts";
 import type {
@@ -71,7 +71,10 @@ function AccountManagementPage() {
       key: "status",
       header: "Status",
       render: (account) => (
-        <AccountStateBadge state={account.accountState} />
+        <div className="admin-badge-row">
+          <AccountStateBadge state={account.accountState} />
+          {account.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
+        </div>
       ),
     },
     {
@@ -99,7 +102,7 @@ function AccountManagementPage() {
             Account <em>management</em>
           </>
         }
-        description="Find student and organizer accounts, review their sanction history and manage restrictions."
+        description="Find student and organizer accounts, review their sanction history and manage restrictions. Deleted accounts are read-only audit records."
       />
 
       <div className="admin-toolbar">
@@ -142,6 +145,7 @@ function AccountManagementPage() {
             <option value="suspended">Suspended</option>
             <option value="banned">Banned</option>
             <option value="deactivated">Deactivated</option>
+            <option value="deleted">Deleted (archive)</option>
           </select>
         </label>
       </div>
