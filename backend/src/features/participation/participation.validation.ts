@@ -1,12 +1,18 @@
 import { AppError } from "../../shared/errors";
 import { outingIdFrom } from "../outings/outings.validation";
 
-export type ParticipationStatus = "pending" | "approved" | "rejected";
+export type ParticipationStatus = "pending" | "accepted" | "rejected";
+export type AttendanceStatus = "attended" | "no_show";
 
 const PARTICIPATION_STATUSES = new Set<ParticipationStatus>([
   "pending",
-  "approved",
+  "accepted",
   "rejected",
+]);
+
+const ATTENDANCE_STATUSES = new Set<AttendanceStatus>([
+  "attended",
+  "no_show",
 ]);
 
 export { outingIdFrom };
@@ -44,9 +50,32 @@ export function participationStatusFrom(
     throw new AppError(
       400,
       "VALIDATION_ERROR",
-      "status must be pending, approved or rejected",
+      "status must be pending, accepted or rejected",
     );
   }
 
   return value as ParticipationStatus;
+}
+
+export function attendanceStatusFrom(value: unknown): AttendanceStatus {
+  if (
+    typeof value !== "string" ||
+    !ATTENDANCE_STATUSES.has(value as AttendanceStatus)
+  ) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "status must be attended or no_show",
+    );
+  }
+
+  return value as AttendanceStatus;
+}
+
+export function consentFrom(value: unknown): boolean {
+  if (typeof value !== "boolean") {
+    throw new AppError(400, "VALIDATION_ERROR", "consent must be a boolean");
+  }
+
+  return value;
 }

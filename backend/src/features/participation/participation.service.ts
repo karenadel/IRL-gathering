@@ -1,7 +1,10 @@
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
-import type { ParticipationStatus } from "./participation.validation";
+import type {
+  AttendanceStatus,
+  ParticipationStatus,
+} from "./participation.validation";
 
 function participationKey(studentId: number, outingId: number) {
   return {
@@ -11,7 +14,7 @@ function participationKey(studentId: number, outingId: number) {
     },
   };
 }
-
+// make sure the user is the host of the outing
 function requireHost(hostStudentId: number, userId: number): void {
   if (hostStudentId !== userId) {
     throw new AppError(
@@ -21,7 +24,7 @@ function requireHost(hostStudentId: number, userId: number): void {
     );
   }
 }
-
+// see if the outing is open and in the future
 function requireOpenFutureOuting(status: string, startAt: Date): void {
   if (status !== "open") {
     throw new AppError(409, "OUTING_STATE_CONFLICT", "The outing must be open");
@@ -35,7 +38,7 @@ function requireOpenFutureOuting(status: string, startAt: Date): void {
     );
   }
 }
-
+// you can only request to join an outing if not already joined
 function duplicateParticipationError(): AppError {
   return new AppError(
     409,
@@ -56,7 +59,7 @@ export async function requestParticipation(
       "Student profile is required",
     );
   }
-
+  // exisitng outing
   const outing = await prisma.outing.findUnique({
     where: { outingId },
     select: {
@@ -75,7 +78,7 @@ export async function requestParticipation(
   }
 
   requireOpenFutureOuting(outing.status, outing.startAt);
-
+  // the student is not the host
   if (outing.hostStudentId === auth.user.userId) {
     throw new AppError(
       409,
@@ -83,7 +86,7 @@ export async function requestParticipation(
       "The outing host cannot request to join their own outing",
     );
   }
-
+  // check outing restrictions
   if (
     outing.audienceGender !== "all" &&
     outing.audienceGender !== auth.user.gender
@@ -107,7 +110,7 @@ export async function requestParticipation(
       "The student does not meet this outing's academic-year restrictions",
     );
   }
-
+  // no blockers
   const block = await prisma.userBlock.findFirst({
     where: {
       OR: [
@@ -136,7 +139,32 @@ export async function requestParticipation(
     where: participationKey(auth.user.userId, outingId),
     select: { joinStatus: true },
   });
-  if (existing) throw duplicateParticipationError();
+  if (existing) {
+    if (existing.joinStatus !== "rejected") {
+      throw duplicateParticipationError();
+    }
+
+    const reapplied = await prisma.participation.updateMany({
+      where: {
+        studentId: auth.user.userId,
+        outingId,
+        joinStatus: "rejected",
+      },
+      data: {
+        joinStatus: "pending",
+        requestedAt: new Date(),
+        attendanceStatus: "not_recorded",
+        studentContactConsent: false,
+        hostContactConsent: false,
+      },
+    });
+    if (reapplied.count !== 1) throw duplicateParticipationError();
+
+    return {
+      outingId: String(outingId),
+      joinStatus: "pending",
+    };
+  }
 
   try {
     const participation = await prisma.participation.create({
@@ -189,11 +217,11 @@ export async function removeParticipation(
     );
   }
 
-  if (!["pending", "approved"].includes(participation.joinStatus)) {
+  if (!["pending", "accepted"].includes(participation.joinStatus)) {
     throw new AppError(
       409,
       "PARTICIPATION_STATE_CONFLICT",
-      "Only pending or approved participation can be removed",
+      "Only pending or accepted participation can be removed",
     );
   }
 
@@ -208,6 +236,51 @@ export async function removeParticipation(
   await prisma.participation.delete({
     where: participationKey(studentId, outingId),
   });
+}
+
+export async function getOwnParticipation(studentId: number, outingId: number) {
+  const participation = await prisma.participation.findUnique({
+    where: participationKey(studentId, outingId),
+    select: {
+      requestedAt: true,
+      joinStatus: true,
+      attendanceStatus: true,
+      studentContactConsent: true,
+      hostContactConsent: true,
+      outing: {
+        select: {
+          host: {
+            select: {
+              user: { select: { contact: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!participation) {
+    throw new AppError(
+      404,
+      "PARTICIPATION_NOT_FOUND",
+      "Participation does not exist",
+    );
+  }
+
+  return {
+    outingId: String(outingId),
+    requestedAt: participation.requestedAt,
+    joinStatus: participation.joinStatus,
+    attendanceStatus: participation.attendanceStatus,
+    studentContactConsent: participation.studentContactConsent,
+    hostContactConsent: participation.hostContactConsent,
+    hostContact:
+      participation.joinStatus === "accepted" &&
+      participation.studentContactConsent &&
+      participation.hostContactConsent
+        ? participation.outing.host.user.contact
+        : null,
+  };
 }
 
 export async function getParticipationRequests(
@@ -235,6 +308,9 @@ export async function getParticipationRequests(
       studentId: true,
       requestedAt: true,
       joinStatus: true,
+      attendanceStatus: true,
+      studentContactConsent: true,
+      hostContactConsent: true,
       student: {
         select: {
           academicYear: true,
@@ -242,6 +318,7 @@ export async function getParticipationRequests(
             select: {
               fullName: true,
               gender: true,
+              contact: true,
             },
           },
         },
@@ -257,6 +334,15 @@ export async function getParticipationRequests(
       gender: request.student.user.gender,
       requestedAt: request.requestedAt,
       joinStatus: request.joinStatus,
+      attendanceStatus: request.attendanceStatus,
+      studentContactConsent: request.studentContactConsent,
+      hostContactConsent: request.hostContactConsent,
+      studentContact:
+        request.joinStatus === "accepted" &&
+        request.studentContactConsent &&
+        request.hostContactConsent
+          ? request.student.user.contact
+          : null,
     })),
   };
 }
@@ -266,6 +352,7 @@ export async function approveParticipation(
   outingId: number,
   studentId: number,
 ) {
+  //lock the outing row to prevent race conditions
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`
       SELECT "outingId"
@@ -305,14 +392,14 @@ export async function approveParticipation(
       throw new AppError(
         409,
         "PARTICIPATION_STATE_CONFLICT",
-        "Only pending participation can be approved",
+        "Only pending participation can be accepted",
       );
     }
 
-    const approvedCount = await tx.participation.count({
-      where: { outingId, joinStatus: "approved" },
+    const acceptedCount = await tx.participation.count({
+      where: { outingId, joinStatus: "accepted" },
     });
-    if (approvedCount >= outing.capacity) {
+    if (acceptedCount >= outing.capacity) {
       throw new AppError(
         409,
         "OUTING_CAPACITY_CONFLICT",
@@ -322,20 +409,20 @@ export async function approveParticipation(
 
     const updated = await tx.participation.updateMany({
       where: { outingId, studentId, joinStatus: "pending" },
-      data: { joinStatus: "approved" },
+      data: { joinStatus: "accepted" },
     });
     if (updated.count !== 1) {
       throw new AppError(
         409,
         "PARTICIPATION_STATE_CONFLICT",
-        "Only pending participation can be approved",
+        "Only pending participation can be accepted",
       );
     }
 
     return {
       outingId: String(outingId),
       studentId: String(studentId),
-      joinStatus: "approved",
+      joinStatus: "accepted",
     };
   });
 }
@@ -347,13 +434,14 @@ export async function rejectParticipation(
 ) {
   const outing = await prisma.outing.findUnique({
     where: { outingId },
-    select: { hostStudentId: true },
+    select: { hostStudentId: true, status: true, startAt: true },
   });
 
   if (!outing) {
     throw new AppError(404, "OUTING_NOT_FOUND", "Outing does not exist");
   }
   requireHost(outing.hostStudentId, hostStudentId);
+  requireOpenFutureOuting(outing.status, outing.startAt);
 
   const participation = await prisma.participation.findUnique({
     where: participationKey(studentId, outingId),
@@ -390,5 +478,181 @@ export async function rejectParticipation(
     outingId: String(outingId),
     studentId: String(studentId),
     joinStatus: "rejected",
+  };
+}
+
+export async function recordAttendance(
+  hostStudentId: number,
+  outingId: number,
+  studentId: number,
+  attendanceStatus: AttendanceStatus,
+) {
+  const participation = await prisma.participation.findUnique({
+    where: participationKey(studentId, outingId),
+    select: {
+      joinStatus: true,
+      outing: {
+        select: {
+          hostStudentId: true,
+          status: true,
+          endAt: true,
+        },
+      },
+    },
+  });
+
+  if (!participation) {
+    throw new AppError(
+      404,
+      "PARTICIPATION_NOT_FOUND",
+      "Participation does not exist",
+    );
+  }
+
+  requireHost(participation.outing.hostStudentId, hostStudentId);
+
+  if (participation.outing.status === "cancelled") {
+    throw new AppError(
+      409,
+      "OUTING_STATE_CONFLICT",
+      "Attendance cannot be recorded for a cancelled outing",
+    );
+  }
+
+  if (participation.outing.endAt > new Date()) {
+    throw new AppError(
+      409,
+      "OUTING_TIME_CONFLICT",
+      "Attendance can only be recorded after the outing ends",
+    );
+  }
+
+  if (participation.joinStatus !== "accepted") {
+    throw new AppError(
+      409,
+      "PARTICIPATION_STATE_CONFLICT",
+      "Attendance can only be recorded for accepted participants",
+    );
+  }
+
+  const updated = await prisma.participation.update({
+    where: participationKey(studentId, outingId),
+    data: { attendanceStatus },
+    select: { attendanceStatus: true },
+  });
+
+  return {
+    outingId: String(outingId),
+    studentId: String(studentId),
+    attendanceStatus: updated.attendanceStatus,
+  };
+}
+
+export async function setStudentContactConsent(
+  studentId: number,
+  outingId: number,
+  consent: boolean,
+) {
+  const participation = await prisma.participation.findUnique({
+    where: participationKey(studentId, outingId),
+    select: {
+      joinStatus: true,
+      hostContactConsent: true,
+      outing: {
+        select: {
+          host: {
+            select: {
+              user: { select: { contact: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!participation) {
+    throw new AppError(
+      404,
+      "PARTICIPATION_NOT_FOUND",
+      "Participation does not exist",
+    );
+  }
+
+  if (participation.joinStatus !== "accepted") {
+    throw new AppError(
+      409,
+      "PARTICIPATION_STATE_CONFLICT",
+      "Contact consent is only available to accepted participants",
+    );
+  }
+
+  await prisma.participation.update({
+    where: participationKey(studentId, outingId),
+    data: { studentContactConsent: consent },
+  });
+
+  return {
+    outingId: String(outingId),
+    studentContactConsent: consent,
+    hostContactConsent: participation.hostContactConsent,
+    hostContact:
+      consent && participation.hostContactConsent
+        ? participation.outing.host.user.contact
+        : null,
+  };
+}
+
+export async function setHostContactConsent(
+  hostStudentId: number,
+  outingId: number,
+  studentId: number,
+  consent: boolean,
+) {
+  const participation = await prisma.participation.findUnique({
+    where: participationKey(studentId, outingId),
+    select: {
+      joinStatus: true,
+      studentContactConsent: true,
+      student: {
+        select: {
+          user: { select: { contact: true } },
+        },
+      },
+      outing: { select: { hostStudentId: true } },
+    },
+  });
+
+  if (!participation) {
+    throw new AppError(
+      404,
+      "PARTICIPATION_NOT_FOUND",
+      "Participation does not exist",
+    );
+  }
+
+  requireHost(participation.outing.hostStudentId, hostStudentId);
+
+  if (participation.joinStatus !== "accepted") {
+    throw new AppError(
+      409,
+      "PARTICIPATION_STATE_CONFLICT",
+      "Contact consent is only available for accepted participants",
+    );
+  }
+
+  await prisma.participation.update({
+    where: participationKey(studentId, outingId),
+    data: { hostContactConsent: consent },
+  });
+
+  return {
+    outingId: String(outingId),
+    studentId: String(studentId),
+    studentContactConsent: participation.studentContactConsent,
+    hostContactConsent: consent,
+    studentContact:
+      consent && participation.studentContactConsent
+        ? participation.student.user.contact
+        : null,
   };
 }

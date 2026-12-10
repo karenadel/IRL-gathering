@@ -7,12 +7,18 @@ import {
 } from "../auth/middleware";
 import {
   approveParticipation,
+  getOwnParticipation,
   getParticipationRequests,
+  recordAttendance,
   rejectParticipation,
   removeParticipation,
   requestParticipation,
+  setHostContactConsent,
+  setStudentContactConsent,
 } from "./participation.service";
 import {
+  attendanceStatusFrom,
+  consentFrom,
   outingIdFrom,
   participationStatusFrom,
   studentIdFrom,
@@ -49,6 +55,23 @@ participationRouter.delete(
 );
 
 participationRouter.get(
+  "/:outingId/participation",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const outingId = outingIdFrom(request.params.outingId);
+    const participation = await getOwnParticipation(
+      auth.user.userId,
+      outingId,
+    );
+
+    response.status(200).json(participation);
+  },
+);
+
+participationRouter.get(
   "/:outingId/participation/requests",
   requireAuth,
   requireRole("student"),
@@ -80,6 +103,67 @@ participationRouter.patch(
       auth.user.userId,
       outingId,
       studentId,
+    );
+
+    response.status(200).json(participation);
+  },
+);
+
+participationRouter.patch(
+  "/:outingId/participation/:studentId/attendance",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const outingId = outingIdFrom(request.params.outingId);
+    const studentId = studentIdFrom(request.params.studentId);
+    const status = attendanceStatusFrom(request.body?.status);
+    const participation = await recordAttendance(
+      auth.user.userId,
+      outingId,
+      studentId,
+      status,
+    );
+
+    response.status(200).json(participation);
+  },
+);
+
+participationRouter.patch(
+  "/:outingId/participation/contact-consent",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const outingId = outingIdFrom(request.params.outingId);
+    const consent = consentFrom(request.body?.consent);
+    const participation = await setStudentContactConsent(
+      auth.user.userId,
+      outingId,
+      consent,
+    );
+
+    response.status(200).json(participation);
+  },
+);
+
+participationRouter.patch(
+  "/:outingId/participation/:studentId/contact-consent",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const outingId = outingIdFrom(request.params.outingId);
+    const studentId = studentIdFrom(request.params.studentId);
+    const consent = consentFrom(request.body?.consent);
+    const participation = await setHostContactConsent(
+      auth.user.userId,
+      outingId,
+      studentId,
+      consent,
     );
 
     response.status(200).json(participation);
