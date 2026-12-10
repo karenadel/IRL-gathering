@@ -375,7 +375,7 @@ export const moderationOpenApiPaths = {
       tags: ["Moderation"],
       summary: "Issue a warning, suspension, or ban",
       description:
-        "Approved moderators and administrators may issue sanctions to non-deleted targets. Suspensions and bans revoke all target sessions immediately and remain active until an administrator revokes them.",
+        "Approved moderators and administrators may issue standalone sanctions to non-deleted targets. Optionally link one resolved report whose target is this account, its hosted outing or its organizer announcement; a report may be linked to one sanction. Suspensions and bans revoke target sessions immediately and remain active until an administrator revokes them.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -396,6 +396,7 @@ export const moderationOpenApiPaths = {
               enum: ["warning", "suspension", "ban"],
             },
             reason: { type: "string", maxLength: 2000 },
+            reportId: { type: "integer", minimum: 1, description: "Optional resolved report to link" },
           },
         }),
       },
@@ -413,8 +414,8 @@ export const moderationOpenApiPaths = {
         "400": errorResponse("Sanction is invalid or targets the caller"),
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Issuer is not allowed or target is an administrator"),
-        "404": errorResponse("Target user not found"),
-        "409": errorResponse("Conflicting account state or duplicate active sanction"),
+        "404": errorResponse("Target user or report not found"),
+        "409": errorResponse("Conflicting account state, duplicate sanction, unresolved or mismatched report"),
       },
     },
   },

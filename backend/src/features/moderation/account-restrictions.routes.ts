@@ -235,6 +235,12 @@ accountRestrictionsRouter.post(
       );
     }
     const reason = requiredString(data.reason, "reason", 2000);
+    const reportId = data.reportId;
+    if (reportId !== undefined && (
+      typeof reportId !== "number" || !Number.isSafeInteger(reportId) || reportId < 1
+    )) {
+      throw new AppError(400, "VALIDATION_ERROR", "reportId must be a positive integer");
+    }
 
     const sanction = await prisma.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<{ userId: number }[]>`
@@ -269,6 +275,38 @@ accountRestrictionsRouter.post(
         );
       }
 
+      if (reportId !== undefined) {
+        const report = await tx.report.findUnique({
+          where: { reportId: reportId as number },
+          select: {
+            decisionType: true,
+            targetUserId: true,
+            targetOuting: { select: { hostStudentId: true } },
+            targetAnnouncement: { select: { createdByOrganizerId: true } },
+          },
+        });
+        if (!report) {
+          throw new AppError(404, "REPORT_NOT_FOUND", "Report does not exist");
+        }
+        if (report.decisionType !== "resolved") {
+          throw new AppError(409, "REPORT_NOT_RESOLVED", "Resolve the report before linking a sanction");
+        }
+        const reportedOwnerId =
+          report.targetUserId ??
+          report.targetOuting?.hostStudentId ??
+          report.targetAnnouncement?.createdByOrganizerId;
+        if (reportedOwnerId !== receivedByUserId) {
+          throw new AppError(409, "REPORT_TARGET_MISMATCH", "Report is not about this account");
+        }
+        const alreadyLinked = await tx.accountSanction.findFirst({
+          where: { reportId: reportId as number },
+          select: { sanctionId: true },
+        });
+        if (alreadyLinked) {
+          throw new AppError(409, "REPORT_ALREADY_SANCTIONED", "Report already has a sanction");
+        }
+      }
+
       if (type !== "warning") {
         const duplicate = await tx.accountSanction.findFirst({
           where: {
@@ -293,6 +331,7 @@ accountRestrictionsRouter.post(
           issuedByUserId: auth.user.userId,
           sanctionType: type,
           reason,
+          reportId: reportId as number | undefined,
         },
       });
 

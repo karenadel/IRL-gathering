@@ -149,6 +149,7 @@ after(async () => {
         ],
       },
     });
+    await tx.report.deleteMany({ where: { submittedByStudentId: { in: createdUserIds } } });
     await tx.userBlock.deleteMany({
       where: {
         OR: [
@@ -294,4 +295,44 @@ test("approved moderator suspends, sessions are revoked, and admin revokes", asy
 
   const restoredCookie = await login(users.studentB);
   assert.ok(restoredCookie);
+});
+
+test("resolved reports can be linked to one sanction on the reported account", async () => {
+  const reporterCookie = await login(users.studentA);
+  const moderatorCookie = await login(users.moderator);
+  const adminCookie = await login(users.admin);
+  const submitted = await call("/api/reports", {
+    method: "POST", cookie: reporterCookie,
+    body: {
+      targetType: "user", targetId: users.studentB.userId,
+      severity: "medium", reason: "Report needing a linked warning",
+    },
+  });
+  assert.equal(submitted.status, 201, JSON.stringify(submitted.json));
+  const reportId = Number(submitted.json.id);
+  const endpoint = `/api/moderation/users/${users.studentB.userId}/account-sanctions`;
+  const sanctionBody = { type: "warning", reason: "Report reviewed", reportId };
+  assert.equal((await call(endpoint, { method: "POST", cookie: adminCookie, body: sanctionBody })).status, 409);
+  assert.equal((await call(endpoint, {
+    method: "POST", cookie: adminCookie, body: { ...sanctionBody, reportId: "not-an-id" },
+  })).status, 400);
+  const decided = await call(`/api/moderation/reports/${reportId}/decision`, {
+    method: "PATCH", cookie: moderatorCookie, body: { decisionType: "resolved", reason: "Issue a warning" },
+  });
+  assert.equal(decided.status, 200, JSON.stringify(decided.json));
+  const wrongAccount = await call(`/api/moderation/users/${users.studentA.userId}/account-sanctions`, {
+    method: "POST", cookie: adminCookie, body: sanctionBody,
+  });
+  assert.equal(wrongAccount.status, 409);
+  assert.equal(wrongAccount.json.error.code, "REPORT_TARGET_MISMATCH");
+  const issued = await call(endpoint, { method: "POST", cookie: moderatorCookie, body: sanctionBody });
+  assert.equal(issued.status, 201, JSON.stringify(issued.json));
+  assert.equal(issued.json.sanction.reportId, String(reportId));
+  const stored = await prisma.accountSanction.findUniqueOrThrow({
+    where: { sanctionId: Number(issued.json.sanction.id) },
+  });
+  assert.equal(stored.reportId, reportId);
+  const duplicate = await call(endpoint, { method: "POST", cookie: adminCookie, body: sanctionBody });
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.json.error.code, "REPORT_ALREADY_SANCTIONED");
 });
