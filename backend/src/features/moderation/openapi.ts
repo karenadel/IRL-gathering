@@ -45,7 +45,7 @@ export const moderationOpenApiPaths = {
     get: {
       tags: ["Blocks"],
       summary: "List users blocked by the signed-in user",
-      description: "A deleted blocked user's name is shown as 'Deleted account'; blocks remain for local history/unblocking.",
+      description: "A deleted blocked user is shown as 'Deleted account' with no role; the record stays unblockable by ID.",
       security: [{ cookieAuth: [] }],
       responses: {
         "200": { description: "Current block list" },

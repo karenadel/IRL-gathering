@@ -108,7 +108,12 @@ test("deleted identities are admin-only and cannot recover or change moderation 
     assert.equal(detail.status, 200);
     assert.equal(detail.json.account.deletedByAdminId, String(admin.userId));
     assert.ok(detail.json.account.deletedAt);
-    assert.equal((await call(`/api/moderation/account-sanctions?userId=${target.userId}`, { cookie: moderatorCookie })).status, 404);
+    const hiddenHistory = await call(`/api/moderation/account-sanctions?userId=${target.userId}`, { cookie: moderatorCookie });
+    assert.equal(hiddenHistory.status, 200);
+    assert.deepEqual(hiddenHistory.json.sanctions, []);
+    const missingHistory = await call("/api/moderation/account-sanctions?userId=2147483647", { cookie: moderatorCookie });
+    assert.equal(missingHistory.status, 200);
+    assert.deepEqual(missingHistory.json.sanctions, []);
     const history = await call(`/api/moderation/account-sanctions?userId=${target.userId}`, { cookie: adminCookie });
     assert.equal(history.status, 200);
     assert.equal(history.json.sanctions.length, 1);
@@ -116,6 +121,7 @@ test("deleted identities are admin-only and cannot recover or change moderation 
     const blocks = await call("/api/blocks", { cookie: viewerCookie });
     assert.equal(blocks.status, 200);
     assert.equal(blocks.json.blocks[0].user.fullName, "Deleted account");
+    assert.equal(blocks.json.blocks[0].user.role, null);
     assert.equal((await call(`/api/blocks/${target.userId}`, { method: "PUT", cookie: viewerCookie })).status, 404);
     const reset = await call("/api/auth/password-resets", { method: "POST", body: { email: target.email } });
     assert.equal(reset.status, 202);

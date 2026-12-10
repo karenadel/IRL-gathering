@@ -22,7 +22,11 @@ test("one explicitly designated admin; a second designation is rejected by the d
       WHERE a."isAbsolute" = true
     `);
     assert.equal(rows.length, 1, "the test DB must have exactly one designated absolute admin");
-    assert.equal(rows[0].email, "admin.verify.58a2e5257176@irlg.test");
+    // Set TEST_ABSOLUTE_ADMIN_EMAIL when designating a different isolated
+    // database; the default records the email chosen for this test database.
+    const expectedEmail =
+      process.env.TEST_ABSOLUTE_ADMIN_EMAIL ?? "admin.verify.58a2e5257176@irlg.test";
+    assert.equal(rows[0].email, expectedEmail);
     const regular = await client.query('SELECT "userId" FROM "Administrator" WHERE "isAbsolute" = false LIMIT 1');
     assert.equal(regular.rowCount, 1, "need a regular administrator for the uniqueness check");
     await client.query("BEGIN");

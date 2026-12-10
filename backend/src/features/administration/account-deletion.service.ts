@@ -17,14 +17,26 @@ export async function deleteAccount(actorId: number, targetId: number): Promise<
     if (actorId === targetId) {
       throw new AppError(403, "ACCOUNT_DELETION_FORBIDDEN", "You cannot delete your own account");
     }
-    // Lock both User rows in a consistent order. Login and reset also lock User
-    // before writing a session/credential; deletion cannot race them past commit.
-    const locked = await tx.$queryRaw<{ userId: number }[]>`
+    // Lock the target first, then the actor. Sanction revocation also locks the
+    // target before writing a sanction row that references the actor via FK, so
+    // this order avoids a delete-vs-revoke deadlock. Stable row locks also
+    // serialize concurrent deletes of the same account.
+    const lockedTarget = await tx.$queryRaw<{ userId: number }[]>`
       SELECT "userId" FROM "User"
-      WHERE "userId" IN (${actorId}, ${targetId})
-      ORDER BY "userId" FOR UPDATE
+      WHERE "userId" = ${targetId}
+      FOR UPDATE
     `;
-    if (locked.length !== 2) throw new AppError(404, "USER_NOT_FOUND", "Account not found");
+    if (lockedTarget.length !== 1) {
+      throw new AppError(404, "USER_NOT_FOUND", "Account not found");
+    }
+    const lockedActor = await tx.$queryRaw<{ userId: number }[]>`
+      SELECT "userId" FROM "User"
+      WHERE "userId" = ${actorId}
+      FOR UPDATE
+    `;
+    if (lockedActor.length !== 1) {
+      throw new AppError(404, "USER_NOT_FOUND", "Account not found");
+    }
 
     const actor = await tx.user.findUniqueOrThrow({
       where: { userId: actorId },
@@ -44,14 +56,9 @@ export async function deleteAccount(actorId: number, targetId: number): Promise<
       throw new AppError(403, "ROLE_FORBIDDEN", "An active administrator is required");
     }
     // Existing installations must explicitly designate their absolute admin.
-    const absoluteAdmin = await tx.administrator.findFirst({
-      where: { isAbsolute: true, user: { accountState: "active", deletedAt: null } },
-      select: { userId: true },
-    });
-    if (!absoluteAdmin) {
-      throw new AppError(503, "ABSOLUTE_ADMIN_NOT_CONFIGURED", "Account deletion is unavailable");
-    }
-
+    // Do not gate non-admin deletion on that designation: D-033 allows any
+    // administrator to delete a non-admin, while administrator targets are
+    // already refused below unless the actor carries the absolute flag.
     const target = await tx.user.findUniqueOrThrow({
       where: { userId: targetId },
       select: { role: true, deletedAt: true, administrator: { select: { isAbsolute: true } } },

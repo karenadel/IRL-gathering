@@ -14,7 +14,7 @@ export const outingOpenApiPaths = {
     get: {
       tags: ["Outings"],
       summary: "Discover open upcoming outings",
-      description: "Requires a verified student. Excludes outings hosted by deleted accounts; never includes precise venue details.",
+      description: "Requires a verified student. Excludes outings hosted by deleted accounts; never includes precise venue details. Documentation scope: only deletion-affected reads are documented; image upload, hosted list, create, update, cancel and complete await their own contract entries.",
       security: [{ cookieAuth: [] }],
       parameters: [
         { in: "query", name: "page", schema: { type: "integer", minimum: 1, default: 1 } },
@@ -36,7 +36,7 @@ export const outingOpenApiPaths = {
     get: {
       tags: ["Outings"],
       summary: "Recommend upcoming outings using selected interests",
-      description: "Requires a verified student. Excludes deleted hosts and the current student's own outings.",
+      description: "Requires a verified student. Excludes deleted hosts and the current student's own outings. Documentation scope: only deletion-affected reads are documented here.",
       security: [{ cookieAuth: [] }],
       responses: {
         "200": {
@@ -55,7 +55,7 @@ export const outingOpenApiPaths = {
     get: {
       tags: ["Outings"],
       summary: "View one accessible outing",
-      description: "Requires a verified student. Deleted hosts' outings are unavailable even by ID; history remains stored for staff.",
+      description: "Requires a verified student. Deleted hosts' outings are unavailable even by ID; history remains stored for staff. Documentation scope: only deletion-affected reads are documented here.",
       security: [{ cookieAuth: [] }],
       parameters: [{ in: "path", name: "outingId", required: true, schema: { type: "integer", minimum: 1 } }],
       responses: {

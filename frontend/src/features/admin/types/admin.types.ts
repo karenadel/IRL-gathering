@@ -27,7 +27,10 @@ export interface AccountDirectoryEntry {
   deletedAt: string | null;
 }
 
-export interface AccountDetail extends AccountDirectoryEntry {
+/** The admin detail endpoint returns the same role/state fields except the
+ * directory-only moderator approval status (available under `moderator`). */
+export interface AccountDetail
+  extends Omit<AccountDirectoryEntry, "moderatorApprovalStatus"> {
   contact: string;
   gender: string;
   createdAt: string;

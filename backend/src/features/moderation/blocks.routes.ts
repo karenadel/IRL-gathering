@@ -43,7 +43,9 @@ blocksRouter.get(
         user: {
           id: String(block.blockedUser.userId),
           fullName: block.blockedUser.deletedAt ? "Deleted account" : block.blockedUser.fullName,
-          role: block.blockedUser.role,
+          // Keep the id so the viewer can unblock; hide every other
+          // identifying attribute once the account is deleted.
+          role: block.blockedUser.deletedAt ? null : block.blockedUser.role,
         },
         blockedAt: block.blockedAt,
       })),

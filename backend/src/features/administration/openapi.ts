@@ -184,7 +184,7 @@ export const administrationOpenApiPaths = {
         "404": errorResponse("Account not found"),
         "409": errorResponse("Account already deleted"),
         "429": errorResponse("Deletion attempt rate limit reached"),
-        "503": errorResponse("Owner deletion hash or absolute administrator not configured"),
+        "503": errorResponse("Owner deletion password hash is not configured"),
       },
     },
   },

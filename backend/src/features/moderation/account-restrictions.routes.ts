@@ -189,13 +189,8 @@ accountRestrictionsRouter.get(
       );
     }
 
-    if (userId !== undefined && request.auth?.user.role !== "administrator") {
-      const target = await prisma.user.findUnique({
-        where: { userId },
-        select: { deletedAt: true },
-      });
-      if (target?.deletedAt) throw new AppError(404, "USER_NOT_FOUND", "Account not found");
-    }
+    // Deleted targets are filtered out below for non-admins. Return the same
+    // empty list for missing and deleted IDs so moderators cannot probe them.
     const sanctions = await prisma.accountSanction.findMany({
       where: {
         ...(userId === undefined ? {} : { receivedByUserId: userId }),

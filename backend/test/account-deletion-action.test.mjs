@@ -22,7 +22,7 @@ process.env.ACCOUNT_DELETION_PASSWORD_HASH = await bcrypt.hash(ownerPassword, 12
 
 const { app } = await import("../dist/src/app.js");
 const { prisma } = await import("../dist/src/config/prisma.js");
-const { deletionPermission } = await import(
+const { deleteAccount, deletionPermission } = await import(
   "../dist/src/features/administration/account-deletion.service.js"
 );
 const { openApiDocument } = await import("../dist/src/openapi.js");
@@ -75,6 +75,15 @@ test("only the owner password plus an eligible administrator deletes an account"
     const adminA = await create("administrator", "admin-a");
     const adminB = await create("administrator", "admin-b");
     const target = await create("student", "target");
+    const raceAdmin = await create("administrator", "race-admin");
+    const loginRaceAdmin = await create("administrator", "login-race-admin");
+    const sanctionAdmin = await create("administrator", "sanction-admin");
+    const rateAdmin = await create("administrator", "rate-admin");
+    const raceTarget = await create("student", "race-target");
+    const loginRaceTarget = await create("student", "login-race-target");
+    const sanctionTarget = await create("student", "sanction-target");
+    const adminTarget = await create("administrator", "admin-target");
+    const deletedActorTarget = await create("student", "deleted-actor-target");
 
     const absolute = await prisma.administrator.findFirst({
       where: { isAbsolute: true, user: { deletedAt: null } },
@@ -117,6 +126,10 @@ test("only the owner password plus an eligible administrator deletes an account"
     const adminACookie = await login(adminA);
     const adminBCookie = await login(adminB);
     const targetCookie = await login(target);
+    const raceCookie = await login(raceAdmin);
+    const loginRaceCookie = await login(loginRaceAdmin);
+    const sanctionCookie = await login(sanctionAdmin);
+    const rateCookie = await login(rateAdmin);
     assert.equal((await call("/api/auth/me", { cookie: targetCookie })).status, 200);
     const adminIdentity = await call("/api/auth/me", { cookie: adminACookie });
     assert.equal(adminIdentity.json.user.isAbsolute, false);
@@ -192,6 +205,93 @@ test("only the owner password plus an eligible administrator deletes an account"
     assert.equal((await deleteAs(adminACookie, 2_147_483_647)).status, 404);
     assert.equal((await call("/api/auth/me", { cookie: adminACookie })).status, 200);
     assert.equal((await call("/api/auth/me", { cookie: adminBCookie })).status, 200);
+
+    // Two eligible deletes racing on one target: the row lock serializes them.
+    const concurrent = await Promise.all([
+      deleteAs(raceCookie, raceTarget.userId),
+      deleteAs(raceCookie, raceTarget.userId),
+    ]);
+    assert.deepEqual(
+      concurrent.map((result) => result.status).sort(),
+      [204, 409],
+    );
+    const raceRow = await prisma.user.findUniqueOrThrow({
+      where: { userId: raceTarget.userId },
+    });
+    assert.equal(raceRow.deletedByAdminId, raceAdmin.userId);
+
+    // Login racing deletion must never leave a usable session.
+    const loginRace = await Promise.all([
+      deleteAs(loginRaceCookie, loginRaceTarget.userId),
+      call("/api/auth/login", {
+        method: "POST",
+        body: { email: loginRaceTarget.email, password: accountPassword },
+      }),
+    ]);
+    const [loginRaceDelete, loginRaceLogin] = loginRace;
+    assert.equal(loginRaceDelete.status, 204);
+    assert.ok([200, 403].includes(loginRaceLogin.status));
+    if (loginRaceLogin.status === 200) {
+      const racedIdentity = await call("/api/auth/me", {
+        cookie: loginRaceLogin.cookie,
+      });
+      assert.ok([401, 403].includes(racedIdentity.status));
+    }
+    const loginRaceSessions = await prisma.session.findMany({
+      where: { userId: loginRaceTarget.userId },
+    });
+    assert.ok(loginRaceSessions.every((session) => session.revokedAt instanceof Date));
+
+    // Sanction revocation racing deletion: either revocation lands first or it
+    // is refused after deletion; the account never returns to active.
+    const raceSanction = await prisma.accountSanction.create({
+      data: {
+        receivedByUserId: sanctionTarget.userId,
+        issuedByUserId: sanctionAdmin.userId,
+        sanctionType: "warning",
+        reason: "Deletion race fixture",
+      },
+    });
+    const [sanctionDeletion, sanctionRevocation] = await Promise.all([
+      deleteAs(sanctionCookie, sanctionTarget.userId),
+      call(`/api/moderation/account-sanctions/${raceSanction.sanctionId}/revoke`, {
+        method: "POST",
+        cookie: sanctionCookie,
+      }),
+    ]);
+    assert.equal(sanctionDeletion.status, 204);
+    assert.ok([200, 409].includes(sanctionRevocation.status));
+    if (sanctionRevocation.status === 409) {
+      assert.equal(sanctionRevocation.json.error.code, "ACCOUNT_DELETED");
+    }
+    const sanctionRaceRow = await prisma.user.findUniqueOrThrow({
+      where: { userId: sanctionTarget.userId },
+    });
+    assert.ok(sanctionRaceRow.deletedAt instanceof Date);
+    assert.equal(sanctionRaceRow.accountState, "deactivated");
+
+    // The designated absolute admin can delete a regular administrator through
+    // the service transaction (the HTTP route only adds the password gate).
+    await deleteAccount(absolute.userId, adminTarget.userId);
+    const absoluteDeleted = await prisma.user.findUniqueOrThrow({
+      where: { userId: adminTarget.userId },
+    });
+    assert.equal(absoluteDeleted.deletedByAdminId, absolute.userId);
+    assert.equal(absoluteDeleted.accountState, "deactivated");
+    await assert.rejects(
+      () => deleteAccount(adminTarget.userId, deletedActorTarget.userId),
+      (error) => error.status === 403,
+    );
+
+    // The per-admin limiter counts every attempt, including 404 misses.
+    const rateStatuses = [];
+    for (let attempt = 0; attempt < 11; attempt += 1) {
+      rateStatuses.push(
+        (await deleteAs(rateCookie, 2_147_483_640 - attempt)).status,
+      );
+    }
+    assert.deepEqual(rateStatuses.slice(0, 10), Array(10).fill(404));
+    assert.equal(rateStatuses[10], 429);
   } finally {
     if (server) await new Promise((resolve) => server.close(resolve));
     if (users.length) {
@@ -203,6 +303,14 @@ test("only the owner password plus an eligible administrator deletes an account"
         await tx.emailVerification.deleteMany({ where: { userId: { in: users } } });
         await tx.passwordReset.deleteMany({ where: { userId: { in: users } } });
         await tx.session.deleteMany({ where: { userId: { in: users } } });
+        await tx.accountSanction.deleteMany({
+          where: {
+            OR: [
+              { receivedByUserId: { in: users } },
+              { issuedByUserId: { in: users } },
+            ],
+          },
+        });
         await tx.student.deleteMany({ where: { userId: { in: users } } });
         await tx.administrator.deleteMany({ where: { userId: { in: users } } });
         await tx.user.deleteMany({ where: { userId: { in: users } } });

@@ -15,11 +15,13 @@
     "db:deploy": "prisma migrate deploy",
     "db:pull": "prisma db pull",
     "db:seed": "tsx prisma/seed.ts",
+    "db:designate-absolute": "tsx prisma/designate-test-absolute-admin.ts",
     "test": "node --test test/smoke.test.mjs",
     "test:auth:unit": "npm run build && node --test test/auth-unit.test.mjs",
     "test:auth": "npm run build && node --test test/auth.test.mjs",
     "test:moderation": "npm run build && node --test test/moderation.test.mjs",
-    "test:announcements": "npm run build && node --test test/announcement-unit.test.mjs test/announcement.test.mjs"
+    "test:announcements": "npm run build && node --test test/announcement-unit.test.mjs test/announcement.test.mjs",
+    "test:deletion": "npm run build && node --test test/absolute-admin.test.mjs test/account-deletion-audit.test.mjs test/deletion-password.test.mjs test/account-deletion-action.test.mjs test/account-deletion-privacy.test.mjs test/deleted-post-visibility.test.mjs"
   },
   "keywords": [],
   "author": "",
