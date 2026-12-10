@@ -193,7 +193,6 @@ function StaffManagementPage() {
             Staff <em>management</em>
           </>
         }
-        description="Review moderator applications and manage staff account access."
       />
 
       <AdminTabs
@@ -264,10 +263,7 @@ function StaffManagementPage() {
             }
           />
 
-          <p className="admin-table-hint">
-            Applications appear here after the applicant verifies their email.
-            Account state is returned with each application.
-          </p>
+          <div className="admin-table-footer" />
 
           <BackendSupportNotice
             title="Staff creation and editing require backend support"
@@ -279,8 +275,7 @@ function StaffManagementPage() {
           >
             <p>
               The table above uses the real moderator application workflow.
-              Creating and editing staff records cannot be implemented until the
-              backend exposes the corresponding endpoints.
+              Creating and editing staff records require dedicated backend endpoints.
             </p>
           </BackendSupportNotice>
         </>
@@ -297,19 +292,26 @@ function StaffManagementPage() {
               <strong>
                 {user?.fullName ?? "Administrator preview"}
               </strong>
-              <span>{user?.email ?? "No session in preview mode"}</span>
+              <span>{user?.email ?? "Preview session"}</span>
             </div>
             {user && (
               <AccountStateBadge state={user.accountState} />
             )}
           </div>
 
-          <label className="admin-field">
-            <span>Search administrators</span>
-            <input type="search" value={adminSearch} maxLength={150}
-              onChange={(event) => setAdminSearch(event.target.value)}
-              placeholder="Search by name or email" />
-          </label>
+          <div className="admin-toolbar admin-toolbar--single">
+            <label className="admin-field">
+              <span>Search administrators</span>
+              <input
+                type="search"
+                value={adminSearch}
+                maxLength={150}
+                onChange={(event) => setAdminSearch(event.target.value)}
+                placeholder="Search by name or email"
+              />
+            </label>
+          </div>
+
           {adminDirectory.error && (
             <Notice tone="error" title="Couldn't load administrators">
               {adminDirectory.error}{" "}
@@ -322,14 +324,17 @@ function StaffManagementPage() {
             emptyTitle={adminDirectory.error ? "Administrators unavailable" : "No administrators found"}
             emptyMessage="Try another search or retry the request." />
           {adminDirectory.hasMore && (
-            <button type="button" className="admin-button" disabled={adminDirectory.loading}
-              onClick={() => void adminDirectory.loadMore()}>
-              {adminDirectory.loading ? "Loading…" : "Load more administrators"}
-            </button>
+            <div className="admin-table-footer">
+              <span />
+              <button type="button" className="admin-button" disabled={adminDirectory.loading}
+                onClick={() => void adminDirectory.loadMore()}>
+                {adminDirectory.loading ? "Loading…" : "Load more administrators"}
+              </button>
+            </div>
           )}
-          <BackendSupportNotice title="Staff creation and editing still need backend support"
+          <BackendSupportNotice title="Staff creation and editing require backend support"
             items={["Create a moderator or administrator account.", "Edit another staff member.", "Deactivate or reactivate staff accounts."]}>
-            <p>The directory above is live. Creation and state changes remain unavailable until their guarded backend routes exist.</p>
+            <p>The directory above is live. Creation and state changes require dedicated backend routes.</p>
           </BackendSupportNotice>
         </div>
       )}

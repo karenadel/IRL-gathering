@@ -65,20 +65,24 @@ function ModeratorDecisionModal({
         </>
       }
     >
-      <p>
-        {isApprove
-          ? "Approving gives this moderator access to the moderator workspace."
-          : "Rejecting closes this application. The applicant will see the rejected state when they sign in."}
-      </p>
-
-      <Notice tone="info" title="No reason is recorded">
+      <div className="admin-confirm__body">
         <p>
-          The backend records the decision only. Neither approval nor rejection
-          stores a message, so this dialog has no reason field.
+          {isApprove
+            ? "Approving grants this applicant access to the moderator workspace."
+            : "Rejecting closes this application and notifies the applicant upon sign-in."}
         </p>
-      </Notice>
 
-      {error && <Notice tone="error">{error}</Notice>}
+        <div className="admin-confirm__summary">
+          <strong>Applicant</strong>
+          {request.fullName} ({request.email})
+        </div>
+      </div>
+
+      {error && (
+        <Notice tone="error" className="admin-section">
+          {error}
+        </Notice>
+      )}
     </Modal>
   );
 }

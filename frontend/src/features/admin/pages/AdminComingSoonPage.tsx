@@ -12,10 +12,7 @@ function AdminComingSoonPage() {
 
   return (
     <section className="admin-page">
-      <AdminPageHeader
-        title={page.title}
-        description={page.description}
-      />
+      <AdminPageHeader title={page.title} />
 
       <div className="admin-coming-soon">
         <span className="admin-coming-soon__icon" aria-hidden="true">
@@ -23,10 +20,7 @@ function AdminComingSoonPage() {
         </span>
         <span className="admin-coming-soon__eyebrow">Coming soon</span>
         <h2>{page.title}</h2>
-        <p>
-          This section is established in the admin navigation. Its features
-          will be added in a later phase.
-        </p>
+        <p>This section is planned for a future release.</p>
       </div>
     </section>
   );

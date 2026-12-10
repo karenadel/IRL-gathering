@@ -127,11 +127,8 @@ function ReportsTab() {
         ]}
       >
         <p>
-          The database has a <code>Report</code> model with{" "}
-          <code>decidedByModeratorId</code>, <code>decisionType</code>,{" "}
-          <code>decisionReason</code> and <code>decidedAt</code>, but the
-          backend exposes no report routes. The frontend cannot retrieve or
-          decide any report, so no report rows are shown.
+          The database has a <code>Report</code> model, but the backend exposes
+          no report routes yet.
         </p>
       </BackendSupportNotice>
 
@@ -158,18 +155,13 @@ function ReportsTab() {
         </label>
       </div>
 
-      <p className="admin-table-hint">
-        These controls are disabled because the backend does not expose report
-        filtering or report details.
-      </p>
-
       <DataTable
         columns={reportColumns}
         rows={[]}
         getRowKey={(report) => report.id}
         caption="Submitted reports"
         emptyTitle="Report data is unavailable"
-        emptyMessage="The backend does not expose a reports endpoint, so no reports can be displayed."
+        emptyMessage="The backend does not expose a reports endpoint yet."
         minWidth={1180}
       />
     </>
@@ -264,10 +256,8 @@ function AccountSanctionsTab() {
     <>
       <Notice tone="info" title="Standalone account sanctions">
         <p>
-          This workspace issues standalone warnings, suspensions and bans. The
-          current moderator API does not accept a report id, so sanctions issued
-          here are not linked to a report. Revoking a sanction remains
-          administrator-only.
+          Sanctions issued here are standalone and not linked to a report.
+          Revoking a sanction requires an administrator.
         </p>
       </Notice>
 
@@ -353,24 +343,28 @@ function AccountSanctionsTab() {
         minWidth={960}
       />
 
-      {hasMore && (
-        <button
-          type="button"
-          className="admin-button"
-          disabled={isLoadingMore}
-          onClick={() => void loadMore()}
-        >
-          {isLoadingMore ? "Loading…" : "Load more accounts"}
-        </button>
-      )}
+      {(hasMore || appliedSearch) && (
+        <div className="admin-table-footer">
+          {appliedSearch ? (
+            <span className="admin-table-meta">
+              Showing matches for “{appliedSearch}”
+            </span>
+          ) : (
+            <span />
+          )}
 
-      <p className="admin-table-hint">
-        The moderation directory is paginated at 50 accounts per page and
-        excludes administrators. Refine your search to narrow the results.
-        {appliedSearch
-          ? ` Showing matches for “${appliedSearch}”.`
-          : ""}
-      </p>
+          {hasMore && (
+            <button
+              type="button"
+              className="admin-button"
+              disabled={isLoadingMore}
+              onClick={() => void loadMore()}
+            >
+              {isLoadingMore ? "Loading…" : "Load more accounts"}
+            </button>
+          )}
+        </div>
+      )}
 
       {selectedAccount && (
         <ModeratorAccountModal
@@ -394,13 +388,11 @@ function ModeratorReportsModerationPage() {
   return (
     <section className="admin-page">
       <AdminPageHeader
-        eyebrow="Moderator workspace"
         title={
           <>
             Reports &amp; <em>moderation</em>
           </>
         }
-        description="Review reports against accounts, outings and announcements, record decisions and manage account sanctions."
       />
 
       <AdminTabs

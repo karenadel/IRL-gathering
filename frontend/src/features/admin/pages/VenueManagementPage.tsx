@@ -225,7 +225,6 @@ function VenueManagementPage() {
             Venue <em>management</em>
           </>
         }
-        description="Review the venue catalog used by outings and add new venues for organizers and students."
         actions={
           <button
             type="button"
@@ -243,7 +242,7 @@ function VenueManagementPage() {
         </Notice>
       )}
 
-      <div className="admin-toolbar">
+      <div className="admin-toolbar admin-toolbar--staff">
         <label className="admin-field">
           <span>Search venues</span>
           <input
@@ -297,11 +296,11 @@ function VenueManagementPage() {
         }
       />
 
-      <p className="admin-table-hint">
-        Showing {filteredVenues.length} of {venues.length} venues. The
-        administrator venue endpoint returns the full catalog without
-        pagination.
-      </p>
+      <div className="admin-table-footer">
+        <span className="admin-table-meta">
+          Showing {filteredVenues.length} of {venues.length} venues
+        </span>
+      </div>
 
       <BackendSupportNotice
         title="Venue catalog is create-only"
@@ -313,9 +312,8 @@ function VenueManagementPage() {
         ]}
       >
         <p>
-          The current schema has no approval-status or availability field for
-          venues, and the backend exposes only administrator list and create
-          operations. Existing outings keep their venue references.
+          The current schema supports listing and creating venues only. Existing
+          outings keep their venue references.
         </p>
       </BackendSupportNotice>
 
@@ -376,18 +374,13 @@ function VenueManagementPage() {
               <span className="admin-detail__value">#{selectedVenue.id}</span>
             </div>
           </div>
-
-          <Notice tone="info" title="No approval or availability state">
-            The venue model does not currently record approval or availability,
-            so this view cannot show whether the venue is selectable.
-          </Notice>
         </Modal>
       )}
 
       {createOpen && (
         <Modal
           title="Add venue"
-          description="Create a venue in the shared catalog used by outings."
+          description="Create a venue in the shared catalog."
           onClose={closeCreate}
           footer={
             <>
@@ -412,13 +405,14 @@ function VenueManagementPage() {
         >
           <form
             id="admin-venue-form"
+            className="admin-modal-form"
             onSubmit={(event) => {
               event.preventDefault();
               void submitCreate();
             }}
           >
             <label className="admin-field" htmlFor="venue-name">
-              <span>Venue name</span>
+              <span>Venue name ({form.name.length}/150)</span>
               <input
                 id="venue-name"
                 value={form.name}
@@ -428,7 +422,6 @@ function VenueManagementPage() {
                 disabled={isSubmitting}
               />
             </label>
-            <p className="admin-field__hint">{form.name.length}/150 characters</p>
 
             <label className="admin-field" htmlFor="venue-area">
               <span>General area (optional)</span>
@@ -469,9 +462,6 @@ function VenueManagementPage() {
                 disabled={isSubmitting}
               />
             </label>
-            <p className="admin-field__hint">
-              Must be a valid HTTP or HTTPS URL.
-            </p>
 
             {formError && <Notice tone="error">{formError}</Notice>}
           </form>

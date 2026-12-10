@@ -24,7 +24,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
 import Notice from "./Notice";
 import SanctionList from "./SanctionList";
-import { AccountStateBadge, ApprovalBadge } from "./StatusBadge";
+import { AccountStateBadge, ApprovalBadge, StatusBadge } from "./StatusBadge";
 
 import "./admin-modal.css";
 
@@ -75,7 +75,9 @@ function AccountDetailsModal({
         if (active) setDetailError(getApiError(error).message);
       }
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [account.id]);
 
   async function confirmRevoke() {
@@ -85,7 +87,7 @@ function AccountDetailsModal({
 
     if (revoked) {
       setSanctionToRevoke(null);
-      setNotice("Sanction revoked. The account state was recalculated.");
+      setNotice("Sanction revoked and account state recalculated.");
       void getAccountDetail(account.id).then(setDetail).catch(() => setDetail(null));
       onAccountChanged();
     }
@@ -130,7 +132,7 @@ function AccountDetailsModal({
     <>
       <Modal
         title={account.fullName}
-        description={`${ROLE_LABELS[account.role]} account · ${account.email}`}
+        description={`${ROLE_LABELS[account.role]} · #${account.id}`}
         onClose={onClose}
         size="lg"
         footer={
@@ -151,11 +153,14 @@ function AccountDetailsModal({
               getInitials(account.fullName)
             )}
           </span>
-          <div>
+          <div className="admin-detail-head__meta">
             <strong>{account.fullName}</strong>
             <span>{account.email}</span>
           </div>
-          <AccountStateBadge state={account.accountState} />
+          <div className="admin-badge-row">
+            <StatusBadge tone="info">{ROLE_LABELS[account.role]}</StatusBadge>
+            <AccountStateBadge state={account.accountState} />
+          </div>
         </div>
 
         {notice && (
@@ -171,7 +176,10 @@ function AccountDetailsModal({
             </Notice>
           )}
           {!detail && !detailError && (
-            <p className="admin-muted">Loading account details…</p>
+            <div className="admin-inline-loading" role="status">
+              <span className="admin-spinner" aria-hidden="true" />
+              Loading account details…
+            </div>
           )}
 
           <div className="admin-detail-grid">
@@ -293,25 +301,25 @@ function AccountDetailsModal({
 
         <CollapsibleSection title="Account activity" defaultOpen>
           {detail ? (
-            <div className="admin-detail-grid">
-              <div className="admin-detail">
-                <span className="admin-detail__label">Reports against</span>
-                <span className="admin-detail__value">
+            <div className="admin-mini-stats">
+              <div className="admin-mini-stat">
+                <strong className="admin-mini-stat__value">
                   {detail.counts.reportsAgainst}
-                </span>
+                </strong>
+                <span className="admin-mini-stat__label">Reports against</span>
               </div>
-              <div className="admin-detail">
-                <span className="admin-detail__label">Active sanctions</span>
-                <span className="admin-detail__value">
+              <div className="admin-mini-stat">
+                <strong className="admin-mini-stat__value">
                   {detail.counts.activeSanctions}
-                </span>
+                </strong>
+                <span className="admin-mini-stat__label">Active sanctions</span>
               </div>
-              <div className="admin-detail">
-                <span className="admin-detail__label">
-                  Completed hosted outings
-                </span>
-                <span className="admin-detail__value">
+              <div className="admin-mini-stat">
+                <strong className="admin-mini-stat__value">
                   {detail.counts.completedOutings}
+                </strong>
+                <span className="admin-mini-stat__label">
+                  Completed outings
                 </span>
               </div>
             </div>
@@ -340,59 +348,72 @@ function AccountDetailsModal({
 
         <CollapsibleSection title="Account actions" defaultOpen>
           {account.accountState !== "deactivated" && (
-            <form onSubmit={(event) => { event.preventDefault(); reviewIssue(); }}>
+            <form
+              className="admin-modal-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                reviewIssue();
+              }}
+            >
               <label className="admin-field" htmlFor="admin-sanction-type">
                 <span>Sanction type</span>
-                <select id="admin-sanction-type" value={sanctionType}
-                  onChange={(event) => setSanctionType(event.target.value as AccountSanctionType)}
-                  disabled={issuing}>
+                <select
+                  id="admin-sanction-type"
+                  value={sanctionType}
+                  onChange={(event) =>
+                    setSanctionType(event.target.value as AccountSanctionType)
+                  }
+                  disabled={issuing}
+                >
                   <option value="warning">Warning</option>
                   <option value="suspension">Suspension</option>
                   <option value="ban">Ban</option>
                 </select>
               </label>
+
               <label className="admin-field" htmlFor="admin-sanction-reason">
                 <span>Reason</span>
-                <textarea id="admin-sanction-reason" value={sanctionReason}
+                <textarea
+                  id="admin-sanction-reason"
+                  value={sanctionReason}
                   onChange={(event) => setSanctionReason(event.target.value)}
-                  maxLength={2000} rows={3} required disabled={issuing} />
+                  maxLength={2000}
+                  rows={3}
+                  required
+                  disabled={issuing}
+                  placeholder="State the reason for this sanction…"
+                />
               </label>
-              <p className="admin-field__hint">
-                The current API records a reason and the sanction type only. It
-                does not accept an expiry, so every sanction remains in force
-                until an administrator revokes it.
-              </p>
+
               {sanctionFormError && <Notice tone="error">{sanctionFormError}</Notice>}
-              <button type="submit" className="admin-button admin-button--danger" disabled={issuing}>
-                Review sanction
-              </button>
+
+              <div className="admin-modal-form__actions">
+                <span className="admin-muted">
+                  Sanctions stay in force until revoked.
+                </span>
+                <button
+                  type="submit"
+                  className="admin-button admin-button--danger"
+                  disabled={issuing}
+                >
+                  Review sanction
+                </button>
+              </div>
             </form>
-          )}
-          {account.accountState === "active" && (
-            <p className="admin-muted">Direct deactivation is not available yet; a suspension or ban revokes existing sessions.</p>
           )}
 
           {(account.accountState === "suspended" ||
             account.accountState === "banned") && (
             <p className="admin-muted">
-              Revoke the active suspension or ban above to restore access. The
-              backend recalculates the account state from any remaining active
-              sanctions.
+              Revoke the active suspension or ban above to restore access.
             </p>
           )}
 
           {account.accountState === "deactivated" && (
             <p className="admin-muted">
-              Reactivation requires backend support. The current API cannot
-              change a deactivated account back to active.
+              Deactivated accounts require backend support to reactivate.
             </p>
           )}
-
-          <p className="admin-muted">
-            Account deletion is not implemented: there is no delete endpoint, no
-            reason-code validation and no confirmation-password check in the
-            current API.
-          </p>
         </CollapsibleSection>
       </Modal>
 
@@ -407,13 +428,14 @@ function AccountDetailsModal({
           onClose={closeConfirm}
         >
           <p>
-            This revokes the {sanctionToRevoke.type} for{" "}
-            <strong>{account.fullName}</strong>. The sanction record is kept
-            with its revocation history; it is not deleted.
+            Revoke the {sanctionToRevoke.type} for{" "}
+            <strong>{account.fullName}</strong>? The record remains in sanction
+            history.
           </p>
-          <p className="admin-muted">
-            Reason on record: {sanctionToRevoke.reason}
-          </p>
+          <div className="admin-confirm__summary">
+            <strong>Reason on record</strong>
+            {sanctionToRevoke.reason}
+          </div>
         </ConfirmDialog>
       )}
       {confirmIssueOpen && (
@@ -424,11 +446,18 @@ function AccountDetailsModal({
           isBusy={issuing}
           error={issueError}
           onConfirm={() => void confirmIssue()}
-          onClose={() => { if (!issuing) setConfirmIssueOpen(false); }}
+          onClose={() => {
+            if (!issuing) setConfirmIssueOpen(false);
+          }}
         >
-          <p>Issue a {sanctionType} for <strong>{account.fullName}</strong>?</p>
-          <p className="admin-muted">Reason: {sanctionReason.trim()}</p>
-          <p className="admin-muted">Suspensions and bans revoke all active sessions immediately. This action remains in the sanction history.</p>
+          <p>
+            Issue a {sanctionType} for <strong>{account.fullName}</strong>?
+            Suspensions and bans revoke all active sessions immediately.
+          </p>
+          <div className="admin-confirm__summary">
+            <strong>Reason</strong>
+            {sanctionReason.trim()}
+          </div>
         </ConfirmDialog>
       )}
     </>

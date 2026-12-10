@@ -99,7 +99,6 @@ function AccountManagementPage() {
             Account <em>management</em>
           </>
         }
-        description="Find student, organizer and moderator accounts, review their sanction history and manage restrictions."
       />
 
       <div className="admin-toolbar">
@@ -166,7 +165,7 @@ function AccountManagementPage() {
         getRowKey={(account) => account.id}
         isLoading={isLoading}
         isRefreshing={isRefreshing}
-        caption="Student and organizer accounts"
+        caption="Student, organizer, and moderator accounts"
         emptyTitle={
           error ? "Accounts are unavailable" : "No accounts found"
         }
@@ -177,18 +176,28 @@ function AccountManagementPage() {
         }
       />
 
-      {hasMore && (
-        <button type="button" className="admin-button" disabled={isLoadingMore} onClick={() => void loadMore()}>
-          {isLoadingMore ? "Loading…" : "Load more accounts"}
-        </button>
+      {(hasMore || appliedSearch) && (
+        <div className="admin-table-footer">
+          {appliedSearch ? (
+            <span className="admin-table-meta">
+              Showing matches for “{appliedSearch}”
+            </span>
+          ) : (
+            <span />
+          )}
+
+          {hasMore && (
+            <button
+              type="button"
+              className="admin-button"
+              disabled={isLoadingMore}
+              onClick={() => void loadMore()}
+            >
+              {isLoadingMore ? "Loading…" : "Load more accounts"}
+            </button>
+          )}
+        </div>
       )}
-      <p className="admin-table-hint">
-        Results load 50 accounts at a time; administrators are managed in Staff
-        Management. Refine your search to narrow them.
-        {appliedSearch
-          ? ` Showing matches for “${appliedSearch}”.`
-          : ""}
-      </p>
 
       {selectedAccount && (
         <AccountDetailsModal

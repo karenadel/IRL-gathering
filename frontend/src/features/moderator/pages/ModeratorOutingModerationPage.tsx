@@ -3,7 +3,6 @@ import BackendSupportNotice from "../../admin/components/BackendSupportNotice";
 import DataTable, {
   type DataTableColumn,
 } from "../../admin/components/DataTable";
-import Notice from "../../admin/components/Notice";
 
 import "../../admin/pages/admin-pages.css";
 
@@ -82,13 +81,11 @@ function ModeratorOutingModerationPage() {
   return (
     <section className="admin-page">
       <AdminPageHeader
-        eyebrow="Moderator workspace"
         title={
           <>
             Outing <em>moderation</em>
           </>
         }
-        description="Monitor outings and act on content that breaks the community rules without deleting the underlying record."
       />
 
       <BackendSupportNotice
@@ -102,16 +99,8 @@ function ModeratorOutingModerationPage() {
         ]}
       >
         <p>
-          Every outing route requires the student role. Moderators cannot use
-          the discovery, detail, cancel or complete endpoints. There is no
-          moderator outing route.
-        </p>
-        <p>
-          The current <code>Outing</code> model has no{" "}
-          <code>removedByUserId</code>, <code>removedAt</code> or{" "}
-          <code>removalReason</code>. Its <code>status</code> is a free-form
-          string used today for <code>open</code>, <code>cancelled</code> and{" "}
-          <code>completed</code>.
+          Outing routes currently require the student role, and there is no
+          moderator outing endpoint yet.
         </p>
       </BackendSupportNotice>
 
@@ -138,29 +127,15 @@ function ModeratorOutingModerationPage() {
         </label>
       </div>
 
-      <p className="admin-table-hint">
-        These controls are disabled because the backend does not expose an
-        outing endpoint for moderators.
-      </p>
-
       <DataTable
         columns={columns}
         rows={[]}
         getRowKey={(outing) => outing.id}
         caption="Outing moderation queue"
         emptyTitle="Outing data is unavailable"
-        emptyMessage="The backend does not expose an outing list that a moderator is authorized to read, so no outings can be displayed."
+        emptyMessage="The backend does not expose a moderator outing list yet."
         minWidth={1180}
       />
-
-      <Notice tone="info" title="What the backend can do today">
-        <p>
-          Students host and manage their own outings. Hosts can update, cancel
-          or complete an open outing, and discovery hides private venue details
-          from students who are not approved participants. None of these routes
-          can be used by a moderator.
-        </p>
-      </Notice>
     </section>
   );
 }

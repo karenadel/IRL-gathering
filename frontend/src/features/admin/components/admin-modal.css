@@ -1,4 +1,5 @@
-/* Modal + detail panels shared by the admin account and staff flows. */
+/* Glassmorphic modals, detail cards, and section containers shared across
+   admin and moderator account, staff, venue, and interest popups. */
 
 .admin-modal-overlay {
   position: fixed;
@@ -8,10 +9,14 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(37, 17, 30, 0.58);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
-  animation: admin-overlay-in 160ms var(--ease-out) both;
+  background: radial-gradient(
+    ellipse 80% 70% at 50% 35%,
+    rgba(67, 20, 44, 0.42) 0%,
+    rgba(37, 17, 30, 0.58) 100%
+  );
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  backdrop-filter: blur(10px) saturate(130%);
+  animation: admin-overlay-in 180ms var(--ease-out) both;
 }
 
 .admin-modal {
@@ -19,17 +24,28 @@
   flex-direction: column;
   width: min(640px, 100%);
   max-height: min(88vh, 920px);
-  border: 1px solid var(--pink-100);
-  border-radius: 6px;
-  background: #ffffff;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: var(--admin-radius-xl, 24px);
+  background: var(
+    --admin-surface-modal,
+    linear-gradient(165deg, rgba(255, 255, 255, 0.96) 0%, rgba(251, 247, 239, 0.94) 100%)
+  );
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
   box-shadow:
-    0 28px 80px rgba(37, 17, 30, 0.32),
-    0 4px 16px rgba(37, 17, 30, 0.18);
-  animation: admin-modal-in 200ms var(--ease-out) both;
+    0 0 0 1px rgba(124, 14, 68, 0.1),
+    var(
+      --admin-shadow-modal,
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 32px 84px rgba(37, 17, 30, 0.28),
+      0 8px 24px rgba(67, 20, 44, 0.14)
+    );
+  animation: admin-modal-in 220ms var(--ease-out) both;
 }
 
 .admin-modal--lg {
-  width: min(780px, 100%);
+  width: min(790px, 100%);
 }
 
 .admin-modal__head {
@@ -37,8 +53,14 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 18px;
-  padding: 20px 24px 18px;
-  border-bottom: 1px solid var(--pink-100);
+  padding: 22px 26px 18px;
+  border-bottom: 1px solid rgba(124, 14, 68, 0.1);
+  background: linear-gradient(
+    135deg,
+    rgba(247, 229, 232, 0.58) 0%,
+    rgba(238, 231, 242, 0.45) 55%,
+    rgba(255, 255, 255, 0.72) 100%
+  );
 }
 
 .admin-modal__heading {
@@ -48,18 +70,19 @@
 .admin-modal__heading h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(25px, 3vw, 32px);
-  line-height: 1.1;
+  font-weight: 500;
+  font-size: clamp(24px, 2.8vw, 30px);
+  line-height: 1.12;
   letter-spacing: -0.02em;
-  color: var(--text-primary);
+  color: var(--plum-950);
   overflow-wrap: anywhere;
 }
 
 .admin-modal__heading p {
-  margin: 7px 0 0;
+  margin: 5px 0 0;
   font-size: 13px;
-  line-height: 1.5;
+  font-weight: 500;
+  line-height: 1.45;
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
@@ -68,23 +91,28 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  border: 1px solid transparent;
+  border: 1px solid rgba(67, 20, 44, 0.12);
   border-radius: 50%;
-  background: transparent;
-  color: var(--text-muted);
-  font: 400 24px/1 var(--font-body);
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--plum-700);
+  font: 400 22px/1 var(--font-body);
   cursor: pointer;
+  box-shadow: 0 2px 6px rgba(40, 20, 33, 0.06);
   transition:
-    background 150ms ease,
-    color 150ms ease;
+    background 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
 }
 
 .admin-modal__close:hover {
-  background: var(--pink-25);
-  color: var(--text-primary);
+  background: var(--pink-100);
+  border-color: rgba(124, 14, 68, 0.28);
+  color: var(--berry-700);
+  transform: scale(1.04);
 }
 
 .admin-modal__close:focus-visible {
@@ -96,7 +124,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 22px 24px;
+  padding: 22px 26px 24px;
 }
 
 .admin-modal__footer {
@@ -104,9 +132,9 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
-  padding: 15px 24px;
-  border-top: 1px solid var(--pink-100);
-  background: var(--cream-50);
+  padding: 15px 26px;
+  border-top: 1px solid rgba(124, 14, 68, 0.09);
+  background: rgba(251, 247, 239, 0.85);
 }
 
 .admin-confirm__body p {
@@ -120,30 +148,58 @@
   margin-top: 10px;
 }
 
-/* ---------- detail head ---------- */
+.admin-confirm__summary {
+  margin-top: 14px;
+  padding: 12px 15px;
+  border: 1px solid rgba(124, 14, 68, 0.1);
+  border-radius: 12px;
+  background: rgba(251, 247, 239, 0.78);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--plum-900);
+}
+
+.admin-confirm__summary strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* ---------- detail head hero card ---------- */
 
 .admin-detail-head {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 20px;
-  padding: 15px 16px;
-  border: 1px solid var(--pink-100);
-  border-radius: 4px;
-  background: linear-gradient(135deg, var(--cream-50), #ffffff);
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border: 1px solid rgba(124, 14, 68, 0.12);
+  border-radius: 18px;
+  background: var(
+    --admin-surface-tinted,
+    linear-gradient(135deg, rgba(247, 229, 232, 0.44), rgba(238, 231, 242, 0.36), rgba(255, 255, 255, 0.9))
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 4px 16px rgba(40, 20, 33, 0.05);
 }
 
 .admin-detail-head__avatar {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   overflow: hidden;
-  background: radial-gradient(circle at 35% 30%, #ffd6e8 0%, var(--pink-300) 100%);
+  background: radial-gradient(circle at 35% 30%, #ffd6e8 0%, var(--pink-300) 68%, var(--berry-500) 140%);
   color: var(--plum-700);
-  font: 700 15px/1 var(--font-body);
+  font: 700 17px/1 var(--font-body);
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.92),
+    0 4px 12px rgba(124, 14, 68, 0.18);
 }
 
 .admin-detail-head__avatar img {
@@ -152,24 +208,65 @@
   object-fit: cover;
 }
 
-.admin-detail-head > div {
+.admin-detail-head__meta {
   flex: 1;
   min-width: 0;
 }
 
 .admin-detail-head strong {
   display: block;
-  font-size: 15px;
-  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--plum-950);
   overflow-wrap: anywhere;
 }
 
-.admin-detail-head div > span:not(.admin-badge) {
+.admin-detail-head__meta > span:not(.admin-badge) {
   display: block;
-  margin-top: 4px;
-  font-size: 12px;
+  margin-top: 3px;
+  font-size: 13px;
   color: var(--text-muted);
   overflow-wrap: anywhere;
+}
+
+/* ---------- mini activity stat cards inside modals ---------- */
+
+.admin-mini-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-mini-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid rgba(124, 14, 68, 0.1);
+  border-radius: 14px;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(247, 229, 232, 0.35) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.admin-mini-stat__value {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--berry-700);
+}
+
+.admin-mini-stat__label {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-muted);
 }
 
 /* ---------- detail grid ---------- */
@@ -177,12 +274,15 @@
 .admin-detail-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 24px;
-  margin-bottom: 20px;
+  gap: 10px 12px;
 }
 
 .admin-detail {
   min-width: 0;
+  padding: 11px 14px;
+  border: 1px solid rgba(67, 20, 44, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.78);
 }
 
 .admin-detail--full {
@@ -191,27 +291,52 @@
 
 .admin-detail__label {
   display: block;
-  margin-bottom: 5px;
-  font: 600 10px/1 var(--font-body);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  margin-bottom: 4px;
+  font: 600 11.5px/1.2 var(--font-body);
   color: var(--text-muted);
 }
 
 .admin-detail__value {
   display: block;
   font-size: 14px;
-  line-height: 1.5;
-  color: var(--text-primary);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--plum-950);
   overflow-wrap: anywhere;
+}
+
+.admin-detail__value a {
+  color: var(--berry-700);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- modal form spacing ---------- */
+
+.admin-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-modal-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
 }
 
 /* ---------- sections ---------- */
 
 .admin-section {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid var(--pink-100);
+  margin-top: 16px;
+  padding: 18px 20px;
+  border: 1px solid rgba(124, 14, 68, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.74);
 }
 
 .admin-section__head {
@@ -224,12 +349,11 @@
 
 .admin-section h3 {
   margin: 0 0 10px;
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 22px;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  color: var(--plum-700);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--plum-900);
 }
 
 .admin-section__head h3 {
@@ -237,7 +361,19 @@
 }
 
 .admin-section .admin-button {
-  margin-top: 4px;
+  margin-top: 6px;
+}
+
+.admin-collapsible--section .admin-button {
+  margin-top: 6px;
+}
+
+.admin-collapsible--section .admin-muted + .admin-muted {
+  margin-top: 8px;
+}
+
+.admin-collapsible--section form + .admin-muted {
+  margin-top: 12px;
 }
 
 /* ---------- sanction cards ---------- */
@@ -249,10 +385,21 @@
 }
 
 .admin-sanction {
-  padding: 13px 15px;
-  border: 1px solid var(--pink-100);
-  border-radius: 4px;
-  background: var(--cream-50);
+  padding: 14px 16px;
+  border: 1px solid rgba(124, 14, 68, 0.11);
+  border-left: 3.5px solid var(--lavender-400);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 2px 8px rgba(40, 20, 33, 0.03);
+}
+
+.admin-sanction--active {
+  border-left-color: var(--berry-700);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 244, 222, 0.36) 0%,
+    rgba(255, 255, 255, 0.94) 100%
+  );
 }
 
 .admin-sanction__head {
@@ -265,19 +412,28 @@
 
 .admin-sanction__reason {
   margin: 10px 0 0;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.55;
-  color: var(--text-body);
+  color: var(--plum-900);
   overflow-wrap: anywhere;
 }
 
 .admin-sanction__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
-  margin-top: 10px;
-  font-size: 11px;
-  line-height: 1.4;
+  gap: 6px 8px;
+  margin-top: 12px;
+}
+
+.admin-sanction__meta span {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(243, 223, 233, 0.42);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.3;
   color: var(--text-muted);
 }
 
@@ -288,6 +444,7 @@
 
   .admin-modal {
     max-height: calc(100dvh - 24px);
+    border-radius: 20px;
   }
 
   .admin-modal__head,
@@ -297,6 +454,11 @@
     padding-right: 16px;
   }
 
+  .admin-detail-head {
+    flex-wrap: wrap;
+  }
+
+  .admin-mini-stats,
   .admin-detail-grid {
     grid-template-columns: 1fr;
   }
@@ -318,7 +480,7 @@
 @keyframes admin-modal-in {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.985);
+    transform: translateY(14px) scale(0.98);
   }
   to {
     opacity: 1;

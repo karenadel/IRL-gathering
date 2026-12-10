@@ -1,4 +1,4 @@
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet } from "react-router-dom";
 
 import GenericSidebar from "../../../shared/components/Sidebar/GenericSidebar";
 import type { NavItem } from "../../../shared/components/Sidebar/sidebar.types";
@@ -7,8 +7,6 @@ import { useAuth } from "../../auth/hooks/useAuth";
 import {
   adminNavItems,
   adminWorkspaceLabel,
-  getAdminPageMeta,
-  type AdminPageConfig,
 } from "../config/AdminSidebar";
 
 import "../components/admin-ui.css";
@@ -17,17 +15,16 @@ import "./admin-layout.css";
 interface AdminLayoutProps {
   navItems?: NavItem[];
   workspaceLabel?: string;
-  getPageMeta?: (pathname: string) => AdminPageConfig;
 }
 
 function AdminLayout({
   navItems = adminNavItems,
   workspaceLabel = adminWorkspaceLabel,
-  getPageMeta = getAdminPageMeta,
 }: AdminLayoutProps = {}) {
   const { logout, user } = useAuth();
-  const location = useLocation();
-  const currentPage = getPageMeta(location.pathname);
+  const topbarLabel =
+    workspaceLabel.charAt(0).toUpperCase() +
+    workspaceLabel.slice(1).toLowerCase();
 
   return (
     <div className="admin-layout">
@@ -41,7 +38,7 @@ function AdminLayout({
       <div className="admin-main">
         <header className="admin-topbar">
           <div className="admin-topbar__crumb">
-            <b>{currentPage.title}</b>
+            <b>{topbarLabel}</b>
           </div>
 
           <Link

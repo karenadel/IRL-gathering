@@ -75,7 +75,7 @@ function SanctionList({
         return (
           <article
             key={sanction.id}
-            className="admin-sanction"
+            className={`admin-sanction ${isActive ? "admin-sanction--active" : ""}`}
             aria-busy={isBusy}
           >
             <div className="admin-sanction__head">
