@@ -6,8 +6,10 @@ import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Modal from "../components/Modal";
 import Notice from "../components/Notice";
 import { StatusBadge } from "../components/StatusBadge";
+import { createAdminInterest } from "../api/admin.api";
 import useInterests from "../hooks/useInterests";
 import type { AdminInterest } from "../types/admin.types";
+import { getApiError } from "../../../shared/utils/getErrorMessage";
 
 import "./admin-pages.css";
 
@@ -20,6 +22,30 @@ function InterestManagementPage() {
   const [category, setCategory] = useState("all");
   const [source, setSource] = useState<InterestSourceFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newCategory, setNewCategory] = useState("");
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function submitCreate() {
+    if (submitting) return;
+    setSubmitting(true);
+    setCreateError(null);
+    try {
+      const created = await createAdminInterest(newName.trim(), newCategory.trim());
+      setNotice(`${created.name} added as an official interest.`);
+      setCreateOpen(false);
+      setNewName("");
+      setNewCategory("");
+      refetch();
+    } catch (error) {
+      setCreateError(getApiError(error).message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   const categories = useMemo(
     () =>
@@ -109,9 +135,19 @@ function InterestManagementPage() {
             Interest <em>management</em>
           </>
         }
-        description="Review the interest catalog used by students and outings. Catalog changes require additional backend endpoints."
+        description="Review the catalog and add official interests for students and outings."
+        actions={
+          <button
+            type="button"
+            className="admin-button admin-button--primary"
+            onClick={() => { setCreateError(null); setCreateOpen(true); }}
+          >
+            Add official interest
+          </button>
+        }
       />
 
+      {notice && <Notice tone="success" title="Interest added">{notice}</Notice>}
       <div className="admin-toolbar">
         <label className="admin-field">
           <span>Search interests</span>
@@ -189,20 +225,54 @@ function InterestManagementPage() {
       </p>
 
       <BackendSupportNotice
-        title="Interest catalog is read-only"
+        title="Other catalog changes are not available"
         items={[
-          "Create a new interest.",
           "Edit an interest name or category.",
-          "Deactivate an interest or hide it from student selection.",
-          "Filter by approval or availability status.",
+          "Delete an interest that is no longer used.",
         ]}
       >
         <p>
-          The current schema has no approval-status or availability field for
-          interests, and no administrator interest-management endpoints. This
-          page therefore lists the real catalog without inventing those states.
+          Official interests can be added here. Delete and edit need their own
+          guarded backend actions; there is no approval queue.
         </p>
       </BackendSupportNotice>
+
+      {createOpen && (
+        <Modal
+          title="Add official interest"
+          description="Available to students immediately after it is added."
+          onClose={() => { if (!submitting) setCreateOpen(false); }}
+          footer={
+            <>
+              <button type="button" className="admin-button" disabled={submitting}
+                onClick={() => setCreateOpen(false)}>Cancel</button>
+              <button type="submit" form="admin-interest-form"
+                className="admin-button admin-button--primary" disabled={submitting}>
+                {submitting ? "Adding…" : "Add interest"}
+              </button>
+            </>
+          }
+        >
+          <form id="admin-interest-form" onSubmit={(event) => {
+            event.preventDefault();
+            void submitCreate();
+          }}>
+            <label className="admin-field" htmlFor="admin-interest-name">
+              <span>Name</span>
+              <input id="admin-interest-name" value={newName} required minLength={2}
+                maxLength={100} disabled={submitting}
+                onChange={(event) => setNewName(event.target.value)} />
+            </label>
+            <label className="admin-field" htmlFor="admin-interest-category">
+              <span>Category (optional)</span>
+              <input id="admin-interest-category" value={newCategory}
+                maxLength={100} disabled={submitting}
+                onChange={(event) => setNewCategory(event.target.value)} />
+            </label>
+            {createError && <Notice tone="error" title="Couldn't add interest">{createError}</Notice>}
+          </form>
+        </Modal>
+      )}
 
       {selectedInterest && (
         <Modal

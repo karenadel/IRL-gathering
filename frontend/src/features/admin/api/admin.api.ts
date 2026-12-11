@@ -142,17 +142,24 @@ export const decideModeratorRequest = async (
   return response.data.request;
 };
 
-/**
- * The interest catalog endpoint is shared with students. Administrators may
- * read it, but the backend does not expose administrator create, edit or
- * availability endpoints yet.
- */
+/** The interest catalog is shared with students and administrators. */
 export const listAdminInterests = async (): Promise<AdminInterest[]> => {
   const response = await api.get<{ interests: AdminInterest[] }>(
     ENDPOINTS.INTERESTS.LIST
   );
 
   return response.data.interests;
+};
+
+export const createAdminInterest = async (
+  name: string,
+  category?: string
+): Promise<AdminInterest> => {
+  const response = await api.post<AdminInterest>("/admin/interests", {
+    name,
+    ...(category?.trim() ? { category } : {}),
+  });
+  return response.data;
 };
 
 export const listAdminVenues = async (): Promise<AdminVenue[]> => {
