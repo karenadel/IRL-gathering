@@ -32,10 +32,10 @@ function OrganizerLayout() {
           </div>
 
           <Link
-            to="/organizer/account"
+            to="/profile"
             className="organizer-profile-link"
-            aria-label="Go to account profile"
-            title="Account profile"
+            aria-label="Go to your profile"
+            title="Your profile"
           >
             <ProfileAvatar name={user?.fullName} />
           </Link>

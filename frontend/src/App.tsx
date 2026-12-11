@@ -14,7 +14,8 @@ import OnboardingRoute from "./features/onboarding/components/OnboardingRoute";
 import InterestsOnboardingPage from "./features/onboarding/pages/InterestsOnboardingPage";
 import OrganizationSetupPage from "./features/onboarding/pages/OrganizationSetupPage";
 import AwaitingApprovalPage from "./features/onboarding/pages/AwaitingApprovalPage";
-import ProfilePage from "./features/profile/pages/ProfilePage";
+import LiveProfilePage from "./features/profile/pages/LiveProfilePage";
+import ProfilePreviewPage from "./features/profile/pages/ProfilePreviewPage";
 import ModeratorRejectedPage from "./features/onboarding/pages/ModeratorRejectedPage";
 import ChangePasswordPage from "./features/auth/pages/ChangePasswordPage";
 import PasswordResetPage from "./features/auth/pages/PasswordResetPage";
@@ -23,7 +24,6 @@ import MyAnnouncementsPage from "./features/organizer/pages/MyAnnouncementsPage"
 import AddAnnouncementPage from "./features/organizer/pages/AddAnnouncementPage";
 import EditAnnouncementPage from "./features/organizer/pages/EditAnnouncementPage";
 import OrganizationProfilePage from "./features/organizer/pages/OrganizationProfilePage";
-import OrganizerAccountPage from "./features/organizer/pages/OrganizerAccountPage";
 import AdminLayout from "./features/admin/layouts/AdminLayout";
 import AdminOverviewPage from "./features/admin/pages/AdminOverviewPage";
 import AccountManagementPage from "./features/admin/pages/AccountManagementPage";
@@ -148,7 +148,7 @@ function App() {
     {/* Profile previews */}
     <Route
       path="/preview/profile"
-      element={<ProfilePage preview />}
+      element={<ProfilePreviewPage />}
     />
 
     <Route
@@ -185,7 +185,7 @@ function App() {
 
       <Route
         path="account"
-        element={<OrganizerAccountPage />}
+        element={<Navigate to="/preview/profile" replace />}
       />
     </Route>
 
@@ -220,7 +220,7 @@ function App() {
         <Route element={<RoleRoute allowedRoles={["student"]} />}>
           <Route path="/home" element={<StudentHomePage />} />
         </Route>
-        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/profile" element={<LiveProfilePage />} />
         <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route element={
           <RoleRoute allowedRoles={["administrator"]} />
@@ -276,7 +276,7 @@ function App() {
 
             <Route
               path="account"
-              element={<OrganizerAccountPage />}
+              element={<Navigate to="/profile" replace />}
             />
           </Route>
         </Route>

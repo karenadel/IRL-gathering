@@ -1,0 +1,174 @@
+import { useEffect, useState } from "react";
+
+import { useAuth } from "../../auth/hooks/useAuth";
+import { getInterests, getMyInterestIds } from "../../interests/api/interests.api";
+import type { Interest } from "../../interests/types/interests.types";
+import { getMyOrganization } from "../../organizer/api/organization.api";
+import {
+  ErrorState,
+  LoadingState,
+} from "../../../shared/components/PageState";
+import { getApiError } from "../../../shared/utils/getErrorMessage";
+import { getOwnProfile, updateOwnProfile } from "../api/profile.api";
+import type {
+  OwnProfile,
+  OwnProfileUpdate,
+  ProfileAccountSummary,
+  ProfileExtras,
+  ProfileSaveResult,
+} from "../types/profile.types";
+import ProfileScreen from "../components/ProfileScreen";
+
+const EMPTY_EXTRAS: ProfileExtras = {
+  interests: [],
+  organization: null,
+};
+
+function LiveProfilePage() {
+  const { user, refreshUser, logout } = useAuth();
+
+  const [profile, setProfile] = useState<OwnProfile | null>(null);
+  const [extras, setExtras] = useState<ProfileExtras>(EMPTY_EXTRAS);
+  const [extrasError, setExtrasError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      setIsLoading(true);
+      setLoadError(null);
+      setExtrasError(null);
+      setNotice(null);
+
+      try {
+        const data = await getOwnProfile();
+        if (cancelled) return;
+
+        setProfile(data);
+
+        if (data.role === "student") {
+          try {
+            const [catalog, selectedIds] = await Promise.all([
+              getInterests(),
+              getMyInterestIds(),
+            ]);
+
+            const selected = new Set(selectedIds);
+            const interests: Interest[] = catalog.filter((interest) =>
+              selected.has(interest.id)
+            );
+
+            if (!cancelled) {
+              setExtras({ interests, organization: null });
+            }
+          } catch (error) {
+            if (!cancelled) {
+              setExtrasError(getApiError(error).message);
+              setExtras(EMPTY_EXTRAS);
+            }
+          }
+        } else if (data.role === "organizer") {
+          try {
+            const organization = await getMyOrganization();
+            if (!cancelled) {
+              setExtras({ interests: [], organization });
+            }
+          } catch (error) {
+            const apiError = getApiError(error);
+
+            if (!cancelled) {
+              if (apiError.status === 404) {
+                setExtras({ interests: [], organization: null });
+              } else {
+                setExtrasError(apiError.message);
+                setExtras(EMPTY_EXTRAS);
+              }
+            }
+          }
+        } else if (!cancelled) {
+          setExtras(EMPTY_EXTRAS);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setLoadError(getApiError(error).message);
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
+
+    void load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
+
+  async function handleSave(
+    update: OwnProfileUpdate
+  ): Promise<ProfileSaveResult> {
+    try {
+      const updated = await updateOwnProfile(update);
+      setProfile(updated);
+      setNotice("Your profile has been updated.");
+      await refreshUser();
+
+      return { ok: true };
+    } catch (error) {
+      const apiError = getApiError(error);
+
+      return {
+        ok: false,
+        message: apiError.message,
+        fieldErrors: apiError.fieldErrors,
+      };
+    }
+  }
+
+  if (!user) {
+    return <LoadingState fullPage message="Loading your account…" />;
+  }
+
+  if (isLoading) {
+    return <LoadingState fullPage message="Loading your profile…" />;
+  }
+
+  if (loadError || !profile) {
+    return (
+      <ErrorState
+        fullPage
+        title="We couldn't load your profile"
+        message={
+          loadError ?? "Something went wrong while loading your profile."
+        }
+        onRetry={() => setAttempt((current) => current + 1)}
+      />
+    );
+  }
+
+  const account: ProfileAccountSummary = {
+    accountState: user.accountState,
+    emailVerified: user.emailVerified,
+    onboardingComplete: user.onboardingComplete,
+    moderatorApprovalStatus: user.moderatorApprovalStatus,
+  };
+
+  return (
+    <ProfileScreen
+      profile={profile}
+      account={account}
+      extras={extras}
+      extrasError={extrasError}
+      notice={notice}
+      onDismissNotice={() => setNotice(null)}
+      onSave={handleSave}
+      onSignOut={() => void logout()}
+    />
+  );
+}
+
+export default LiveProfilePage;
