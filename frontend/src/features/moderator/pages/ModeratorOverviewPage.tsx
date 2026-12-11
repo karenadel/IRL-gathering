@@ -50,7 +50,7 @@ function ModeratorOverviewPage() {
           </strong>
           <div className="admin-stat__footer">
             <Link
-              to="/moderator/reports?tab=sanctions"
+              to="/moderator/reports?tab=directory"
               className="admin-stat__link"
             >
               Review accounts →
@@ -83,7 +83,7 @@ function ModeratorOverviewPage() {
           </strong>
           <div className="admin-stat__footer">
             <Link
-              to="/moderator/reports?tab=sanctions"
+              to="/moderator/reports?tab=history"
               className="admin-stat__link"
             >
               Review sanctions →

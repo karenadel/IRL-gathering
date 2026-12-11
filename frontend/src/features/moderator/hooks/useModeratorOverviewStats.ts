@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { listAccountsPage } from "../../admin/api/admin.api";
+import {
+  listAccountsPage,
+  listPlatformSanctions,
+} from "../../admin/api/admin.api";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
-import { listModerationSanctions } from "../api/moderator.api";
 
 export interface ModeratorOverviewStats {
   totalAccounts: number;
@@ -36,7 +38,7 @@ function useModeratorOverviewStats() {
             listAccountsPage({ role: "all", state: "all" }),
             listAccountsPage({ role: "all", state: "suspended" }),
             listAccountsPage({ role: "all", state: "banned" }),
-            listModerationSanctions("active"),
+            listPlatformSanctions("active"),
           ]);
 
         if (requestIdRef.current !== requestId) return;

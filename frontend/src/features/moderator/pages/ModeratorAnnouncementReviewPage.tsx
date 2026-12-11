@@ -1,8 +1,11 @@
+import { useState } from "react";
+
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
 import BackendSupportNotice from "../../admin/components/BackendSupportNotice";
 import DataTable, {
   type DataTableColumn,
 } from "../../admin/components/DataTable";
+import ModerationActionModal from "../../admin/components/ModerationActionModal";
 
 import "../../admin/pages/admin-pages.css";
 
@@ -70,6 +73,8 @@ const columns: DataTableColumn<AnnouncementRow>[] = [
 ];
 
 function ModeratorAnnouncementReviewPage() {
+  const [previewOpen, setPreviewOpen] = useState(false);
+
   return (
     <section className="admin-page">
       <AdminPageHeader
@@ -77,6 +82,21 @@ function ModeratorAnnouncementReviewPage() {
           <>
             Announcement <em>moderation</em>
           </>
+        }
+        description={
+          <p>
+            Review reported announcements and preview the removal workflow
+            without guessing the backend contract.
+          </p>
+        }
+        actions={
+          <button
+            type="button"
+            className="admin-button"
+            onClick={() => setPreviewOpen(true)}
+          >
+            Preview actions
+          </button>
         }
       />
 
@@ -128,6 +148,13 @@ function ModeratorAnnouncementReviewPage() {
         emptyMessage="The backend does not expose a moderator announcement list yet."
         minWidth={980}
       />
+
+      {previewOpen && (
+        <ModerationActionModal
+          kind="announcement"
+          onClose={() => setPreviewOpen(false)}
+        />
+      )}
     </section>
   );
 }

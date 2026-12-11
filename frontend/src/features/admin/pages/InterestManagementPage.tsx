@@ -3,8 +3,10 @@ import { useMemo, useState } from "react";
 import AdminPageHeader from "../components/AdminPageHeader";
 import BackendSupportNotice from "../components/BackendSupportNotice";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
+import HideCatalogItemModal from "../components/HideCatalogItemModal";
 import Modal from "../components/Modal";
 import Notice from "../components/Notice";
+import OfficialInterestModal from "../components/OfficialInterestModal";
 import { StatusBadge } from "../components/StatusBadge";
 import useInterests from "../hooks/useInterests";
 import type { AdminInterest } from "../types/admin.types";
@@ -20,6 +22,8 @@ function InterestManagementPage() {
   const [category, setCategory] = useState("all");
   const [source, setSource] = useState<InterestSourceFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [hideTarget, setHideTarget] = useState<AdminInterest | null>(null);
 
   const categories = useMemo(
     () =>
@@ -96,6 +100,13 @@ function InterestManagementPage() {
           >
             View
           </button>
+          <button
+            type="button"
+            className="admin-button admin-button--small admin-button--danger"
+            onClick={() => setHideTarget(interest)}
+          >
+            Hide
+          </button>
         </div>
       ),
     },
@@ -108,6 +119,21 @@ function InterestManagementPage() {
           <>
             Interest <em>management</em>
           </>
+        }
+        description={
+          <p>
+            Browse the shared interest catalog, preview the create flow and
+            prepare a hide action for items that should leave student selection.
+          </p>
+        }
+        actions={
+          <button
+            type="button"
+            className="admin-button admin-button--primary"
+            onClick={() => setCreateOpen(true)}
+          >
+            Add official interest
+          </button>
         }
       />
 
@@ -189,17 +215,17 @@ function InterestManagementPage() {
       </div>
 
       <BackendSupportNotice
-        title="Interest catalog is read-only"
+        title="Interest writes are not connected yet"
         items={[
-          "Create a new interest.",
+          "Create a new official interest.",
           "Edit an interest name or category.",
-          "Deactivate an interest or hide it from student selection.",
-          "Filter by approval or availability status.",
+          "Hide an interest from student selection while keeping old references.",
+          "Filter by availability status.",
         ]}
       >
         <p>
-          The current schema exposes a read-only catalog without administrator
-          edit endpoints.
+          The catalog itself is live and read-only. The create and hide layouts
+          are previews; no write request is sent.
         </p>
       </BackendSupportNotice>
 
@@ -252,6 +278,18 @@ function InterestManagementPage() {
             </div>
           </div>
         </Modal>
+      )}
+      {createOpen && (
+        <OfficialInterestModal onClose={() => setCreateOpen(false)} />
+      )}
+
+      {hideTarget && (
+        <HideCatalogItemModal
+          kind="interest"
+          name={hideTarget.name}
+          detail={hideTarget.category ?? "Uncategorized"}
+          onClose={() => setHideTarget(null)}
+        />
       )}
     </section>
   );

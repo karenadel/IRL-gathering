@@ -4,6 +4,7 @@ import { createAdminVenue } from "../api/admin.api";
 import AdminPageHeader from "../components/AdminPageHeader";
 import BackendSupportNotice from "../components/BackendSupportNotice";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
+import HideCatalogItemModal from "../components/HideCatalogItemModal";
 import Modal from "../components/Modal";
 import Notice from "../components/Notice";
 import useVenues from "../hooks/useVenues";
@@ -64,6 +65,7 @@ function VenueManagementPage() {
   const [search, setSearch] = useState("");
   const [area, setArea] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hideTarget, setHideTarget] = useState<AdminVenue | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState<VenueFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
@@ -212,6 +214,13 @@ function VenueManagementPage() {
           >
             View
           </button>
+          <button
+            type="button"
+            className="admin-button admin-button--small admin-button--danger"
+            onClick={() => setHideTarget(venue)}
+          >
+            Hide
+          </button>
         </div>
       ),
     },
@@ -266,6 +275,22 @@ function VenueManagementPage() {
             ))}
           </select>
         </label>
+
+        <label className="admin-field">
+          <span>Source</span>
+          <select
+            disabled
+            defaultValue="all"
+            title="Venue source requires a backend field."
+          >
+            <option value="all">All sources</option>
+            <option value="official">Official</option>
+            <option value="student">Student-suggested</option>
+          </select>
+          <span className="admin-field__hint">
+            Source becomes filterable when the API exposes the creator.
+          </span>
+        </label>
       </div>
 
       {error && (
@@ -307,13 +332,13 @@ function VenueManagementPage() {
         items={[
           "Edit an existing venue.",
           "Approve or reject a venue.",
-          "Deactivate a venue or hide it from outing creation.",
-          "Delete a venue that is referenced by outings.",
+          "Hide a venue from new outing creation while keeping old references.",
+          "Show whether a venue was created by a student or an administrator.",
         ]}
       >
         <p>
-          The current schema supports listing and creating venues only. Existing
-          outings keep their venue references.
+          Listing and creating venues are live. Hide and source controls are
+          layout previews until the backend adds the fields and routes.
         </p>
       </BackendSupportNotice>
 
@@ -466,6 +491,18 @@ function VenueManagementPage() {
             {formError && <Notice tone="error">{formError}</Notice>}
           </form>
         </Modal>
+      )}
+      {hideTarget && (
+        <HideCatalogItemModal
+          kind="venue"
+          name={hideTarget.name}
+          detail={
+            hideTarget.generalArea
+              ? `${hideTarget.generalArea} · ${hideTarget.address}`
+              : hideTarget.address
+          }
+          onClose={() => setHideTarget(null)}
+        />
       )}
     </section>
   );

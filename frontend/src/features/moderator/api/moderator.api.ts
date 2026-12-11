@@ -13,22 +13,6 @@ export interface IssueAccountSanctionInput {
 }
 
 /**
- * Lists sanctions across every account. The moderation endpoint accepts an
- * optional `userId`; omitting it returns the platform-wide sanction feed that
- * approved moderators and administrators can already read.
- */
-export const listModerationSanctions = async (
-  status: "active" | "revoked" | "all" = "active"
-): Promise<AccountSanction[]> => {
-  const response = await api.get<{ sanctions: AccountSanction[] }>(
-    ENDPOINTS.MODERATION.ACCOUNT_SANCTIONS,
-    { params: { status } }
-  );
-
-  return response.data.sanctions;
-};
-
-/**
  * Issues a standalone account sanction through the existing approved-moderator
  * endpoint. The current API does not accept a report id or an expiry date.
  */

@@ -1,9 +1,12 @@
 import { useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
 
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
 import BackendSupportNotice from "../components/BackendSupportNotice";
+import BadgeFormModal from "../components/BadgeFormModal";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
+import QuestFormModal from "../components/QuestFormModal";
 
 import "./admin-pages.css";
 
@@ -126,6 +129,8 @@ const BADGE_COLUMNS: DataTableColumn<BadgeRow>[] = [
 function QuestsBadgesPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const [questOpen, setQuestOpen] = useState(false);
+  const [badgeOpen, setBadgeOpen] = useState(false);
 
   const isPreview = location.pathname.startsWith("/preview");
   const basePath = isPreview ? "/preview/admin/quests" : "/admin/quests";
@@ -152,6 +157,23 @@ function QuestsBadgesPage() {
             </>
           )
         }
+        description={
+          <p>
+            Design the quest and badge catalog. Creation is a layout preview
+            until the backend endpoints land.
+          </p>
+        }
+        actions={
+          <button
+            type="button"
+            className="admin-button admin-button--primary"
+            onClick={() =>
+              tab === "badges" ? setBadgeOpen(true) : setQuestOpen(true)
+            }
+          >
+            {tab === "badges" ? "New badge" : "New quest"}
+          </button>
+        }
       />
 
       <AdminTabs
@@ -174,12 +196,13 @@ function QuestsBadgesPage() {
               "Assign or remove an optional badge.",
               "Activate, pause or close a quest.",
               "Read quest completion information.",
+              "Link an organization-sponsored reward to a quest.",
             ]}
           >
             <p>
               The database has <code>Quest</code> and{" "}
               <code>QuestCompletion</code> models, but the backend exposes no
-              quest endpoints yet.
+              quest endpoints and the schema has no organization link yet.
             </p>
           </BackendSupportNotice>
 
@@ -221,6 +244,9 @@ function QuestsBadgesPage() {
           />
         </>
       )}
+
+      {questOpen && <QuestFormModal onClose={() => setQuestOpen(false)} />}
+      {badgeOpen && <BadgeFormModal onClose={() => setBadgeOpen(false)} />}
     </section>
   );
 }

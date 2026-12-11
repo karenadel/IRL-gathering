@@ -1,8 +1,11 @@
+import { useState } from "react";
+
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
 import BackendSupportNotice from "../../admin/components/BackendSupportNotice";
 import DataTable, {
   type DataTableColumn,
 } from "../../admin/components/DataTable";
+import ModerationActionModal from "../../admin/components/ModerationActionModal";
 
 import "../../admin/pages/admin-pages.css";
 
@@ -78,6 +81,8 @@ const columns: DataTableColumn<OutingRow>[] = [
 ];
 
 function ModeratorOutingModerationPage() {
+  const [previewOpen, setPreviewOpen] = useState(false);
+
   return (
     <section className="admin-page">
       <AdminPageHeader
@@ -85,6 +90,21 @@ function ModeratorOutingModerationPage() {
           <>
             Outing <em>moderation</em>
           </>
+        }
+        description={
+          <p>
+            Monitor outings, inspect related reports and preview the removal
+            workflow.
+          </p>
+        }
+        actions={
+          <button
+            type="button"
+            className="admin-button"
+            onClick={() => setPreviewOpen(true)}
+          >
+            Preview actions
+          </button>
         }
       />
 
@@ -136,6 +156,13 @@ function ModeratorOutingModerationPage() {
         emptyMessage="The backend does not expose a moderator outing list yet."
         minWidth={1180}
       />
+
+      {previewOpen && (
+        <ModerationActionModal
+          kind="outing"
+          onClose={() => setPreviewOpen(false)}
+        />
+      )}
     </section>
   );
 }

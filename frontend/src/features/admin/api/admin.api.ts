@@ -90,6 +90,21 @@ export const listAccountSanctions = async (
   return response.data.sanctions;
 };
 
+/**
+ * Platform-wide sanction feed. The moderation endpoint returns every sanction
+ * when `userId` is omitted; both approved moderators and administrators may
+ * read it. This is the data source for the moderation history tab.
+ */
+export const listPlatformSanctions = async (
+  status: "active" | "revoked" | "all" = "all"
+): Promise<AccountSanction[]> => {
+  const response = await api.get<SanctionListResponse>(SANCTIONS_BASE, {
+    params: { status },
+  });
+
+  return response.data.sanctions;
+};
+
 export const revokeAccountSanction = async (
   sanctionId: string
 ): Promise<AccountSanction> => {

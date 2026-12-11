@@ -1,8 +1,11 @@
+import { useState } from "react";
+
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
 import BackendSupportNotice from "../../admin/components/BackendSupportNotice";
 import DataTable, {
   type DataTableColumn,
 } from "../../admin/components/DataTable";
+import ModerationActionModal from "../../admin/components/ModerationActionModal";
 
 import "../../admin/pages/admin-pages.css";
 
@@ -78,6 +81,8 @@ const columns: DataTableColumn<VenueRow>[] = [
 ];
 
 function ModeratorVenueManagementPage() {
+  const [previewOpen, setPreviewOpen] = useState(false);
+
   return (
     <section className="admin-page">
       <AdminPageHeader
@@ -85,6 +90,21 @@ function ModeratorVenueManagementPage() {
           <>
             Venue <em>management</em>
           </>
+        }
+        description={
+          <p>
+            Student-created venue moderation. The queue and action panel are
+            ready; the moderator endpoint is not.
+          </p>
+        }
+        actions={
+          <button
+            type="button"
+            className="admin-button"
+            onClick={() => setPreviewOpen(true)}
+          >
+            Preview actions
+          </button>
         }
       />
 
@@ -123,6 +143,13 @@ function ModeratorVenueManagementPage() {
         emptyMessage="The backend does not expose a moderator venue list yet."
         minWidth={980}
       />
+
+      {previewOpen && (
+        <ModerationActionModal
+          kind="venue"
+          onClose={() => setPreviewOpen(false)}
+        />
+      )}
     </section>
   );
 }
