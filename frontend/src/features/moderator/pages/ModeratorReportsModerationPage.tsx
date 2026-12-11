@@ -381,9 +381,11 @@ function AccountSanctionsTab() {
 }
 
 function ModeratorReportsModerationPage() {
-  const [activeTab, setActiveTab] = useState<"reports" | "sanctions">(
-    "reports"
-  );
+  const [activeTab, setActiveTab] = useState<"reports" | "sanctions">(() => {
+    const requested = new URLSearchParams(window.location.search).get("tab");
+
+    return requested === "sanctions" ? "sanctions" : "reports";
+  });
 
   return (
     <section className="admin-page">

@@ -65,6 +65,10 @@ function ModeratorAccountModal({
   const isSelf = user?.id === account.id;
   const isDeactivated = account.accountState === "deactivated";
   const canIssue = !isSelf && !isDeactivated;
+  const activeSanctionCount = sanctions.filter(
+    (sanction) => sanction.revokedAt === null
+  ).length;
+  const revokedSanctionCount = sanctions.length - activeSanctionCount;
 
   function updateReason(value: string) {
     setReason(value);
@@ -162,11 +166,23 @@ function ModeratorAccountModal({
           </Notice>
         )}
 
-        <CollapsibleSection title="Account details" defaultOpen>
+        <CollapsibleSection title="Profile facts" defaultOpen>
           <div className="admin-detail-grid">
             <div className="admin-detail">
               <span className="admin-detail__label">Account ID</span>
               <span className="admin-detail__value">#{account.id}</span>
+            </div>
+
+            <div className="admin-detail">
+              <span className="admin-detail__label">Email</span>
+              <span className="admin-detail__value">{account.email}</span>
+            </div>
+
+            <div className="admin-detail">
+              <span className="admin-detail__label">Account type</span>
+              <span className="admin-detail__value">
+                {ROLE_LABELS[account.role]}
+              </span>
             </div>
 
             <div className="admin-detail">
@@ -187,6 +203,29 @@ function ModeratorAccountModal({
           </div>
         </CollapsibleSection>
 
+        <CollapsibleSection title="Account activity" defaultOpen>
+          <div className="admin-mini-stats">
+            <div className="admin-mini-stat">
+              <strong className="admin-mini-stat__value">
+                {isLoading ? "—" : sanctions.length}
+              </strong>
+              <span className="admin-mini-stat__label">Total sanctions</span>
+            </div>
+            <div className="admin-mini-stat">
+              <strong className="admin-mini-stat__value">
+                {isLoading ? "—" : activeSanctionCount}
+              </strong>
+              <span className="admin-mini-stat__label">Active sanctions</span>
+            </div>
+            <div className="admin-mini-stat">
+              <strong className="admin-mini-stat__value">
+                {isLoading ? "—" : revokedSanctionCount}
+              </strong>
+              <span className="admin-mini-stat__label">Revoked sanctions</span>
+            </div>
+          </div>
+        </CollapsibleSection>
+
         <CollapsibleSection title="Sanctions & history" defaultOpen>
           <SanctionList
             sanctions={sanctions}
@@ -198,7 +237,7 @@ function ModeratorAccountModal({
           />
         </CollapsibleSection>
 
-        <CollapsibleSection title="Issue a sanction" defaultOpen>
+        <CollapsibleSection title="Account actions" defaultOpen>
           {isSelf && (
             <Notice tone="warning" title="You cannot sanction yourself">
               Choose another account from the directory.
