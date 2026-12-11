@@ -303,12 +303,14 @@ model SavedOuting {
 
   savedAt         DateTime @default(now()) @db.Timestamptz(6)
   reminderEnabled Boolean  @default(false)
+  reminderSentAt  DateTime? @db.Timestamptz(6)
 
   student Student @relation(fields: [studentId], references: [userId])
   outing  Outing  @relation(fields: [outingId], references: [outingId])
 
   @@id([studentId, outingId])
   @@index([outingId])
+  @@index([reminderEnabled, reminderSentAt])
 }
 
 model Review {

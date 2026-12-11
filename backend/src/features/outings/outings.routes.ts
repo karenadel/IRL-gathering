@@ -21,6 +21,7 @@ import {
 import {
   createOutingInputFrom,
   discoveryQueryFrom,
+  hostingQueryFrom,
   outingIdFrom,
   recommendationQueryFrom,
   updateOutingInputFrom,
@@ -105,7 +106,8 @@ outingsRouter.get(
   requireVerifiedEmail,
   async (request, response) => {
     const auth = request.auth as AuthContext;
-    const result = await getHostedOutings(auth.user.userId);
+    const query = hostingQueryFrom(request.query);
+    const result = await getHostedOutings(auth.user.userId, query);
 
     response.status(200).json(result);
   },
