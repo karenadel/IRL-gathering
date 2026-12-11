@@ -62,6 +62,7 @@ model Student {
   hostedOutings     Outing[]
   participations    Participation[]
   savedOutings      SavedOuting[]
+  savedAnnouncements SavedAnnouncement[]
   reviews           Review[]
   offeredRides      CarpoolRide[]
   carpoolRequests   CarpoolRequest[]
@@ -247,7 +248,8 @@ model Outing {
   interestId    Int
 
   title       String  @db.VarChar(200)
-  description String? @db.Text
+  description String  @db.Text
+  imageUrl    String? @db.Text
 
   startAt DateTime @db.Timestamptz(6)
   endAt   DateTime @db.Timestamptz(6)
@@ -301,12 +303,14 @@ model SavedOuting {
 
   savedAt         DateTime @default(now()) @db.Timestamptz(6)
   reminderEnabled Boolean  @default(false)
+  reminderSentAt  DateTime? @db.Timestamptz(6)
 
   student Student @relation(fields: [studentId], references: [userId])
   outing  Outing  @relation(fields: [outingId], references: [outingId])
 
   @@id([studentId, outingId])
   @@index([outingId])
+  @@index([reminderEnabled, reminderSentAt])
 }
 
 model Review {
@@ -406,10 +410,23 @@ model Announcement {
   deletedBy          User?        @relation(fields: [deletedByUserId], references: [userId])
 
   reports Report[]
+  savedByStudents SavedAnnouncement[]
 
   @@index([organizationId])
   @@index([createdByOrganizerId])
   @@index([deletedByUserId])
+}
+
+model SavedAnnouncement {
+  studentId     Int
+  announcementId Int
+  savedAt       DateTime @default(now()) @db.Timestamptz(6)
+
+  student      Student      @relation(fields: [studentId], references: [userId], onDelete: Restrict)
+  announcement Announcement @relation(fields: [announcementId], references: [announcementId], onDelete: Restrict)
+
+  @@id([studentId, announcementId])
+  @@index([announcementId])
 }
 
 // -------------------- Reports and sanctions --------------------

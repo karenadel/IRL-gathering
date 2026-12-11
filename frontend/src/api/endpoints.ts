@@ -25,10 +25,25 @@ const ENDPOINTS = {
 
   ORGANIZATION: {
     ME: "/organizations/me",
+    LOGO: "/organizations/me/logo",
+  },
+
+  ORGANIZER_ANNOUNCEMENTS: {
+    LIST: "/organizer/announcements",
   },
 
   INTERESTS: {
     LIST: "/interests",
+  },
+
+  MODERATION: {
+    USERS: "/moderation/users",
+    ACCOUNT_SANCTIONS: "/moderation/account-sanctions",
+  },
+
+  ADMIN: {
+    MODERATOR_REQUESTS: "/admin/moderator-requests",
+    VENUES: "/admin/venues",
   },
 
   STUDENT_VERIFICATION: {

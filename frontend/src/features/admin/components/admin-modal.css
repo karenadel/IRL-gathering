@@ -1,0 +1,338 @@
+/* Modal + detail panels shared by the admin account and staff flows. */
+
+.admin-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal, 400);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(37, 17, 30, 0.58);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: admin-overlay-in 160ms var(--ease-out) both;
+}
+
+.admin-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+  max-height: min(88vh, 920px);
+  border: 1px solid var(--pink-100);
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow:
+    0 28px 80px rgba(37, 17, 30, 0.32),
+    0 4px 16px rgba(37, 17, 30, 0.18);
+  animation: admin-modal-in 200ms var(--ease-out) both;
+}
+
+.admin-modal--lg {
+  width: min(780px, 100%);
+}
+
+.admin-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 24px 18px;
+  border-bottom: 1px solid var(--pink-100);
+}
+
+.admin-modal__heading {
+  min-width: 0;
+}
+
+.admin-modal__heading h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(25px, 3vw, 32px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.admin-modal__heading p {
+  margin: 7px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.admin-modal__close {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font: 400 24px/1 var(--font-body);
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    color 150ms ease;
+}
+
+.admin-modal__close:hover {
+  background: var(--pink-25);
+  color: var(--text-primary);
+}
+
+.admin-modal__close:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(216, 101, 150, 0.45);
+}
+
+.admin-modal__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 24px;
+}
+
+.admin-modal__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 15px 24px;
+  border-top: 1px solid var(--pink-100);
+  background: var(--cream-50);
+}
+
+.admin-confirm__body p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-body);
+}
+
+.admin-confirm__body p + p {
+  margin-top: 10px;
+}
+
+/* ---------- detail head ---------- */
+
+.admin-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding: 15px 16px;
+  border: 1px solid var(--pink-100);
+  border-radius: 4px;
+  background: linear-gradient(135deg, var(--cream-50), #ffffff);
+}
+
+.admin-detail-head__avatar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle at 35% 30%, #ffd6e8 0%, var(--pink-300) 100%);
+  color: var(--plum-700);
+  font: 700 15px/1 var(--font-body);
+}
+
+.admin-detail-head__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-detail-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-detail-head strong {
+  display: block;
+  font-size: 15px;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.admin-detail-head div > span:not(.admin-badge) {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- detail grid ---------- */
+
+.admin-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin-bottom: 20px;
+}
+
+.admin-detail {
+  min-width: 0;
+}
+
+.admin-detail--full {
+  grid-column: 1 / -1;
+}
+
+.admin-detail__label {
+  display: block;
+  margin-bottom: 5px;
+  font: 600 10px/1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.admin-detail__value {
+  display: block;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- sections ---------- */
+
+.admin-section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--pink-100);
+}
+
+.admin-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.admin-section h3 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--plum-700);
+}
+
+.admin-section__head h3 {
+  margin-bottom: 0;
+}
+
+.admin-section .admin-button {
+  margin-top: 4px;
+}
+
+/* ---------- sanction cards ---------- */
+
+.admin-sanction-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-sanction {
+  padding: 13px 15px;
+  border: 1px solid var(--pink-100);
+  border-radius: 4px;
+  background: var(--cream-50);
+}
+
+.admin-sanction__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-sanction__reason {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-body);
+  overflow-wrap: anywhere;
+}
+
+.admin-sanction__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+@media (max-width: 620px) {
+  .admin-modal-overlay {
+    padding: 12px;
+  }
+
+  .admin-modal {
+    max-height: calc(100dvh - 24px);
+  }
+
+  .admin-modal__head,
+  .admin-modal__body,
+  .admin-modal__footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .admin-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-detail--full {
+    grid-column: auto;
+  }
+}
+
+@keyframes admin-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes admin-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-modal-overlay,
+  .admin-modal {
+    animation: none;
+  }
+
+  .admin-modal__close {
+    transition: none;
+  }
+}

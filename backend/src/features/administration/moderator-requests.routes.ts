@@ -31,6 +31,7 @@ administrationRouter.get(
             userId: true,
             fullName: true,
             email: true,
+            accountState: true,
             emailVerifiedAt: true,
             createdAt: true,
           },
@@ -43,6 +44,7 @@ administrationRouter.get(
         userId: String(moderator.userId),
         fullName: moderator.user.fullName,
         email: moderator.user.email,
+        accountState: moderator.user.accountState,
         status: moderator.approvalStatus,
         requestedAt: moderator.requestedAt,
         decidedAt: moderator.decidedAt,
@@ -69,7 +71,10 @@ administrationRouter.post(
       throw new AppError(400, "VALIDATION_ERROR", "decision must be approved or rejected");
     }
 
-    const reason = optionalString(data.reason, "reason", 1000);
+    // Approval has no reason field; rejection may record an optional explanation.
+    const reason = decision === "rejected"
+      ? optionalString(data.reason, "reason", 1000)
+      : null;
 
     const applicant = await prisma.moderator.findUnique({
       where: { userId },

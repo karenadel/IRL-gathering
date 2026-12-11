@@ -1,0 +1,261 @@
+const jsonContent = (schema: object) => ({
+  content: { "application/json": { schema } },
+});
+
+const errorResponse = (description: string) => ({
+  description,
+  ...jsonContent({ $ref: "#/components/schemas/ErrorResponse" }),
+});
+
+export const administrationOpenApiPaths = {
+  "/api/admin/administrators": {
+    get: {
+      tags: ["Administration"],
+      summary: "List administrator accounts",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        { in: "query", name: "search", schema: { type: "string", maxLength: 150 } },
+        { in: "query", name: "page", schema: { type: "integer", minimum: 1, default: 1 } },
+      ],
+      responses: {
+        "200": {
+          description: "Administrator directory (25 per page)",
+          ...jsonContent({
+            type: "object",
+            required: ["administrators", "page", "pageSize", "total", "hasMore"],
+            properties: {
+              administrators: {
+                type: "array",
+                items: {
+                  type: "object",
+                  required: ["id", "fullName", "email", "accountState", "createdAt", "createdByAdminId"],
+                  properties: {
+                    id: { type: "string" },
+                    fullName: { type: "string" },
+                    email: { type: "string" },
+                    accountState: { type: "string" },
+                    createdAt: { type: "string", format: "date-time" },
+                    createdByAdminId: { type: "string", nullable: true },
+                  },
+                },
+              },
+              page: { type: "integer" },
+              pageSize: { type: "integer" },
+              total: { type: "integer" },
+              hasMore: { type: "boolean" },
+            },
+          }),
+        },
+        "400": errorResponse("Invalid search or page"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Administrator role required"),
+      },
+    },
+  },
+  "/api/admin/accounts/{userId}": {
+    get: {
+      tags: ["Administration"],
+      summary: "View account details and moderation counts",
+      description: "Administrator-only. Includes private contact and role-specific fields; never exposed through the shared directory.",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        {
+          in: "path",
+          name: "userId",
+          required: true,
+          schema: { type: "integer", minimum: 1 },
+        },
+      ],
+      responses: {
+        "200": {
+          description: "Account detail",
+          ...jsonContent({
+            type: "object",
+            required: ["account"],
+            properties: {
+              account: {
+                type: "object",
+                required: ["id", "fullName", "email", "contact", "gender", "role", "accountState", "emailVerifiedAt", "createdAt", "student", "organizer", "moderator", "administrator", "counts"],
+                properties: {
+                  id: { type: "string" },
+                  fullName: { type: "string" },
+                  email: { type: "string" },
+                  contact: { type: "string" },
+                  gender: { type: "string" },
+                  role: { type: "string" },
+                  accountState: { type: "string" },
+                  emailVerifiedAt: { type: "string", format: "date-time", nullable: true },
+                  createdAt: { type: "string", format: "date-time" },
+                  student: {
+                    type: "object",
+                    nullable: true,
+                    properties: {
+                      academicYear: { type: "integer" },
+                      budgetPreference: { type: "string", nullable: true },
+                      onboardingCompletedAt: { type: "string", format: "date-time", nullable: true },
+                    },
+                  },
+                  organizer: {
+                    type: "object",
+                    nullable: true,
+                    properties: {
+                      organization: {
+                        type: "object",
+                        nullable: true,
+                        properties: {
+                          id: { type: "string" },
+                          name: { type: "string" },
+                          type: { type: "string" },
+                          logoUrl: { type: "string", format: "uri", nullable: true },
+                        },
+                      },
+                    },
+                  },
+                  moderator: {
+                    type: "object",
+                    nullable: true,
+                    properties: {
+                      approvalStatus: { type: "string", enum: ["pending", "approved", "rejected"] },
+                      requestedAt: { type: "string", format: "date-time" },
+                      decidedAt: { type: "string", format: "date-time", nullable: true },
+                      decisionReason: { type: "string", nullable: true },
+                      createdByAdminId: { type: "string", nullable: true },
+                    },
+                  },
+                  administrator: {
+                    type: "object",
+                    nullable: true,
+                    properties: { createdByAdminId: { type: "string", nullable: true } },
+                  },
+                  counts: {
+                    type: "object",
+                    required: ["reportsAgainst", "activeSanctions", "completedOutings"],
+                    properties: {
+                      reportsAgainst: { type: "integer" },
+                      activeSanctions: { type: "integer" },
+                      completedOutings: { type: "integer" },
+                    },
+                  },
+                },
+              },
+            },
+          }),
+        },
+        "400": errorResponse("Invalid user ID"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Administrator role required"),
+        "404": errorResponse("Account not found"),
+      },
+    },
+  },
+  "/api/admin/moderator-requests": {
+    get: {
+      tags: ["Administration"],
+      summary: "List verified moderator applications",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        {
+          in: "query",
+          name: "status",
+          schema: {
+            type: "string",
+            enum: ["pending", "approved", "rejected", "all"],
+            default: "pending",
+          },
+        },
+      ],
+      responses: {
+        "200": {
+          description: "Moderator application queue with account state per request",
+          ...jsonContent({
+            type: "object",
+            required: ["requests"],
+            properties: {
+              requests: {
+                type: "array",
+                items: {
+                  type: "object",
+                  required: ["userId", "fullName", "email", "accountState", "status", "requestedAt", "decidedAt", "decisionReason"],
+                  properties: {
+                    userId: { type: "string" },
+                    fullName: { type: "string" },
+                    email: { type: "string" },
+                    accountState: { type: "string" },
+                    status: { type: "string" },
+                    requestedAt: { type: "string", format: "date-time" },
+                    decidedAt: { type: "string", format: "date-time", nullable: true },
+                    decisionReason: { type: "string", nullable: true },
+                  },
+                },
+              },
+            },
+          }),
+        },
+        "400": errorResponse("Status filter is invalid"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Administrator role required"),
+      },
+    },
+  },
+  "/api/admin/moderator-requests/{userId}/decision": {
+    post: {
+      tags: ["Administration"],
+      summary: "Approve or reject a pending moderator application",
+      description: "Approvals require only a decision and record no reason. A rejection may include an optional reason (up to 1000 characters).",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        {
+          in: "path",
+          name: "userId",
+          required: true,
+          schema: { type: "integer", minimum: 1 },
+        },
+      ],
+      requestBody: {
+        required: true,
+        ...jsonContent({
+          type: "object",
+          required: ["decision"],
+          properties: {
+            decision: {
+              type: "string",
+              enum: ["approved", "rejected"],
+            },
+            reason: {
+              type: "string",
+              maxLength: 1000,
+              nullable: true,
+              description: "Optional for rejection; ignored for approval.",
+            },
+          },
+        }),
+      },
+      responses: {
+        "200": {
+          description: "Application decided; approval returns decisionReason: null",
+          ...jsonContent({
+            type: "object",
+            required: ["request"],
+            properties: {
+              request: {
+                type: "object",
+                required: ["userId", "status", "decidedAt", "decisionReason"],
+                properties: {
+                  userId: { type: "string" },
+                  status: { type: "string", enum: ["approved", "rejected"] },
+                  decidedAt: { type: "string", format: "date-time" },
+                  decisionReason: { type: "string", nullable: true },
+                },
+              },
+            },
+          }),
+        },
+        "400": errorResponse("Decision is invalid"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Administrator role required"),
+        "404": errorResponse("Moderator application not found"),
+        "409": errorResponse("Application is unverified or already decided"),
+      },
+    },
+  },
+} as const;
