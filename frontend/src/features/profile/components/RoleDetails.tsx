@@ -245,40 +245,6 @@ function ModeratorDetails({
   );
 }
 
-function AdministratorDetails({ preview }: Pick<RoleDetailsProps, "preview">) {
-  const role = ROLE_PRESENTATION.administrator;
-
-  return (
-    <ProfileCard
-      icon="shield"
-      title="Administrator access"
-      description="Platform-wide tools available to your account."
-    >
-      <dl className="profile-facts profile-facts--two">
-        <div className="profile-fact">
-          <dt>Access level</dt>
-          <dd>{role.label}</dd>
-        </div>
-
-        <div className="profile-fact">
-          <dt>Workspace</dt>
-          <dd>{role.workspaceLabel}</dd>
-        </div>
-      </dl>
-
-      <p className="profile-card__note">{role.capabilities}</p>
-
-      <Link
-        className="profile-inline-link"
-        to={preview ? role.previewWorkspacePath : role.workspacePath}
-      >
-        Open admin workspace
-        <ProfileIcon name="arrow" size={14} />
-      </Link>
-    </ProfileCard>
-  );
-}
-
 function RoleDetails({
   profile,
   account,
@@ -308,9 +274,6 @@ function RoleDetails({
 
     case "moderator":
       return <ModeratorDetails account={account} preview={preview} />;
-
-    case "administrator":
-      return <AdministratorDetails preview={preview} />;
 
     default:
       return null;

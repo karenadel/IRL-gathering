@@ -81,8 +81,6 @@ function ProfileHeader({
                 <ApprovalBadge status={account.moderatorApprovalStatus} />
               )}
           </div>
-
-          <p className="profile-hero__tagline">{role.tagline}</p>
         </div>
 
         <div className="profile-hero__actions">

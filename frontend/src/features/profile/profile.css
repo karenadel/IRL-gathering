@@ -655,16 +655,6 @@
   margin-top: 16px;
 }
 
-.profile-hero__tagline {
-  margin: 16px 0 0;
-  max-width: 44ch;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: 15px;
-  line-height: 1.5;
-  color: rgba(255, 244, 222, 0.72);
-}
-
 .profile-hero__actions {
   display: flex;
   flex-direction: column;
@@ -1432,11 +1422,6 @@
   .profile-hero__name-row,
   .profile-hero__badges {
     justify-content: center;
-  }
-
-  .profile-hero__tagline {
-    margin-left: auto;
-    margin-right: auto;
   }
 
   .profile-hero__actions {

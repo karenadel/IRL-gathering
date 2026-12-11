@@ -2,7 +2,6 @@ import type { Gender, UserRole } from "../../auth/types/auth.types";
 
 export interface RolePresentation {
   label: string;
-  tagline: string;
   capabilities: string;
   workspaceLabel: string;
   workspacePath: string;
@@ -12,7 +11,6 @@ export interface RolePresentation {
 export const ROLE_PRESENTATION: Record<UserRole, RolePresentation> = {
   student: {
     label: "Student",
-    tagline: "Campus life, curated around the things you actually enjoy.",
     capabilities: "Discover outings and join the ones that feel right.",
     workspaceLabel: "Your home",
     workspacePath: "/home",
@@ -20,7 +18,6 @@ export const ROLE_PRESENTATION: Record<UserRole, RolePresentation> = {
   },
   organizer: {
     label: "Organizer",
-    tagline: "Bring people together around something worth showing up for.",
     capabilities: "Publish announcements and manage your organization.",
     workspaceLabel: "Announcements",
     workspacePath: "/organizer/announcements",
@@ -28,7 +25,6 @@ export const ROLE_PRESENTATION: Record<UserRole, RolePresentation> = {
   },
   moderator: {
     label: "Moderator",
-    tagline: "Keep the community safe, welcoming, and genuinely human.",
     capabilities: "Review reports, venues, outings, and announcements.",
     workspaceLabel: "Moderator workspace",
     workspacePath: "/moderator/overview",
@@ -36,7 +32,6 @@ export const ROLE_PRESENTATION: Record<UserRole, RolePresentation> = {
   },
   administrator: {
     label: "Administrator",
-    tagline: "Steward the platform so every gathering starts on solid ground.",
     capabilities: "Manage accounts, staff, interests, venues, and statistics.",
     workspaceLabel: "Admin workspace",
     workspacePath: "/admin/overview",
