@@ -44,6 +44,7 @@ const cookies = {};
 const createdUserIds = [];
 const createdInterestIds = [];
 const createdVenueIds = [];
+const createdOutingIds = [];
 let server;
 let baseUrl;
 
@@ -156,6 +157,7 @@ after(async () => {
 
   if (createdUserIds.length > 0) {
     await prisma.$transaction(async (tx) => {
+      await tx.outing.deleteMany({ where: { outingId: { in: createdOutingIds } } });
       await tx.studentInterest.deleteMany({
         where: {
           OR: [
@@ -379,6 +381,39 @@ test("Pair A interest catalog and student selections", async (t) => {
     assert.equal(invalid.status, 400);
     assert.equal(invalid.json.error.code, "INVALID_INTEREST_ID");
   });
+});
+
+test("admin venue deletion refuses referenced venues and non-admins", async () => {
+  const created = await call("/api/admin/venues", {
+    method: "POST", cookie: cookies.admin,
+    body: { name: `Deletion venue ${run}`, address: `Address ${run}` },
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.json));
+  const venueId = Number(created.json.id);
+  createdVenueIds.push(venueId);
+  const path = `/api/admin/venues/${venueId}`;
+  assert.equal((await call(path, { method: "DELETE", cookie: cookies.studentA })).status, 403);
+  assert.equal((await call(path, { method: "DELETE" })).status, 401);
+  assert.equal((await call("/api/admin/venues/abc", { method: "DELETE", cookie: cookies.admin })).status, 400);
+  assert.equal((await call("/api/admin/venues/2147483647", { method: "DELETE", cookie: cookies.admin })).status, 404);
+  const interest = await createInterest(cookies.studentA, "deletion");
+  const outing = await prisma.outing.create({
+    data: {
+      hostStudentId: users.studentA.userId, venueId, interestId: interest.id,
+      title: `Venue history ${run}`, description: "Retain the venue used by this outing",
+      startAt: new Date(Date.now() + 86_400_000),
+      endAt: new Date(Date.now() + 90_000_000), capacity: 5,
+    },
+  });
+  createdOutingIds.push(outing.outingId);
+  const inUse = await call(path, { method: "DELETE", cookie: cookies.admin });
+  assert.equal(inUse.status, 409, JSON.stringify(inUse.json));
+  assert.equal(inUse.json.error.code, "VENUE_IN_USE");
+  await prisma.outing.delete({ where: { outingId: outing.outingId } });
+  createdOutingIds.pop();
+  assert.equal((await call(path, { method: "DELETE", cookie: cookies.admin })).status, 204);
+  assert.equal((await call(path, { method: "DELETE", cookie: cookies.admin })).status, 404);
+  assert.match(openApiDocument.paths["/api/admin/venues/{id}"].delete.description, /history/);
 });
 
 test("Pair A student and administrator venue catalog", async (t) => {

@@ -9,14 +9,14 @@
 | Account deletion | `DELETE /api/admin/accounts/:userId` with `{ deletionPassword }` | **Danger zone** on a non-deleted account's Manage view. Confirmation explains the soft delete and asks for the separate owner password; it is never stored. Success closes the view and refreshes the list. Deleted non-admin accounts are read-only and appear under **Deleted (archive)**; deleted administrators remain listed in Staff → Administrators with a Deleted badge. |
 | `/admin/staff` | `GET /api/admin/moderator-requests`, `POST /api/admin/moderator-requests/:userId/decision`, `GET /api/admin/administrators` | Moderator application state and decisions; administrator tab with search, Load more, deletion state/absolute badge, and Manage. Approve shows no reason field; reject has an optional reason. Only the signed-in absolute admin sees **Delete administrator**, and never for self or the absolute admin. |
 | Organizer onboarding | `POST /api/organizations/me`, then `PUT /api/organizations/me/logo` | Optional PNG/JPEG/WebP logo up to 2 MB. Retry failed upload without creating the organization again. |
-| Admin interests/venues | `GET /api/interests`, `POST /api/admin/interests`, `GET/POST /api/admin/venues` | Interest listing/official creation; venue listing/creation. Interest-create browser test still pending. |
+| Admin interests/venues | `GET /api/interests`, `POST /api/admin/interests`, `GET/POST/DELETE /api/admin/venues` | Interest listing/official creation; venue listing/creation and confirmed delete of unused venues. Browser checks still pending. |
 
 Swagger contracts: `/api/docs/`. Account detail and administrator directory are **administrator-only**. The shared moderation directory is available to approved moderators and admins; it does not expose private account detail.
 
 ## Not connected: leave controls unavailable
 
 - Direct account deactivate/reactivate; staff account creation/editing: no backend endpoints. Suspension/ban through sanctions is **not** direct deactivation. Account **soft deletion is now wired** as described above: it needs the privately configured owner deletion hash, and the admin-only archive shows deletion time/actor. Do not add a restore button. Under D-035, currently implemented public outings/announcements of deleted owners are hidden; retained reactions/memories/comments belong to a future feature and must mask the author when they land.
-- Admin interest/venue deletion and venue edit/availability are not connected. Venue and announcement **approval queues are not part of the plan**.
+- Admin interest deletion and venue edit/availability are not connected. Venue deletion is wired only for unused venues. Venue and announcement **approval queues are not part of the plan**.
 - Report decisions/content removal, quests/badges, statistics/reports: routed pages are notices/disabled UI, not functioning workflows. Do not enable until the matching backend slice exists and is tested.
 - Moderator venue/announcement/outing moderation: do not turn the removed approval proposals into API calls.
 
@@ -46,4 +46,4 @@ The administrator's **Add official interest** form now calls the implemented `PO
 
 ## Planned: admin interest/venue deletion (NOT IMPLEMENTED)
 
-Admins currently have **no** interest or venue delete endpoint. Only a student can delete their own unused custom interest through the student endpoint. Do not add active Delete controls to `/admin/interests` or `/admin/venues` yet: removing an interest already selected by students or a venue referenced by outings can lose or break history. The backend will decide the allowed targets and in-use error, then publish the actual Swagger contract before frontend connects confirmation buttons. This is separate from user-account deletion.
+Admins can delete an **unused** venue through the confirmed `/admin/venues` action; `DELETE /api/admin/venues/:id` rejects venues referenced by any outing (409). Only students can currently delete their own unused custom interests; admin interest deletion still lacks a settled ownership rule and a backend route. Do not add an active Delete control to `/admin/interests` until that rule and the in-use guard are implemented. This is separate from user-account deletion.

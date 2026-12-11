@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 
-import { createAdminVenue } from "../api/admin.api";
+import { createAdminVenue, deleteAdminVenue } from "../api/admin.api";
 import AdminPageHeader from "../components/AdminPageHeader";
 import BackendSupportNotice from "../components/BackendSupportNotice";
+import ConfirmDialog from "../components/ConfirmDialog";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Modal from "../components/Modal";
 import Notice from "../components/Notice";
@@ -69,6 +70,26 @@ function VenueManagementPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminVenue | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  async function confirmDelete() {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteAdminVenue(deleteTarget.id);
+      setNotice(`“${deleteTarget.name}” was deleted.`);
+      setSelectedId(null);
+      setDeleteTarget(null);
+      refetch();
+    } catch (error) {
+      setDeleteError(getApiError(error).message);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   const areas = useMemo(
     () =>
@@ -211,6 +232,10 @@ function VenueManagementPage() {
             onClick={() => setSelectedId(venue.id)}
           >
             View
+          </button>
+          <button type="button" className="admin-button admin-button--small admin-button--danger"
+            onClick={() => { setDeleteError(null); setDeleteTarget(venue); }}>
+            Delete
           </button>
         </div>
       ),
@@ -476,6 +501,20 @@ function VenueManagementPage() {
             {formError && <Notice tone="error">{formError}</Notice>}
           </form>
         </Modal>
+      )}
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title={`Delete ${deleteTarget.name}?`}
+          confirmLabel="Delete venue"
+          tone="danger"
+          isBusy={deleting}
+          error={deleteError}
+          onClose={() => { if (!deleting) setDeleteTarget(null); }}
+          onConfirm={() => void confirmDelete()}
+        >
+          <p>Only venues with no outing history can be deleted. This cannot be undone.</p>
+        </ConfirmDialog>
       )}
     </section>
   );

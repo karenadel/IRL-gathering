@@ -176,3 +176,7 @@ export const createAdminVenue = async (
 
   return response.data;
 };
+
+export const deleteAdminVenue = async (id: string): Promise<void> => {
+  await api.delete(`${VENUES_BASE}/${encodeURIComponent(id)}`);
+};
