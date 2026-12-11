@@ -18,7 +18,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
 import Notice from "./Notice";
 import SanctionList from "./SanctionList";
-import { AccountStateBadge, ApprovalBadge } from "./StatusBadge";
+import { AccountStateBadge, ApprovalBadge, StatusBadge } from "./StatusBadge";
 
 import "./admin-modal.css";
 
@@ -78,7 +78,7 @@ function ModeratorDetailsModal({
 
     if (revoked) {
       setSanctionToRevoke(null);
-      setNotice("Sanction revoked. The account state was recalculated.");
+      setNotice("Sanction revoked and account state recalculated.");
       onChanged();
     }
   }
@@ -107,7 +107,7 @@ function ModeratorDetailsModal({
     <>
       <Modal
         title={request.fullName}
-        description={`Moderator · ${request.email}`}
+        description={`Moderator · #${request.userId}`}
         onClose={onClose}
         size="lg"
         footer={
@@ -141,11 +141,14 @@ function ModeratorDetailsModal({
           <span className="admin-detail-head__avatar" aria-hidden="true">
             {getInitials(request.fullName)}
           </span>
-          <div>
+          <div className="admin-detail-head__meta">
             <strong>{request.fullName}</strong>
             <span>{request.email}</span>
           </div>
-          <ApprovalBadge status={request.status} />
+          <div className="admin-badge-row">
+            <StatusBadge tone="info">Moderator</StatusBadge>
+            <ApprovalBadge status={request.status} />
+          </div>
         </div>
 
         {notice && (
@@ -220,13 +223,6 @@ function ModeratorDetailsModal({
               </>
             )}
           </div>
-
-          {detail && (
-            <p className="admin-table-hint">
-              Contact and gender come from the administrator-only account detail
-              endpoint. Moderator application decisions record no reason.
-            </p>
-          )}
         </CollapsibleSection>
 
         <CollapsibleSection title="Sanctions & history" defaultOpen>
@@ -246,22 +242,22 @@ function ModeratorDetailsModal({
         </CollapsibleSection>
 
         <CollapsibleSection title="Password reset">
-          <p className="admin-muted">
-            Send a reset code to this moderator&apos;s email using the existing
-            forgot-password flow. Stored passwords are never displayed or
-            handled by the admin interface.
-          </p>
+          <div className="admin-modal-form__actions">
+            <span className="admin-muted">
+              Send a reset code to this moderator&apos;s email via the forgot-password flow.
+            </span>
 
-          <button
-            type="button"
-            className="admin-button"
-            onClick={() => {
-              setResetError(null);
-              setResetConfirmOpen(true);
-            }}
-          >
-            Send password reset code
-          </button>
+            <button
+              type="button"
+              className="admin-button"
+              onClick={() => {
+                setResetError(null);
+                setResetConfirmOpen(true);
+              }}
+            >
+              Send password reset code
+            </button>
+          </div>
         </CollapsibleSection>
       </Modal>
 
@@ -276,9 +272,9 @@ function ModeratorDetailsModal({
           onClose={closeRevokeConfirm}
         >
           <p>
-            This revokes the {sanctionToRevoke.type} for{" "}
-            <strong>{request.fullName}</strong>. The sanction record is kept
-            with its revocation history; it is not deleted.
+            Revoke the {sanctionToRevoke.type} for{" "}
+            <strong>{request.fullName}</strong>? The record remains in sanction
+            history.
           </p>
         </ConfirmDialog>
       )}
@@ -296,9 +292,7 @@ function ModeratorDetailsModal({
           }}
         >
           <p>
-            This sends a reset code to <strong>{request.email}</strong> through
-            the existing forgot-password flow. You will not see or set their
-            password.
+            Send a password reset code to <strong>{request.email}</strong>?
           </p>
         </ConfirmDialog>
       )}

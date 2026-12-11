@@ -1,3 +1,4 @@
+
 import { useMemo, useState } from "react";
 
 import Toast from "../../../shared/components/Toast";
@@ -65,18 +66,26 @@ function StaffManagementPage() {
   } = useModeratorRequests(status, {
     enabled: tab === "moderators",
   });
-  const adminDirectory = useAdministrators(adminSearch, tab === "administrators");
+
+  const adminDirectory = useAdministrators(
+    adminSearch,
+    tab === "administrators"
+  );
 
   const adminColumns: DataTableColumn<AdministratorEntry>[] = [
     {
       key: "name",
       header: "Name",
-      render: (admin) => <span className="admin-table__primary">{admin.fullName}</span>,
+      render: (admin) => (
+        <span className="admin-table__primary">{admin.fullName}</span>
+      ),
     },
     {
       key: "email",
       header: "Email",
-      render: (admin) => <span className="admin-table__secondary">{admin.email}</span>,
+      render: (admin) => (
+        <span className="admin-table__secondary">{admin.email}</span>
+      ),
     },
     {
       key: "state",
@@ -84,15 +93,23 @@ function StaffManagementPage() {
       render: (admin) => (
         <div className="admin-badge-row">
           <AccountStateBadge state={admin.accountState} />
-          {admin.isAbsolute && <StatusBadge tone="info">Absolute</StatusBadge>}
-          {admin.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
+          {admin.isAbsolute && (
+            <StatusBadge tone="info">Absolute</StatusBadge>
+          )}
+          {admin.deletedAt && (
+            <StatusBadge tone="danger">Deleted</StatusBadge>
+          )}
         </div>
       ),
     },
     {
       key: "created",
       header: "Created",
-      render: (admin) => <span className="admin-table__secondary">{formatAdminDate(admin.createdAt)}</span>,
+      render: (admin) => (
+        <span className="admin-table__secondary">
+          {formatAdminDate(admin.createdAt)}
+        </span>
+      ),
     },
     {
       key: "actions",
@@ -113,6 +130,7 @@ function StaffManagementPage() {
 
   const filteredRequests = useMemo(() => {
     const query = search.trim().toLowerCase();
+
     if (!query) return requests;
 
     return requests.filter(
@@ -124,9 +142,11 @@ function StaffManagementPage() {
 
   const selectedRequest =
     filteredRequests.find((request) => request.userId === selectedId) ?? null;
+
   const selectedAdministrator =
-    adminDirectory.administrators.find((admin) => admin.id === selectedAdminId) ??
-    null;
+    adminDirectory.administrators.find(
+      (admin) => admin.id === selectedAdminId
+    ) ?? null;
 
   const columns: DataTableColumn<ModeratorStaff>[] = [
     {
@@ -200,7 +220,7 @@ function StaffManagementPage() {
       setNotice(
         decisionTarget.decision === "approved"
           ? `${decisionTarget.request.fullName} was approved as a moderator.`
-          : `${decisionTarget.request.fullName}'s application was rejected.`
+          : `${decisionTarget.request.fullName} 's application was rejected.`
       );
     }
 
@@ -220,7 +240,6 @@ function StaffManagementPage() {
             Staff <em>management</em>
           </>
         }
-        description="Review moderator applications and manage staff account access."
       />
 
       <AdminTabs
@@ -291,10 +310,7 @@ function StaffManagementPage() {
             }
           />
 
-          <p className="admin-table-hint">
-            Applications appear here after the applicant verifies their email.
-            Account state is returned with each application.
-          </p>
+          <div className="admin-table-footer" />
 
           <BackendSupportNotice
             title="Staff creation and editing require backend support"
@@ -306,8 +322,8 @@ function StaffManagementPage() {
           >
             <p>
               The table above uses the real moderator application workflow.
-              Creating and editing staff records cannot be implemented until the
-              backend exposes the corresponding endpoints.
+              Creating and editing staff records require dedicated backend
+              endpoints.
             </p>
           </BackendSupportNotice>
         </>
@@ -317,46 +333,92 @@ function StaffManagementPage() {
             <span className="admin-staff-admin__avatar" aria-hidden="true">
               {user?.fullName?.charAt(0).toUpperCase() ?? "A"}
             </span>
+
             <div>
               <span className="admin-staff-admin__eyebrow">
                 Signed in as
               </span>
-              <strong>
-                {user?.fullName ?? "Administrator preview"}
-              </strong>
-              <span>{user?.email ?? "No session in preview mode"}</span>
+              <strong>{user?.fullName ?? "Administrator preview"}</strong>
+              <span>{user?.email ?? "Preview session"}</span>
             </div>
-            {user && (
-              <AccountStateBadge state={user.accountState} />
-            )}
+
+            {user && <AccountStateBadge state={user.accountState} />}
           </div>
 
-          <label className="admin-field">
-            <span>Search administrators</span>
-            <input type="search" value={adminSearch} maxLength={150}
-              onChange={(event) => setAdminSearch(event.target.value)}
-              placeholder="Search by name or email" />
-          </label>
+          <div className="admin-toolbar admin-toolbar--single">
+            <label className="admin-field">
+              <span>Search administrators</span>
+              <input
+                type="search"
+                value={adminSearch}
+                maxLength={150}
+                onChange={(event) => setAdminSearch(event.target.value)}
+                placeholder="Search by name or email"
+              />
+            </label>
+          </div>
+
           {adminDirectory.error && (
             <Notice tone="error" title="Couldn't load administrators">
               {adminDirectory.error}{" "}
-              <button type="button" className="admin-link-button" onClick={adminDirectory.refetch}>Try again</button>
+              <button
+                type="button"
+                className="admin-link-button"
+                onClick={adminDirectory.refetch}
+              >
+                Try again
+              </button>
             </Notice>
           )}
-          <DataTable columns={adminColumns} rows={adminDirectory.administrators}
-            getRowKey={(admin) => admin.id} caption="Administrators"
-            isLoading={adminDirectory.loading && adminDirectory.administrators.length === 0}
-            emptyTitle={adminDirectory.error ? "Administrators unavailable" : "No administrators found"}
-            emptyMessage="Try another search or retry the request." />
+
+          <DataTable
+            columns={adminColumns}
+            rows={adminDirectory.administrators}
+            getRowKey={(admin) => admin.id}
+            caption="Administrators"
+            isLoading={
+              adminDirectory.loading &&
+              adminDirectory.administrators.length === 0
+            }
+            emptyTitle={
+              adminDirectory.error
+                ? "Administrators unavailable"
+                : "No administrators found"
+            }
+            emptyMessage="Try another search or retry the request."
+          />
+
           {adminDirectory.hasMore && (
-            <button type="button" className="admin-button" disabled={adminDirectory.loading}
-              onClick={() => void adminDirectory.loadMore()}>
-              {adminDirectory.loading ? "Loading…" : "Load more administrators"}
-            </button>
+            <div className="admin-table-footer">
+              <span />
+              <button
+                type="button"
+                className="admin-button"
+                disabled={adminDirectory.loading}
+                onClick={() => void adminDirectory.loadMore()}
+              >
+                {adminDirectory.loading
+                  ? "Loading…"
+                  : "Load more administrators"}
+              </button>
+            </div>
           )}
-          <BackendSupportNotice title="Staff creation and editing still need backend support"
-            items={["Create a moderator or administrator account.", "Edit another staff member.", "Deactivate or reactivate staff accounts."]}>
-            <p>The directory above is live. Only the absolute administrator can soft-delete a regular administrator, using the separate owner deletion password; creation, editing and other state changes remain unavailable until their guarded backend routes exist.</p>
+
+          <BackendSupportNotice
+            title="Staff creation and editing require backend support"
+            items={[
+              "Create a moderator or administrator account.",
+              "Edit another staff member.",
+              "Deactivate or reactivate staff accounts.",
+            ]}
+          >
+            <p>
+              The directory above is live. Only the absolute administrator
+              can soft-delete a regular administrator, using the separate
+              owner deletion password; creation, editing and other state
+              changes remain unavailable until their guarded backend routes
+              exist.
+            </p>
           </BackendSupportNotice>
         </div>
       )}

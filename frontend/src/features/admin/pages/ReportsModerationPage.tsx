@@ -94,7 +94,6 @@ function ReportsModerationPage() {
             Reports &amp; <em>moderation</em>
           </>
         }
-        description="Review reports against outings and announcements, inspect the reported content, and record a decision. Report data is not available until the backend exposes report endpoints."
       />
 
       <BackendSupportNotice
@@ -110,8 +109,7 @@ function ReportsModerationPage() {
       >
         <p>
           The database has a <code>Report</code> model, but the backend exposes
-          no report routes. No report rows, decisions or sanctions are shown
-          here because the frontend cannot retrieve them.
+          no report routes yet.
         </p>
       </BackendSupportNotice>
 
@@ -138,18 +136,13 @@ function ReportsModerationPage() {
         </label>
       </div>
 
-      <p className="admin-table-hint">
-        These controls are disabled because the backend does not yet expose
-        report filtering.
-      </p>
-
       <DataTable
         columns={columns}
         rows={[]}
         getRowKey={(report) => report.id}
         caption="Submitted reports"
         emptyTitle="Report data is unavailable"
-        emptyMessage="The backend does not expose a reports endpoint yet, so no reports can be displayed."
+        emptyMessage="The backend does not expose a reports endpoint yet."
         minWidth={1100}
       />
     </section>

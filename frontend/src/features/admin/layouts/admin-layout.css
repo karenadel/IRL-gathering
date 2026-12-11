@@ -1,5 +1,5 @@
-/* Admin dashboard shell. Mirrors the organizer dashboard composition while
-   keeping the existing shared sidebar and global brand tokens. */
+/* Admin & Moderator dashboard shell. Preserves the shared sidebar and topbar
+   structure while introducing layered surfaces and brand-cohesive depth. */
 
 .admin-layout {
   display: flex;
@@ -24,7 +24,7 @@
   position: sticky;
   top: 0;
   z-index: var(--z-navbar, 300);
-  min-height: 76px;
+  min-height: 74px;
   padding: 14px 48px;
   display: flex;
   align-items: center;
@@ -34,35 +34,37 @@
   color: var(--cream-100);
   background:
     radial-gradient(
-      ellipse 22% 140% at 72% 0%,
-      rgba(216, 101, 150, 0.32) 0%,
+      ellipse 26% 145% at 72% 0%,
+      rgba(216, 101, 150, 0.34) 0%,
       rgba(216, 101, 150, 0.12) 50%,
       rgba(216, 101, 150, 0) 100%
     ),
     radial-gradient(
-      ellipse 30% 160% at 100% 60%,
-      rgba(150, 40, 90, 0.75) 0%,
-      rgba(124, 14, 68, 0.35) 55%,
+      ellipse 34% 165% at 100% 60%,
+      rgba(150, 40, 90, 0.72) 0%,
+      rgba(124, 14, 68, 0.34) 55%,
       rgba(124, 14, 68, 0) 100%
     ),
     linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.07) 0%,
-      rgba(255, 255, 255, 0) 45%
+      rgba(255, 255, 255, 0.08) 0%,
+      rgba(255, 255, 255, 0) 48%
     ),
-    linear-gradient(100deg, #5c1c41 0%, #561a3c 55%, #4d1736 100%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid rgba(255, 192, 222, 0.45);
+    linear-gradient(100deg, #591a3f 0%, #4e1637 55%, #41122e 100%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+  border-bottom: 1px solid rgba(255, 192, 222, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
-    0 10px 28px rgba(67, 20, 44, 0.28),
-    0 2px 6px rgba(67, 20, 44, 0.18);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 10px 30px rgba(40, 20, 33, 0.22),
+    0 2px 6px rgba(40, 20, 33, 0.14);
 }
 
 .admin-topbar__crumb {
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 14px;
   letter-spacing: 0.01em;
   color: var(--cream-100);
@@ -81,14 +83,20 @@
   flex-shrink: 0;
   display: inline-flex;
   border-radius: 50%;
+  padding: 2px;
+  border: 1px solid rgba(255, 192, 222, 0.35);
+  background: rgba(255, 255, 255, 0.08);
   text-decoration: none;
   transition:
-    background 250ms var(--ease-out),
-    transform 250ms var(--ease-out);
+    background 220ms var(--ease-out),
+    border-color 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
 }
 
 .admin-profile-link:hover {
   transform: translateY(-1px);
+  border-color: rgba(255, 192, 222, 0.7);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .admin-profile-link:hover .profile-avatar {
@@ -106,9 +114,9 @@
 .admin-content {
   flex: 1;
   min-width: 0;
-  padding: 48px 48px 72px;
+  padding: 40px 48px 72px;
   box-sizing: border-box;
-  background: #ffffff;
+  background: transparent;
 }
 
 /* FOOTER */
@@ -116,8 +124,10 @@
 .admin-footer {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 16px;
-  padding: 24px 48px;
+  padding: 22px 48px;
+  border-top: 1px solid rgba(67, 20, 44, 0.07);
   color: var(--text-muted);
   font: 500 13px var(--font-body);
 }
@@ -127,28 +137,31 @@
 }
 
 .admin-footer em {
-  font: italic 400 15px var(--font-body);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 15px;
   color: var(--text-muted);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .admin-topbar {
-    background: linear-gradient(100deg, #5c1c41, #561a3c 60%, #7a2653);
+    background: linear-gradient(100deg, #591a3f, #4e1637 60%, #7c0e44);
   }
 }
 
 @media (max-width: 960px) {
   .admin-topbar {
-    min-height: 68px;
+    min-height: 66px;
     padding: 12px 20px;
   }
 
   .admin-content {
-    padding: 32px 20px 48px;
+    padding: 28px 20px 48px;
   }
 
   .admin-footer {
-    padding: 20px;
+    padding: 18px 20px;
   }
 }
 

@@ -44,10 +44,7 @@ function AccountManagementPage() {
       key: "name",
       header: "Name",
       render: (account) => (
-        <span
-          className="admin-table__primary"
-          title={account.fullName}
-        >
+        <span className="admin-table__primary" title={account.fullName}>
           {account.fullName}
         </span>
       ),
@@ -76,7 +73,9 @@ function AccountManagementPage() {
       render: (account) => (
         <div className="admin-badge-row">
           <AccountStateBadge state={account.accountState} />
-          {account.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
+          {account.deletedAt && (
+            <StatusBadge tone="danger">Deleted</StatusBadge>
+          )}
         </div>
       ),
     },
@@ -173,7 +172,7 @@ function AccountManagementPage() {
         getRowKey={(account) => account.id}
         isLoading={isLoading}
         isRefreshing={isRefreshing}
-        caption="Student, organizer and moderator accounts"
+        caption="Student, organizer, and moderator accounts"
         emptyTitle={
           error ? "Accounts are unavailable" : "No accounts found"
         }
@@ -184,18 +183,28 @@ function AccountManagementPage() {
         }
       />
 
-      {hasMore && (
-        <button type="button" className="admin-button" disabled={isLoadingMore} onClick={() => void loadMore()}>
-          {isLoadingMore ? "Loading…" : "Load more accounts"}
-        </button>
+      {(hasMore || appliedSearch) && (
+        <div className="admin-table-footer">
+          {appliedSearch ? (
+            <span className="admin-table-meta">
+              Showing matches for “{appliedSearch}”
+            </span>
+          ) : (
+            <span />
+          )}
+
+          {hasMore && (
+            <button
+              type="button"
+              className="admin-button"
+              disabled={isLoadingMore}
+              onClick={() => void loadMore()}
+            >
+              {isLoadingMore ? "Loading…" : "Load more accounts"}
+            </button>
+          )}
+        </div>
       )}
-      <p className="admin-table-hint">
-        Results load 50 accounts at a time; administrators are managed in Staff
-        Management. Refine your search to narrow them.
-        {appliedSearch
-          ? ` Showing matches for “${appliedSearch}”.`
-          : ""}
-      </p>
 
       {selectedAccount && (
         <AccountDetailsModal
@@ -204,12 +213,16 @@ function AccountManagementPage() {
           onAccountChanged={() => void refetch()}
           onDeleted={() => {
             setSelectedId(null);
-            setNotice(`${selectedAccount.fullName} was deleted. Public posts are now hidden.`);
+            setNotice(
+              `${selectedAccount.fullName} was deleted. Public posts are now hidden.`
+            );
           }}
         />
       )}
 
-      {notice && <Toast message={notice} onDismiss={() => setNotice(null)} />}
+      {notice && (
+        <Toast message={notice} onDismiss={() => setNotice(null)} />
+      )}
     </section>
   );
 }

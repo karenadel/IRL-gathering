@@ -10,7 +10,7 @@ interface AdminPageHeaderProps {
 }
 
 function AdminPageHeader({
-  eyebrow = "Admin workspace",
+  eyebrow,
   title,
   description,
   actions,
@@ -18,7 +18,9 @@ function AdminPageHeader({
   return (
     <header className="admin-page-head">
       <div className="admin-page-head__copy">
-        <span className="admin-page-head__eyebrow">{eyebrow}</span>
+        {eyebrow && (
+          <span className="admin-page-head__eyebrow">{eyebrow}</span>
+        )}
         <h1>{title}</h1>
         {description && (
           <div className="admin-page-head__description">{description}</div>

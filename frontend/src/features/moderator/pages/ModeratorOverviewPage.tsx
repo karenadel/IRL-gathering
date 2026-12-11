@@ -24,30 +24,23 @@ function ModeratorOverviewPage() {
   return (
     <section className="admin-page">
       <AdminPageHeader
-        eyebrow="Moderator workspace"
         title={
           <>
-            IRL moderator <em>dashboard</em>
+            Moderator <em>dashboard</em>
           </>
         }
-        description="Review venues, announcements, outings and reports. Only account sanctions are backed by a moderator API today; the other sections explain exactly what the backend still needs."
       />
 
       <Notice tone="warning" title="Limited backend support">
         <p>
-          Venue inspection, announcement removal, outing removal and report
-          decisions do not have backend endpoints yet. Those sections stay
-          visible but read-only so nobody mistakes a missing API for an empty
-          queue. The account sanctions workspace uses the real moderation API.
+          Account sanctions use the live moderation API. Venue, announcement,
+          outing, and report actions remain read-only until their backend
+          endpoints are exposed.
         </p>
       </Notice>
 
       <div className="admin-overview__heading">
         <h2>Moderation sections</h2>
-        <p>
-          The layout, navigation and components mirror the admin workspace. Each
-          section states whether its data and actions are available.
-        </p>
       </div>
 
       <div className="admin-overview__links">
@@ -65,11 +58,12 @@ function ModeratorOverviewPage() {
               </span>
               <span className="admin-link-card__copy">
                 <strong>{page.title}</strong>
-                <span>{page.description}</span>
+                <div>
+                  <StatusBadge tone={availability.tone}>
+                    {availability.label}
+                  </StatusBadge>
+                </div>
               </span>
-              <StatusBadge tone={availability.tone}>
-                {availability.label}
-              </StatusBadge>
               <span className="admin-link-card__arrow" aria-hidden="true">
                 →
               </span>
