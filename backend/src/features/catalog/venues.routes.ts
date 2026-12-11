@@ -12,7 +12,7 @@ export const venuesRouter = Router();
 /**
  * Venue Flow:
  * 1. The student searches for a venue while creating an outing.
- * 2. Display venues that match the entered name, area, or address.
+ * 2. Display venues that match the entered name or general area.
  * 3. The student selects an existing venue from the results.
  * 4. If no suitable venue exists, the student can choose "Add a new venue".
  * 5. The student enters the venue name, area, address, and optional location link.
@@ -21,7 +21,9 @@ export const venuesRouter = Router();
  * 8. Continue creating the outing using the selected venue ID.
  */
 
-// student can search for venues it'll get matched partially and case insensitive during creating an outing.
+// Student venue discovery exposes only public selection fields. Exact venue
+// details remain available through outing details to the host and accepted
+// participants.
 
 venuesRouter.get(
   "/",
@@ -36,8 +38,6 @@ venuesRouter.get(
         id: String(venue.venueId),
         name: venue.venueName,
         generalArea: venue.generalArea,
-        address: venue.address,
-        locationLink: venue.locationLink,
       })),
     });
   },
