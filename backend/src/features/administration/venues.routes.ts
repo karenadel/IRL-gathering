@@ -9,7 +9,9 @@ adminVenuesRouter.get(
   requireAuth,
   requireRole("administrator"),
   async (request, response) => {
-    const venues = await getVenues(request.query.search);
+    const venues = await getVenues(request.query.search, {
+      searchExactAddress: true,
+    });
 
     response.status(200).json({
       venues: venues.map((venue) => ({
