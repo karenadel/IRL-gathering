@@ -56,3 +56,41 @@ adminInterestsRouter.post(
     });
   },
 );
+
+adminInterestsRouter.delete(
+  "/:id",
+  requireAuth,
+  requireRole("administrator"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const id = request.params.id;
+    if (typeof id !== "string" || !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
+      throw new AppError(400, "VALIDATION_ERROR", "Interest ID must be a positive integer");
+    }
+    const interestId = Number(id);
+    // Limit admin deletion to official interests: students still own their
+    // custom-interest deletion flow. An atomic condition protects existing use.
+    const deleted = await prisma.interest.deleteMany({
+      where: {
+        interestId, isCustom: false,
+        studentSelections: { none: {} }, outings: { none: {} },
+      },
+    }).catch((error: unknown) => {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "P2003") {
+        throw new AppError(409, "INTEREST_IN_USE", "Interest is in use");
+      }
+      throw error;
+    });
+    if (deleted.count === 0) {
+      const interest = await prisma.interest.findUnique({
+        where: { interestId }, select: { isCustom: true },
+      });
+      if (!interest) throw new AppError(404, "INTEREST_NOT_FOUND", "Interest not found");
+      if (interest.isCustom) {
+        throw new AppError(403, "INTEREST_DELETE_FORBIDDEN", "Student-created interests are managed by their creator");
+      }
+      throw new AppError(409, "INTEREST_IN_USE", "Interest is in use");
+    }
+    response.status(204).send();
+  },
+);

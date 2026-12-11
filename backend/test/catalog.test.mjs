@@ -248,6 +248,51 @@ test("administrator creates an official interest with unique names across all cr
   }), 1);
 });
 
+test("administrator deletes only unused official interests", async () => {
+  const created = await call("/api/admin/interests", {
+    method: "POST", cookie: cookies.admin,
+    body: { name: `Removable official ${run}` },
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.json));
+  const interestId = Number(created.json.id);
+  createdInterestIds.push(interestId);
+  const path = `/api/admin/interests/${interestId}`;
+  assert.equal((await call(path, { method: "DELETE" })).status, 401);
+  assert.equal((await call(path, { method: "DELETE", cookie: cookies.studentA })).status, 403);
+  assert.equal((await call("/api/admin/interests/nope", { method: "DELETE", cookie: cookies.admin })).status, 400);
+  assert.equal((await call("/api/admin/interests/2147483647", { method: "DELETE", cookie: cookies.admin })).status, 404);
+  const custom = await createInterest(cookies.studentA, "admin-delete-forbidden");
+  const forbidden = await call(`/api/admin/interests/${custom.id}`, { method: "DELETE", cookie: cookies.admin });
+  assert.equal(forbidden.status, 403);
+  await prisma.studentInterest.create({ data: { studentId: users.studentA.userId, interestId } });
+  const inUse = await call(path, { method: "DELETE", cookie: cookies.admin });
+  assert.equal(inUse.status, 409, JSON.stringify(inUse.json));
+  assert.equal(inUse.json.error.code, "INTEREST_IN_USE");
+  await prisma.studentInterest.delete({ where: { studentId_interestId: { studentId: users.studentA.userId, interestId } } });
+  const venue = await call("/api/admin/venues", {
+    method: "POST", cookie: cookies.admin,
+    body: { name: `Interest history venue ${run}`, address: `Address ${run}` },
+  });
+  assert.equal(venue.status, 201, JSON.stringify(venue.json));
+  const venueId = Number(venue.json.id);
+  createdVenueIds.push(venueId);
+  const outing = await prisma.outing.create({
+    data: {
+      hostStudentId: users.studentA.userId, venueId, interestId,
+      title: `Interest history ${run}`, description: "Retain interest reference",
+      startAt: new Date(Date.now() + 86_400_000),
+      endAt: new Date(Date.now() + 90_000_000), capacity: 5,
+    },
+  });
+  createdOutingIds.push(outing.outingId);
+  assert.equal((await call(path, { method: "DELETE", cookie: cookies.admin })).status, 409);
+  await prisma.outing.delete({ where: { outingId: outing.outingId } });
+  createdOutingIds.pop();
+  assert.equal((await call(path, { method: "DELETE", cookie: cookies.admin })).status, 204);
+  assert.equal((await call(path, { method: "DELETE", cookie: cookies.admin })).status, 404);
+  assert.match(openApiDocument.paths["/api/admin/interests/{id}"].delete.description, /history/);
+});
+
 test("Pair A interest catalog and student selections", async (t) => {
   await t.test("interest lists require authentication and allow supported roles", async () => {
     const unauthenticated = await call("/api/interests");

@@ -162,6 +162,10 @@ export const createAdminInterest = async (
   return response.data;
 };
 
+export const deleteAdminInterest = async (id: string): Promise<void> => {
+  await api.delete(`/admin/interests/${encodeURIComponent(id)}`);
+};
+
 export const listAdminVenues = async (): Promise<AdminVenue[]> => {
   const response = await api.get<{ venues: AdminVenue[] }>(VENUES_BASE);
 

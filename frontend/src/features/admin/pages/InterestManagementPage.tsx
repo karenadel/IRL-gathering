@@ -2,11 +2,12 @@ import { useMemo, useState } from "react";
 
 import AdminPageHeader from "../components/AdminPageHeader";
 import BackendSupportNotice from "../components/BackendSupportNotice";
+import ConfirmDialog from "../components/ConfirmDialog";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Modal from "../components/Modal";
 import Notice from "../components/Notice";
 import { StatusBadge } from "../components/StatusBadge";
-import { createAdminInterest } from "../api/admin.api";
+import { createAdminInterest, deleteAdminInterest } from "../api/admin.api";
 import useInterests from "../hooks/useInterests";
 import type { AdminInterest } from "../types/admin.types";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
@@ -28,6 +29,26 @@ function InterestManagementPage() {
   const [createError, setCreateError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminInterest | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  async function confirmDelete() {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteAdminInterest(deleteTarget.id);
+      setNotice(`${deleteTarget.name} was deleted.`);
+      setDeleteTarget(null);
+      setSelectedId(null);
+      refetch();
+    } catch (error) {
+      setDeleteError(getApiError(error).message);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   async function submitCreate() {
     if (submitting) return;
@@ -122,6 +143,12 @@ function InterestManagementPage() {
           >
             View
           </button>
+          {!interest.isCustom && (
+            <button type="button" className="admin-button admin-button--small admin-button--danger"
+              onClick={() => { setDeleteError(null); setDeleteTarget(interest); }}>
+              Delete
+            </button>
+          )}
         </div>
       ),
     },
@@ -228,12 +255,12 @@ function InterestManagementPage() {
         title="Other catalog changes are not available"
         items={[
           "Edit an interest name or category.",
-          "Delete an interest that is no longer used.",
+          "Delete a student-created custom interest as an administrator.",
         ]}
       >
         <p>
-          Official interests can be added here. Delete and edit need their own
-          guarded backend actions; there is no approval queue.
+          Unused official interests can be deleted here. Students manage their
+          own custom interests; there is no approval queue.
         </p>
       </BackendSupportNotice>
 
@@ -272,6 +299,20 @@ function InterestManagementPage() {
             {createError && <Notice tone="error" title="Couldn't add interest">{createError}</Notice>}
           </form>
         </Modal>
+      )}
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title={`Delete ${deleteTarget.name}?`}
+          confirmLabel="Delete interest"
+          tone="danger"
+          isBusy={deleting}
+          error={deleteError}
+          onClose={() => { if (!deleting) setDeleteTarget(null); }}
+          onConfirm={() => void confirmDelete()}
+        >
+          <p>Only official interests with no student selections or outing history can be deleted. This cannot be undone.</p>
+        </ConfirmDialog>
       )}
 
       {selectedInterest && (
