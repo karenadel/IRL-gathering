@@ -1,12 +1,9 @@
 import { Link } from "react-router-dom";
 
 import { ORGANIZATION_TYPES } from "../../onboarding/config/organizationTypes";
-import { ApprovalBadge, StatusBadge } from "../../admin/components/StatusBadge";
+import { StatusBadge } from "../../admin/components/StatusBadge";
 import { getInitials } from "../../../shared/utils/initials";
-import {
-  ROLE_PRESENTATION,
-  academicYearLabel,
-} from "../config/profilePresentation";
+import { academicYearLabel } from "../config/profilePresentation";
 import type {
   OwnProfile,
   ProfileAccountSummary,
@@ -202,49 +199,6 @@ function OrganizerDetails({
   );
 }
 
-function ModeratorDetails({
-  account,
-  preview,
-}: Pick<RoleDetailsProps, "account" | "preview">) {
-  const role = ROLE_PRESENTATION.moderator;
-
-  return (
-    <ProfileCard
-      icon="shield"
-      title="Moderator access"
-      description="Community tools and approval status tied to your account."
-    >
-      <dl className="profile-facts profile-facts--two">
-        <div className="profile-fact">
-          <dt>Approval status</dt>
-          <dd>
-            {account.moderatorApprovalStatus ? (
-              <ApprovalBadge status={account.moderatorApprovalStatus} />
-            ) : (
-              <span className="profile-muted">Not available</span>
-            )}
-          </dd>
-        </div>
-
-        <div className="profile-fact">
-          <dt>Workspace</dt>
-          <dd>{role.workspaceLabel}</dd>
-        </div>
-      </dl>
-
-      <p className="profile-card__note">{role.capabilities}</p>
-
-      <Link
-        className="profile-inline-link"
-        to={preview ? role.previewWorkspacePath : role.workspacePath}
-      >
-        Open moderator workspace
-        <ProfileIcon name="arrow" size={14} />
-      </Link>
-    </ProfileCard>
-  );
-}
-
 function RoleDetails({
   profile,
   account,
@@ -271,9 +225,6 @@ function RoleDetails({
           extrasError={extrasError}
         />
       );
-
-    case "moderator":
-      return <ModeratorDetails account={account} preview={preview} />;
 
     default:
       return null;

@@ -50,6 +50,10 @@ function ProfileScreen({
   const [isEditing, setIsEditing] = useState(false);
   const role = ROLE_PRESENTATION[profile.role];
   const workspacePath = preview ? role.previewWorkspacePath : role.workspacePath;
+  // Moderators no longer get a dedicated "Moderator access" card, so their
+  // remaining cards are rebalanced: settings move beside personal information
+  // and the side column keeps the action card and flourish.
+  const isModerator = profile.role === "moderator";
 
   return (
     <div className="profile-screen">
@@ -122,21 +126,31 @@ function ProfileScreen({
         <div className="profile-grid">
           <div className="profile-column profile-column--main">
             <PersonalInformation profile={profile} />
-            <RoleDetails
-              profile={profile}
-              account={account}
-              extras={extras}
-              preview={preview}
-              extrasError={extrasError}
-            />
+            {isModerator ? (
+              <AccountSettings
+                profile={profile}
+                account={account}
+                preview={preview}
+              />
+            ) : (
+              <RoleDetails
+                profile={profile}
+                account={account}
+                extras={extras}
+                preview={preview}
+                extrasError={extrasError}
+              />
+            )}
           </div>
 
           <aside className="profile-column profile-column--side">
-            <AccountSettings
-              profile={profile}
-              account={account}
-              preview={preview}
-            />
+            {!isModerator && (
+              <AccountSettings
+                profile={profile}
+                account={account}
+                preview={preview}
+              />
+            )}
             <AccountActions preview={preview} onSignOut={onSignOut} />
 
             <div className="profile-flourish" aria-hidden="true">
