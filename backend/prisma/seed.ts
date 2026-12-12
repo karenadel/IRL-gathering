@@ -381,6 +381,30 @@ async function seedDemo(adminUserId: number) {
       type: "Arts",
       description: "Music, photography and museum meetups.",
     },
+    ...([
+      ["Nile Clean-Up Circle", "Volunteering", "Weekend river clean-ups and sustainability meetups."],
+      ["Cairo Makers Lab", "Technology", "Hands-on electronics and maker workshops."],
+      ["Campus Running Crew", "Sports", "Inclusive morning runs for all experience levels."],
+      ["Book Exchange Society", "Education", "Student book swaps and reading discussions."],
+      ["University Debate Forum", "Education", "Open debates and public speaking practice."],
+      ["Film Photography Collective", "Arts", "Photo walks, darkroom basics and exhibitions."],
+      ["Egyptian Heritage Walks", "Culture", "Guided visits to historic neighbourhoods."],
+      ["Open Source Students", "Technology", "Collaborative programming and code reviews."],
+      ["Women in Engineering Circle", "Education", "Mentoring and technical talks for engineering students."],
+      ["Campus Board Games Club", "Social", "Friendly tabletop evenings and tournaments."],
+      ["Green Campus Initiative", "Volunteering", "Recycling projects and low-waste student events."],
+      ["Student Music Sessions", "Arts", "Acoustic jams and introductory music workshops."],
+      ["Neighbourhood Food Explorers", "Culture", "Affordable shared food tours around Cairo."],
+      ["Weekend Hiking Group", "Sports", "Beginner-friendly hikes with planned routes."],
+      ["Community Tutoring Project", "Volunteering", "Peer-led study help and school outreach."],
+      ["Campus Robotics Circle", "Technology", "Small-group robot builds and demonstrations."],
+      ["Museum Discovery Club", "Culture", "Accessible student museum visits and discussions."],
+      ["Wellness and Yoga Society", "Sports", "Low-cost movement and wellness sessions."],
+    ] as const).map(([name, type, description], index) => ({
+      email: `organizer${String(index + 3).padStart(2, "0")}@irlg.test`,
+      fullName: `Demo Organizer ${index + 3}`,
+      name, type, description,
+    })),
   ];
   const organizations: { user: User; organization: Organization }[] = [];
   for (const spec of organizerSpecs) {
@@ -390,7 +414,7 @@ async function seedDemo(adminUserId: number) {
       role: "organizer",
       passwordHash,
       gender: "prefer_not_to_say",
-      contact: "+201000000002",
+      contact: `+2010000${String(2000 + organizations.length + 1).slice(-4)}`,
       emailVerified: true,
     });
     const organization = await findOrCreate(
