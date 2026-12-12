@@ -20,6 +20,7 @@
     "test:auth:unit": "npm run build && node --test test/auth-unit.test.mjs",
     "test:auth": "npm run build && node --test test/auth.test.mjs",
     "test:moderation": "npm run build && node --test test/moderation.test.mjs",
+    "test:reporting": "npm run build && node --test test/admin-reporting.test.mjs",
     "test:announcements": "npm run build && node --test test/announcement-unit.test.mjs test/announcement.test.mjs",
     "test:deletion": "npm run build && node --test test/absolute-admin.test.mjs test/account-deletion-audit.test.mjs test/deletion-password.test.mjs test/account-deletion-action.test.mjs test/account-deletion-privacy.test.mjs test/deleted-post-visibility.test.mjs"
   },

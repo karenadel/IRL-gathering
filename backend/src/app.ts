@@ -6,6 +6,7 @@ import { administrationRouter } from "./features/administration/moderator-reques
 import { adminAccountsRouter } from "./features/administration/accounts.routes";
 import { adminVenuesRouter } from "./features/administration/venues.routes";
 import { adminInterestsRouter } from "./features/administration/interests.routes";
+import { adminReportingRouter } from "./features/administration/reporting.routes";
 import { authRouter } from "./features/auth/routes";
 import { interestsRouter } from "./features/catalog/interests.routes";
 import { organizationsRouter } from "./features/organizations/organization.routes";
@@ -72,6 +73,7 @@ app.use("/api/profile", profileRouter);
 app.use("/api/organizations", organizationsRouter);
 app.use("/api/admin/venues", adminVenuesRouter);
 app.use("/api/admin/interests", adminInterestsRouter);
+app.use("/api/admin", adminReportingRouter);
 app.use("/api/admin", adminAccountsRouter);
 app.use("/api/admin", administrationRouter);
 app.use("/api/venues", venuesRouter);
