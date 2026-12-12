@@ -34,6 +34,11 @@ export type RecommendationQuery = {
   page: number;
 };
 
+export type HostingQuery = {
+  scope: "all" | "upcoming" | "completed" | "cancelled";
+  page: number;
+};
+
 export type UpdateOutingInput = {
   title?: string;
   description?: string;
@@ -211,6 +216,34 @@ export function recommendationQueryFrom(
   }
 
   return { page };
+}
+
+export function hostingQueryFrom(
+  query: Record<string, unknown>,
+): HostingQuery {
+  const scope = query.scope ?? "all";
+
+  if (
+    typeof scope !== "string" ||
+    !["all", "upcoming", "completed", "cancelled"].includes(scope)
+  ) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "scope must be all, upcoming, completed or cancelled",
+    );
+  }
+
+  const page = query.page === undefined ? 1 : Number(query.page);
+  if (!Number.isInteger(page) || page < 1) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "page must be a positive integer",
+    );
+  }
+
+  return { scope: scope as HostingQuery["scope"], page };
 }
 
 export function createOutingInputFrom(value: unknown): CreateOutingInput {

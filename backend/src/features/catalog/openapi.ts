@@ -30,9 +30,18 @@ export const catalogOpenApiSchemas = {
       locationLink: { type: "string", nullable: true },
     },
   },
+  VenueSummary: {
+    type: "object",
+    required: ["id", "name", "generalArea"],
+    properties: {
+      id: { type: "string" },
+      name: { type: "string" },
+      generalArea: { type: "string", nullable: true },
+    },
+  },
 } as const;
 
-const venueCollectionPath = (roles: string) => ({
+const venueCollectionPath = (roles: string, listSchema: string) => ({
   get: {
     tags: ["Catalog"],
     summary: `Search venues (${roles})`,
@@ -53,7 +62,7 @@ const venueCollectionPath = (roles: string) => ({
           properties: {
             venues: {
               type: "array",
-              items: { $ref: "#/components/schemas/Venue" },
+              items: { $ref: listSchema },
             },
           },
         }),
@@ -214,8 +223,14 @@ export const catalogOpenApiPaths = {
       },
     },
   },
-  "/api/venues": venueCollectionPath("verified student"),
-  "/api/admin/venues": venueCollectionPath("administrator"),
+  "/api/venues": venueCollectionPath(
+    "verified student",
+    "#/components/schemas/VenueSummary",
+  ),
+  "/api/admin/venues": venueCollectionPath(
+    "administrator",
+    "#/components/schemas/Venue",
+  ),
   "/api/admin/venues/{id}": {
     delete: {
       tags: ["Catalog"],

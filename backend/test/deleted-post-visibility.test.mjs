@@ -133,6 +133,9 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
     await prisma.savedAnnouncement.create({
       data: { studentId: viewer.userId, announcementId },
     });
+    await prisma.savedOuting.create({
+      data: { studentId: viewer.userId, outingId, reminderEnabled: true },
+    });
 
     server = app.listen(0);
     await new Promise((resolve) => server.once("listening", resolve));
@@ -149,6 +152,7 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
       return { status: result.status, json: await result.json() };
     };
     assert.equal((await read(`/api/outings/${outingId}`)).status, 200);
+    assert.ok((await read("/api/outings/saved?scope=upcoming")).json.outings.some((item) => item.id === String(outingId)));
     assert.equal((await read(`/api/announcements/${announcementId}`)).status, 200);
     const join = () => fetch(`${url}/api/outings/${outingId}/participation`, {
       method: "POST", headers: { Cookie: cookie, Origin: url },
@@ -239,6 +243,15 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
         studentContactConsent: true, hostContactConsent: true,
       },
     });
+    const participating = await read("/api/outings/participating");
+    assert.equal(participating.status, 200);
+    assert.ok(!participating.json.outings.some((item) => item.id === String(outingId)));
+    const savedOutings = await read("/api/outings/saved?scope=upcoming");
+    assert.equal(savedOutings.status, 200);
+    assert.ok(!savedOutings.json.outings.some((item) => item.id === String(outingId)));
+    const reminders = await read("/api/outings/saved?scope=reminders");
+    assert.ok(!reminders.json.outings.some((item) => item.id === String(outingId)));
+    assert.equal(await prisma.savedOuting.count({ where: { outingId, studentId: viewer.userId } }), 1);
     assert.equal((await read(`/api/outings/${outingId}/participation`)).status, 404);
     const consent = await fetch(`${url}/api/outings/${outingId}/participation/contact-consent`, {
       method: "PATCH",
@@ -307,6 +320,7 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
       if (announcementId) await prisma.announcement.delete({ where: { announcementId } });
       if (organizationId) await prisma.organization.delete({ where: { organizationId } });
       if (outingId) {
+        await prisma.savedOuting.deleteMany({ where: { outingId } });
         await prisma.participation.deleteMany({ where: { outingId } });
         await prisma.outing.delete({ where: { outingId } });
       }

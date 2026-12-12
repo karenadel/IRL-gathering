@@ -10,6 +10,46 @@ const errorResponse = (description: string) => ({
 // The existing outing module did not yet have Swagger entries. Document the
 // student reads whose visibility is affected by a deleted host in this slice.
 export const outingOpenApiPaths = {
+  "/api/outings/saved": {
+    get: {
+      tags: ["Outings"],
+      summary: "List the student's saved outings",
+      description: "Requires a verified student. Saved rows remain stored, but outings hosted by deleted accounts are excluded from upcoming, past and reminders lists.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "query", name: "scope", schema: { type: "string", enum: ["upcoming", "past", "reminders"] } }],
+      responses: {
+        "200": { description: "Visible saved outings and pagination" },
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified student required"),
+      },
+    },
+  },
+  "/api/outings/participating": {
+    get: {
+      tags: ["Outings"],
+      summary: "List the student's upcoming participations",
+      description: "Requires a verified student. Outings hosted by deleted accounts are excluded, while historical participation rows remain stored.",
+      security: [{ cookieAuth: [] }],
+      responses: {
+        "200": { description: "Visible participating outings and pagination" },
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified student required"),
+      },
+    },
+  },
+  "/api/outings/history": {
+    get: {
+      tags: ["Outings"],
+      summary: "List the student's completed outing history",
+      description: "Requires a verified student. Outings hosted by deleted accounts are excluded from ordinary history.",
+      security: [{ cookieAuth: [] }],
+      responses: {
+        "200": { description: "Visible completed outings and pagination" },
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified student required"),
+      },
+    },
+  },
   "/api/outings": {
     get: {
       tags: ["Outings"],

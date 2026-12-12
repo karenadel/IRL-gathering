@@ -495,13 +495,23 @@ test("Pair A student and administrator venue catalog", async (t) => {
     assert.equal(list.status, 200, JSON.stringify(list.json));
     assert.ok(list.json.venues.some((venue) => venue.id === created.json.id));
 
-    for (const search of ["RIVER HALL", "garden district", "CYPRESS AVENUE"]) {
+    // Exact addresses are private in student venue searches; only the admin
+    // catalog may search by that field.
+    for (const search of ["RIVER HALL", "garden district"]) {
       const result = await call(`/api/venues?search=${encodeURIComponent(search)}`, {
         cookie: cookies.studentA,
       });
       assert.equal(result.status, 200, JSON.stringify(result.json));
       assert.ok(result.json.venues.some((venue) => venue.id === created.json.id));
     }
+    const privateAddress = await call("/api/venues?search=CYPRESS%20AVENUE", {
+      cookie: cookies.studentA,
+    });
+    assert.ok(!privateAddress.json.venues.some((venue) => venue.id === created.json.id));
+    const adminSearch = await call("/api/admin/venues?search=CYPRESS%20AVENUE", {
+      cookie: cookies.admin,
+    });
+    assert.ok(adminSearch.json.venues.some((venue) => venue.id === created.json.id));
   });
 
   await t.test("venue validation rejects duplicates and invalid links", async () => {

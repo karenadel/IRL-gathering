@@ -5,6 +5,7 @@ import type { AuthContext } from "../auth/middleware";
 import type {
   CreateOutingInput,
   DiscoveryQuery,
+  HostingQuery,
   RecommendationQuery,
   UpdateOutingInput,
 } from "./outings.validation";
@@ -87,7 +88,11 @@ type OutingDetails = Prisma.OutingGetPayload<{
   select: typeof outingDetailsSelect;
 }>;
 
-function outingDetailsDto(outing: OutingDetails, revealVenue: boolean) {
+function outingDetailsDto(
+  outing: OutingDetails,
+  revealVenue: boolean,
+  saves: Array<{ reminderEnabled: boolean }> = [],
+) {
   return {
     id: String(outing.outingId),
     title: outing.title,
@@ -123,6 +128,8 @@ function outingDetailsDto(outing: OutingDetails, revealVenue: boolean) {
       address: revealVenue ? outing.venue.address : null,
       locationLink: revealVenue ? outing.venue.locationLink : null,
     },
+    isSaved: saves.length > 0,
+    reminderEnabled: saves[0]?.reminderEnabled ?? false,
   };
 }
 
@@ -284,6 +291,11 @@ export async function discoverOutings(
             },
           },
         },
+        saves: {
+          where: { studentId: auth.user.userId },
+          select: { reminderEnabled: true },
+          take: 1,
+        },
       },
     }),
   ]);
@@ -317,6 +329,8 @@ export async function discoverOutings(
         name: outing.venue.venueName,
         generalArea: outing.venue.generalArea,
       },
+      isSaved: outing.saves.length > 0,
+      reminderEnabled: outing.saves[0]?.reminderEnabled ?? false,
     })),
     pagination: {
       page: query.page,
@@ -469,6 +483,11 @@ export async function recommendOutings(
             },
           },
         },
+        saves: {
+          where: { studentId: auth.user.userId },
+          select: { reminderEnabled: true },
+          take: 1,
+        },
       },
     }),
   ]);
@@ -502,6 +521,8 @@ export async function recommendOutings(
         name: outing.venue.venueName,
         generalArea: outing.venue.generalArea,
       },
+      isSaved: outing.saves.length > 0,
+      reminderEnabled: outing.saves[0]?.reminderEnabled ?? false,
     })),
     pagination: {
       page: query.page,
@@ -626,7 +647,14 @@ export async function getOutingDetails(auth: AuthContext, outingId: number) {
         },
       ],
     },
-    select: outingDetailsSelect,
+    select: {
+      ...outingDetailsSelect,
+      saves: {
+        where: { studentId: auth.user.userId },
+        select: { reminderEnabled: true },
+        take: 1,
+      },
+    },
   });
 
   if (!outing) {
@@ -651,22 +679,71 @@ export async function getOutingDetails(auth: AuthContext, outingId: number) {
     isApprovedParticipant = participation?.joinStatus === "accepted";
   }
 
-  return outingDetailsDto(outing, isHost || isApprovedParticipant);
+  return outingDetailsDto(
+    outing,
+    isHost || isApprovedParticipant,
+    outing.saves,
+  );
 }
 
-export async function getHostedOutings(hostStudentId: number) {
-  const outings = await prisma.outing.findMany({
+export async function getHostedOutings(
+  hostStudentId: number,
+  query: HostingQuery,
+) {
+  const now = new Date();
+  const where = {
+    hostStudentId,
+    ...(query.scope === "upcoming"
+      ? { status: "open", startAt: { gt: now } }
+      : query.scope === "completed"
+        ? { status: "completed" }
+        : query.scope === "cancelled"
+          ? { status: "cancelled" }
+          : {}),
+  } satisfies Prisma.OutingWhereInput;
+
+  const [totalItems, outings] = await prisma.$transaction([
+    prisma.outing.count({ where }),
+    prisma.outing.findMany({
+      where,
+      orderBy:
+        query.scope === "completed" ? { endAt: "desc" } : { startAt: "asc" },
+      skip: (query.page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      select: {
+        ...outingDetailsSelect,
+        saves: {
+          where: { studentId: hostStudentId },
+          select: { reminderEnabled: true },
+          take: 1,
+        },
+      },
+    }),
+  ]);
+
+  const pendingCounts = await prisma.participation.groupBy({
+    by: ["outingId"],
     where: {
-      hostStudentId,
+      outingId: { in: outings.map((outing) => outing.outingId) },
+      joinStatus: "pending",
     },
-    orderBy: {
-      startAt: "asc",
-    },
-    select: outingDetailsSelect,
+    _count: { _all: true },
   });
+  const pendingByOuting = new Map(
+    pendingCounts.map((row) => [row.outingId, row._count._all]),
+  );
 
   return {
-    outings: outings.map((outing) => outingDetailsDto(outing, true)),
+    outings: outings.map((outing) => ({
+      ...outingDetailsDto(outing, true, outing.saves),
+      pendingRequests: pendingByOuting.get(outing.outingId) ?? 0,
+    })),
+    pagination: {
+      page: query.page,
+      pageSize: PAGE_SIZE,
+      totalItems,
+      totalPages: Math.ceil(totalItems / PAGE_SIZE),
+    },
   };
 }
 
@@ -839,16 +916,24 @@ export async function updateOuting(
     data.maxAcademicYear = input.maxAcademicYear;
   }
 
-  const updated = await prisma.outing.update({
-    where: {
-      outingId,
-    },
-    data,
-    select: {
-      outingId: true,
-      status: true,
-    },
-  });
+  const startTimeChanged =
+    input.startAt !== undefined &&
+    input.startAt.getTime() !== outing.startAt.getTime();
+  const [updated] = await prisma.$transaction([
+    prisma.outing.update({
+      where: { outingId },
+      data,
+      select: { outingId: true, status: true },
+    }),
+    ...(startTimeChanged
+      ? [
+          prisma.savedOuting.updateMany({
+            where: { outingId },
+            data: { reminderSentAt: null },
+          }),
+        ]
+      : []),
+  ]);
 
   return {
     id: String(updated.outingId),
@@ -868,18 +953,17 @@ export async function cancelOuting(outingId: number, hostStudentId: number) {
     );
   }
 
-  const cancelled = await prisma.outing.update({
-    where: {
-      outingId,
-    },
-    data: {
-      status: "cancelled",
-    },
-    select: {
-      outingId: true,
-      status: true,
-    },
-  });
+  const [cancelled] = await prisma.$transaction([
+    prisma.outing.update({
+      where: { outingId },
+      data: { status: "cancelled" },
+      select: { outingId: true, status: true },
+    }),
+    prisma.savedOuting.updateMany({
+      where: { outingId, reminderEnabled: true },
+      data: { reminderEnabled: false },
+    }),
+  ]);
 
   return {
     id: String(cancelled.outingId),
