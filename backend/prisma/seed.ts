@@ -513,7 +513,7 @@ async function seedDemo(adminUserId: number) {
           hostContactConsent: k <= 2,
         },
       });
-      if (isPast && k <= 4) {
+      if (isPast && k <= 3) {
         await prisma.review.upsert({
           where: {
             studentId_outingId: {
@@ -552,50 +552,48 @@ async function seedDemo(adminUserId: number) {
       });
     }
 
-    if (isPast && i % 2 === 0) {
-      const author = students[(i + 3) % students.length];
-      const memory = await findOrCreate(
-        () =>
-          prisma.memory.findFirst({
+    if (isPast) {
+      // Host and accepted/attended k=1 participant can both post Memories.
+      const authors = [
+        students.find((student) => student.userId === outing.hostStudentId)!,
+        students[(i + 2) % students.length],
+      ];
+      for (const [position, author] of authors.entries()) {
+        const memory = await findOrCreate(
+          () => prisma.memory.findFirst({
             where: { studentId: author.userId, outingId: outing.outingId },
           }),
-        () =>
-          prisma.memory.create({
+          () => prisma.memory.create({
             data: {
               studentId: author.userId,
               outingId: outing.outingId,
-              note: `Highlights from ${outing.title.toLowerCase()}.`,
-              photoUrl: `https://example.test/memories/${outing.outingId}.jpg`,
+              note: position === 0
+                ? `Hosting ${outing.title.toLowerCase()} brought our group together.`
+                : `My favourite moment from ${outing.title.toLowerCase()}.`,
               createdAt: at(i - 9),
             },
           }),
-      );
-      const commenter = students[(i + 9) % students.length];
-      await findOrCreate(
-        () =>
-          prisma.memoryComment.findFirst({
+        );
+        const commenter = students[(i + 9) % students.length];
+        await findOrCreate(
+          () => prisma.memoryComment.findFirst({
             where: { memoryId: memory.memoryId, studentId: commenter.userId },
           }),
-        () =>
-          prisma.memoryComment.create({
+          () => prisma.memoryComment.create({
             data: {
               memoryId: memory.memoryId,
               studentId: commenter.userId,
-              content: "Great photos, thanks for sharing!",
+              content: "Thanks for sharing this memory!",
               createdAt: at(i - 8),
             },
           }),
-      );
-      await prisma.memoryReaction.upsert({
-        where: {
-          studentId_memoryId: {
-            studentId: commenter.userId,
-            memoryId: memory.memoryId,
-          },
-        },
-        update: {},
-        create: { studentId: commenter.userId, memoryId: memory.memoryId },
-      });
+        );
+        await prisma.memoryReaction.upsert({
+          where: { studentId_memoryId: { studentId: commenter.userId, memoryId: memory.memoryId } },
+          update: {},
+          create: { studentId: commenter.userId, memoryId: memory.memoryId },
+        });
+      }
     }
   }
 
@@ -644,10 +642,11 @@ async function seedDemo(adminUserId: number) {
   }
 
   // --- Announcements ----------------------------------------------------
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < 20; i += 1) {
     const { user: organizerUser, organization } =
       organizations[i % organizations.length];
-    const title = `Announcement ${i + 1}: ${i % 2 === 0 ? "tech meetup" : "arts workshop"}`;
+    const category = ["technology", "arts", "volunteering", "sports"][i % 4];
+    const title = `Announcement ${i + 1}: ${category} ${["meetup", "workshop", "challenge", "showcase"][Math.floor(i / 4) % 4]}`;
     await findOrCreate(
       () => prisma.announcement.findFirst({ where: { title } }),
       () =>
@@ -657,7 +656,7 @@ async function seedDemo(adminUserId: number) {
             createdByOrganizerId: organizerUser.userId,
             title,
             description: `Details for ${title.toLowerCase()}.`,
-            category: i % 2 === 0 ? "technology" : "arts",
+            category,
             locationOrLink: "https://example.test/announcements",
             publishStartAt: at(-5),
             publishEndAt: at(25),
@@ -674,6 +673,7 @@ async function seedDemo(adminUserId: number) {
     severity: string;
     targetUserId?: number;
     targetOutingId?: number;
+    targetAnnouncementTitle?: string;
     decisionType?: string;
     decisionReason?: string;
   };
@@ -682,22 +682,43 @@ async function seedDemo(adminUserId: number) {
       reason: "Inappropriate comment on an outing",
       severity: "medium",
       targetUserId: students[4].userId,
-      decisionType: "warning",
-      decisionReason: "First warning issued.",
+      decisionType: "resolved",
+      decisionReason: "Reviewed the account concern and resolved the report.",
     },
     { reason: "Spam announcement", severity: "low" },
     {
       reason: "Unsafe behaviour at a meetup",
       severity: "high",
       targetOutingId: outings[2].outingId,
-      decisionType: "suspension",
-      decisionReason: "Temporary suspension.",
+      decisionType: "resolved",
+      decisionReason: "Reviewed the host and recorded a temporary suspension.",
     },
+    ...Array.from({ length: 17 }, (_, index): ReportSpec => {
+      const targetOuting = outings[(index + 1) % 16];
+      const topic = ["safety information", "accessibility details", "respectful conduct"][index % 3];
+      return index % 3 === 0
+        ? {
+            reason: `Outing ${index + 1}: please check ${topic} before the next meetup`,
+            severity: index % 2 === 0 ? "medium" : "low",
+            targetOutingId: targetOuting.outingId,
+            ...(index % 2 === 0 ? {
+              decisionType: "dismissed",
+              decisionReason: "Details reviewed and no breach found.",
+            } : {}),
+          }
+        : {
+            reason: `Announcement ${index + 2}: please clarify ${topic} for students`,
+            severity: "low",
+            targetAnnouncementTitle: `Announcement ${index + 2}: ${
+              ["technology", "arts", "volunteering", "sports"][(index + 1) % 4]
+            } ${["meetup", "workshop", "challenge", "showcase"][Math.floor((index + 1) / 4) % 4]}`,
+          };
+    }),
   ];
 
   for (const spec of reportSpecs) {
     const targetAnnouncement = await prisma.announcement.findFirst({
-      where: { title: "Announcement 1: tech meetup" },
+      where: { title: spec.targetAnnouncementTitle ?? "Announcement 1: technology meetup" },
     });
     const report = await findOrCreate(
       () => prisma.report.findFirst({ where: { reason: spec.reason } }),
@@ -724,7 +745,7 @@ async function seedDemo(adminUserId: number) {
         }),
     );
 
-    if (spec.decisionType === "suspension") {
+    if (spec.reason === "Unsafe behaviour at a meetup") {
       await findOrCreate(
         () =>
           prisma.accountSanction.findFirst({
@@ -733,7 +754,7 @@ async function seedDemo(adminUserId: number) {
         () =>
           prisma.accountSanction.create({
             data: {
-              receivedByUserId: students[4].userId,
+              receivedByUserId: students[2].userId,
               issuedByUserId: approvedModerator.userId,
               reportId: report.reportId,
               sanctionType: "suspension",
@@ -748,10 +769,11 @@ async function seedDemo(adminUserId: number) {
 
   // --- Badges, quests, completions -------------------------------------
   const badgeNames = [
-    "First Outing",
-    "Social Butterfly",
-    "Trail Blazer",
-    "Code Contributor",
+    "First Step", "Weekend Regular", "Group Leader", "Thoughtful Reviewer",
+    "Memory Keeper", "Curious Explorer", "Outing Companion", "Community Builder",
+    "Helpful Critic", "Storyteller", "Good Neighbour", "New Horizons",
+    "Adventure Seeker", "Gathering Guide", "Insightful Voice", "Shared Moments",
+    "Friendly Presence", "Open Mind", "Trail Blazer", "Campus Legend",
   ];
   const badges: Badge[] = [];
   for (const badgeName of badgeNames) {
@@ -807,6 +829,20 @@ async function seedDemo(adminUserId: number) {
       targetValue: 2,
       rewardPoints: 90,
     },
+    { questName: "Find Your Crew", questType: "outings_attended", targetValue: 2, rewardPoints: 45 },
+    { questName: "Community Regular", questType: "outings_attended", targetValue: 4, rewardPoints: 95 },
+    { questName: "Two Good Reviews", questType: "reviews_written", targetValue: 3, rewardPoints: 70 },
+    { questName: "Remember Together", questType: "memories_shared", targetValue: 2, rewardPoints: 70 },
+    { questName: "Two Conversations", questType: "comments_written", targetValue: 2, rewardPoints: 35 },
+    { questName: "Beyond the Familiar", questType: "interests_explored", targetValue: 3, rewardPoints: 110 },
+    { questName: "Adventure Seeker", questType: "outings_attended", targetValue: 5, rewardPoints: 120 },
+    { questName: "Host Again", questType: "outings_hosted", targetValue: 2, rewardPoints: 120 },
+    { questName: "Trusted Reviewer", questType: "reviews_written", targetValue: 4, rewardPoints: 100 },
+    { questName: "Share Three Moments", questType: "memories_shared", targetValue: 3, rewardPoints: 100 },
+    { questName: "Conversation Starter", questType: "comments_written", targetValue: 3, rewardPoints: 55 },
+    { questName: "Explore Four Interests", questType: "interests_explored", targetValue: 4, rewardPoints: 140 },
+    { questName: "Lead Three Outings", questType: "outings_hosted", targetValue: 3, rewardPoints: 150 },
+    { questName: "Campus Legend", questType: "outings_attended", targetValue: 8, rewardPoints: 180 },
   ];
   const quests: Quest[] = [];
   for (let i = 0; i < questSpecs.length; i += 1) {
@@ -818,9 +854,7 @@ async function seedDemo(adminUserId: number) {
           prisma.quest.create({
             data: {
               createdByAdminId: adminUserId,
-              // Sharing a badge across quests is intentional; the profile wall
-              // and managerial award count dedupe by student/badge.
-              badgeId: badges[i % badges.length].badgeId,
+              badgeId: badges[i].badgeId,
               questName: spec.questName,
               description: spec.questName,
               questType: spec.questType,
