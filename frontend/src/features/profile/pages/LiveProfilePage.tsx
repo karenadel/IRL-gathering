@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { useAuth } from "../../auth/hooks/useAuth";
+import { listMyStaffInvitations } from "../../admin/api/staff-invitations.api";
 import { getInterests, getMyInterestIds } from "../../interests/api/interests.api";
 import type { Interest } from "../../interests/types/interests.types";
 import { getMyOrganization } from "../../organizer/api/organization.api";
@@ -33,6 +35,7 @@ function LiveProfilePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [pendingInvitations, setPendingInvitations] = useState(0);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -49,6 +52,11 @@ function LiveProfilePage() {
         if (cancelled) return;
 
         setProfile(data);
+
+        // Invitation visibility is optional profile chrome; a failure here must
+        // not hide the profile itself.
+        const invitations = await listMyStaffInvitations().catch(() => []);
+        if (!cancelled) setPendingInvitations(invitations.length);
 
         if (data.role === "student") {
           try {
@@ -164,6 +172,17 @@ function LiveProfilePage() {
       extras={extras}
       extrasError={extrasError}
       notice={notice}
+      banner={
+        pendingInvitations > 0 ? (
+          <div className="profile-invitation-banner" role="status">
+            <span>
+              You have {pendingInvitations} pending staff invitation
+              {pendingInvitations === 1 ? "" : "s"}.
+            </span>
+            <Link to="/invitations">Review invitations</Link>
+          </div>
+        ) : null
+      }
       onDismissNotice={() => setNotice(null)}
       onSave={handleSave}
       onSignOut={() => void logout()}
