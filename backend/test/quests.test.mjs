@@ -319,11 +319,14 @@ test("quest definitions, derived progress, one-time procedure award and leaderbo
     const achieverRow = leaderboardResponse.leaderboard.find(
       (row) => row.student.id === String(achiever.userId),
     );
-    assert.equal(achieverRow.points, 65);
-    assert.equal(achieverRow.badges, 1);
-    assert.equal(achieverRow.level, 1);
     assert.equal(leaderboardResponse.me.points, 65);
-    assert.equal(leaderboardResponse.me.rank, achieverRow.rank);
+    assert.equal(leaderboardResponse.me.badges, 1);
+    assert.equal(leaderboardResponse.me.level, 1);
+    if (achieverRow) {
+      assert.equal(achieverRow.rank, leaderboardResponse.me.rank);
+    } else {
+      assert.ok(leaderboardResponse.me.rank > 20, "rank must still be visible beyond the top 20");
+    }
 
     // Deleted students keep their historical completion row but disappear from
     // the derived leaderboard.

@@ -870,9 +870,18 @@ async function seedDemo(adminUserId: number) {
   }
 
   // Seeded completions must obey the exact same progress and one-time award
-  // rules as API calls; never fabricate a win for an ineligible student.
+  // rules as API calls; never fabricate a win for an ineligible student. A
+  // small sample yields a visible leaderboard without making 480
+  // remote procedure calls (most of which would reject incomplete quests).
+  const existingAwards = await prisma.questCompletion.findMany({
+    where: { questId: { in: quests.map((quest) => quest.questId) } },
+    select: { studentId: true, questId: true },
+  });
+  const completedKeys = new Set(existingAwards.map((row) => `${row.studentId}:${row.questId}`));
   for (const quest of quests) {
-    for (const student of students) {
+    const candidates = students.slice(0, 8);
+    for (const student of candidates) {
+      if (completedKeys.has(`${student.userId}:${quest.questId}`)) continue;
       try {
         await prisma.$queryRaw`
           CALL "irl_complete_quest"(
@@ -883,11 +892,15 @@ async function seedDemo(adminUserId: number) {
             NULL::integer
           )
         `;
+        completedKeys.add(`${student.userId}:${quest.questId}`);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         if (message.includes("QUEST_PROGRESS_INCOMPLETE") ||
             message.includes("QUEST_ALREADY_COMPLETED") ||
-            message.includes("QUEST_INACTIVE")) continue;
+            message.includes("QUEST_INACTIVE") ||
+            // A previous isolated test may have deactivated a demo account.
+            // Never reactivate it or fabricate an award merely for seeding.
+            message.includes("STUDENT_NOT_ELIGIBLE")) continue;
         throw error;
       }
     }

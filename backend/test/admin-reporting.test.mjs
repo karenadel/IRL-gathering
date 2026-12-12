@@ -195,7 +195,7 @@ test("quest performance and community feedback are live grouped and sortable tab
   assert.equal(quest.status, 200);
   assert.equal(quest.body.groupedBy, "quest");
   assert.deepEqual(quest.body.rows.map((row) => row.name),
-    quest.body.rows.map((row) => row.name).toSorted());
+    quest.body.rows.map((row) => row.name).toSorted((a, b) => a.localeCompare(b)));
   assert.ok(openApiDocument.paths["/api/admin/reports/quests"].get.responses["200"]);
 
   const feedback = await call("/api/admin/reports/reviews?sort=rating", adminCookie);
