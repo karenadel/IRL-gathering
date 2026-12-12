@@ -959,6 +959,21 @@ export async function cancelOuting(outingId: number, hostStudentId: number) {
       where: { outingId, reminderEnabled: true },
       data: { reminderEnabled: false },
     }),
+    prisma.carpoolRequest.updateMany({
+      where: {
+        requestStatus: { in: ["pending", "accepted"] },
+        ride: { outingId },
+      },
+      data: {
+        requestStatus: "cancelled",
+        passengerContactConsent: false,
+        driverContactConsent: false,
+      },
+    }),
+    prisma.carpoolRide.updateMany({
+      where: { outingId, rideStatus: { not: "cancelled" } },
+      data: { rideStatus: "cancelled" },
+    }),
   ]);
 
   return {

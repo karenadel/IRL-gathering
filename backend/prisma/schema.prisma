@@ -347,6 +347,7 @@ model CarpoolRide {
 
   requests CarpoolRequest[]
 
+  @@unique([driverStudentId, outingId])
   @@index([driverStudentId])
   @@index([outingId])
 }
@@ -357,6 +358,8 @@ model CarpoolRequest {
 
   requestedAt   DateTime @default(now()) @db.Timestamptz(6)
   requestStatus String   @default("pending") @db.VarChar(20)
+  passengerContactConsent Boolean @default(false)
+  driverContactConsent    Boolean @default(false)
 
   student Student     @relation(fields: [studentId], references: [userId])
   ride    CarpoolRide @relation(fields: [rideId], references: [rideId])
