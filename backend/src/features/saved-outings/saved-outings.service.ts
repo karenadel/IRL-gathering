@@ -1,5 +1,6 @@
 import type { Prisma } from "../../../generated/prisma/client";
 import { prisma } from "../../config/prisma";
+import { rethrowCourseProcedureError } from "../../shared/course-procedure-errors";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
 import { getOutingDetails } from "../outings/outings.service";
@@ -117,18 +118,37 @@ export async function saveOuting(auth: AuthContext, outingId: number) {
     );
   }
 
-  const saved = await prisma.savedOuting.upsert({
+  try {
+    await prisma.$executeRaw`
+      CALL irl_set_saved_outing(${auth.user.userId}, ${outingId}, true)
+    `;
+  } catch (error) {
+    rethrowCourseProcedureError(error);
+  }
+
+  const saved = await prisma.savedOuting.findUnique({
     where: { studentId_outingId: { studentId: auth.user.userId, outingId } },
-    create: { studentId: auth.user.userId, outingId },
-    update: {},
     select: { reminderEnabled: true },
   });
+  if (!saved) {
+    throw new AppError(
+      500,
+      "SAVED_OUTING_WRITE_FAILED",
+      "The outing could not be saved",
+    );
+  }
 
   return { outingId: String(outingId), saved: true, ...saved };
 }
 
 export async function unsaveOuting(studentId: number, outingId: number) {
-  await prisma.savedOuting.deleteMany({ where: { studentId, outingId } });
+  try {
+    await prisma.$executeRaw`
+      CALL irl_set_saved_outing(${studentId}, ${outingId}, false)
+    `;
+  } catch (error) {
+    rethrowCourseProcedureError(error);
+  }
 }
 
 export async function setOutingReminder(

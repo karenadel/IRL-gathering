@@ -27,6 +27,10 @@ import {
   carpoolOpenApiPaths,
   carpoolOpenApiSchemas,
 } from "./features/carpool/openapi";
+import {
+  reportingOpenApiPaths,
+  reportingOpenApiSchemas,
+} from "./features/reporting/openapi";
 
 export const openApiDocument = {
   openapi: "3.0.3",
@@ -61,6 +65,7 @@ export const openApiDocument = {
     ...administrationOpenApiPaths,
     ...moderationOpenApiPaths,
     ...carpoolOpenApiPaths,
+    ...reportingOpenApiPaths,
   },
   components: {
     securitySchemes: {
@@ -78,6 +83,7 @@ export const openApiDocument = {
       ...catalogOpenApiSchemas,
       ...moderationOpenApiSchemas,
       ...carpoolOpenApiSchemas,
+      ...reportingOpenApiSchemas,
     },
   },
 };
