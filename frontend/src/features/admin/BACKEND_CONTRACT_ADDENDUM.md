@@ -1,12 +1,5 @@
 # Admin/moderator frontend — backend contract addendum
 
-> **Integration note (12 Dec):** This is a dated frontend proposal, not the live
-> backend contract. In particular, catalog Hide/isActive is NOT implemented:
-> the current API deletes only unused official interests or unused venues with
-> HTTP 204. Refer to the current Swagger and tested API before enabling actions.
-> Report submission, queue, decisions and announcement removal now have backend
-> routes but their frontend controls may still be disconnected.
-
 > **Status:** addendum to `FRONTEND_HANDOFF.md`, not a replacement. It records
 > the newer catalog, invitation and account-deletion decisions agreed with the
 > backend team. Paths and response shapes are **not final** until the backend

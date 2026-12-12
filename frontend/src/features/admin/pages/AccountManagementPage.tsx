@@ -1,11 +1,10 @@
 import { useState } from "react";
 
-import Toast from "../../../shared/components/Toast";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AccountDetailsModal from "../components/AccountDetailsModal";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Notice from "../components/Notice";
-import { AccountStateBadge, StatusBadge } from "../components/StatusBadge";
+import { AccountStateBadge } from "../components/StatusBadge";
 import { ROLE_LABELS } from "../config/adminPresentation";
 import useAccounts from "../hooks/useAccounts";
 import type {
@@ -21,7 +20,6 @@ function AccountManagementPage() {
   const [role, setRole] = useState<AccountRoleFilter>("all");
   const [state, setState] = useState<AccountStateFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const {
     accounts,
@@ -73,10 +71,7 @@ function AccountManagementPage() {
       key: "status",
       header: "Status",
       render: (account) => (
-        <div className="admin-badge-row">
-          <AccountStateBadge state={account.accountState} />
-          {account.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
-        </div>
+        <AccountStateBadge state={account.accountState} />
       ),
     },
     {
@@ -104,7 +99,6 @@ function AccountManagementPage() {
             Account <em>management</em>
           </>
         }
-        description="Find student, organizer and moderator accounts, review their sanction history and manage restrictions. Deleted accounts are read-only audit records."
       />
 
       <div className="admin-toolbar">
@@ -148,7 +142,6 @@ function AccountManagementPage() {
             <option value="suspended">Suspended</option>
             <option value="banned">Banned</option>
             <option value="deactivated">Deactivated</option>
-            <option value="deleted">Deleted (archive)</option>
           </select>
         </label>
       </div>
@@ -172,7 +165,7 @@ function AccountManagementPage() {
         getRowKey={(account) => account.id}
         isLoading={isLoading}
         isRefreshing={isRefreshing}
-        caption="Student, organizer and moderator accounts"
+        caption="Student, organizer, and moderator accounts"
         emptyTitle={
           error ? "Accounts are unavailable" : "No accounts found"
         }
@@ -211,14 +204,8 @@ function AccountManagementPage() {
           account={selectedAccount}
           onClose={() => setSelectedId(null)}
           onAccountChanged={() => void refetch()}
-          onDeleted={() => {
-            setSelectedId(null);
-            setNotice(`${selectedAccount.fullName} was deleted. Public posts are now hidden.`);
-          }}
         />
       )}
-
-      {notice && <Toast message={notice} onDismiss={() => setNotice(null)} />}
     </section>
   );
 }

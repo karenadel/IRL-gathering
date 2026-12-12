@@ -1512,26 +1512,6 @@
   }
 }
 
-.profile-invitation-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin: 0 auto 1rem;
-  max-width: 1180px;
-  padding: 0.85rem 1.1rem;
-  border-radius: 14px;
-  background: #f1e6d6;
-  color: #3a2a4a;
-  font-size: 0.95rem;
-}
-
-.profile-invitation-banner a {
-  font-weight: 700;
-  color: inherit;
-  white-space: nowrap;
-}
-
 @keyframes profile-pulse {
   0% {
     box-shadow: 0 0 0 0 rgba(216, 101, 150, 0.45);

@@ -160,7 +160,7 @@ authRouter.post("/login", loginRateLimit, async (request, response) => {
     );
   }
 
-  if (user.accountState !== "active" || user.deletedAt) {
+  if (user.accountState !== "active") {
     throw new AppError(403, "ACCOUNT_SUSPENDED", "This account is not active");
   }
 
@@ -172,7 +172,6 @@ authRouter.post("/login", loginRateLimit, async (request, response) => {
       WHERE "userId" = ${user.userId}
         AND "passwordHash" = ${user.passwordHash}
         AND "accountState" = 'active'
-        AND "deletedAt" IS NULL
       FOR UPDATE
     )
     INSERT INTO "Session" ("userId", "tokenHash", "expiresAt")

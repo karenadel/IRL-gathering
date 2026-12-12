@@ -13,7 +13,7 @@ export type DirectoryRole = Extract<
 
 export type AccountRoleFilter = "all" | "student" | "organizer" | "moderator";
 
-export type AccountStateFilter = "all" | AccountState | "deleted";
+export type AccountStateFilter = "all" | AccountState;
 
 export type ModeratorStatusFilter = ModeratorApprovalStatus | "all";
 
@@ -24,7 +24,6 @@ export interface AccountDirectoryEntry {
   role: DirectoryRole;
   accountState: AccountState;
   moderatorApprovalStatus: ModeratorApprovalStatus | null;
-  deletedAt: string | null;
 }
 
 /**
@@ -36,14 +35,12 @@ export interface AccountDetail {
   id: string;
   fullName: string;
   email: string;
-  deletedAt: string | null;
   contact: string;
   gender: string;
   role: UserRole;
   accountState: AccountState;
   createdAt: string;
   emailVerifiedAt: string | null;
-  deletedByAdminId: string | null;
   student: {
     academicYear: number;
     budgetPreference: string | null;
@@ -59,7 +56,7 @@ export interface AccountDetail {
     decisionReason: string | null;
     createdByAdminId: string | null;
   } | null;
-  administrator: { createdByAdminId: string | null; isAbsolute: boolean } | null;
+  administrator: { createdByAdminId: string | null } | null;
   counts: {
     reportsAgainst: number;
     activeSanctions: number;
@@ -72,8 +69,6 @@ export interface AdministratorEntry {
   fullName: string;
   email: string;
   accountState: AccountState;
-  deletedAt: string | null;
-  isAbsolute: boolean;
   createdAt: string;
   createdByAdminId: string | null;
 }
@@ -87,75 +82,6 @@ export interface AdministratorListResponse {
 }
 
 export type AccountSanctionType = "warning" | "suspension" | "ban";
-
-export interface AdminStatistics {
-  verifiedStudents: number;
-  averageOutingRating: number | null;
-  unresolvedReports: number;
-  verifiedOrganizers: number;
-  publishedAnnouncements: number;
-  reviewsWritten: number;
-  questCompletions: number;
-  badgesAwarded: number;
-}
-
-export interface QuestReportRow {
-  id: string;
-  name: string;
-  type: string;
-  badge: string | null;
-  state: string;
-  completions: number;
-  pointsAwarded: number;
-}
-
-export interface ReviewReportRow {
-  outingId: string;
-  outing: string;
-  reviewCount: number;
-  averageRating: number | null;
-  memoryCount: number;
-}
-
-export type ReportDecisionFilter = "all" | "resolved" | "dismissed";
-export type ReportSanctionFilter = "all" | AccountSanctionType;
-export type ReportSort = "newest" | "oldest";
-
-export interface ModerationDecisionRecord {
-  id: string;
-  submittedByStudentId: string;
-  targetType: "user" | "outing" | "announcement";
-  targetId: string;
-  submittedAt: string;
-  severity: string;
-  reason: string;
-  decisionType: Exclude<ReportDecisionFilter, "all">;
-  decisionReason: string | null;
-  decidedAt: string;
-  decidedByModeratorId: string | null;
-}
-
-export interface ModerationSanctionRecord {
-  id: string;
-  reportId: string | null;
-  receivedByUserId: string;
-  issuedByUserId: string;
-  revokedByUserId: string | null;
-  sanctionType: AccountSanctionType;
-  reason: string;
-  issuedAt: string;
-  expiresAt: string | null;
-  revokedAt: string | null;
-}
-
-export interface ModerationArchive {
-  decisions: ModerationDecisionRecord[];
-  sanctions: ModerationSanctionRecord[];
-  page: number;
-  pageSize: number;
-  decisionTotal: number;
-  sanctionTotal: number;
-}
 
 export interface AccountSanction {
   id: string;

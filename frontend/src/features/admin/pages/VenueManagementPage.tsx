@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 
-import { createAdminVenue, deleteAdminVenue } from "../api/admin.api";
+import { createAdminVenue } from "../api/admin.api";
 import AdminPageHeader from "../components/AdminPageHeader";
 import BackendSupportNotice from "../components/BackendSupportNotice";
-import ConfirmDialog from "../components/ConfirmDialog";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
+import HideCatalogItemModal from "../components/HideCatalogItemModal";
 import Modal from "../components/Modal";
 import Notice from "../components/Notice";
 import useVenues from "../hooks/useVenues";
@@ -65,31 +65,12 @@ function VenueManagementPage() {
   const [search, setSearch] = useState("");
   const [area, setArea] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hideTarget, setHideTarget] = useState<AdminVenue | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState<VenueFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<AdminVenue | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
-
-  async function confirmDelete() {
-    if (!deleteTarget || deleting) return;
-    setDeleting(true);
-    setDeleteError(null);
-    try {
-      await deleteAdminVenue(deleteTarget.id);
-      setNotice(`“${deleteTarget.name}” was deleted.`);
-      setSelectedId(null);
-      setDeleteTarget(null);
-      refetch();
-    } catch (error) {
-      setDeleteError(getApiError(error).message);
-    } finally {
-      setDeleting(false);
-    }
-  }
 
   const areas = useMemo(
     () =>
@@ -233,9 +214,12 @@ function VenueManagementPage() {
           >
             View
           </button>
-          <button type="button" className="admin-button admin-button--small admin-button--danger"
-            onClick={() => { setDeleteError(null); setDeleteTarget(venue); }}>
-            Delete
+          <button
+            type="button"
+            className="admin-button admin-button--small admin-button--danger"
+            onClick={() => setHideTarget(venue)}
+          >
+            Hide
           </button>
         </div>
       ),
@@ -262,7 +246,7 @@ function VenueManagementPage() {
       />
 
       {notice && (
-        <Notice tone="success" title="Venue updated">
+        <Notice tone="success" title="Venue added">
           {notice}
         </Notice>
       )}
@@ -344,15 +328,17 @@ function VenueManagementPage() {
       </div>
 
       <BackendSupportNotice
-        title="Other venue changes are not available"
+        title="Venue catalog is create-only"
         items={[
           "Edit an existing venue.",
+          "Approve or reject a venue.",
+          "Hide a venue from new outing creation while keeping old references.",
           "Show whether a venue was created by a student or an administrator.",
         ]}
       >
         <p>
-          Listing, creating and deleting unused venues are available. Venues
-          referenced by outings cannot be deleted; there is no approval workflow.
+          Listing and creating venues are live. Hide and source controls are
+          layout previews until the backend adds the fields and routes.
         </p>
       </BackendSupportNotice>
 
@@ -506,18 +492,17 @@ function VenueManagementPage() {
           </form>
         </Modal>
       )}
-      {deleteTarget && (
-        <ConfirmDialog
-          title={`Delete ${deleteTarget.name}?`}
-          confirmLabel="Delete venue"
-          tone="danger"
-          isBusy={deleting}
-          error={deleteError}
-          onClose={() => { if (!deleting) setDeleteTarget(null); }}
-          onConfirm={() => void confirmDelete()}
-        >
-          <p>Only venues with no outing history can be deleted. This cannot be undone.</p>
-        </ConfirmDialog>
+      {hideTarget && (
+        <HideCatalogItemModal
+          kind="venue"
+          name={hideTarget.name}
+          detail={
+            hideTarget.generalArea
+              ? `${hideTarget.generalArea} · ${hideTarget.address}`
+              : hideTarget.address
+          }
+          onClose={() => setHideTarget(null)}
+        />
       )}
     </section>
   );

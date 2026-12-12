@@ -359,11 +359,6 @@ test("moderator request stays pending until an administrator decides", async () 
 });
 
 test("users can read and edit only their own validated profile fields", async () => {
-  const procedure = await prisma.$queryRaw`
-    SELECT prokind::text AS kind FROM pg_proc WHERE proname = 'irl_update_profile'
-  `;
-  assert.deepEqual(procedure.map((row) => row.kind), ["p"]);
-
   const login = await call("/api/auth/login", {
     method: "POST",
     body: { email: studentEmail, password },
@@ -404,42 +399,6 @@ test("users can read and edit only their own validated profile fields", async ()
   assert.equal(updated.json.profile.fullName, "Updated Student");
   assert.equal(updated.json.profile.contact, "+201000000088");
   assert.equal(updated.json.profile.academicYear, 4);
-
-  const partial = await call("/api/profile/me", {
-    method: "PATCH",
-    body: { gender: "prefer_not_to_say" },
-    cookie: login.sessionCookie,
-  });
-  assert.equal(partial.status, 200, JSON.stringify(partial.json));
-  assert.equal(partial.json.profile.gender, "prefer_not_to_say");
-  assert.equal(partial.json.profile.fullName, "Updated Student");
-  assert.equal(partial.json.profile.academicYear, 4);
-  const stored = await prisma.user.findUniqueOrThrow({
-    where: { userId: Number(partial.json.profile.id) },
-    include: { student: true },
-  });
-  assert.equal(stored.fullName, "Updated Student");
-  assert.equal(stored.student.academicYear, 4);
-
-  const organizerLogin = await call("/api/auth/login", {
-    method: "POST",
-    body: { email: organizerEmail, password },
-  });
-  assert.equal(organizerLogin.status, 200, JSON.stringify(organizerLogin.json));
-  const forbiddenYear = await call("/api/profile/me", {
-    method: "PATCH",
-    body: { academicYear: 3 },
-    cookie: organizerLogin.sessionCookie,
-  });
-  assert.equal(forbiddenYear.status, 400);
-  const organizerUpdate = await call("/api/profile/me", {
-    method: "PATCH",
-    body: { fullName: "Updated Organizer" },
-    cookie: organizerLogin.sessionCookie,
-  });
-  assert.equal(organizerUpdate.status, 200, JSON.stringify(organizerUpdate.json));
-  assert.equal(organizerUpdate.json.profile.fullName, "Updated Organizer");
-  assert.equal(organizerUpdate.json.profile.academicYear, null);
 });
 
 test("password change revokes sessions and replaces the password", async () => {

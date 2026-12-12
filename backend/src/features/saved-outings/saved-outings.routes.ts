@@ -32,7 +32,7 @@ const studentAccess = [
 savedOutingsRouter.get("/participating", ...studentAccess, async (request, response) => {
   const auth = request.auth as AuthContext;
   const result = await getParticipatingOutings(
-    auth,
+    auth.user.userId,
     participatingQueryFrom(request.query),
   );
   response.status(200).json(result);
@@ -41,7 +41,7 @@ savedOutingsRouter.get("/participating", ...studentAccess, async (request, respo
 savedOutingsRouter.get("/saved", ...studentAccess, async (request, response) => {
   const auth = request.auth as AuthContext;
   const result = await getSavedOutings(
-    auth,
+    auth.user.userId,
     savedQueryFrom(request.query),
   );
   response.status(200).json(result);
@@ -50,7 +50,7 @@ savedOutingsRouter.get("/saved", ...studentAccess, async (request, response) => 
 savedOutingsRouter.get("/history", ...studentAccess, async (request, response) => {
   const auth = request.auth as AuthContext;
   const result = await getOutingHistory(
-    auth,
+    auth.user.userId,
     historyQueryFrom(request.query),
   );
   response.status(200).json(result);

@@ -12,7 +12,6 @@ export const administrationOpenApiPaths = {
     get: {
       tags: ["Administration"],
       summary: "List administrator accounts",
-      description: "Administrator-only. Includes deleted administrators for audit and marks the absolute administrator.",
       security: [{ cookieAuth: [] }],
       parameters: [
         { in: "query", name: "search", schema: { type: "string", maxLength: 150 } },
@@ -29,14 +28,12 @@ export const administrationOpenApiPaths = {
                 type: "array",
                 items: {
                   type: "object",
-                   required: ["id", "fullName", "email", "accountState", "deletedAt", "isAbsolute", "createdAt", "createdByAdminId"],
+                  required: ["id", "fullName", "email", "accountState", "createdAt", "createdByAdminId"],
                   properties: {
                     id: { type: "string" },
                     fullName: { type: "string" },
                     email: { type: "string" },
-                     accountState: { type: "string" },
-                     deletedAt: { type: "string", format: "date-time", nullable: true },
-                     isAbsolute: { type: "boolean" },
+                    accountState: { type: "string" },
                     createdAt: { type: "string", format: "date-time" },
                     createdByAdminId: { type: "string", nullable: true },
                   },
@@ -59,7 +56,7 @@ export const administrationOpenApiPaths = {
     get: {
       tags: ["Administration"],
       summary: "View account details and moderation counts",
-      description: "Administrator-only. Includes private contact, deletion actor/time and role-specific fields for both active and deleted accounts; never exposed through the shared directory.",
+      description: "Administrator-only. Includes private contact and role-specific fields; never exposed through the shared directory.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -78,7 +75,7 @@ export const administrationOpenApiPaths = {
             properties: {
               account: {
                 type: "object",
-                 required: ["id", "fullName", "email", "contact", "gender", "role", "accountState", "deletedAt", "deletedByAdminId", "emailVerifiedAt", "createdAt", "student", "organizer", "moderator", "administrator", "counts"],
+                required: ["id", "fullName", "email", "contact", "gender", "role", "accountState", "emailVerifiedAt", "createdAt", "student", "organizer", "moderator", "administrator", "counts"],
                 properties: {
                   id: { type: "string" },
                   fullName: { type: "string" },
@@ -86,9 +83,7 @@ export const administrationOpenApiPaths = {
                   contact: { type: "string" },
                   gender: { type: "string" },
                   role: { type: "string" },
-                   accountState: { type: "string" },
-                   deletedAt: { type: "string", format: "date-time", nullable: true },
-                   deletedByAdminId: { type: "string", nullable: true },
+                  accountState: { type: "string" },
                   emailVerifiedAt: { type: "string", format: "date-time", nullable: true },
                   createdAt: { type: "string", format: "date-time" },
                   student: {
@@ -130,10 +125,7 @@ export const administrationOpenApiPaths = {
                   administrator: {
                     type: "object",
                     nullable: true,
-                    properties: {
-                      createdByAdminId: { type: "string", nullable: true },
-                      isAbsolute: { type: "boolean" },
-                    },
+                    properties: { createdByAdminId: { type: "string", nullable: true } },
                   },
                   counts: {
                     type: "object",
@@ -155,44 +147,11 @@ export const administrationOpenApiPaths = {
         "404": errorResponse("Account not found"),
       },
     },
-    delete: {
-      tags: ["Administration"],
-      summary: "Soft-delete an account with the separate owner password",
-      description: "Administrators may delete non-admins; only the designated absolute administrator may delete another regular administrator. Never deletes the actor or the absolute administrator. Preserves history, invalidates sessions and reset codes, and sets the account state to deactivated. Currently implemented public outings and announcements by the deleted owner are hidden; memories, comments and reactions are future routes and are not covered yet. No restore action exists.",
-      security: [{ cookieAuth: [] }],
-      parameters: [{
-        in: "path",
-        name: "userId",
-        required: true,
-        schema: { type: "integer", minimum: 1 },
-      }],
-      requestBody: {
-        required: true,
-        ...jsonContent({
-          type: "object",
-          required: ["deletionPassword"],
-          properties: {
-            deletionPassword: { type: "string", format: "password", minLength: 12 },
-          },
-        }),
-      },
-      responses: {
-        "204": { description: "Account soft-deleted; historical records retained" },
-        "400": errorResponse("Invalid user ID"),
-        "401": errorResponse("Authentication required"),
-        "403": errorResponse("Role, target or deletion password forbidden"),
-        "404": errorResponse("Account not found"),
-        "409": errorResponse("Account already deleted"),
-        "429": errorResponse("Deletion attempt rate limit reached"),
-        "503": errorResponse("Owner deletion password hash is not configured"),
-      },
-    },
   },
   "/api/admin/moderator-requests": {
     get: {
       tags: ["Administration"],
       summary: "List verified moderator applications",
-      description: "Deleted applicants do not appear in the active request queue.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {

@@ -145,8 +145,6 @@ export async function createVenue(
       locationLink,
       createdByStudentId: creator.studentId ?? null,
       createdByAdminId: creator.adminId ?? null,
-      // New venues share one creation date regardless of creator; older
-      // admin venues with unknown dates are not backfilled by the migration.
       createdAt: new Date(),
     },
     select: {

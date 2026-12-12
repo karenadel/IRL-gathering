@@ -66,7 +66,6 @@ const outingDetailsSelect = {
             select: {
               userId: true,
               fullName: true,
-              deletedAt: true,
             },
           },
         },
@@ -113,8 +112,8 @@ function outingDetailsDto(
       name: outing.host.user.fullName,
     },
     participants: outing.participations.map((participation) => ({
-      id: participation.student.user.deletedAt ? null : String(participation.student.user.userId),
-      fullName: participation.student.user.deletedAt ? "Deleted account" : participation.student.user.fullName,
+      id: String(participation.student.user.userId),
+      fullName: participation.student.user.fullName,
     })),
     interest: {
       id: String(outing.interest.interestId),
@@ -204,7 +203,6 @@ export async function discoverOutings(
       : {}),
     host: {
       user: {
-        deletedAt: null,
         blocksMade: {
           none: {
             blockedUserId: auth.user.userId,
@@ -397,7 +395,6 @@ export async function recommendOutings(
       : {}),
     host: {
       user: {
-        deletedAt: null,
         blocksMade: {
           none: {
             blockedUserId: auth.user.userId,
@@ -591,9 +588,7 @@ export async function createOuting(
   };
 }
 
-// Reuse one predicate for direct detail and saved/history cards so a bookmark
-// cannot bypass deleted-host, blocking or audience restrictions.
-export function visibleOutingWhere(auth: AuthContext): Prisma.OutingWhereInput {
+export async function getOutingDetails(auth: AuthContext, outingId: number) {
   const student = auth.user.student;
 
   if (!student) {
@@ -604,8 +599,9 @@ export function visibleOutingWhere(auth: AuthContext): Prisma.OutingWhereInput {
     );
   }
 
-  return {
-      host: { user: { deletedAt: null } },
+  const outing = await prisma.outing.findFirst({
+    where: {
+      outingId,
       OR: [
         { hostStudentId: auth.user.userId },
         {
@@ -646,14 +642,6 @@ export function visibleOutingWhere(auth: AuthContext): Prisma.OutingWhereInput {
           ],
         },
       ],
-  };
-}
-
-export async function getOutingDetails(auth: AuthContext, outingId: number) {
-  const outing = await prisma.outing.findFirst({
-    where: {
-      outingId,
-      ...visibleOutingWhere(auth),
     },
     select: {
       ...outingDetailsSelect,

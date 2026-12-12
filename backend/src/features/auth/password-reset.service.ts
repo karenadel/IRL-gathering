@@ -18,11 +18,11 @@ function hashesMatch(expected: string, actual: string): boolean {
 export async function requestPasswordReset(email: string): Promise<void> {
   const user = await prisma.user.findUnique({
     where: { email },
-    select: { userId: true, email: true, deletedAt: true },
+    select: { userId: true, email: true },
   });
 
   // The public response stays identical when the account does not exist.
-  if (!user || user.deletedAt) return;
+  if (!user) return;
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const expiresAt = new Date(Date.now() + env.otp.ttlMinutes * 60 * 1000);
@@ -32,11 +32,6 @@ export async function requestPasswordReset(email: string): Promise<void> {
       SELECT "userId" FROM "User" WHERE "userId" = ${user.userId} FOR UPDATE
     `;
     if (locked.length !== 1) return null;
-    const currentUser = await tx.user.findUniqueOrThrow({
-      where: { userId: user.userId },
-      select: { deletedAt: true },
-    });
-    if (currentUser.deletedAt) return null;
 
     const latest = await tx.passwordReset.findFirst({
       where: { userId: user.userId, consumedAt: null },
@@ -81,9 +76,9 @@ export async function verifyPasswordResetCode(
 ): Promise<string> {
   const user = await prisma.user.findUnique({
     where: { email },
-    select: { userId: true, email: true, deletedAt: true },
+    select: { userId: true, email: true },
   });
-  if (!user || user.deletedAt) {
+  if (!user) {
     throw new AppError(400, "INVALID_OR_EXPIRED_CODE", "The reset code is invalid or expired");
   }
 
@@ -134,16 +129,6 @@ export async function completePasswordReset(
   }
 
   await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`
-      SELECT "userId" FROM "User" WHERE "userId" = ${reset.userId} FOR UPDATE
-    `;
-    const user = await tx.user.findUniqueOrThrow({
-      where: { userId: reset.userId },
-      select: { deletedAt: true },
-    });
-    if (user.deletedAt) {
-      throw new AppError(400, "INVALID_OR_EXPIRED_RESET", "The password reset has expired");
-    }
     const consumed = await tx.passwordReset.updateMany({
       where: {
         passwordResetId: reset.passwordResetId,

@@ -1,170 +1,166 @@
 import { useState } from "react";
 
-import { getApiError } from "../../../shared/utils/getErrorMessage";
-import {
-  createAdminQuest,
-  type AdminBadge,
-  type QuestType,
-} from "../../quests/api/quests.api";
 import Modal from "./Modal";
 import Notice from "./Notice";
 
 import "./admin-workflows.css";
 
 interface QuestFormModalProps {
-  badges: AdminBadge[];
   onClose: () => void;
-  onCreated: () => void;
 }
 
-const QUEST_TYPES: { value: QuestType; label: string }[] = [
-  { value: "outings_attended", label: "Attend completed outings" },
-  { value: "outings_hosted", label: "Host completed outings" },
-  { value: "reviews_written", label: "Write outing reviews" },
-  { value: "memories_shared", label: "Share Memories" },
-  { value: "comments_written", label: "Comment on Memories" },
-  { value: "interests_explored", label: "Attend distinct outing interests" },
-];
+const QUEST_TYPES = [
+  { value: "outing_join", label: "Join an outing" },
+  { value: "outing_complete", label: "Complete an outing" },
+  { value: "announcement_save", label: "Save an announcement" },
+  { value: "memory_post", label: "Share a memory" },
+  { value: "custom", label: "Custom quest" },
+] as const;
 
-function localDateTime(offsetDays = 0): string {
-  const date = new Date(Date.now() + offsetDays * 86_400_000);
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
-}
-
-function QuestFormModal({ badges, onClose, onCreated }: QuestFormModalProps) {
+function QuestFormModal({ onClose }: QuestFormModalProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [type, setType] = useState<QuestType>("outings_attended");
+  const [type, setType] = useState<string>("outing_join");
   const [targetValue, setTargetValue] = useState("1");
   const [rewardPoints, setRewardPoints] = useState("50");
-  const [startAt, setStartAt] = useState(() => localDateTime());
-  const [endAt, setEndAt] = useState(() => localDateTime(30));
-  const [badgeId, setBadgeId] = useState("");
+  const [startAt, setStartAt] = useState("");
+  const [endAt, setEndAt] = useState("");
   const [enabled, setEnabled] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  async function submit() {
-    setError(null);
-    const target = Number(targetValue);
-    const reward = Number(rewardPoints);
-    if (!name.trim()) return setError("Quest name is required.");
-    if (!Number.isInteger(target) || target < 1) return setError("Target must be a whole number of at least 1.");
-    if (!Number.isInteger(reward) || reward < 0) return setError("Reward points must be zero or more.");
-    if (!startAt || !endAt || new Date(endAt) <= new Date(startAt)) {
-      return setError("End time must be after the start time.");
-    }
-
-    setSaving(true);
-    try {
-      await createAdminQuest({
-        questName: name.trim(),
-        ...(description.trim() ? { description: description.trim() } : {}),
-        questType: type,
-        targetValue: target,
-        rewardPoints: reward,
-        startAt: new Date(startAt).toISOString(),
-        endAt: new Date(endAt).toISOString(),
-        isEnabled: enabled,
-        ...(badgeId ? { badgeId: Number(badgeId) } : {}),
-      });
-      onCreated();
-    } catch (caught) {
-      setError(getApiError(caught).message);
-    } finally {
-      setSaving(false);
-    }
-  }
 
   return (
     <Modal
       title="Create quest"
-      description="Define the eligible action, target and reward."
+      description="Draft the quest that will appear in the admin quest catalog."
       onClose={onClose}
       size="lg"
       footer={
         <>
-          <button type="button" className="admin-button" onClick={onClose} disabled={saving}>
+          <button type="button" className="admin-button" onClick={onClose}>
             Cancel
           </button>
           <button
             type="button"
             className="admin-button admin-button--primary"
-            onClick={() => void submit()}
-            disabled={saving}
+            disabled
+            title="Quest creation requires a backend endpoint."
           >
-            {saving ? "Creating…" : "Create quest"}
+            Create quest
           </button>
         </>
       }
     >
-      {error && <Notice tone="error" title="Couldn't create quest">{error}</Notice>}
+      <div className="admin-preview-ribbon">
+        <span className="admin-preview-badge">Create flow preview</span>
+      </div>
+
+      <Notice tone="info" title="Quest endpoints are not implemented">
+        The schema has <code>Quest</code> and <code>QuestCompletion</code> tables
+        but no routes. Organization-sponsored rewards also need a schema link
+        between a quest and an organization; today quests only record the
+        administrator who created them.
+      </Notice>
 
       <div className="admin-modal-form">
         <label className="admin-field" htmlFor="quest-name">
           <span>Quest name</span>
-          <input id="quest-name" value={name} onChange={(event) => setName(event.target.value)}
-            placeholder="Weekend explorer" maxLength={150} />
+          <input
+            id="quest-name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Weekend explorer"
+            maxLength={150}
+          />
           <span className="admin-field__hint">{name.length}/150 characters</span>
         </label>
 
         <label className="admin-field" htmlFor="quest-description">
           <span>Description (optional)</span>
-          <textarea id="quest-description" rows={3} value={description}
-            onChange={(event) => setDescription(event.target.value)} maxLength={4000}
-            placeholder="What should the student do?" />
+          <textarea
+            id="quest-description"
+            rows={3}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            maxLength={1000}
+            placeholder="What should the student do?"
+          />
         </label>
 
         <label className="admin-field" htmlFor="quest-type">
           <span>Quest type</span>
-          <select id="quest-type" value={type}
-            onChange={(event) => setType(event.target.value as QuestType)}>
+          <select
+            id="quest-type"
+            value={type}
+            onChange={(event) => setType(event.target.value)}
+          >
             {QUEST_TYPES.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
             ))}
           </select>
         </label>
 
         <label className="admin-field" htmlFor="quest-target">
           <span>Target value</span>
-          <input id="quest-target" type="number" min={1} max={1000} value={targetValue}
-            onChange={(event) => setTargetValue(event.target.value)} />
-          <span className="admin-field__hint">How many eligible activities inside this quest's dates; exploration counts distinct interests.</span>
+          <input
+            id="quest-target"
+            type="number"
+            min={1}
+            value={targetValue}
+            onChange={(event) => setTargetValue(event.target.value)}
+          />
+          <span className="admin-field__hint">
+            How many times the action must happen.
+          </span>
         </label>
 
         <label className="admin-field" htmlFor="quest-reward">
           <span>Reward points</span>
-          <input id="quest-reward" type="number" min={0} max={10000} value={rewardPoints}
-            onChange={(event) => setRewardPoints(event.target.value)} />
+          <input
+            id="quest-reward"
+            type="number"
+            min={0}
+            value={rewardPoints}
+            onChange={(event) => setRewardPoints(event.target.value)}
+          />
         </label>
 
         <label className="admin-field" htmlFor="quest-start">
           <span>Starts</span>
-          <input id="quest-start" type="datetime-local" value={startAt}
-            onChange={(event) => setStartAt(event.target.value)} />
+          <input
+            id="quest-start"
+            type="datetime-local"
+            value={startAt}
+            onChange={(event) => setStartAt(event.target.value)}
+          />
         </label>
 
         <label className="admin-field" htmlFor="quest-end">
           <span>Ends</span>
-          <input id="quest-end" type="datetime-local" value={endAt}
-            onChange={(event) => setEndAt(event.target.value)} />
+          <input
+            id="quest-end"
+            type="datetime-local"
+            value={endAt}
+            onChange={(event) => setEndAt(event.target.value)}
+          />
         </label>
 
         <label className="admin-field" htmlFor="quest-badge">
           <span>Badge (optional)</span>
-          <select id="quest-badge" value={badgeId} onChange={(event) => setBadgeId(event.target.value)}>
-            <option value="">No badge</option>
-            {badges.map((badge) => (
-              <option key={badge.id} value={badge.id}>{badge.name}</option>
-            ))}
+          <select id="quest-badge" disabled defaultValue="">
+            <option value="">No badge catalog available</option>
           </select>
-          <span className="admin-field__hint">The badge is earned when the quest is completed.</span>
+          <span className="admin-field__hint">
+            Badge selection unlocks with the badge list endpoint.
+          </span>
         </label>
 
         <label className="admin-field admin-field--check">
-          <input type="checkbox" checked={enabled}
-            onChange={(event) => setEnabled(event.target.checked)} />
+          <input
+            type="checkbox"
+            checked={enabled}
+            onChange={(event) => setEnabled(event.target.checked)}
+          />
           Quest is enabled
         </label>
       </div>
@@ -175,7 +171,10 @@ function QuestFormModal({ badges, onClose, onCreated }: QuestFormModalProps) {
         <dl className="admin-preview-facts">
           <div className="admin-preview-fact">
             <dt>Type</dt>
-            <dd>{QUEST_TYPES.find((option) => option.value === type)?.label}</dd>
+            <dd>
+              {QUEST_TYPES.find((option) => option.value === type)?.label ??
+                "Custom quest"}
+            </dd>
           </div>
           <div className="admin-preview-fact">
             <dt>Target</dt>
@@ -186,11 +185,24 @@ function QuestFormModal({ badges, onClose, onCreated }: QuestFormModalProps) {
             <dd>{rewardPoints || "—"} points</dd>
           </div>
           <div className="admin-preview-fact">
+            <dt>Availability</dt>
+            <dd>
+              {startAt && endAt
+                ? `${startAt} → ${endAt}`
+                : "Choose a window"}
+            </dd>
+          </div>
+          <div className="admin-preview-fact">
             <dt>State</dt>
             <dd>{enabled ? "Enabled" : "Paused"}</dd>
           </div>
         </dl>
       </section>
+
+      <p className="admin-preview-note">
+        Organization-sponsored quests need an organization reference, reward
+        ownership and approval rules before the UI can offer them safely.
+      </p>
     </Modal>
   );
 }

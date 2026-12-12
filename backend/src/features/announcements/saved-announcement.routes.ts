@@ -23,7 +23,6 @@ const studentGuards = [
 const currentlyVisible = (now: Date) => ({
   lifecycleState: "published",
   deletedAt: null,
-  createdByOrganizer: { user: { deletedAt: null } },
   publishStartAt: { lte: now },
   publishEndAt: { gt: now },
 });

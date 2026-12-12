@@ -266,7 +266,6 @@ export const announcementOpenApiPaths = {
     get: {
       tags: ["Saved announcements"],
       summary: "List the signed-in student's saved active announcements",
-      description: "Excludes announcements whose organizer account was deleted; saved records remain stored.",
       security: [{ cookieAuth: [] }],
       responses: {
         "200": {
@@ -291,7 +290,6 @@ export const announcementOpenApiPaths = {
     get: {
       tags: ["Student announcements"],
       summary: "Browse currently active published announcements",
-      description: "Excludes announcements whose organizer account was deleted.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -336,7 +334,6 @@ export const announcementOpenApiPaths = {
     get: {
       tags: ["Student announcements"],
       summary: "Get one currently active published announcement",
-      description: "Unavailable by ID when the organizer account was deleted.",
       security: [{ cookieAuth: [] }],
       responses: {
         "200": {
@@ -363,7 +360,7 @@ export const announcementOpenApiPaths = {
     put: {
       tags: ["Saved announcements"],
       summary: "Save an active announcement",
-      description: "Idempotent: saving an already saved announcement succeeds. Announcements owned by deleted accounts cannot be saved.",
+      description: "Idempotent: saving an already saved announcement succeeds.",
       security: [{ cookieAuth: [] }],
       responses: {
         "200": {

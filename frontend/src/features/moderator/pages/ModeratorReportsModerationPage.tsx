@@ -6,7 +6,7 @@ import DataTable, {
   type DataTableColumn,
 } from "../../admin/components/DataTable";
 import Notice from "../../admin/components/Notice";
-import ReportQueuePage from "../../reports/pages/ReportQueuePage";
+import ReportsQueuePanel from "../../admin/components/ReportsQueuePanel";
 import SanctionsHistoryPanel from "../../admin/components/SanctionsHistoryPanel";
 import {
   AccountStateBadge,
@@ -288,7 +288,7 @@ function ModeratorReportsModerationPage() {
       />
 
       {activeTab === "reports" && (
-        <ReportQueuePage />
+        <ReportsQueuePanel role="moderator" />
       )}
 
       {activeTab === "directory" && <AccountSanctionsTab />}

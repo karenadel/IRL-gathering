@@ -1,11 +1,5 @@
 import { useState } from "react";
 
-import { getApiError } from "../../../shared/utils/getErrorMessage";
-import { listAccountsPage } from "../api/admin.api";
-import {
-  issueStaffInvitation,
-  type ProposedStaffRole,
-} from "../api/staff-invitations.api";
 import Modal from "./Modal";
 import Notice from "./Notice";
 
@@ -13,42 +7,14 @@ import "./admin-workflows.css";
 
 interface StaffInviteModalProps {
   onClose: () => void;
-  onInvited: () => void;
 }
 
-function StaffInviteModal({ onClose, onInvited }: StaffInviteModalProps) {
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<ProposedStaffRole>("moderator");
-  const [error, setError] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
+type InviteRole = "moderator" | "administrator";
 
-  async function submit() {
-    setError(null);
-    const targetEmail = email.trim().toLowerCase();
-    if (!targetEmail) return setError("Enter the account email.");
-    setSending(true);
-    try {
-      const page = await listAccountsPage({
-        search: targetEmail,
-        role: "all",
-        state: "all",
-        page: 1,
-      });
-      const account = page.users.find(
-        (candidate) => candidate.email.toLowerCase() === targetEmail
-      );
-      if (!account) {
-        setError("No active student, organizer or moderator account uses that email.");
-        return;
-      }
-      await issueStaffInvitation(Number(account.id), role);
-      onInvited();
-    } catch (caught) {
-      setError(getApiError(caught).message);
-    } finally {
-      setSending(false);
-    }
-  }
+function StaffInviteModal({ onClose }: StaffInviteModalProps) {
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<InviteRole>("moderator");
+  const [note, setNote] = useState("");
 
   return (
     <Modal
@@ -58,12 +24,16 @@ function StaffInviteModal({ onClose, onInvited }: StaffInviteModalProps) {
       size="lg"
       footer={
         <>
-          <button type="button" className="admin-button" onClick={onClose} disabled={sending}>
+          <button type="button" className="admin-button" onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="admin-button admin-button--primary"
-            onClick={() => void submit()} disabled={sending}>
-            {sending ? "Sending…" : "Send invitation"}
+          <button
+            type="button"
+            className="admin-button admin-button--primary"
+            disabled
+            title="Staff invitations require a backend endpoint."
+          >
+            Send invitation
           </button>
         </>
       }
@@ -73,33 +43,43 @@ function StaffInviteModal({ onClose, onInvited }: StaffInviteModalProps) {
           <span className="admin-workflow-ribbon__dot">1</span>
           Find an existing account
         </span>
-        <span className="admin-workflow-ribbon__arrow" aria-hidden="true">→</span>
+        <span className="admin-workflow-ribbon__arrow" aria-hidden="true">
+          →
+        </span>
         <span className="admin-workflow-ribbon__step">
           <span className="admin-workflow-ribbon__dot">2</span>
           Choose the staff role
         </span>
-        <span className="admin-workflow-ribbon__arrow" aria-hidden="true">→</span>
+        <span className="admin-workflow-ribbon__arrow" aria-hidden="true">
+          →
+        </span>
         <span className="admin-workflow-ribbon__step">
           <span className="admin-workflow-ribbon__dot">3</span>
           They accept and sign in again
         </span>
+        <span className="admin-workflow-ribbon__badge admin-preview-badge">
+          UI preview
+        </span>
       </div>
 
-      {error && <Notice tone="error" title="Couldn't send invitation">{error}</Notice>}
-
-      <Notice tone="info" title="The current role stays active until acceptance">
-        The recipient sees the invitation on their profile or at{" "}
-        <code>/invitations</code>. Acceptance switches the active role and
-        requires a fresh login. Accounts with historical activity tied to their
-        current role must be reviewed by an administrator before switching.
+      <Notice tone="info" title="Invitations are not connected yet">
+        The agreed flow keeps the person&apos;s current role until they accept.
+        Accepting switches their active role and requires a fresh login. The
+        submit button stays disabled until the invitation API exists.
       </Notice>
 
       <div className="admin-modal-form">
         <label className="admin-field" htmlFor="staff-invite-email">
           <span>Account email</span>
-          <input id="staff-invite-email" type="email" value={email}
+          <input
+            id="staff-invite-email"
+            type="email"
+            value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="name@example.com" autoComplete="off" maxLength={254} />
+            placeholder="name@example.com"
+            autoComplete="off"
+            maxLength={254}
+          />
           <span className="admin-field__hint">
             The account must already exist. New staff are not created directly.
           </span>
@@ -107,16 +87,37 @@ function StaffInviteModal({ onClose, onInvited }: StaffInviteModalProps) {
 
         <label className="admin-field" htmlFor="staff-invite-role">
           <span>Proposed role</span>
-          <select id="staff-invite-role" value={role}
-            onChange={(event) => setRole(event.target.value as ProposedStaffRole)}>
+          <select
+            id="staff-invite-role"
+            value={role}
+            onChange={(event) => setRole(event.target.value as InviteRole)}
+          >
             <option value="moderator">Moderator</option>
             <option value="administrator">Administrator</option>
           </select>
+        </label>
+
+        <label className="admin-field" htmlFor="staff-invite-note">
+          <span>Short note (optional)</span>
+          <textarea
+            id="staff-invite-note"
+            rows={3}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            maxLength={300}
+            placeholder="Why are you inviting this person?"
+          />
           <span className="admin-field__hint">
-            Invitations create regular administrators, never the absolute administrator.
+            {note.length}/300 characters
           </span>
         </label>
       </div>
+
+      <Notice tone="warning" title="Guards still required">
+        The backend must reject duplicate invitations, block self-invites and
+        prevent removal of the last active administrator. None of those checks
+        live in the browser.
+      </Notice>
     </Modal>
   );
 }

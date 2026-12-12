@@ -1,12 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { getApiError } from "../../../shared/utils/getErrorMessage";
 import SidebarIcon from "../../../shared/components/Sidebar/SidebarIcon";
-import {
-  getAdminStatistics, getModerationArchive, getQuestPerformanceReport,
-  getReviewActivityReport,
-} from "../api/admin.api";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
 import BackendSupportNotice from "../components/BackendSupportNotice";
@@ -14,23 +9,11 @@ import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Notice from "../components/Notice";
 import { StatusBadge } from "../components/StatusBadge";
 import usePlatformSnapshot from "../hooks/usePlatformSnapshot";
-import type {
-  AdminStatistics,
-  QuestReportRow,
-  ReviewReportRow,
-  ModerationArchive,
-  ModerationDecisionRecord,
-  ModerationSanctionRecord,
-  ReportDecisionFilter,
-  ReportSanctionFilter,
-  ReportSort,
-} from "../types/admin.types";
-import { formatAdminDate } from "../utils/formatAdminDate";
 
 import "../components/admin-workflows.css";
 import "./admin-pages.css";
 
-type StatisticsTab = "participation" | "outings" | "moderation" | "quests" | "community";
+type StatisticsTab = "participation" | "outings" | "moderation";
 
 interface ParticipationRow {
   outing: string;
@@ -47,6 +30,14 @@ interface OutingActivityRow {
   budget: string;
   capacity: string;
   participants: string;
+}
+
+interface ModerationRecordRow {
+  target: string;
+  reviewer: string;
+  decision: string;
+  reason: string;
+  sanctions: string;
 }
 
 const PARTICIPATION_COLUMNS: DataTableColumn<ParticipationRow>[] = [
@@ -66,58 +57,20 @@ const OUTING_COLUMNS: DataTableColumn<OutingActivityRow>[] = [
   { key: "participants", header: "Participants", render: (row) => row.participants },
 ];
 
-const DECISION_COLUMNS: DataTableColumn<ModerationDecisionRecord>[] = [
-  { key: "report", header: "Report", render: (row) => `#${row.id}` },
-  { key: "target", header: "Target", render: (row) => `${row.targetType} #${row.targetId}` },
-  { key: "reporter", header: "Reporter ID", render: (row) => row.submittedByStudentId },
-  { key: "submitted", header: "Submitted", render: (row) => formatAdminDate(row.submittedAt) },
-  { key: "severity", header: "Severity", render: (row) => row.severity },
-  { key: "reason", header: "Report reason", render: (row) => row.reason },
-  { key: "decision", header: "Decision", render: (row) => row.decisionType },
-  { key: "decisionReason", header: "Decision reason", render: (row) => row.decisionReason ?? "—" },
-  { key: "reviewer", header: "Moderator ID", render: (row) => row.decidedByModeratorId ?? "—" },
-  { key: "decided", header: "Decided", render: (row) => formatAdminDate(row.decidedAt) },
-];
-
-const SANCTION_COLUMNS: DataTableColumn<ModerationSanctionRecord>[] = [
-  { key: "id", header: "Sanction", render: (row) => `#${row.id}` },
-  { key: "report", header: "Linked report", render: (row) => row.reportId ? `#${row.reportId}` : "Standalone" },
-  { key: "recipient", header: "Recipient ID", render: (row) => row.receivedByUserId },
-  { key: "issuer", header: "Issuer ID", render: (row) => row.issuedByUserId },
-  { key: "type", header: "Type", render: (row) => row.sanctionType },
+const MODERATION_COLUMNS: DataTableColumn<ModerationRecordRow>[] = [
+  { key: "target", header: "Report target", render: (row) => row.target },
+  { key: "reviewer", header: "Reviewer", render: (row) => row.reviewer },
+  { key: "decision", header: "Decision", render: (row) => row.decision },
   { key: "reason", header: "Reason", render: (row) => row.reason },
-  { key: "issued", header: "Issued", render: (row) => formatAdminDate(row.issuedAt) },
-  { key: "expires", header: "Expires", render: (row) => formatAdminDate(row.expiresAt) },
-  { key: "revoked", header: "Revoked", render: (row) => formatAdminDate(row.revokedAt) },
-  { key: "revoker", header: "Revoked by ID", render: (row) => row.revokedByUserId ?? "—" },
+  { key: "sanctions", header: "Linked sanctions", render: (row) => row.sanctions },
 ];
 
 const STATISTICS = [
-  { label: "Email-confirmed students", icon: "users", key: "verifiedStudents" },
-  { label: "Average outing rating", icon: "star", key: "averageOutingRating" },
-  { label: "Unresolved reports", icon: "flag", key: "unresolvedReports" },
-  { label: "Email-confirmed organizers", icon: "users", key: "verifiedOrganizers" },
-  { label: "Published announcements (current)", icon: "flag", key: "publishedAnnouncements" },
-  { label: "Reviews written", icon: "star", key: "reviewsWritten" },
-  { label: "Quest completions", icon: "check", key: "questCompletions" },
-  { label: "Unique badges awarded", icon: "check", key: "badgesAwarded" },
+  { label: "Verified students", icon: "users" },
+  { label: "Completed outings", icon: "check" },
+  { label: "Average outing rating", icon: "star" },
+  { label: "Pending moderation", icon: "flag" },
 ] as const;
-
-const QUEST_COLUMNS: DataTableColumn<QuestReportRow>[] = [
-  { key: "name", header: "Quest", render: (row) => row.name },
-  { key: "type", header: "Action", render: (row) => row.type.replaceAll("_", " ") },
-  { key: "state", header: "State", render: (row) => row.state },
-  { key: "badge", header: "Badge", render: (row) => row.badge ?? "—" },
-  { key: "completions", header: "Completions", render: (row) => row.completions },
-  { key: "points", header: "Total points awarded", render: (row) => row.pointsAwarded },
-];
-
-const REVIEW_COLUMNS: DataTableColumn<ReviewReportRow>[] = [
-  { key: "outing", header: "Outing", render: (row) => row.outing },
-  { key: "reviews", header: "Reviews", render: (row) => row.reviewCount },
-  { key: "rating", header: "Average rating", render: (row) => row.averageRating?.toFixed(2) ?? "—" },
-  { key: "memories", header: "Memories", render: (row) => row.memoryCount },
-];
 
 function StatIcon({ kind }: { kind: (typeof STATISTICS)[number]["icon"] }) {
   const props = {
@@ -167,102 +120,6 @@ function StatIcon({ kind }: { kind: (typeof STATISTICS)[number]["icon"] }) {
 function StatisticsPage() {
   const [tab, setTab] = useState<StatisticsTab>("participation");
   const { snapshot, isLoading, error, refetch } = usePlatformSnapshot();
-  const [statistics, setStatistics] = useState<AdminStatistics | null>(null);
-  const [statisticsError, setStatisticsError] = useState<string | null>(null);
-  const [statisticsLoading, setStatisticsLoading] = useState(true);
-  const [statisticsRefresh, setStatisticsRefresh] = useState(0);
-  const [archive, setArchive] = useState<ModerationArchive | null>(null);
-  const [archiveError, setArchiveError] = useState<string | null>(null);
-  const [archiveLoading, setArchiveLoading] = useState(false);
-  const [archiveRefresh, setArchiveRefresh] = useState(0);
-  const [page, setPage] = useState(1);
-  const [decision, setDecision] = useState<ReportDecisionFilter>("all");
-  const [sanctionType, setSanctionType] = useState<ReportSanctionFilter>("all");
-  const [sort, setSort] = useState<ReportSort>("newest");
-  const [questSort, setQuestSort] = useState<"completions" | "points" | "name">("completions");
-  const [reviewSort, setReviewSort] = useState<"count" | "rating" | "name">("count");
-  const [questRows, setQuestRows] = useState<QuestReportRow[]>([]);
-  const [reviewRows, setReviewRows] = useState<ReviewReportRow[]>([]);
-  const [reportError, setReportError] = useState<string | null>(null);
-  const [reportLoading, setReportLoading] = useState(false);
-  const [reportRefresh, setReportRefresh] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (!active) return;
-      setStatisticsLoading(true);
-      setStatisticsError(null);
-      void getAdminStatistics().then(
-        (result) => {
-          if (active) setStatistics(result);
-        },
-        (cause: unknown) => {
-          if (active) {
-            setStatistics(null);
-            setStatisticsError(getApiError(cause).message);
-          }
-        }
-      ).finally(() => {
-        if (active) setStatisticsLoading(false);
-      });
-    });
-    return () => { active = false; };
-  }, [statisticsRefresh]);
-
-  useEffect(() => {
-    if (tab !== "moderation") return;
-    let active = true;
-    queueMicrotask(() => {
-      if (!active) return;
-      setArchiveLoading(true);
-      setArchiveError(null);
-      setArchive(null);
-      void getModerationArchive({ page, decision, sanctionType, sort }).then(
-        (result) => {
-          if (active) setArchive(result);
-        },
-        (cause: unknown) => {
-          if (active) setArchiveError(getApiError(cause).message);
-        }
-      ).finally(() => {
-        if (active) setArchiveLoading(false);
-      });
-    });
-    return () => { active = false; };
-  }, [tab, page, decision, sanctionType, sort, archiveRefresh]);
-
-  useEffect(() => {
-    if (tab !== "quests" && tab !== "community") return;
-    let active = true;
-    queueMicrotask(() => {
-      if (!active) return;
-      setReportLoading(true);
-      setReportError(null);
-      void (tab === "quests"
-        ? getQuestPerformanceReport(questSort)
-        : getReviewActivityReport(reviewSort)
-      ).then(
-        (rows) => {
-          if (!active) return;
-          if (tab === "quests") setQuestRows(rows as QuestReportRow[]);
-          else setReviewRows(rows as ReviewReportRow[]);
-        },
-        (cause: unknown) => { if (active) setReportError(getApiError(cause).message); }
-      ).finally(() => { if (active) setReportLoading(false); });
-    });
-    return () => { active = false; };
-  }, [tab, questSort, reviewSort, reportRefresh]);
-
-  const statValue = (key: (typeof STATISTICS)[number]["key"]) => {
-    if (statisticsLoading || !statistics) return "—";
-    if (key === "averageOutingRating") {
-      return statistics.averageOutingRating === null
-        ? "No reviews yet"
-        : statistics.averageOutingRating.toFixed(2);
-    }
-    return statistics[key];
-  };
 
   const value = (next: number | undefined) =>
     isLoading || next === undefined ? "—" : next;
@@ -277,8 +134,8 @@ function StatisticsPage() {
         }
         description={
           <p>
-            Eight live B-owned managerial statistics and three detailed report
-            tables are available. Pair A outing/participation reports remain separate.
+            Live account and moderation totals are shown first. Participation
+            and outing reporting will join them when aggregation endpoints land.
           </p>
         }
       />
@@ -291,14 +148,6 @@ function StatisticsPage() {
             className="admin-link-button"
             onClick={() => void refetch()}
           >
-            Try again
-          </button>
-        </Notice>
-      )}
-      {statisticsError && (
-        <Notice tone="error" title="Managerial statistics are unavailable">
-          {statisticsError}{" "}
-          <button type="button" className="admin-link-button" onClick={() => setStatisticsRefresh((key) => key + 1)}>
             Try again
           </button>
         </Notice>
@@ -430,20 +279,25 @@ function StatisticsPage() {
       </div>
 
       <BackendSupportNotice
-        title="A-owned outing and participation reporting is not available yet"
+        title="Participation and outing statistics are not available yet"
         items={[
+          "Verified student totals.",
           "Completed outing totals.",
+          "Average outing ratings.",
+          "Pending moderation totals.",
           "Participation and attendance rows.",
           "Outing activity rows.",
+          "Moderation decision records.",
         ]}
       >
         <p>
-          The B-owned statistics and moderation archive use live admin endpoints.
-          The remaining outing and participation reports need dedicated endpoints.
+          Account and sanction counts above use the live moderation APIs. The
+          remaining cards and detailed reports need dedicated aggregation
+          endpoints.
         </p>
       </BackendSupportNotice>
 
-      <div className="admin-overview__stats" aria-label="Managerial statistics">
+      <div className="admin-overview__stats" aria-label="Awaiting API statistics">
         {STATISTICS.map((statistic) => (
           <div className="admin-stat" key={statistic.label}>
             <div className="admin-stat__top">
@@ -452,15 +306,9 @@ function StatisticsPage() {
                 <StatIcon kind={statistic.icon} />
               </span>
             </div>
-            <strong className="admin-stat__value">{statValue(statistic.key)}</strong>
+            <strong className="admin-stat__value">—</strong>
             <div className="admin-stat__footer">
-              <StatusBadge tone="neutral">
-                {statisticsError
-                    ? "Unavailable"
-                    : statisticsLoading
-                      ? "Loading"
-                      : "Live database"}
-              </StatusBadge>
+              <StatusBadge tone="neutral">Awaiting API</StatusBadge>
             </div>
           </div>
         ))}
@@ -474,9 +322,7 @@ function StatisticsPage() {
         tabs={[
           { id: "participation", label: "Participation & attendance" },
           { id: "outings", label: "Outing activity" },
-           { id: "moderation", label: "Moderation records" },
-           { id: "quests", label: "Quest performance" },
-           { id: "community", label: "Review & Memory activity" },
+          { id: "moderation", label: "Moderation records" },
         ]}
         active={tab}
         onChange={(next) => setTab(next as StatisticsTab)}
@@ -508,128 +354,15 @@ function StatisticsPage() {
       )}
 
       {tab === "moderation" && (
-        <>
-          <div className="admin-toolbar">
-            <label className="admin-field">
-              <span>Decision</span>
-              <select value={decision} onChange={(event) => {
-                setDecision(event.target.value as ReportDecisionFilter);
-                setPage(1);
-              }}>
-                <option value="all">All</option>
-                <option value="resolved">Resolved</option>
-                <option value="dismissed">Dismissed</option>
-              </select>
-            </label>
-            <label className="admin-field">
-              <span>Sanction type</span>
-              <select value={sanctionType} onChange={(event) => {
-                setSanctionType(event.target.value as ReportSanctionFilter);
-                setPage(1);
-              }}>
-                <option value="all">All</option>
-                <option value="warning">Warning</option>
-                <option value="suspension">Suspension</option>
-                <option value="ban">Ban</option>
-              </select>
-            </label>
-            <label className="admin-field">
-              <span>Sort by date</span>
-              <select value={sort} onChange={(event) => {
-                setSort(event.target.value as ReportSort);
-                setPage(1);
-              }}>
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-              </select>
-            </label>
-          </div>
-          <p>Decision and sanction filters apply to their respective tables. Each table has its own total and shares this page number.</p>
-          {archiveError && (
-            <Notice tone="error" title="Moderation archive is unavailable">
-              {archiveError}{" "}
-              <button type="button" className="admin-link-button" onClick={() => setArchiveRefresh((key) => key + 1)}>
-                Try again
-              </button>
-            </Notice>
-          )}
-          <h3>Report decisions ({archive?.decisionTotal ?? "—"})</h3>
-          <DataTable
-            columns={DECISION_COLUMNS}
-            rows={archive?.decisions ?? []}
-            getRowKey={(row) => row.id}
-            caption="Decided reports, including deleted-account history"
-            isLoading={archiveLoading}
-            emptyTitle={archiveError ? "Archive unavailable" : "No decisions on this page"}
-            emptyMessage={archiveError ? "Retry to load the archive." : "No decided reports match this filter and page."}
-            minWidth={1200}
-          />
-          <h3>Account sanctions ({archive?.sanctionTotal ?? "—"})</h3>
-          <DataTable
-            columns={SANCTION_COLUMNS}
-            rows={archive?.sanctions ?? []}
-            getRowKey={(row) => row.id}
-            caption="Account sanctions, including standalone sanctions"
-            isLoading={archiveLoading}
-            emptyTitle={archiveError ? "Archive unavailable" : "No sanctions on this page"}
-            emptyMessage={archiveError ? "Retry to load the archive." : "No sanctions match this filter and page."}
-            minWidth={1200}
-          />
-          {!archiveError && archive && (
-            <div className="admin-toolbar" aria-label="Moderation archive pages">
-              <button type="button" className="admin-button admin-button--small" disabled={page <= 1 || archiveLoading} onClick={() => setPage((current) => current - 1)}>
-                Previous
-              </button>
-              <span>Page {archive.page} · {archive.pageSize} per table</span>
-              <button type="button" className="admin-button admin-button--small" disabled={archiveLoading || page * archive.pageSize >= Math.max(archive.decisionTotal, archive.sanctionTotal)} onClick={() => setPage((current) => current + 1)}>
-                Next
-              </button>
-            </div>
-          )}
-        </>
-      )}
-
-      {(tab === "quests" || tab === "community") && (
-        <>
-          <div className="admin-toolbar">
-            <label className="admin-field">
-              <span>Sort report</span>
-              {tab === "quests" ? (
-                <select value={questSort} onChange={(event) =>
-                  setQuestSort(event.target.value as typeof questSort)}>
-                  <option value="completions">Most completions</option>
-                  <option value="points">Most points awarded</option>
-                  <option value="name">Quest name</option>
-                </select>
-              ) : (
-                <select value={reviewSort} onChange={(event) =>
-                  setReviewSort(event.target.value as typeof reviewSort)}>
-                  <option value="count">Most reviews</option>
-                  <option value="rating">Highest rating</option>
-                  <option value="name">Outing name</option>
-                </select>
-              )}
-            </label>
-          </div>
-          {reportError && (
-            <Notice tone="error" title="Detailed report unavailable">
-              {reportError}{" "}
-              <button type="button" className="admin-link-button"
-                onClick={() => setReportRefresh((value) => value + 1)}>Try again</button>
-            </Notice>
-          )}
-          {tab === "quests" ? (
-            <DataTable columns={QUEST_COLUMNS} rows={reportError ? [] : questRows}
-              getRowKey={(row) => row.id} caption="Quest results grouped by quest"
-              isLoading={reportLoading} emptyTitle="No quest results yet"
-              emptyMessage="Create a quest to populate this report." minWidth={780} />
-          ) : (
-            <DataTable columns={REVIEW_COLUMNS} rows={reportError ? [] : reviewRows}
-              getRowKey={(row) => row.outingId} caption="Community feedback grouped by outing"
-              isLoading={reportLoading} emptyTitle="No outing reviews yet"
-              emptyMessage="Reviewed outings appear here after students submit feedback." minWidth={740} />
-          )}
-        </>
+        <DataTable
+          columns={MODERATION_COLUMNS}
+          rows={[]}
+          getRowKey={(row) => row.target + row.decision}
+          caption="Moderation records report"
+          emptyTitle="Moderation records are unavailable"
+          emptyMessage="The backend does not expose a moderation records endpoint yet."
+          minWidth={820}
+        />
       )}
     </section>
   );

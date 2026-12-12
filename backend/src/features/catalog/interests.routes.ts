@@ -7,7 +7,6 @@ import {
 } from "../auth/middleware";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
-import { assertInterestNameAvailable, rethrowInterestCreateError } from "./interest-duplicates";
 export const interestsRouter = Router();
 
 interestsRouter.get(
@@ -81,7 +80,25 @@ interestsRouter.post(
       );
     }
 
-    await assertInterestNameAvailable(name);
+    const existingInterest = await prisma.interest.findFirst({
+      where: {
+        interestName: {
+          equals: name,
+          mode: "insensitive",
+        },
+      },
+      select: {
+        interestId: true,
+      },
+    });
+
+    if (existingInterest) {
+      throw new AppError(
+        409,
+        "INTEREST_ALREADY_EXISTS",
+        "An interest with this name already exists",
+      );
+    }
 
     const interest = await prisma.interest.create({
       data: {
@@ -96,7 +113,7 @@ interestsRouter.post(
         interestCategory: true,
         isCustom: true,
       },
-    }).catch(rethrowInterestCreateError);
+    });
 
     response.status(201).json({
       id: String(interest.interestId),

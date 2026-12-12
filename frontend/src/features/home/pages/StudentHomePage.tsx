@@ -26,18 +26,6 @@ function StudentHomePage() {
       </p>
 
       <p className="form-footer">
-        <Link to="/student/quests" className="link">
-          Browse quests and the leaderboard
-        </Link>
-      </p>
-
-      <p className="form-footer">
-        <Link to="/invitations" className="link">
-          Review staff invitations
-        </Link>
-      </p>
-
-      <p className="form-footer">
         <Link to="/profile" className="link">
           Edit your profile
         </Link>

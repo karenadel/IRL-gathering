@@ -74,7 +74,6 @@ export const profileOpenApiPaths = {
     patch: {
       tags: ["Profile"],
       summary: "Update the signed-in user's profile",
-      description: "Updates supplied fields only; student academicYear is optional and student-only. The server validates the request and calls the PostgreSQL profile-update procedure.",
       security: [{ cookieAuth: [] }],
       requestBody: {
         required: true,

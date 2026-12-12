@@ -102,6 +102,7 @@ function useAccounts({ search, role, state }: UseAccountsOptions) {
         state,
         page: nextPage,
       });
+
       if (requestIdRef.current !== requestId) return;
 
       setAccounts((current) => [...current, ...result.users]);

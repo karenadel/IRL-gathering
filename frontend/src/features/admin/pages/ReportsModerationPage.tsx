@@ -3,7 +3,7 @@ import { useState } from "react";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
 import Notice from "../components/Notice";
-import ReportQueuePage from "../../reports/pages/ReportQueuePage";
+import ReportsQueuePanel from "../components/ReportsQueuePanel";
 import SanctionsHistoryPanel from "../components/SanctionsHistoryPanel";
 import usePlatformSanctions from "../hooks/usePlatformSanctions";
 import { useAuth } from "../../auth/hooks/useAuth";
@@ -48,7 +48,7 @@ function ReportsModerationPage() {
       />
 
       {activeTab === "reports" ? (
-        <ReportQueuePage />
+        <ReportsQueuePanel role="administrator" />
       ) : (
         <>
           <Notice tone="info" title="Platform-wide sanction audit trail">
