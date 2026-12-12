@@ -9,6 +9,8 @@ import type {
   AccountSanctionType,
   AccountStateFilter,
   AdminStatistics,
+  QuestReportRow,
+  ReviewReportRow,
   AdminInterest,
   AdminVenue,
   CreateVenueInput,
@@ -34,6 +36,20 @@ const VENUES_BASE = ENDPOINTS.ADMIN.VENUES;
 export const getAdminStatistics = async (): Promise<AdminStatistics> => {
   const response = await api.get<AdminStatistics>("/admin/statistics");
   return response.data;
+};
+
+export const getQuestPerformanceReport = async (
+  sort: "completions" | "points" | "name"
+): Promise<QuestReportRow[]> => {
+  const response = await api.get<{ rows: QuestReportRow[] }>("/admin/reports/quests", { params: { sort } });
+  return response.data.rows;
+};
+
+export const getReviewActivityReport = async (
+  sort: "count" | "rating" | "name"
+): Promise<ReviewReportRow[]> => {
+  const response = await api.get<{ rows: ReviewReportRow[] }>("/admin/reports/reviews", { params: { sort } });
+  return response.data.rows;
 };
 
 export const getModerationArchive = async (params: {

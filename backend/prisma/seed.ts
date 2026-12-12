@@ -36,14 +36,24 @@ if (mode !== "bootstrap" && mode !== "demo") {
 
 // Demo credentials must come from the operator, not a shared default.
 const demoPassword = process.env.SEED_DEMO_PASSWORD;
+const databaseIdentity = (raw: string) => {
+  const url = new URL(raw);
+  return [
+    url.hostname.replace(/-pooler(?=\.)/, "").toLowerCase(),
+    url.port, url.pathname, url.searchParams.get("schema") ?? "public",
+  ].join(":");
+};
 if (
   mode === "demo" &&
   (!demoPassword ||
     process.env.SEED_DEMO_ISOLATED !== "yes" ||
-    process.env.NEON_BRANCH === "production")
+    process.env.TEST_DATABASE_ISOLATED !== "yes" ||
+    !process.env.TEST_DATABASE_URL ||
+    databaseIdentity(connectionString) !== databaseIdentity(process.env.TEST_DATABASE_URL) ||
+    (process.env.NEON_BRANCH ?? "").toLowerCase() === "production")
 ) {
   throw new Error(
-    "Demo seed requires SEED_DEMO_PASSWORD, SEED_DEMO_ISOLATED=yes and a non-production branch",
+    "Demo seed requires a private password, SEED_DEMO_ISOLATED=yes, TEST_DATABASE_ISOLATED=yes and DATABASE_URL matching TEST_DATABASE_URL on a non-production branch",
   );
 }
 const referenceNow = new Date("2026-11-26T12:00:00.000Z");
@@ -762,28 +772,40 @@ async function seedDemo(adminUserId: number) {
 
   const questSpecs = [
     {
-      questName: "Join five outings",
-      questType: "participation",
-      targetValue: 5,
-      rewardPoints: 50,
-    },
-    {
-      questName: "Write three reviews",
-      questType: "review",
-      targetValue: 3,
+      questName: "First Adventure",
+      questType: "outings_attended",
+      targetValue: 1,
       rewardPoints: 30,
     },
     {
-      questName: "Share a memory",
-      questType: "memory",
-      targetValue: 1,
-      rewardPoints: 20,
+      questName: "Weekend Regular",
+      questType: "outings_attended",
+      targetValue: 3,
+      rewardPoints: 75,
     },
     {
-      questName: "Invite a friend",
-      questType: "referral",
+      questName: "Lead the Way",
+      questType: "outings_hosted",
       targetValue: 1,
-      rewardPoints: 40,
+      rewardPoints: 70,
+    },
+    {
+      questName: "Give Back",
+      questType: "reviews_written",
+      targetValue: 2,
+      rewardPoints: 55,
+    },
+    {
+      questName: "Share a Moment",
+      questType: "memories_shared",
+      targetValue: 1,
+      rewardPoints: 50,
+    },
+    {
+      questName: "Try Something New",
+      questType: "interests_explored",
+      targetValue: 2,
+      rewardPoints: 90,
     },
   ];
   const quests: Quest[] = [];
@@ -796,7 +818,9 @@ async function seedDemo(adminUserId: number) {
           prisma.quest.create({
             data: {
               createdByAdminId: adminUserId,
-              badgeId: badges[i].badgeId,
+              // Sharing a badge across quests is intentional; the profile wall
+              // and managerial award count dedupe by student/badge.
+              badgeId: badges[i % badges.length].badgeId,
               questName: spec.questName,
               description: spec.questName,
               questType: spec.questType,
@@ -811,22 +835,28 @@ async function seedDemo(adminUserId: number) {
     );
   }
 
-  for (let i = 0; i < quests.length; i += 1) {
-    const student = students[i * 3];
-    await prisma.questCompletion.upsert({
-      where: {
-        studentId_questId: {
-          studentId: student.userId,
-          questId: quests[i].questId,
-        },
-      },
-      update: {},
-      create: {
-        studentId: student.userId,
-        questId: quests[i].questId,
-        completedAt: at(-2),
-      },
-    });
+  // Seeded completions must obey the exact same progress and one-time award
+  // rules as API calls; never fabricate a win for an ineligible student.
+  for (const quest of quests) {
+    for (const student of students) {
+      try {
+        await prisma.$queryRaw`
+          CALL "irl_complete_quest"(
+            ${student.userId}::integer,
+            ${quest.questId}::integer,
+            NULL::timestamptz,
+            NULL::integer,
+            NULL::integer
+          )
+        `;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (message.includes("QUEST_PROGRESS_INCOMPLETE") ||
+            message.includes("QUEST_ALREADY_COMPLETED") ||
+            message.includes("QUEST_INACTIVE")) continue;
+        throw error;
+      }
+    }
   }
 
   // --- Blocks -----------------------------------------------------------

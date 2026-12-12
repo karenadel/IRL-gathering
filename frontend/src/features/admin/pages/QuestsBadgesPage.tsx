@@ -25,6 +25,10 @@ type QuestsTab = "quests" | "badges";
 const TYPE_LABELS: Record<QuestType, string> = {
   outings_attended: "Attend completed outings",
   outings_hosted: "Host completed outings",
+  reviews_written: "Write outing reviews",
+  memories_shared: "Share Memories",
+  comments_written: "Comment on Memories",
+  interests_explored: "Attend distinct outing interests",
 };
 
 function formatWindow(quest: AdminQuest) {
@@ -104,7 +108,7 @@ function QuestsBadgesPage() {
     {
       key: "type",
       header: "Quest type",
-      render: (quest) => <span className="admin-table__secondary">{TYPE_LABELS[quest.questType]}</span>,
+      render: (quest) => <span className="admin-table__secondary">{TYPE_LABELS[quest.questType] ?? `Legacy: ${quest.questType}`}</span>,
     },
     { key: "target", header: "Target", render: (quest) => quest.targetValue },
     { key: "reward", header: "Reward points", render: (quest) => quest.rewardPoints },
@@ -115,7 +119,7 @@ function QuestsBadgesPage() {
       header: "Lifecycle",
       render: (quest) => (
         <span className="admin-table__secondary">
-          {quest.isEnabled ? "Enabled" : "Paused"} · {quest.completionCount} completed
+          {quest.state} · {quest.completionCount} completed
         </span>
       ),
     },

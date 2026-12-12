@@ -3,7 +3,10 @@ import { Link } from "react-router-dom";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import SidebarIcon from "../../../shared/components/Sidebar/SidebarIcon";
-import { getAdminStatistics, getModerationArchive } from "../api/admin.api";
+import {
+  getAdminStatistics, getModerationArchive, getQuestPerformanceReport,
+  getReviewActivityReport,
+} from "../api/admin.api";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
 import BackendSupportNotice from "../components/BackendSupportNotice";
@@ -13,6 +16,8 @@ import { StatusBadge } from "../components/StatusBadge";
 import usePlatformSnapshot from "../hooks/usePlatformSnapshot";
 import type {
   AdminStatistics,
+  QuestReportRow,
+  ReviewReportRow,
   ModerationArchive,
   ModerationDecisionRecord,
   ModerationSanctionRecord,
@@ -25,7 +30,7 @@ import { formatAdminDate } from "../utils/formatAdminDate";
 import "../components/admin-workflows.css";
 import "./admin-pages.css";
 
-type StatisticsTab = "participation" | "outings" | "moderation";
+type StatisticsTab = "participation" | "outings" | "moderation" | "quests" | "community";
 
 interface ParticipationRow {
   outing: string;
@@ -89,10 +94,30 @@ const SANCTION_COLUMNS: DataTableColumn<ModerationSanctionRecord>[] = [
 
 const STATISTICS = [
   { label: "Email-confirmed students", icon: "users", key: "verifiedStudents" },
-  { label: "Completed outings", icon: "check", key: "unavailable" },
   { label: "Average outing rating", icon: "star", key: "averageOutingRating" },
   { label: "Unresolved reports", icon: "flag", key: "unresolvedReports" },
+  { label: "Email-confirmed organizers", icon: "users", key: "verifiedOrganizers" },
+  { label: "Published announcements (current)", icon: "flag", key: "publishedAnnouncements" },
+  { label: "Reviews written", icon: "star", key: "reviewsWritten" },
+  { label: "Quest completions", icon: "check", key: "questCompletions" },
+  { label: "Unique badges awarded", icon: "check", key: "badgesAwarded" },
 ] as const;
+
+const QUEST_COLUMNS: DataTableColumn<QuestReportRow>[] = [
+  { key: "name", header: "Quest", render: (row) => row.name },
+  { key: "type", header: "Action", render: (row) => row.type.replaceAll("_", " ") },
+  { key: "state", header: "State", render: (row) => row.state },
+  { key: "badge", header: "Badge", render: (row) => row.badge ?? "—" },
+  { key: "completions", header: "Completions", render: (row) => row.completions },
+  { key: "points", header: "Total points awarded", render: (row) => row.pointsAwarded },
+];
+
+const REVIEW_COLUMNS: DataTableColumn<ReviewReportRow>[] = [
+  { key: "outing", header: "Outing", render: (row) => row.outing },
+  { key: "reviews", header: "Reviews", render: (row) => row.reviewCount },
+  { key: "rating", header: "Average rating", render: (row) => row.averageRating?.toFixed(2) ?? "—" },
+  { key: "memories", header: "Memories", render: (row) => row.memoryCount },
+];
 
 function StatIcon({ kind }: { kind: (typeof STATISTICS)[number]["icon"] }) {
   const props = {
@@ -154,6 +179,13 @@ function StatisticsPage() {
   const [decision, setDecision] = useState<ReportDecisionFilter>("all");
   const [sanctionType, setSanctionType] = useState<ReportSanctionFilter>("all");
   const [sort, setSort] = useState<ReportSort>("newest");
+  const [questSort, setQuestSort] = useState<"completions" | "points" | "name">("completions");
+  const [reviewSort, setReviewSort] = useState<"count" | "rating" | "name">("count");
+  const [questRows, setQuestRows] = useState<QuestReportRow[]>([]);
+  const [reviewRows, setReviewRows] = useState<ReviewReportRow[]>([]);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportRefresh, setReportRefresh] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -200,8 +232,29 @@ function StatisticsPage() {
     return () => { active = false; };
   }, [tab, page, decision, sanctionType, sort, archiveRefresh]);
 
+  useEffect(() => {
+    if (tab !== "quests" && tab !== "community") return;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setReportLoading(true);
+      setReportError(null);
+      void (tab === "quests"
+        ? getQuestPerformanceReport(questSort)
+        : getReviewActivityReport(reviewSort)
+      ).then(
+        (rows) => {
+          if (!active) return;
+          if (tab === "quests") setQuestRows(rows as QuestReportRow[]);
+          else setReviewRows(rows as ReviewReportRow[]);
+        },
+        (cause: unknown) => { if (active) setReportError(getApiError(cause).message); }
+      ).finally(() => { if (active) setReportLoading(false); });
+    });
+    return () => { active = false; };
+  }, [tab, questSort, reviewSort, reportRefresh]);
+
   const statValue = (key: (typeof STATISTICS)[number]["key"]) => {
-    if (key === "unavailable") return "—";
     if (statisticsLoading || !statistics) return "—";
     if (key === "averageOutingRating") {
       return statistics.averageOutingRating === null
@@ -224,8 +277,8 @@ function StatisticsPage() {
         }
         description={
           <p>
-            Live account totals and B-owned statistics are shown below.
-            Participation and outing reporting await their own endpoints.
+            Eight live B-owned managerial statistics and three detailed report
+            tables are available. Pair A outing/participation reports remain separate.
           </p>
         }
       />
@@ -402,9 +455,7 @@ function StatisticsPage() {
             <strong className="admin-stat__value">{statValue(statistic.key)}</strong>
             <div className="admin-stat__footer">
               <StatusBadge tone="neutral">
-                {statistic.key === "unavailable"
-                  ? "Awaiting A API"
-                  : statisticsError
+                {statisticsError
                     ? "Unavailable"
                     : statisticsLoading
                       ? "Loading"
@@ -423,7 +474,9 @@ function StatisticsPage() {
         tabs={[
           { id: "participation", label: "Participation & attendance" },
           { id: "outings", label: "Outing activity" },
-          { id: "moderation", label: "Moderation records" },
+           { id: "moderation", label: "Moderation records" },
+           { id: "quests", label: "Quest performance" },
+           { id: "community", label: "Review & Memory activity" },
         ]}
         active={tab}
         onChange={(next) => setTab(next as StatisticsTab)}
@@ -532,6 +585,49 @@ function StatisticsPage() {
                 Next
               </button>
             </div>
+          )}
+        </>
+      )}
+
+      {(tab === "quests" || tab === "community") && (
+        <>
+          <div className="admin-toolbar">
+            <label className="admin-field">
+              <span>Sort report</span>
+              {tab === "quests" ? (
+                <select value={questSort} onChange={(event) =>
+                  setQuestSort(event.target.value as typeof questSort)}>
+                  <option value="completions">Most completions</option>
+                  <option value="points">Most points awarded</option>
+                  <option value="name">Quest name</option>
+                </select>
+              ) : (
+                <select value={reviewSort} onChange={(event) =>
+                  setReviewSort(event.target.value as typeof reviewSort)}>
+                  <option value="count">Most reviews</option>
+                  <option value="rating">Highest rating</option>
+                  <option value="name">Outing name</option>
+                </select>
+              )}
+            </label>
+          </div>
+          {reportError && (
+            <Notice tone="error" title="Detailed report unavailable">
+              {reportError}{" "}
+              <button type="button" className="admin-link-button"
+                onClick={() => setReportRefresh((value) => value + 1)}>Try again</button>
+            </Notice>
+          )}
+          {tab === "quests" ? (
+            <DataTable columns={QUEST_COLUMNS} rows={reportError ? [] : questRows}
+              getRowKey={(row) => row.id} caption="Quest results grouped by quest"
+              isLoading={reportLoading} emptyTitle="No quest results yet"
+              emptyMessage="Create a quest to populate this report." minWidth={780} />
+          ) : (
+            <DataTable columns={REVIEW_COLUMNS} rows={reportError ? [] : reviewRows}
+              getRowKey={(row) => row.outingId} caption="Community feedback grouped by outing"
+              isLoading={reportLoading} emptyTitle="No outing reviews yet"
+              emptyMessage="Reviewed outings appear here after students submit feedback." minWidth={740} />
           )}
         </>
       )}

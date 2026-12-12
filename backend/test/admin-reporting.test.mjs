@@ -76,6 +76,16 @@ before(async () => {
     prisma.report.count({ where: { decidedAt: null } }),
     prisma.report.count({ where: { decidedAt: { not: null } } }),
     prisma.accountSanction.count(),
+    prisma.user.count({ where: { role: "organizer", emailVerifiedAt: { not: null }, deletedAt: null } }),
+    prisma.announcement.count({ where: {
+      lifecycleState: "published", publishStartAt: { lte: new Date() },
+      publishEndAt: { gt: new Date() }, deletedAt: null,
+      createdByOrganizer: { user: { deletedAt: null } },
+    } }),
+    prisma.review.count(),
+    prisma.questCompletion.count(),
+    prisma.questCompletion.findMany({ where: { quest: { badgeId: { not: null } } },
+      select: { studentId: true, quest: { select: { badgeId: true } } } }),
   ]);
   admin = await user("administrator", "admin");
   student = await user("student", "reporter");
@@ -162,12 +172,40 @@ test("statistics are live aggregates including nullable review average and unres
   assert.equal(res.status, 200);
   assert.equal(res.body.verifiedStudents, baseline[0] + 2);
   assert.equal(res.body.unresolvedReports, baseline[2] + 1);
+  assert.equal(res.body.verifiedOrganizers, baseline[5]);
+  assert.equal(res.body.publishedAnnouncements, baseline[6]);
+  assert.equal(res.body.reviewsWritten, baseline[7] + 1);
+  assert.equal(res.body.questCompletions, baseline[8]);
+  assert.equal(res.body.badgesAwarded,
+    new Set(baseline[9].map((row) => `${row.studentId}:${row.quest.badgeId}`)).size);
   assert.equal(
     res.body.averageOutingRating,
     ((baseline[1]._sum.rating ?? 0) + 4) / (baseline[1]._count.rating + 1),
   );
-  assert.deepEqual(Object.keys(res.body).sort(), ["averageOutingRating", "unresolvedReports", "verifiedStudents"]);
+  assert.deepEqual(Object.keys(res.body).sort(), [
+    "averageOutingRating", "badgesAwarded", "publishedAnnouncements",
+    "questCompletions", "reviewsWritten", "unresolvedReports",
+    "verifiedOrganizers", "verifiedStudents",
+  ]);
   assert.ok(openApiDocument.paths["/api/admin/statistics"].get.responses["200"]);
+});
+
+test("quest performance and community feedback are live grouped and sortable tables", async () => {
+  const quest = await call("/api/admin/reports/quests?sort=name", adminCookie);
+  assert.equal(quest.status, 200);
+  assert.equal(quest.body.groupedBy, "quest");
+  assert.deepEqual(quest.body.rows.map((row) => row.name),
+    quest.body.rows.map((row) => row.name).toSorted());
+  assert.ok(openApiDocument.paths["/api/admin/reports/quests"].get.responses["200"]);
+
+  const feedback = await call("/api/admin/reports/reviews?sort=rating", adminCookie);
+  assert.equal(feedback.status, 200);
+  assert.equal(feedback.body.groupedBy, "outing");
+  assert.ok(feedback.body.rows.some((row) =>
+    row.outingId === String(outing.outingId) && row.reviewCount === 1 && row.averageRating === 4));
+  assert.ok(openApiDocument.paths["/api/admin/reports/reviews"].get.responses["200"]);
+  assert.equal((await call("/api/admin/reports/quests?sort=unknown", adminCookie)).status, 400);
+  assert.equal((await call("/api/admin/reports/reviews?sort[]=count", adminCookie)).status, 400);
 });
 
 test("moderation archive contains decided reports and both linked and standalone sanctions with filters/sort", async () => {
@@ -199,7 +237,8 @@ test("moderation archive contains decided reports and both linked and standalone
 });
 
 test("both endpoints reject non-admins and bad report filters", async () => {
-  for (const path of ["/api/admin/statistics", "/api/admin/reports/moderation"]) {
+  for (const path of ["/api/admin/statistics", "/api/admin/reports/moderation",
+    "/api/admin/reports/quests", "/api/admin/reports/reviews"]) {
     assert.equal((await call(path)).status, 401);
     assert.equal((await call(path, studentCookie)).status, 403);
     assert.equal((await call(path, moderatorCookie)).status, 403);

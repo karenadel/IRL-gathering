@@ -92,6 +92,29 @@ export interface AdminStatistics {
   verifiedStudents: number;
   averageOutingRating: number | null;
   unresolvedReports: number;
+  verifiedOrganizers: number;
+  publishedAnnouncements: number;
+  reviewsWritten: number;
+  questCompletions: number;
+  badgesAwarded: number;
+}
+
+export interface QuestReportRow {
+  id: string;
+  name: string;
+  type: string;
+  badge: string | null;
+  state: string;
+  completions: number;
+  pointsAwarded: number;
+}
+
+export interface ReviewReportRow {
+  outingId: string;
+  outing: string;
+  reviewCount: number;
+  averageRating: number | null;
+  memoryCount: number;
 }
 
 export type ReportDecisionFilter = "all" | "resolved" | "dismissed";

@@ -14,21 +14,78 @@ export const reportingOpenApiPaths = {
     get: {
       tags: ["Administration"],
       summary: "Get B-owned managerial statistics",
-      description: "Administrator-only live database aggregates. Verified students excludes soft-deleted accounts; average includes all stored outing reviews (null before any review); unresolved means no decision timestamp, including reports against deleted accounts.",
+      description: "Administrator-only live database aggregates across B-owned accounts, announcements, reviews, reports and quests. Verified users exclude deleted accounts; average includes all stored outing reviews (null before any review); unresolved means no decision timestamp.",
       security: [{ cookieAuth: [] }],
       responses: {
         "200": {
-          description: "Three live statistics",
+          description: "Eight live managerial statistics",
           ...json({
             type: "object",
-            required: ["verifiedStudents", "averageOutingRating", "unresolvedReports"],
+            required: ["verifiedStudents", "averageOutingRating", "unresolvedReports", "verifiedOrganizers", "publishedAnnouncements", "reviewsWritten", "questCompletions", "badgesAwarded"],
             properties: {
               verifiedStudents: integer,
               averageOutingRating: { type: "number", nullable: true, description: "Arithmetic mean of stored Review.rating values" },
               unresolvedReports: integer,
+              verifiedOrganizers: integer,
+              publishedAnnouncements: integer,
+              reviewsWritten: integer,
+              questCompletions: integer,
+              badgesAwarded: { ...integer, description: "Distinct student/badge pairs awarded via quest completions" },
             },
           }),
         },
+        "401": error("Authentication required"),
+        "403": error("Administrator role required"),
+      },
+    },
+  },
+  "/api/admin/reports/quests": {
+    get: {
+      tags: ["Administration"],
+      summary: "Detailed quest performance grouped by quest",
+      description: "Includes disabled and ended quests; completion count and total points awarded are live aggregates, without student identities. Sort by completions, points or name.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "query", name: "sort", schema: { type: "string", enum: ["completions", "points", "name"], default: "completions" } }],
+      responses: {
+        "200": {
+          description: "Quest performance table",
+          ...json({ type: "object", properties: {
+            groupedBy: { type: "string", enum: ["quest"] },
+            sort: { type: "string" },
+            rows: { type: "array", items: { type: "object", properties: {
+              id, name: { type: "string" }, type: { type: "string" },
+              badge: { type: "string", nullable: true },
+              state: { type: "string", enum: ["active", "paused", "scheduled", "ended"] },
+              completions: integer, pointsAwarded: integer,
+            } } },
+          } }),
+        },
+        "400": error("Invalid filter"),
+        "401": error("Authentication required"),
+        "403": error("Administrator role required"),
+      },
+    },
+  },
+  "/api/admin/reports/reviews": {
+    get: {
+      tags: ["Administration"],
+      summary: "Detailed review and Memory activity grouped by outing",
+      description: "Includes outings with reviews, even if the host was later deleted. No venue or contact details. Sort by review count, rating or outing name.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "query", name: "sort", schema: { type: "string", enum: ["count", "rating", "name"], default: "count" } }],
+      responses: {
+        "200": {
+          description: "Outing review table",
+          ...json({ type: "object", properties: {
+            groupedBy: { type: "string", enum: ["outing"] },
+            sort: { type: "string" },
+            rows: { type: "array", items: { type: "object", properties: {
+              outingId: id, outing: { type: "string" }, reviewCount: integer,
+              averageRating: { type: "number", nullable: true }, memoryCount: integer,
+            } } },
+          } }),
+        },
+        "400": error("Invalid filter"),
         "401": error("Authentication required"),
         "403": error("Administrator role required"),
       },

@@ -15,16 +15,103 @@ function queryChoice(value: unknown, name: string, allowed: readonly string[], f
 }
 
 adminReportingRouter.get("/statistics", async (_request, response) => {
-  const [verifiedStudents, rating, unresolvedReports] = await Promise.all([
+  const [
+    verifiedStudents, rating, unresolvedReports, verifiedOrganizers,
+    publishedAnnouncements, reviewsWritten, questCompletions, badgesAwarded,
+  ] = await Promise.all([
     prisma.user.count({ where: { role: "student", emailVerifiedAt: { not: null }, deletedAt: null } }),
     prisma.review.aggregate({ _avg: { rating: true } }),
     prisma.report.count({ where: { decidedAt: null } }),
+    prisma.user.count({ where: { role: "organizer", emailVerifiedAt: { not: null }, deletedAt: null } }),
+    prisma.announcement.count({ where: {
+      lifecycleState: "published", publishStartAt: { lte: new Date() },
+      publishEndAt: { gt: new Date() }, deletedAt: null,
+      createdByOrganizer: { user: { deletedAt: null } },
+    } }),
+    prisma.review.count(),
+    prisma.questCompletion.count(),
+    prisma.questCompletion.findMany({
+      where: { quest: { badgeId: { not: null } } },
+      distinct: ["studentId", "questId"],
+      select: { studentId: true, quest: { select: { badgeId: true } } },
+    }),
   ]);
+  // Count distinct student/badge pairs rather than counting repeat quests
+  // which happen to award the same badge.
+  const uniqueBadges = new Set(
+    badgesAwarded.map((entry) => `${entry.studentId}:${entry.quest.badgeId}`),
+  ).size;
   response.json({
     verifiedStudents,
     averageOutingRating: rating._avg.rating,
     unresolvedReports,
+    verifiedOrganizers,
+    publishedAnnouncements,
+    reviewsWritten,
+    questCompletions,
+    badgesAwarded: uniqueBadges,
   });
+});
+
+adminReportingRouter.get("/reports/quests", async (request, response) => {
+  if (Object.keys(request.query).some((key) => key !== "sort")) {
+    throw new AppError(400, "VALIDATION_ERROR", "Unknown quest report filter");
+  }
+  const sort = queryChoice(request.query.sort, "sort", ["completions", "points", "name"], "completions");
+  const quests = await prisma.quest.findMany({
+    select: {
+      questId: true, questName: true, questType: true, rewardPoints: true,
+      startAt: true, endAt: true, isEnabled: true,
+      badge: { select: { badgeName: true } },
+      _count: { select: { completions: true } },
+    },
+  });
+  const rows = quests.map((quest) => ({
+    id: String(quest.questId),
+    name: quest.questName,
+    type: quest.questType,
+    badge: quest.badge?.badgeName ?? null,
+    state: !quest.isEnabled ? "paused" : quest.endAt < new Date() ? "ended"
+      : quest.startAt > new Date() ? "scheduled" : "active",
+    completions: quest._count.completions,
+    pointsAwarded: quest._count.completions * quest.rewardPoints,
+  }));
+  rows.sort((left, right) => sort === "name"
+    ? left.name.localeCompare(right.name) || Number(left.id) - Number(right.id)
+    : (sort === "points"
+      ? right.pointsAwarded - left.pointsAwarded
+      : right.completions - left.completions) || Number(left.id) - Number(right.id));
+  response.json({ rows, groupedBy: "quest", sort });
+});
+
+adminReportingRouter.get("/reports/reviews", async (request, response) => {
+  if (Object.keys(request.query).some((key) => key !== "sort")) {
+    throw new AppError(400, "VALIDATION_ERROR", "Unknown review report filter");
+  }
+  const sort = queryChoice(request.query.sort, "sort", ["count", "rating", "name"], "count");
+  const [reviewGroups, memoryGroups] = await Promise.all([
+    prisma.review.groupBy({ by: ["outingId"], _count: { reviewId: true }, _avg: { rating: true } }),
+    prisma.memory.groupBy({ by: ["outingId"], _count: { memoryId: true } }),
+  ]);
+  const outings = await prisma.outing.findMany({
+    where: { outingId: { in: reviewGroups.map((group) => group.outingId) } },
+    select: { outingId: true, title: true },
+  });
+  const titles = new Map(outings.map((outing) => [outing.outingId, outing.title]));
+  const memoryCounts = new Map(memoryGroups.map((group) => [group.outingId, group._count.memoryId]));
+  const rows = reviewGroups.map((group) => ({
+    outingId: String(group.outingId),
+    outing: titles.get(group.outingId) ?? "Unavailable outing",
+    reviewCount: group._count.reviewId,
+    averageRating: group._avg.rating,
+    memoryCount: memoryCounts.get(group.outingId) ?? 0,
+  }));
+  rows.sort((left, right) => sort === "name"
+    ? left.outing.localeCompare(right.outing) || Number(left.outingId) - Number(right.outingId)
+    : (sort === "rating"
+      ? (right.averageRating ?? -1) - (left.averageRating ?? -1)
+      : right.reviewCount - left.reviewCount) || Number(left.outingId) - Number(right.outingId));
+  response.json({ rows, groupedBy: "outing", sort });
 });
 
 adminReportingRouter.get("/reports/moderation", async (request, response) => {

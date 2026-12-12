@@ -1,6 +1,28 @@
 import api from "../../../api/client";
 
-export type QuestType = "outings_attended" | "outings_hosted";
+export type QuestType =
+  | "outings_attended"
+  | "outings_hosted"
+  | "reviews_written"
+  | "memories_shared"
+  | "comments_written"
+  | "interests_explored";
+export type QuestState = "active" | "scheduled" | "ended" | "paused";
+
+export interface LevelProgress {
+  level: number;
+  levelTitle: string;
+  pointsIntoLevel: number;
+  levelSpan: number;
+  pointsToNextLevel: number;
+}
+
+export interface QuestSummary extends LevelProgress {
+  totalPoints: number;
+  rank: number | null;
+  completedQuests: number;
+  badges: number;
+}
 export type ProposedStaffRole = "moderator" | "administrator";
 
 export interface QuestBadge {
@@ -20,6 +42,7 @@ export interface AdminQuest {
   startAt: string;
   endAt: string;
   isEnabled: boolean;
+  state: QuestState;
   badge: QuestBadge | null;
   completionCount: number;
 }
@@ -35,7 +58,9 @@ export interface StudentQuest {
   questType: QuestType;
   targetValue: number;
   rewardPoints: number;
+  startAt: string;
   endAt: string;
+  state: Extract<QuestState, "active" | "ended">;
   progress: number;
   completed: boolean;
   canComplete: boolean;
@@ -52,9 +77,10 @@ export interface QuestCompletion {
 export interface EarnedBadge extends QuestBadge {
   questName: string;
   earnedAt: string;
+  tier: "bronze" | "silver" | "gold";
 }
 
-export interface LeaderboardRow {
+export interface LeaderboardRow extends LevelProgress {
   rank: number;
   student: { id: string; fullName: string };
   points: number;
@@ -110,9 +136,12 @@ export const createAdminBadge = async (
   return response.data;
 };
 
-export const getStudentQuests = async (): Promise<StudentQuest[]> => {
-  const response = await api.get<{ quests: StudentQuest[] }>("/quests");
-  return response.data.quests;
+export const getStudentQuests = async (): Promise<{
+  quests: StudentQuest[];
+  summary: QuestSummary;
+}> => {
+  const response = await api.get<{ quests: StudentQuest[]; summary: QuestSummary }>("/quests");
+  return response.data;
 };
 
 export const completeQuest = async (questId: string): Promise<QuestCompletion> => {
@@ -127,9 +156,12 @@ export const getEarnedBadges = async (): Promise<EarnedBadge[]> => {
   return response.data.badges;
 };
 
-export const getQuestLeaderboard = async (): Promise<LeaderboardRow[]> => {
-  const response = await api.get<{ leaderboard: LeaderboardRow[] }>(
+export const getQuestLeaderboard = async (): Promise<{
+  leaderboard: LeaderboardRow[];
+  me: LeaderboardRow | null;
+}> => {
+  const response = await api.get<{ leaderboard: LeaderboardRow[]; me: LeaderboardRow | null }>(
     "/quests/leaderboard"
   );
-  return response.data.leaderboard;
+  return response.data;
 };

@@ -34,8 +34,8 @@ This inventory describes the current checkout, including branch-only work. “Im
 | Reports and moderation decisions | Report submission, pending/decided queue, moderator decision, report-linked sanctions, announcement removal | Student report form, moderator/admin queues, announcement removal control | Backend suites passed; queues mounted; browser flow pending |
 | Account deletion (soft) | Owner-password `DELETE`, audit marker, session revocation, deleted-account hiding | Admin Danger zone and Deleted (archive) filter | Backend suite passed; browser flow pending |
 | Catalog create/delete | Admin official-interest create, guarded DELETE for unused venues/interests | Admin interest/venue pages | Catalog suite passed; browser flow pending |
-| Course statistics and moderation archive | Administrator aggregates and archive with filters/sort | Admin statistics page | Backend suite passed; browser flow pending |
-| Quests, badges and leaderboard | Derived progress, completion procedure, badges and leaderboard | Admin quest/badge management, student quests page | Isolated test passed; browser flow pending |
+| Course statistics and detailed reporting | Eight B-owned aggregates and three B-domain grouped/sortable admin reports | Admin statistics page | Isolated reporting suite 4/4; B fallback reaches numeric 8/3 in code, not a substitute for A-assigned reports; browser pending |
+| Quests, badges and leaderboard | Six window-scoped derived progress types, once-only procedure, levels and rank | Admin quest/badge management, student quests page and profile badge link | Isolated quest suite 1/1; browser and clean demo seed pending |
 | Staff invitations | Issue/list/revoke/accept/decline with role-history conflict refusal | Staff Invitations tab, recipient `/invitations`, profile banner | Isolated test passed; browser flow pending |
 
 ## 2. Frontend implemented; backend still needed

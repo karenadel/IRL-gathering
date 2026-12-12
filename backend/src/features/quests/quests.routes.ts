@@ -34,11 +34,11 @@ export const questsRouter = Router();
 questsRouter.use(requireAuth, requireRole("student"), requireVerifiedEmail);
 
 questsRouter.get("/", async (request, response) => {
-  response.json({ quests: await listStudentQuests(request.auth as AuthContext) });
+  response.json(await listStudentQuests(request.auth as AuthContext));
 });
 
-questsRouter.get("/leaderboard", async (_request, response) => {
-  response.json({ leaderboard: await questLeaderboard() });
+questsRouter.get("/leaderboard", async (request, response) => {
+  response.json(await questLeaderboard(request.auth as AuthContext));
 });
 
 questsRouter.get("/badges", async (request, response) => {

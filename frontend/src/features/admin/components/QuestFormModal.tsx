@@ -20,6 +20,10 @@ interface QuestFormModalProps {
 const QUEST_TYPES: { value: QuestType; label: string }[] = [
   { value: "outings_attended", label: "Attend completed outings" },
   { value: "outings_hosted", label: "Host completed outings" },
+  { value: "reviews_written", label: "Write outing reviews" },
+  { value: "memories_shared", label: "Share Memories" },
+  { value: "comments_written", label: "Comment on Memories" },
+  { value: "interests_explored", label: "Attend distinct outing interests" },
 ];
 
 function localDateTime(offsetDays = 0): string {
@@ -126,7 +130,7 @@ function QuestFormModal({ badges, onClose, onCreated }: QuestFormModalProps) {
           <span>Target value</span>
           <input id="quest-target" type="number" min={1} max={1000} value={targetValue}
             onChange={(event) => setTargetValue(event.target.value)} />
-          <span className="admin-field__hint">How many eligible records must exist.</span>
+          <span className="admin-field__hint">How many eligible activities inside this quest's dates; exploration counts distinct interests.</span>
         </label>
 
         <label className="admin-field" htmlFor="quest-reward">
