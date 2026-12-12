@@ -88,6 +88,52 @@ export interface AdministratorListResponse {
 
 export type AccountSanctionType = "warning" | "suspension" | "ban";
 
+export interface AdminStatistics {
+  verifiedStudents: number;
+  averageOutingRating: number | null;
+  unresolvedReports: number;
+}
+
+export type ReportDecisionFilter = "all" | "resolved" | "dismissed";
+export type ReportSanctionFilter = "all" | AccountSanctionType;
+export type ReportSort = "newest" | "oldest";
+
+export interface ModerationDecisionRecord {
+  id: string;
+  submittedByStudentId: string;
+  targetType: "user" | "outing" | "announcement";
+  targetId: string;
+  submittedAt: string;
+  severity: string;
+  reason: string;
+  decisionType: Exclude<ReportDecisionFilter, "all">;
+  decisionReason: string | null;
+  decidedAt: string;
+  decidedByModeratorId: string | null;
+}
+
+export interface ModerationSanctionRecord {
+  id: string;
+  reportId: string | null;
+  receivedByUserId: string;
+  issuedByUserId: string;
+  revokedByUserId: string | null;
+  sanctionType: AccountSanctionType;
+  reason: string;
+  issuedAt: string;
+  expiresAt: string | null;
+  revokedAt: string | null;
+}
+
+export interface ModerationArchive {
+  decisions: ModerationDecisionRecord[];
+  sanctions: ModerationSanctionRecord[];
+  page: number;
+  pageSize: number;
+  decisionTotal: number;
+  sanctionTotal: number;
+}
+
 export interface AccountSanction {
   id: string;
   receivedByUserId: string;

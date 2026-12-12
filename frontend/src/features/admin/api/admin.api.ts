@@ -8,14 +8,19 @@ import type {
   AccountSanction,
   AccountSanctionType,
   AccountStateFilter,
+  AdminStatistics,
   AdminInterest,
   AdminVenue,
   CreateVenueInput,
+  ModerationArchive,
   ModeratorDecision,
   ModeratorDecisionResponse,
   ModeratorRequest,
   ModeratorRequestListResponse,
   ModeratorStatusFilter,
+  ReportDecisionFilter,
+  ReportSanctionFilter,
+  ReportSort,
   SanctionListResponse,
   SanctionResponse,
 } from "../types/admin.types";
@@ -25,6 +30,21 @@ const SANCTIONS_BASE = ENDPOINTS.MODERATION.ACCOUNT_SANCTIONS;
 const ACCOUNTS_BASE = ENDPOINTS.ADMIN.ACCOUNTS;
 const MODERATOR_REQUESTS_BASE = ENDPOINTS.ADMIN.MODERATOR_REQUESTS;
 const VENUES_BASE = ENDPOINTS.ADMIN.VENUES;
+
+export const getAdminStatistics = async (): Promise<AdminStatistics> => {
+  const response = await api.get<AdminStatistics>("/admin/statistics");
+  return response.data;
+};
+
+export const getModerationArchive = async (params: {
+  page: number;
+  decision: ReportDecisionFilter;
+  sanctionType: ReportSanctionFilter;
+  sort: ReportSort;
+}): Promise<ModerationArchive> => {
+  const response = await api.get<ModerationArchive>("/admin/reports/moderation", { params });
+  return response.data;
+};
 
 export const listAdministrators = async (
   search: string,
