@@ -1,6 +1,7 @@
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
+import { cancelStudentCarpoolForOuting } from "../carpool/carpool.service";
 import type {
   AttendanceStatus,
   ParticipationStatus,
@@ -233,8 +234,11 @@ export async function removeParticipation(
     );
   }
 
-  await prisma.participation.delete({
-    where: participationKey(studentId, outingId),
+  await prisma.$transaction(async (tx) => {
+    await cancelStudentCarpoolForOuting(tx, studentId, outingId);
+    await tx.participation.delete({
+      where: participationKey(studentId, outingId),
+    });
   });
 }
 
