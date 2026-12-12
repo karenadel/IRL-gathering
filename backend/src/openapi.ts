@@ -22,6 +22,7 @@ import { administrationOpenApiPaths } from "./features/administration/openapi";
 import { reportingOpenApiPaths } from "./features/administration/reporting.openapi";
 import { outingOpenApiPaths } from "./features/outings/openapi";
 import { reviewOpenApiPaths } from "./features/reviews/openapi";
+import { memoryOpenApiPaths } from "./features/memories/openapi";
 import {
   moderationOpenApiPaths,
   moderationOpenApiSchemas,
@@ -59,6 +60,7 @@ export const openApiDocument = {
     ...catalogOpenApiPaths,
     ...outingOpenApiPaths,
     ...reviewOpenApiPaths,
+    ...memoryOpenApiPaths,
     ...administrationOpenApiPaths,
     ...reportingOpenApiPaths,
     ...moderationOpenApiPaths,

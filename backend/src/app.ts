@@ -24,6 +24,7 @@ import { savedAnnouncementsRouter } from "./features/announcements/saved-announc
 import { participationRouter } from "./features/participation/participation.routes";
 import { savedOutingsRouter } from "./features/saved-outings/saved-outings.routes";
 import { reviewsRouter } from "./features/reviews/reviews.routes";
+import { memoriesRouter } from "./features/memories/memories.routes";
 export const app = express();
 
 app.use(express.json());
@@ -82,6 +83,7 @@ app.use("/api/outings", savedOutingsRouter);
 app.use("/api/outings", outingsRouter);
 app.use("/api/outings", participationRouter);
 app.use("/api/outings", reviewsRouter);
+app.use("/api/outings", memoriesRouter);
 app.use("/api/blocks", blocksRouter);
 app.use("/api/reports", reportsRouter);
 app.use("/api/moderation/reports", reportModerationRouter);
