@@ -1,4 +1,5 @@
 import { prisma } from "../../config/prisma";
+import { rethrowCourseProcedureError } from "../../shared/course-procedure-errors";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
 import { cancelStudentCarpoolForOuting } from "../carpool/carpool.service";
@@ -356,79 +357,48 @@ export async function approveParticipation(
   outingId: number,
   studentId: number,
 ) {
-  //lock the outing row to prevent race conditions
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`
-      SELECT "outingId"
-      FROM "Outing"
-      WHERE "outingId" = ${outingId}
-      FOR UPDATE
-    `;
-
-    const outing = await tx.outing.findUnique({
-      where: { outingId },
-      select: {
-        hostStudentId: true,
-        status: true,
-        startAt: true,
-        capacity: true,
-      },
-    });
-
-    if (!outing) {
-      throw new AppError(404, "OUTING_NOT_FOUND", "Outing does not exist");
-    }
-    requireHost(outing.hostStudentId, hostStudentId);
-    requireOpenFutureOuting(outing.status, outing.startAt);
-
-    const participation = await tx.participation.findUnique({
-      where: participationKey(studentId, outingId),
-      select: { joinStatus: true },
-    });
-    if (!participation) {
-      throw new AppError(
-        404,
-        "PARTICIPATION_NOT_FOUND",
-        "Participation does not exist",
-      );
-    }
-    if (participation.joinStatus !== "pending") {
-      throw new AppError(
-        409,
-        "PARTICIPATION_STATE_CONFLICT",
-        "Only pending participation can be accepted",
-      );
-    }
-
-    const acceptedCount = await tx.participation.count({
-      where: { outingId, joinStatus: "accepted" },
-    });
-    if (acceptedCount >= outing.capacity) {
-      throw new AppError(
-        409,
-        "OUTING_CAPACITY_CONFLICT",
-        "The outing is at capacity",
-      );
-    }
-
-    const updated = await tx.participation.updateMany({
-      where: { outingId, studentId, joinStatus: "pending" },
-      data: { joinStatus: "accepted" },
-    });
-    if (updated.count !== 1) {
-      throw new AppError(
-        409,
-        "PARTICIPATION_STATE_CONFLICT",
-        "Only pending participation can be accepted",
-      );
-    }
-
-    return {
-      outingId: String(outingId),
-      studentId: String(studentId),
-      joinStatus: "accepted",
-    };
+  const outing = await prisma.outing.findUnique({
+    where: { outingId },
+    select: { hostStudentId: true, status: true, startAt: true },
   });
+  if (!outing) {
+    throw new AppError(404, "OUTING_NOT_FOUND", "Outing does not exist");
+  }
+  requireHost(outing.hostStudentId, hostStudentId);
+  requireOpenFutureOuting(outing.status, outing.startAt);
+
+  const participation = await prisma.participation.findUnique({
+    where: participationKey(studentId, outingId),
+    select: { joinStatus: true },
+  });
+  if (!participation) {
+    throw new AppError(
+      404,
+      "PARTICIPATION_NOT_FOUND",
+      "Participation does not exist",
+    );
+  }
+  if (participation.joinStatus !== "pending") {
+    throw new AppError(
+      409,
+      "PARTICIPATION_STATE_CONFLICT",
+      "Only pending participation can be accepted",
+    );
+  }
+
+  try {
+    await prisma.$executeRaw`
+      CALL irl_approve_participation(${hostStudentId}, ${outingId}, ${studentId})
+    `;
+  } catch (error) {
+    rethrowCourseProcedureError(error);
+  }
+
+  return {
+    outingId: String(outingId),
+    studentId: String(studentId),
+    joinStatus: "accepted",
+  };
 }
 
 export async function rejectParticipation(
