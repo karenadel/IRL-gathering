@@ -19,6 +19,7 @@ import { accountRestrictionsRouter } from "./features/moderation/account-restric
 import { organizerAnnouncementsRouter } from "./features/announcements/announcement.routes";
 import { savedAnnouncementsRouter } from "./features/announcements/saved-announcement.routes";
 import { participationRouter } from "./features/participation/participation.routes";
+import { savedOutingsRouter } from "./features/saved-outings/saved-outings.routes";
 export const app = express();
 
 app.use(express.json());
@@ -70,6 +71,8 @@ app.use("/api/admin/venues", adminVenuesRouter);
 app.use("/api/admin", adminAccountsRouter);
 app.use("/api/admin", administrationRouter);
 app.use("/api/venues", venuesRouter);
+// Static F06 routes must be registered before the generic /:outingId route.
+app.use("/api/outings", savedOutingsRouter);
 app.use("/api/outings", outingsRouter);
 app.use("/api/outings", participationRouter);
 app.use("/api/blocks", blocksRouter);
