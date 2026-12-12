@@ -174,7 +174,7 @@ function InterestManagementPage() {
         }
       />
 
-      {notice && <Notice tone="success" title="Interest added">{notice}</Notice>}
+      {notice && <Notice tone="success" title="Interest updated">{notice}</Notice>}
       <div className="admin-toolbar">
         <label className="admin-field">
           <span>Search interests</span>

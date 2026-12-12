@@ -14,7 +14,7 @@ export const outingOpenApiPaths = {
     get: {
       tags: ["Outings"],
       summary: "List the student's saved outings",
-      description: "Requires a verified student. Saved rows remain stored, but outings hosted by deleted accounts are excluded from upcoming, past and reminders lists.",
+      description: "Requires a verified student. Saved rows remain stored, but outings hidden by deleted hosts, blocks or audience restrictions are excluded from upcoming, past and reminders lists.",
       security: [{ cookieAuth: [] }],
       parameters: [{ in: "query", name: "scope", schema: { type: "string", enum: ["upcoming", "past", "reminders"] } }],
       responses: {
@@ -28,7 +28,7 @@ export const outingOpenApiPaths = {
     get: {
       tags: ["Outings"],
       summary: "List the student's upcoming participations",
-      description: "Requires a verified student. Outings hosted by deleted accounts are excluded, while historical participation rows remain stored.",
+      description: "Requires a verified student. Outings hidden by deleted hosts, blocks or audience restrictions are excluded, while historical participation rows remain stored.",
       security: [{ cookieAuth: [] }],
       responses: {
         "200": { description: "Visible participating outings and pagination" },
@@ -41,7 +41,7 @@ export const outingOpenApiPaths = {
     get: {
       tags: ["Outings"],
       summary: "List the student's completed outing history",
-      description: "Requires a verified student. Outings hosted by deleted accounts are excluded from ordinary history.",
+      description: "Requires a verified student. Outings hidden by deleted hosts, blocks or audience restrictions are excluded from ordinary history.",
       security: [{ cookieAuth: [] }],
       responses: {
         "200": { description: "Visible completed outings and pagination" },

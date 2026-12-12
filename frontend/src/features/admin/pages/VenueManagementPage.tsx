@@ -262,7 +262,7 @@ function VenueManagementPage() {
       />
 
       {notice && (
-        <Notice tone="success" title="Venue added">
+        <Notice tone="success" title="Venue updated">
           {notice}
         </Notice>
       )}

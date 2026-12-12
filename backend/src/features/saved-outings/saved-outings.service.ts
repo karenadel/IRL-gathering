@@ -2,7 +2,7 @@ import type { Prisma } from "../../../generated/prisma/client";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
-import { getOutingDetails } from "../outings/outings.service";
+import { getOutingDetails, visibleOutingWhere } from "../outings/outings.service";
 import type {
   HistoryQuery,
   ParticipatingQuery,
@@ -98,6 +98,8 @@ function pagination(page: number, totalItems: number) {
 }
 
 export async function saveOuting(auth: AuthContext, outingId: number) {
+  // Even an existing bookmark must not acknowledge a newly hidden outing.
+  const outing = await getOutingDetails(auth, outingId);
   const existing = await prisma.savedOuting.findUnique({
     where: {
       studentId_outingId: { studentId: auth.user.userId, outingId },
@@ -108,7 +110,6 @@ export async function saveOuting(auth: AuthContext, outingId: number) {
     return { outingId: String(outingId), saved: true, ...existing };
   }
 
-  const outing = await getOutingDetails(auth, outingId);
   if (outing.status === "cancelled") {
     throw new AppError(
       409,
@@ -175,17 +176,18 @@ export async function setOutingReminder(
 }
 
 export async function getParticipatingOutings(
-  studentId: number,
+  auth: AuthContext,
   query: ParticipatingQuery,
 ) {
+  const studentId = auth.user.userId;
   const where = {
     studentId,
     joinStatus:
       query.status === "all" ? { in: ["pending", "accepted"] } : query.status,
     outing: {
+      ...visibleOutingWhere(auth),
       status: "open",
       startAt: { gt: new Date() },
-      host: { user: { deletedAt: null } },
     },
   } satisfies Prisma.ParticipationWhereInput;
 
@@ -223,11 +225,12 @@ export async function getParticipatingOutings(
   };
 }
 
-export async function getSavedOutings(studentId: number, query: SavedQuery) {
+export async function getSavedOutings(auth: AuthContext, query: SavedQuery) {
+  const studentId = auth.user.userId;
   const now = new Date();
   const where = {
     studentId,
-    AND: [{ outing: { host: { user: { deletedAt: null } } } }],
+    AND: [{ outing: visibleOutingWhere(auth) }],
     ...(query.scope === "upcoming"
       ? { outing: { startAt: { gt: now } } }
       : query.scope === "past"
@@ -267,10 +270,11 @@ export async function getSavedOutings(studentId: number, query: SavedQuery) {
   };
 }
 
-export async function getOutingHistory(studentId: number, query: HistoryQuery) {
+export async function getOutingHistory(auth: AuthContext, query: HistoryQuery) {
+  const studentId = auth.user.userId;
   const where = {
     status: "completed",
-    host: { user: { deletedAt: null } },
+    AND: [visibleOutingWhere(auth)],
     OR: [
       { hostStudentId: studentId },
       { participations: { some: { studentId, joinStatus: "accepted" } } },

@@ -591,7 +591,9 @@ export async function createOuting(
   };
 }
 
-export async function getOutingDetails(auth: AuthContext, outingId: number) {
+// Reuse one predicate for direct detail and saved/history cards so a bookmark
+// cannot bypass deleted-host, blocking or audience restrictions.
+export function visibleOutingWhere(auth: AuthContext): Prisma.OutingWhereInput {
   const student = auth.user.student;
 
   if (!student) {
@@ -602,9 +604,7 @@ export async function getOutingDetails(auth: AuthContext, outingId: number) {
     );
   }
 
-  const outing = await prisma.outing.findFirst({
-    where: {
-      outingId,
+  return {
       host: { user: { deletedAt: null } },
       OR: [
         { hostStudentId: auth.user.userId },
@@ -646,6 +646,14 @@ export async function getOutingDetails(auth: AuthContext, outingId: number) {
           ],
         },
       ],
+  };
+}
+
+export async function getOutingDetails(auth: AuthContext, outingId: number) {
+  const outing = await prisma.outing.findFirst({
+    where: {
+      outingId,
+      ...visibleOutingWhere(auth),
     },
     select: {
       ...outingDetailsSelect,
