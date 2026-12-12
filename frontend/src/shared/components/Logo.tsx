@@ -1,3 +1,4 @@
+
 import "./Logo.css";
 
 interface Props {
@@ -13,8 +14,7 @@ function Logo({ tone = "default", className = "" }: Props) {
       role="img"
       aria-label="irl"
     >
-      irl 
-      <i>.</i>
+      irl<i>.</i>
     </span>
   );
 }
