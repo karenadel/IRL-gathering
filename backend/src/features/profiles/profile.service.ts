@@ -22,25 +22,17 @@ export function toProfile(user: UserWithIdentity) {
 
 export async function updateOwnProfile(
   userId: number,
-  role: string,
   update: ProfileUpdate,
 ): Promise<UserWithIdentity> {
   return prisma.$transaction(async (tx) => {
-    const userFields = {
-      ...(update.fullName !== undefined ? { fullName: update.fullName } : {}),
-      ...(update.gender !== undefined ? { gender: update.gender } : {}),
-      ...(update.contact !== undefined ? { contact: update.contact } : {}),
-    };
-
-    if (Object.keys(userFields).length > 0) {
-      await tx.user.update({ where: { userId }, data: userFields });
-    }
-    if (role === "student" && update.academicYear !== undefined) {
-      await tx.student.update({
-        where: { userId },
-        data: { academicYear: update.academicYear },
-      });
-    }
+    // Bound inputs preserve PATCH semantics: null means the field was omitted.
+    await tx.$executeRaw`CALL "irl_update_profile"(
+      ${userId}::integer,
+      ${update.fullName ?? null}::text,
+      ${update.gender ?? null}::text,
+      ${update.contact ?? null}::text,
+      ${update.academicYear ?? null}::integer
+    )`;
 
     return tx.user.findUniqueOrThrow({
       where: { userId },
