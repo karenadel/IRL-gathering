@@ -5,6 +5,8 @@ import { nextAuthStep } from "./features/auth/utils/nextAuthStep";
 import { accountRestrictionInfo } from "./features/auth/utils/accountRestriction";
 import RestrictedAccountPage from "./features/auth/pages/RestrictedAccountPage";
 import StudentHomePage from "./features/home/pages/StudentHomePage";
+import StudentQuestsPage from "./features/quests/pages/StudentQuestsPage";
+import InvitationsPage from "./features/invitations/pages/InvitationsPage";
 import { LoadingState } from "./shared/components/PageState";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RoleRoute from "./features/auth/components/RoleRoute";
@@ -219,8 +221,10 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<RoleRoute allowedRoles={["student"]} />}>
           <Route path="/home" element={<StudentHomePage />} />
+          <Route path="/student/quests" element={<StudentQuestsPage />} />
         </Route>
         <Route path="/profile" element={<LiveProfilePage />} />
+        <Route path="/invitations" element={<InvitationsPage />} />
         <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route element={
           <RoleRoute allowedRoles={["administrator"]} />

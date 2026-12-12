@@ -2,14 +2,15 @@ import { useMemo, useState } from "react";
 
 import AdminPageHeader from "../components/AdminPageHeader";
 import BackendSupportNotice from "../components/BackendSupportNotice";
+import ConfirmDialog from "../components/ConfirmDialog";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
-import HideCatalogItemModal from "../components/HideCatalogItemModal";
 import Modal from "../components/Modal";
 import Notice from "../components/Notice";
-import OfficialInterestModal from "../components/OfficialInterestModal";
 import { StatusBadge } from "../components/StatusBadge";
+import { createAdminInterest, deleteAdminInterest } from "../api/admin.api";
 import useInterests from "../hooks/useInterests";
 import type { AdminInterest } from "../types/admin.types";
+import { getApiError } from "../../../shared/utils/getErrorMessage";
 
 import "./admin-pages.css";
 
@@ -23,7 +24,49 @@ function InterestManagementPage() {
   const [source, setSource] = useState<InterestSourceFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [hideTarget, setHideTarget] = useState<AdminInterest | null>(null);
+  const [newName, setNewName] = useState("");
+  const [newCategory, setNewCategory] = useState("");
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminInterest | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  async function confirmDelete() {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteAdminInterest(deleteTarget.id);
+      setNotice(`${deleteTarget.name} was deleted.`);
+      setDeleteTarget(null);
+      setSelectedId(null);
+      refetch();
+    } catch (error) {
+      setDeleteError(getApiError(error).message);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function submitCreate() {
+    if (submitting) return;
+    setSubmitting(true);
+    setCreateError(null);
+    try {
+      const created = await createAdminInterest(newName.trim(), newCategory.trim());
+      setNotice(`${created.name} added as an official interest.`);
+      setCreateOpen(false);
+      setNewName("");
+      setNewCategory("");
+      refetch();
+    } catch (error) {
+      setCreateError(getApiError(error).message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   const categories = useMemo(
     () =>
@@ -100,13 +143,12 @@ function InterestManagementPage() {
           >
             View
           </button>
-          <button
-            type="button"
-            className="admin-button admin-button--small admin-button--danger"
-            onClick={() => setHideTarget(interest)}
-          >
-            Hide
-          </button>
+          {!interest.isCustom && (
+            <button type="button" className="admin-button admin-button--small admin-button--danger"
+              onClick={() => { setDeleteError(null); setDeleteTarget(interest); }}>
+              Delete
+            </button>
+          )}
         </div>
       ),
     },
@@ -120,23 +162,19 @@ function InterestManagementPage() {
             Interest <em>management</em>
           </>
         }
-        description={
-          <p>
-            Browse the shared interest catalog, preview the create flow and
-            prepare a hide action for items that should leave student selection.
-          </p>
-        }
+        description="Review the catalog and add official interests for students and outings."
         actions={
           <button
             type="button"
             className="admin-button admin-button--primary"
-            onClick={() => setCreateOpen(true)}
+            onClick={() => { setCreateError(null); setCreateOpen(true); }}
           >
             Add official interest
           </button>
         }
       />
 
+      {notice && <Notice tone="success" title="Interest updated">{notice}</Notice>}
       <div className="admin-toolbar">
         <label className="admin-field">
           <span>Search interests</span>
@@ -215,19 +253,68 @@ function InterestManagementPage() {
       </div>
 
       <BackendSupportNotice
-        title="Interest writes are not connected yet"
+        title="Other catalog changes are not available"
         items={[
-          "Create a new official interest.",
           "Edit an interest name or category.",
-          "Hide an interest from student selection while keeping old references.",
-          "Filter by availability status.",
+          "Delete a student-created custom interest as an administrator.",
         ]}
       >
         <p>
-          The catalog itself is live and read-only. The create and hide layouts
-          are previews; no write request is sent.
+          Unused official interests can be deleted here. Students manage their
+          own custom interests; there is no approval queue.
         </p>
       </BackendSupportNotice>
+
+      {createOpen && (
+        <Modal
+          title="Add official interest"
+          description="Available to students immediately after it is added."
+          onClose={() => { if (!submitting) setCreateOpen(false); }}
+          footer={
+            <>
+              <button type="button" className="admin-button" disabled={submitting}
+                onClick={() => setCreateOpen(false)}>Cancel</button>
+              <button type="submit" form="admin-interest-form"
+                className="admin-button admin-button--primary" disabled={submitting}>
+                {submitting ? "Adding…" : "Add interest"}
+              </button>
+            </>
+          }
+        >
+          <form id="admin-interest-form" onSubmit={(event) => {
+            event.preventDefault();
+            void submitCreate();
+          }}>
+            <label className="admin-field" htmlFor="admin-interest-name">
+              <span>Name</span>
+              <input id="admin-interest-name" value={newName} required minLength={2}
+                maxLength={100} disabled={submitting}
+                onChange={(event) => setNewName(event.target.value)} />
+            </label>
+            <label className="admin-field" htmlFor="admin-interest-category">
+              <span>Category (optional)</span>
+              <input id="admin-interest-category" value={newCategory}
+                maxLength={100} disabled={submitting}
+                onChange={(event) => setNewCategory(event.target.value)} />
+            </label>
+            {createError && <Notice tone="error" title="Couldn't add interest">{createError}</Notice>}
+          </form>
+        </Modal>
+      )}
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title={`Delete ${deleteTarget.name}?`}
+          confirmLabel="Delete interest"
+          tone="danger"
+          isBusy={deleting}
+          error={deleteError}
+          onClose={() => { if (!deleting) setDeleteTarget(null); }}
+          onConfirm={() => void confirmDelete()}
+        >
+          <p>Only official interests with no student selections or outing history can be deleted. This cannot be undone.</p>
+        </ConfirmDialog>
+      )}
 
       {selectedInterest && (
         <Modal
@@ -278,18 +365,6 @@ function InterestManagementPage() {
             </div>
           </div>
         </Modal>
-      )}
-      {createOpen && (
-        <OfficialInterestModal onClose={() => setCreateOpen(false)} />
-      )}
-
-      {hideTarget && (
-        <HideCatalogItemModal
-          kind="interest"
-          name={hideTarget.name}
-          detail={hideTarget.category ?? "Uncategorized"}
-          onClose={() => setHideTarget(null)}
-        />
       )}
     </section>
   );

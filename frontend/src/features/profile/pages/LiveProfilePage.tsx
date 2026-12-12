@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { useAuth } from "../../auth/hooks/useAuth";
+import { listMyStaffInvitations } from "../../admin/api/staff-invitations.api";
 import { getInterests, getMyInterestIds } from "../../interests/api/interests.api";
 import type { Interest } from "../../interests/types/interests.types";
 import { getMyOrganization } from "../../organizer/api/organization.api";
+import { getEarnedBadges, type EarnedBadge } from "../../quests/api/quests.api";
 import {
   ErrorState,
   LoadingState,
@@ -33,6 +36,8 @@ function LiveProfilePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [pendingInvitations, setPendingInvitations] = useState(0);
+  const [earnedBadges, setEarnedBadges] = useState<EarnedBadge[]>([]);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -50,7 +55,16 @@ function LiveProfilePage() {
 
         setProfile(data);
 
+        // Invitation visibility is optional profile chrome; a failure here must
+        // not hide the profile itself.
+        const invitations = await listMyStaffInvitations().catch(() => []);
+        if (!cancelled) setPendingInvitations(invitations.length);
+
         if (data.role === "student") {
+          // Badge chrome cannot block the profile's primary read/edit flow.
+          void getEarnedBadges()
+            .then((badges) => { if (!cancelled) setEarnedBadges(badges); })
+            .catch(() => { if (!cancelled) setEarnedBadges([]); });
           try {
             const [catalog, selectedIds] = await Promise.all([
               getInterests(),
@@ -164,6 +178,28 @@ function LiveProfilePage() {
       extras={extras}
       extrasError={extrasError}
       notice={notice}
+      banner={<>
+        {pendingInvitations > 0 && (
+          <div className="profile-invitation-banner" role="status">
+            <span>
+              You have {pendingInvitations} pending staff invitation
+              {pendingInvitations === 1 ? "" : "s"}.
+            </span>
+            <Link to="/invitations">Review invitations</Link>
+          </div>
+        )}
+        {profile.role === "student" && (
+          <section className="profile-invitation-banner" aria-label="Quest badges">
+            <span>
+              <strong>Your badges</strong>
+              {earnedBadges.length > 0
+                ? ` · ${earnedBadges.map((badge) => badge.name).join(" · ")}`
+                : " · Your first adventure awaits"}
+            </span>
+            <Link to="/student/quests">View quests and badge wall</Link>
+          </section>
+        )}
+      </>}
       onDismissNotice={() => setNotice(null)}
       onSave={handleSave}
       onSignOut={() => void logout()}

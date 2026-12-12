@@ -4,6 +4,9 @@ export const identityInclude = {
   student: true,
   organizer: { include: { organization: true } },
   moderator: true,
+  // The signed-in user may learn whether they are the one absolute admin;
+  // this flag is never included in other users' public identity payloads.
+  administrator: { select: { isAbsolute: true } },
 } satisfies Prisma.UserInclude;
 
 export type UserWithIdentity = Prisma.UserGetPayload<{ include: typeof identityInclude }>;
@@ -18,6 +21,7 @@ export type PublicIdentity = {
   academicYear: number | null;
   onboardingComplete: boolean;
   moderatorApprovalStatus: string | null;
+  isAbsolute: boolean;
 };
 
 export function toIdentity(user: UserWithIdentity): PublicIdentity {
@@ -38,5 +42,6 @@ export function toIdentity(user: UserWithIdentity): PublicIdentity {
     academicYear: user.student?.academicYear ?? null,
     onboardingComplete,
     moderatorApprovalStatus: user.moderator?.approvalStatus ?? null,
+    isAbsolute: user.administrator?.isAbsolute ?? false,
   };
 }

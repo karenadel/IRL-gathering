@@ -1,22 +1,30 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+import { getApiError } from "../../../shared/utils/getErrorMessage";
 
 import Toast from "../../../shared/components/Toast";
 import { useAuth } from "../../auth/hooks/useAuth";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
+import AdministratorAccountModal from "../components/AdministratorAccountModal";
 import BackendSupportNotice from "../components/BackendSupportNotice";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import ModeratorDecisionModal from "../components/ModeratorDecisionModal";
 import ModeratorDetailsModal from "../components/ModeratorDetailsModal";
 import Notice from "../components/Notice";
-import StaffAccessModal from "../components/StaffAccessModal";
 import StaffInviteModal from "../components/StaffInviteModal";
 import {
   AccountStateBadge,
   ApprovalBadge,
+  StatusBadge,
 } from "../components/StatusBadge";
 import useModeratorRequests from "../hooks/useModeratorRequests";
 import useAdministrators from "../hooks/useAdministrators";
+import {
+  listStaffInvitations,
+  revokeStaffInvitation,
+  type StaffInvitation,
+} from "../api/staff-invitations.api";
 import type {
   AdministratorEntry,
   ModeratorDecision,
@@ -41,72 +49,7 @@ const STAFF_TABS = [
   { id: "invitations", label: "Invitations" },
 ];
 
-interface StaffInvitationRow {
-  id: string;
-  email: string;
-  proposedRole: string;
-  invitedBy: string;
-  invitedAt: string;
-  status: string;
-}
 
-const INVITATION_COLUMNS: DataTableColumn<StaffInvitationRow>[] = [
-  {
-    key: "email",
-    header: "Invitee",
-    render: (invitation) => (
-      <span className="admin-table__primary">{invitation.email}</span>
-    ),
-  },
-  {
-    key: "role",
-    header: "Proposed role",
-    render: (invitation) => (
-      <span className="admin-table__secondary">
-        {invitation.proposedRole}
-      </span>
-    ),
-  },
-  {
-    key: "invitedBy",
-    header: "Invited by",
-    render: (invitation) => (
-      <span className="admin-table__secondary">
-        {invitation.invitedBy}
-      </span>
-    ),
-  },
-  {
-    key: "invitedAt",
-    header: "Invited",
-    render: (invitation) => (
-      <span className="admin-table__secondary">
-        {invitation.invitedAt}
-      </span>
-    ),
-  },
-  {
-    key: "status",
-    header: "Status",
-    render: (invitation) => (
-      <span className="admin-table__secondary">{invitation.status}</span>
-    ),
-  },
-  {
-    key: "actions",
-    header: "Actions",
-    render: () => (
-      <button
-        type="button"
-        className="admin-button admin-button--small"
-        disabled
-        title="Revoking an invitation requires a backend endpoint."
-      >
-        Revoke
-      </button>
-    ),
-  },
-];
 
 function StaffManagementPage() {
   const { user } = useAuth();
@@ -116,12 +59,45 @@ function StaffManagementPage() {
   const [search, setSearch] = useState("");
   const [adminSearch, setAdminSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [selectedAdmin, setSelectedAdmin] =
-    useState<AdministratorEntry | null>(null);
+  const [selectedAdminId, setSelectedAdminId] = useState<string | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [decisionTarget, setDecisionTarget] =
     useState<DecisionTarget | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [invitations, setInvitations] = useState<StaffInvitation[]>([]);
+  const [invitationsLoading, setInvitationsLoading] = useState(false);
+  const [invitationsError, setInvitationsError] = useState<string | null>(null);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+
+  const loadInvitations = useCallback(async () => {
+    setInvitationsLoading(true);
+    setInvitationsError(null);
+    try {
+      setInvitations(await listStaffInvitations("all"));
+    } catch (caught) {
+      setInvitationsError(getApiError(caught).message);
+    } finally {
+      setInvitationsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tab === "invitations") queueMicrotask(() => void loadInvitations());
+  }, [tab, loadInvitations]);
+
+  async function revokeInvitation(invitation: StaffInvitation) {
+    setRevokingId(invitation.id);
+    setInvitationsError(null);
+    try {
+      await revokeStaffInvitation(invitation.id);
+      setNotice(`Invitation for ${invitation.invitedUser.email} was revoked.`);
+      await loadInvitations();
+    } catch (caught) {
+      setInvitationsError(getApiError(caught).message);
+    } finally {
+      setRevokingId(null);
+    }
+  }
 
   const {
     requests,
@@ -152,7 +128,13 @@ function StaffManagementPage() {
     {
       key: "state",
       header: "State",
-      render: (admin) => <AccountStateBadge state={admin.accountState} />,
+      render: (admin) => (
+        <div className="admin-badge-row">
+          <AccountStateBadge state={admin.accountState} />
+          {admin.isAbsolute && <StatusBadge tone="info">Absolute</StatusBadge>}
+          {admin.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
+        </div>
+      ),
     },
     {
       key: "created",
@@ -167,7 +149,7 @@ function StaffManagementPage() {
           <button
             type="button"
             className="admin-button admin-button--small"
-            onClick={() => setSelectedAdmin(admin)}
+            onClick={() => setSelectedAdminId(admin.id)}
           >
             Manage
           </button>
@@ -187,8 +169,71 @@ function StaffManagementPage() {
     );
   }, [requests, search]);
 
+  const invitationColumns: DataTableColumn<StaffInvitation>[] = [
+    {
+      key: "email",
+      header: "Invitee",
+      render: (invitation) => (
+        <div>
+          <span className="admin-table__primary">{invitation.invitedUser.fullName}</span>
+          <span className="admin-table__secondary">{invitation.invitedUser.email}</span>
+        </div>
+      ),
+    },
+    {
+      key: "role",
+      header: "Proposed role",
+      render: (invitation) => (
+        <span className="admin-table__secondary">
+          {invitation.proposedRole === "administrator" ? "Administrator" : "Moderator"}
+          {` (from ${invitation.previousRole})`}
+        </span>
+      ),
+    },
+    {
+      key: "invitedBy",
+      header: "Invited by",
+      render: (invitation) => (
+        <span className="admin-table__secondary">{invitation.invitedBy.fullName}</span>
+      ),
+    },
+    {
+      key: "invitedAt",
+      header: "Invited",
+      render: (invitation) => (
+        <span className="admin-table__secondary">
+          {formatAdminDate(invitation.createdAt)}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (invitation) => (
+        <span className="admin-table__secondary">{invitation.status}</span>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      render: (invitation) => (
+        <button
+          type="button"
+          className="admin-button admin-button--small"
+          disabled={invitation.status !== "pending" || revokingId === invitation.id}
+          onClick={() => void revokeInvitation(invitation)}
+        >
+          {revokingId === invitation.id ? "Revoking…" : "Revoke"}
+        </button>
+      ),
+    },
+  ];
+
   const selectedRequest =
     filteredRequests.find((request) => request.userId === selectedId) ?? null;
+  const selectedAdministrator =
+    adminDirectory.administrators.find((admin) => admin.id === selectedAdminId) ??
+    null;
 
   const columns: DataTableColumn<ModeratorStaff>[] = [
     {
@@ -438,7 +483,7 @@ function StaffManagementPage() {
           )}
           <BackendSupportNotice title="Staff creation and editing require backend support"
             items={["Create a moderator or administrator account.", "Edit another staff member.", "Deactivate or reactivate staff accounts."]}>
-            <p>The directory above is live. Creation and state changes require dedicated backend routes.</p>
+            <p>The directory above is live. Only the absolute administrator can soft-delete a regular administrator, using the separate owner deletion password; creation, editing and other state changes remain unavailable until their guarded backend routes exist.</p>
           </BackendSupportNotice>
         </div>
       ) : (
@@ -478,29 +523,29 @@ function StaffManagementPage() {
             </div>
           </div>
 
-          <BackendSupportNotice
-            title="Invitations are not connected yet"
-            items={[
-              "Send an invitation to an existing account.",
-              "List pending and historical invitations.",
-              "Revoke a pending invitation.",
-              "Accept or decline an invitation from the recipient account.",
-              "Block duplicate invitations and protect the last active administrator.",
-            ]}
-          >
-            <p>
-              The invitation contract is agreed but not implemented. The list
-              below intentionally stays empty until the backend exposes it.
-            </p>
-          </BackendSupportNotice>
+          <Notice tone="info" title="Role history is checked on acceptance">
+            Invitations never change a role by themselves. A recipient with
+            historical activity tied to their current role is refused until an
+            administrator reviews it; their account and invitation stay intact.
+          </Notice>
+
+          {invitationsError && (
+            <Notice tone="error" title="Couldn't load invitations">
+              {invitationsError}{" "}
+              <button type="button" className="admin-link-button" onClick={() => void loadInvitations()}>
+                Try again
+              </button>
+            </Notice>
+          )}
 
           <DataTable
-            columns={INVITATION_COLUMNS}
-            rows={[]}
+            columns={invitationColumns}
+            rows={invitations}
             getRowKey={(invitation) => invitation.id}
+            isLoading={invitationsLoading}
             caption="Staff invitations"
-            emptyTitle="No pending invitations"
-            emptyMessage="Invitations will appear here once the backend exposes the invitation API."
+            emptyTitle="No invitations yet"
+            emptyMessage="Use “Invite staff member” to invite an existing account."
             minWidth={940}
           />
         </div>
@@ -523,6 +568,20 @@ function StaffManagementPage() {
         />
       )}
 
+      {selectedAdministrator && (
+        <AdministratorAccountModal
+          administrator={selectedAdministrator}
+          onClose={() => setSelectedAdminId(null)}
+          onDeleted={() => {
+            setSelectedAdminId(null);
+            setNotice(
+              `${selectedAdministrator.fullName} was deleted. Public posts are now hidden.`
+            );
+            adminDirectory.refetch();
+          }}
+        />
+      )}
+
       {decisionTarget && (
         <ModeratorDecisionModal
           request={decisionTarget.request}
@@ -535,15 +594,16 @@ function StaffManagementPage() {
       )}
 
       {inviteOpen && (
-        <StaffInviteModal onClose={() => setInviteOpen(false)} />
-      )}
-
-      {selectedAdmin && (
-        <StaffAccessModal
-          administrator={selectedAdmin}
-          onClose={() => setSelectedAdmin(null)}
+        <StaffInviteModal
+          onClose={() => setInviteOpen(false)}
+          onInvited={() => {
+            setInviteOpen(false);
+            setNotice("Invitation sent. It appears in the Invitations tab.");
+            void loadInvitations();
+          }}
         />
       )}
+
     </section>
   );
 }

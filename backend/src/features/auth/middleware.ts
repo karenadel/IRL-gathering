@@ -34,7 +34,12 @@ export const requireAuth: RequestHandler = async (
       include: { user: { include: identityInclude } },
     });
 
-    if (!session || session.revokedAt || session.expiresAt.getTime() <= Date.now()) {
+    if (
+      !session ||
+      session.revokedAt ||
+      session.expiresAt.getTime() <= Date.now() ||
+      session.user.deletedAt
+    ) {
       throw new AppError(401, "UNAUTHENTICATED", "Authentication required");
     }
 

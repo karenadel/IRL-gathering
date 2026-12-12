@@ -44,6 +44,7 @@ const ENDPOINTS = {
   ADMIN: {
     MODERATOR_REQUESTS: "/admin/moderator-requests",
     VENUES: "/admin/venues",
+    ACCOUNTS: "/admin/accounts",
   },
 
   STUDENT_VERIFICATION: {

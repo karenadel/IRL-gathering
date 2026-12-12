@@ -21,6 +21,7 @@ import type {
 import { formatAdminDate } from "../utils/formatAdminDate";
 import CollapsibleSection from "./CollapsibleSection";
 import ConfirmDialog from "./ConfirmDialog";
+import DeleteAccountDialog from "./DeleteAccountDialog";
 import Modal from "./Modal";
 import Notice from "./Notice";
 import SanctionList from "./SanctionList";
@@ -32,12 +33,14 @@ interface AccountDetailsModalProps {
   account: AccountDirectoryEntry;
   onClose: () => void;
   onAccountChanged: () => void;
+  onDeleted?: () => void;
 }
 
 function AccountDetailsModal({
   account,
   onClose,
   onAccountChanged,
+  onDeleted,
 }: AccountDetailsModalProps) {
   const {
     sanctions,
@@ -63,6 +66,7 @@ function AccountDetailsModal({
   const [confirmIssueOpen, setConfirmIssueOpen] = useState(false);
   const [issuing, setIssuing] = useState(false);
   const [issueError, setIssueError] = useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const logoUrl = detail?.organizer?.organization?.logoUrl;
 
   useEffect(() => {
@@ -160,6 +164,7 @@ function AccountDetailsModal({
           <div className="admin-badge-row">
             <StatusBadge tone="info">{ROLE_LABELS[account.role]}</StatusBadge>
             <AccountStateBadge state={account.accountState} />
+            {account.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
           </div>
         </div>
 
@@ -187,9 +192,22 @@ function AccountDetailsModal({
               <span className="admin-detail__label">Account ID</span>
               <span className="admin-detail__value">#{account.id}</span>
             </div>
-
             {detail && (
               <>
+                {detail.deletedAt && (
+                  <>
+                    <div className="admin-detail">
+                      <span className="admin-detail__label">Deleted</span>
+                      <span className="admin-detail__value">{formatAdminDate(detail.deletedAt)}</span>
+                    </div>
+                    <div className="admin-detail">
+                      <span className="admin-detail__label">Deleted by admin</span>
+                      <span className="admin-detail__value">
+                        {detail.deletedByAdminId ? `#${detail.deletedByAdminId}` : "Unknown"}
+                      </span>
+                    </div>
+                  </>
+                )}
                 <div className="admin-detail">
                   <span className="admin-detail__label">Contact</span>
                   <span className="admin-detail__value">{detail.contact}</span>
@@ -339,7 +357,7 @@ function AccountDetailsModal({
             now={fetchedAt}
             emptyMessage="No sanctions have been recorded for this account."
             onRetry={() => void refetch()}
-            onRevoke={(sanction) => {
+            onRevoke={account.deletedAt ? undefined : (sanction) => {
               clearActionError();
               setSanctionToRevoke(sanction);
             }}
@@ -347,7 +365,7 @@ function AccountDetailsModal({
         </CollapsibleSection>
 
         <CollapsibleSection title="Account actions" defaultOpen>
-          {account.accountState !== "deactivated" && (
+          {!account.deletedAt && account.accountState !== "deactivated" && (
             <form
               className="admin-modal-form"
               onSubmit={(event) => {
@@ -411,10 +429,30 @@ function AccountDetailsModal({
 
           {account.accountState === "deactivated" && (
             <p className="admin-muted">
-              Deactivated accounts require backend support to reactivate.
+              {account.deletedAt
+                ? "This account was soft-deleted. Its sessions were revoked, its public posts are hidden, and its history is retained for audit. There is no restore action."
+                : "Reactivation requires backend support. The current API cannot change a deactivated account back to active."}
             </p>
           )}
         </CollapsibleSection>
+
+        {!account.deletedAt && (
+          <section className="admin-section">
+            <h3>Danger zone</h3>
+            <p className="admin-muted">
+              Soft-deleting hides this account and its public posts while keeping
+              moderation history. It requires the separate owner deletion
+              password and cannot be undone here.
+            </p>
+            <button
+              type="button"
+              className="admin-button admin-button--danger"
+              onClick={() => setDeleteOpen(true)}
+            >
+              Delete account
+            </button>
+          </section>
+        )}
       </Modal>
 
       {sanctionToRevoke && (
@@ -459,6 +497,18 @@ function AccountDetailsModal({
             {sanctionReason.trim()}
           </div>
         </ConfirmDialog>
+      )}
+      {deleteOpen && (
+        <DeleteAccountDialog
+          accountId={account.id}
+          accountName={account.fullName}
+          onClose={() => setDeleteOpen(false)}
+          onDeleted={() => {
+            setDeleteOpen(false);
+            onAccountChanged();
+            onDeleted?.();
+          }}
+        />
       )}
     </>
   );

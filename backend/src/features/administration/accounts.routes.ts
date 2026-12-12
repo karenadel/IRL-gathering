@@ -1,9 +1,22 @@
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
+import type { AuthContext } from "../auth/middleware";
 import { requireAuth, requireRole } from "../auth/middleware";
+import { deleteAccount } from "./account-deletion.service";
+import { requireOwnerDeletionPassword } from "./deletion-password";
 
 export const adminAccountsRouter = Router();
+
+const deleteRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  keyGenerator: (request) => String(request.auth?.user.userId),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { code: "TOO_MANY_REQUESTS", message: "Too many deletion attempts" } },
+});
 
 adminAccountsRouter.get(
   "/administrators",
@@ -37,7 +50,7 @@ adminAccountsRouter.get(
     const [admins, total] = await Promise.all([
       prisma.user.findMany({
         where,
-        include: { administrator: { select: { createdByAdminId: true } } },
+        include: { administrator: { select: { createdByAdminId: true, isAbsolute: true } } },
         orderBy: [{ fullName: "asc" }, { userId: "asc" }],
         skip: (page - 1) * pageSize,
         take: pageSize,
@@ -50,7 +63,9 @@ adminAccountsRouter.get(
         fullName: user.fullName,
         email: user.email,
         accountState: user.accountState,
+        deletedAt: user.deletedAt,
         createdAt: user.createdAt,
+        isAbsolute: user.administrator?.isAbsolute ?? false,
         createdByAdminId: user.administrator?.createdByAdminId === null || !user.administrator
           ? null
           : String(user.administrator.createdByAdminId),
@@ -60,6 +75,26 @@ adminAccountsRouter.get(
       total,
       hasMore: page * pageSize < total,
     });
+  },
+);
+
+adminAccountsRouter.delete(
+  "/accounts/:userId",
+  requireAuth,
+  requireRole("administrator"),
+  deleteRateLimit,
+  async (request, response) => {
+    const rawId = request.params.userId;
+    const targetId = typeof rawId === "string" && /^[1-9]\d*$/.test(rawId)
+      ? Number(rawId)
+      : NaN;
+    if (!Number.isSafeInteger(targetId)) {
+      throw new AppError(400, "VALIDATION_ERROR", "userId must be a positive integer");
+    }
+    const supplied = (request.body as Record<string, unknown> | undefined)?.deletionPassword;
+    await requireOwnerDeletionPassword(supplied);
+    await deleteAccount((request.auth as AuthContext).user.userId, targetId);
+    response.status(204).send();
   },
 );
 
@@ -107,6 +142,8 @@ adminAccountsRouter.get(
         gender: user.gender,
         role: user.role,
         accountState: user.accountState,
+        deletedAt: user.deletedAt,
+        deletedByAdminId: user.deletedByAdminId === null ? null : String(user.deletedByAdminId),
         emailVerifiedAt: user.emailVerifiedAt,
         createdAt: user.createdAt,
         student: user.student
@@ -141,6 +178,7 @@ adminAccountsRouter.get(
           : null,
         administrator: user.administrator
           ? {
+              isAbsolute: user.administrator.isAbsolute,
               createdByAdminId: user.administrator.createdByAdminId === null
                 ? null
                 : String(user.administrator.createdByAdminId),

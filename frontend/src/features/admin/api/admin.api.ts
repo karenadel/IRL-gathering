@@ -8,22 +8,59 @@ import type {
   AccountSanction,
   AccountSanctionType,
   AccountStateFilter,
+  AdminStatistics,
+  QuestReportRow,
+  ReviewReportRow,
   AdminInterest,
   AdminVenue,
   CreateVenueInput,
+  ModerationArchive,
   ModeratorDecision,
   ModeratorDecisionResponse,
   ModeratorRequest,
   ModeratorRequestListResponse,
   ModeratorStatusFilter,
+  ReportDecisionFilter,
+  ReportSanctionFilter,
+  ReportSort,
   SanctionListResponse,
   SanctionResponse,
 } from "../types/admin.types";
 
 const USERS_BASE = ENDPOINTS.MODERATION.USERS;
 const SANCTIONS_BASE = ENDPOINTS.MODERATION.ACCOUNT_SANCTIONS;
+const ACCOUNTS_BASE = ENDPOINTS.ADMIN.ACCOUNTS;
 const MODERATOR_REQUESTS_BASE = ENDPOINTS.ADMIN.MODERATOR_REQUESTS;
 const VENUES_BASE = ENDPOINTS.ADMIN.VENUES;
+
+export const getAdminStatistics = async (): Promise<AdminStatistics> => {
+  const response = await api.get<AdminStatistics>("/admin/statistics");
+  return response.data;
+};
+
+export const getQuestPerformanceReport = async (
+  sort: "completions" | "points" | "name"
+): Promise<QuestReportRow[]> => {
+  const response = await api.get<{ rows: QuestReportRow[] }>("/admin/reports/quests", { params: { sort } });
+  return response.data.rows;
+};
+
+export const getReviewActivityReport = async (
+  sort: "count" | "rating" | "name"
+): Promise<ReviewReportRow[]> => {
+  const response = await api.get<{ rows: ReviewReportRow[] }>("/admin/reports/reviews", { params: { sort } });
+  return response.data.rows;
+};
+
+export const getModerationArchive = async (params: {
+  page: number;
+  decision: ReportDecisionFilter;
+  sanctionType: ReportSanctionFilter;
+  sort: ReportSort;
+}): Promise<ModerationArchive> => {
+  const response = await api.get<ModerationArchive>("/admin/reports/moderation", { params });
+  return response.data;
+};
 
 export const listAdministrators = async (
   search: string,
@@ -50,9 +87,19 @@ export const issueAccountSanction = async (
 
 export const getAccountDetail = async (userId: string): Promise<AccountDetail> => {
   const response = await api.get<{ account: AccountDetail }>(
-    `/admin/accounts/${encodeURIComponent(userId)}`
+    `${ACCOUNTS_BASE}/${encodeURIComponent(userId)}`
   );
   return response.data.account;
+};
+
+/** Soft deletion; the server verifies the owner password and actor eligibility. */
+export const deleteAccount = async (
+  userId: string,
+  deletionPassword: string
+): Promise<void> => {
+  await api.delete(`${ACCOUNTS_BASE}/${encodeURIComponent(userId)}`, {
+    data: { deletionPassword },
+  });
 };
 
 interface ListAccountsParams {
@@ -138,17 +185,28 @@ export const decideModeratorRequest = async (
   return response.data.request;
 };
 
-/**
- * The interest catalog endpoint is shared with students. Administrators may
- * read it, but the backend does not expose administrator create, edit or
- * availability endpoints yet.
- */
+/** The interest catalog is shared with students and administrators. */
 export const listAdminInterests = async (): Promise<AdminInterest[]> => {
   const response = await api.get<{ interests: AdminInterest[] }>(
     ENDPOINTS.INTERESTS.LIST
   );
 
   return response.data.interests;
+};
+
+export const createAdminInterest = async (
+  name: string,
+  category?: string
+): Promise<AdminInterest> => {
+  const response = await api.post<AdminInterest>("/admin/interests", {
+    name,
+    ...(category?.trim() ? { category } : {}),
+  });
+  return response.data;
+};
+
+export const deleteAdminInterest = async (id: string): Promise<void> => {
+  await api.delete(`/admin/interests/${encodeURIComponent(id)}`);
 };
 
 export const listAdminVenues = async (): Promise<AdminVenue[]> => {
@@ -164,4 +222,8 @@ export const createAdminVenue = async (
   const response = await api.post<AdminVenue>(VENUES_BASE, input);
 
   return response.data;
+};
+
+export const deleteAdminVenue = async (id: string): Promise<void> => {
+  await api.delete(`${VENUES_BASE}/${encodeURIComponent(id)}`);
 };
