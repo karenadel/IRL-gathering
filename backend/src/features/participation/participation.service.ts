@@ -68,6 +68,7 @@ export async function requestParticipation(
       hostStudentId: true,
       status: true,
       startAt: true,
+      capacity: true,
       audienceGender: true,
       minAcademicYear: true,
       maxAcademicYear: true,
@@ -85,6 +86,17 @@ export async function requestParticipation(
       409,
       "HOST_CANNOT_JOIN",
       "The outing host cannot request to join their own outing",
+    );
+  }
+
+  const acceptedCount = await prisma.participation.count({
+    where: { outingId, joinStatus: "accepted" },
+  });
+  if (acceptedCount >= outing.capacity) {
+    throw new AppError(
+      409,
+      "OUTING_CAPACITY_CONFLICT",
+      "The outing is at capacity",
     );
   }
   // check outing restrictions

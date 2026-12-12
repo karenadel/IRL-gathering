@@ -49,6 +49,13 @@ import ModeratorReportsModerationPage from "./features/moderator/pages/Moderator
 
 import StudentHomePage from "./features/student-home/pages/StudentHomePage";
 import CreateOutingPage from "./features/outings/pages/CreateOutingPage";
+import DiscoverOutingsPage from "./features/outings/pages/DiscoverOutingsPage";
+import OutingDetailsPage from "./features/outings/pages/OutingDetailsPage";
+import ManageOutingPage from "./features/outings/pages/ManageOutingPage";
+import EditOutingPage from "./features/outings/pages/EditOutingPage";
+import MyOutingsPage from "./features/outings/pages/MyOutingsPage";
+import SavedOutingsPage from "./features/outings/pages/SavedOutingsPage";
+import StudentPublicProfilePage from "./features/outings/pages/StudentPublicProfilePage";
 
 /**
  * "/" resolves to the signed-in user's home. Onboarding and approval steps win
@@ -63,7 +70,7 @@ function RoleHome() {
   }
 
   if (!user) {
-    return <h1>IRL Gathering</h1>;
+    return <Navigate to="/login" replace />;
   }
 
   const step = nextAuthStep(user);
@@ -79,7 +86,7 @@ function RoleHome() {
     case "organizer":
       return <Navigate to="/organizer/announcements" replace />;
     default:
-      return <Navigate to="/home" replace />;
+      return <Navigate to="/student/home" replace />;
   }
 }
 
@@ -170,7 +177,17 @@ function App() {
       {/* Authenticated routes */}
       <Route element={<ProtectedRoute />}>
         <Route element={<RoleRoute allowedRoles={["student"]} />}>
-          <Route path="/home" element={<StudentHomePage />} />
+          <Route path="/home" element={<Navigate to="/student/home" replace />} />
+          <Route path="/student/home" element={<StudentHomePage />} />
+          <Route path="/student/discover" element={<DiscoverOutingsPage />} />
+          <Route path="/student/outings" element={<MyOutingsPage />} />
+          <Route path="/student/outings/create" element={<CreateOutingPage />} />
+          <Route path="/student/outings/:outingId" element={<OutingDetailsPage />} />
+          <Route path="/student/outings/:outingId/manage" element={<ManageOutingPage />} />
+          <Route path="/student/outings/:outingId/edit" element={<EditOutingPage />} />
+          <Route path="/student/saved" element={<SavedOutingsPage />} />
+          <Route path="/student/profiles/:studentId" element={<StudentPublicProfilePage />} />
+          <Route path="/student/profile" element={<Navigate to="/profile" replace />} />
         </Route>
 
         <Route path="/profile" element={<ProfilePage />} />

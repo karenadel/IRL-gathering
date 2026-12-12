@@ -92,6 +92,10 @@ function outingDetailsDto(
   outing: OutingDetails,
   revealVenue: boolean,
   saves: Array<{ reminderEnabled: boolean }> = [],
+  viewerContext?: {
+    isHost: boolean;
+    myJoinStatus: string | null;
+  },
 ) {
   return {
     id: String(outing.outingId),
@@ -108,6 +112,12 @@ function outingDetailsDto(
     minAcademicYear: outing.minAcademicYear,
     maxAcademicYear: outing.maxAcademicYear,
     status: outing.status,
+    ...(viewerContext
+      ? {
+          isHost: viewerContext.isHost,
+          myJoinStatus: viewerContext.myJoinStatus,
+        }
+      : {}),
     host: {
       id: String(outing.host.user.userId),
       name: outing.host.user.fullName,
@@ -133,6 +143,29 @@ function outingDetailsDto(
   };
 }
 
+function discoveryOrderBy(
+  sort: DiscoveryQuery["sort"],
+): Prisma.OutingOrderByWithRelationInput[] {
+  switch (sort) {
+    case "latest":
+      return [{ createdAt: "desc" }, { outingId: "desc" }];
+    case "budget_asc":
+      return [
+        { budgetPerPerson: { sort: "asc", nulls: "first" } },
+        { startAt: "asc" },
+        { outingId: "asc" },
+      ];
+    case "budget_desc":
+      return [
+        { budgetPerPerson: { sort: "desc", nulls: "last" } },
+        { startAt: "asc" },
+        { outingId: "asc" },
+      ];
+    default:
+      return [{ startAt: "asc" }, { outingId: "asc" }];
+  }
+}
+
 export async function discoverOutings(
   auth: AuthContext,
   query: DiscoveryQuery,
@@ -147,17 +180,80 @@ export async function discoverOutings(
     );
   }
 
+  let availableOutingIds: number[] | undefined;
+  if (query.availableOnly) {
+    const rows = await prisma.$queryRaw<Array<{ outingId: number }>>`
+      SELECT o."outingId"
+      FROM "Outing" o
+      WHERE o."status" = 'open'
+        AND o."startAt" > NOW()
+        AND (
+          SELECT COUNT(*)
+          FROM "Participation" p
+          WHERE p."outingId" = o."outingId"
+            AND p."joinStatus" = 'accepted'
+        ) < o."capacity"
+    `;
+    availableOutingIds = rows.map((row) => row.outingId);
+
+    if (availableOutingIds.length === 0) {
+      return {
+        outings: [],
+        pagination: {
+          page: query.page,
+          pageSize: PAGE_SIZE,
+          total: 0,
+          totalPages: 0,
+        },
+      };
+    }
+  }
+
+  const budgetConditions: Prisma.OutingWhereInput[] = [];
+  if (query.freeOnly) {
+    budgetConditions.push({
+      OR: [{ budgetPerPerson: null }, { budgetPerPerson: { lte: 0 } }],
+    });
+  } else {
+    if (query.minBudget !== undefined && query.minBudget > 0) {
+      budgetConditions.push({
+        budgetPerPerson: {
+          gte: query.minBudget,
+          ...(query.maxBudget !== undefined ? { lte: query.maxBudget } : {}),
+        },
+      });
+    } else if (query.maxBudget !== undefined) {
+      budgetConditions.push({
+        OR: [
+          { budgetPerPerson: null },
+          { budgetPerPerson: { lte: query.maxBudget } },
+        ],
+      });
+    }
+  }
+
   const where = {
     status: "open",
+    ...(availableOutingIds !== undefined
+      ? { outingId: { in: availableOutingIds } }
+      : {}),
     startAt: {
       gt: new Date(),
       ...(query.startDate ? { gte: query.startDate } : {}),
       ...(query.endDate ? { lte: query.endDate } : {}),
     },
     ...(query.interestId !== undefined ? { interestId: query.interestId } : {}),
-    ...(query.maxBudget !== undefined
-      ? { budgetPerPerson: { lte: query.maxBudget } }
+    ...(query.category
+      ? {
+          interest: {
+            interestCategory: {
+              equals: query.category,
+              mode: "insensitive",
+            },
+          },
+        }
       : {}),
+    ...(query.venueId !== undefined ? { venueId: query.venueId } : {}),
     ...(query.area
       ? {
           venue: {
@@ -192,6 +288,14 @@ export async function discoverOutings(
               },
             },
             {
+              interest: {
+                interestCategory: {
+                  contains: query.search,
+                  mode: "insensitive",
+                },
+              },
+            },
+            {
               venue: {
                 venueName: {
                   contains: query.search,
@@ -218,6 +322,8 @@ export async function discoverOutings(
       },
     },
     AND: [
+      ...budgetConditions,
+      ...(query.audience ? [{ audienceGender: query.audience }] : []),
       {
         OR: [{ audienceGender: "all" }, { audienceGender: auth.user.gender }],
       },
@@ -241,9 +347,7 @@ export async function discoverOutings(
     prisma.outing.count({ where }),
     prisma.outing.findMany({
       where,
-      orderBy: {
-        startAt: "asc",
-      },
+      orderBy: discoveryOrderBy(query.sort),
       skip: (query.page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
       select: {
@@ -663,6 +767,7 @@ export async function getOutingDetails(auth: AuthContext, outingId: number) {
 
   const isHost = outing.hostStudentId === auth.user.userId;
   let isApprovedParticipant = false;
+  let myJoinStatus: string | null = null;
 
   if (!isHost) {
     const participation = await prisma.participation.findUnique({
@@ -676,13 +781,15 @@ export async function getOutingDetails(auth: AuthContext, outingId: number) {
         joinStatus: true,
       },
     });
-    isApprovedParticipant = participation?.joinStatus === "accepted";
+    myJoinStatus = participation?.joinStatus ?? null;
+    isApprovedParticipant = myJoinStatus === "accepted";
   }
 
   return outingDetailsDto(
     outing,
     isHost || isApprovedParticipant,
     outing.saves,
+    { isHost, myJoinStatus },
   );
 }
 

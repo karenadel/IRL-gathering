@@ -1,5 +1,10 @@
 
+import { useState } from "react";
+
 import type { OutingFormData } from "../types/outing.types";
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 interface BasicInfoStepProps {
   formData: OutingFormData;
@@ -18,6 +23,8 @@ function BasicInfoStep({
   onChange,
   errors,
 }: BasicInfoStepProps) {
+  const [imageError, setImageError] = useState("");
+
   const handleImageChange = (file: File | null) => {
     onChange("image", file);
 
@@ -53,7 +60,7 @@ function BasicInfoStep({
           onChange={(event) =>
             onChange("title", event.target.value)
           }
-          maxLength={100}
+          maxLength={200}
           aria-invalid={Boolean(errors.title)}
         />
 
@@ -75,7 +82,7 @@ function BasicInfoStep({
             onChange("description", event.target.value)
           }
           rows={5}
-          maxLength={1000}
+          maxLength={5000}
           aria-invalid={Boolean(errors.description)}
         />
 
@@ -100,7 +107,10 @@ function BasicInfoStep({
               <button
                 type="button"
                 className="outing-remove-image"
-                onClick={() => handleImageChange(null)}
+                onClick={() => {
+                  setImageError("");
+                  handleImageChange(null);
+                }}
               >
                 Remove image
               </button>
@@ -114,7 +124,7 @@ function BasicInfoStep({
               <strong>Upload a cover image</strong>
               <span>Choose an image from your device</span>
               <span className="outing-upload-hint">
-                JPG, PNG or WebP
+                JPG, PNG or WebP · max 5 MB
               </span>
             </label>
           )}
@@ -126,16 +136,17 @@ function BasicInfoStep({
             className="outing-file-input"
             onChange={(event) => {
               const file = event.target.files?.[0] ?? null;
+              setImageError("");
 
               if (file) {
-                const allowedTypes = [
-                  "image/jpeg",
-                  "image/png",
-                  "image/webp",
-                ];
+                if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+                  setImageError("Please choose a JPG, PNG, or WebP image.");
+                  event.target.value = "";
+                  return;
+                }
 
-                if (!allowedTypes.includes(file.type)) {
-                  alert("Please choose a JPG, PNG or WebP image.");
+                if (file.size > MAX_IMAGE_BYTES) {
+                  setImageError("Image size must be 5 MB or less.");
                   event.target.value = "";
                   return;
                 }
@@ -146,6 +157,12 @@ function BasicInfoStep({
             }}
           />
         </div>
+
+        {imageError && (
+          <span className="outing-field-error" role="alert">
+            {imageError}
+          </span>
+        )}
       </div>
     </section>
   );
