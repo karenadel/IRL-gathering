@@ -344,6 +344,30 @@ async function seedDemo(adminUserId: number) {
     students.push(user);
   }
 
+  // Never replace an existing account password just to support a demo.
+  // These two dedicated accounts instead use the operator's private demo
+  // password on first creation, without affecting any existing user.
+  await ensureAccount({
+    email: "demo.admin@irlg.test",
+    fullName: "IRL Demo Administrator",
+    role: "administrator",
+    passwordHash,
+    gender: "prefer_not_to_say",
+    contact: "+201000009901",
+    emailVerified: true,
+    administrator: { createdByAdminId: adminUserId, isAbsolute: false },
+  });
+  const demoStudent = await ensureAccount({
+    email: "demo.student@eng-st.cu.edu.eg",
+    fullName: "IRL Demo Explorer",
+    role: "student",
+    passwordHash,
+    gender: "prefer_not_to_say",
+    contact: "+201000009902",
+    emailVerified: true,
+    student: { academicYear: 2, onboardingCompletedAt: referenceNow },
+  });
+
   // Interests: 3 per student, rotating.
   for (let i = 0; i < students.length; i += 1) {
     for (let k = 0; k < 3; k += 1) {
@@ -620,6 +644,40 @@ async function seedDemo(adminUserId: number) {
       }
     }
   }
+
+  // Two different completed interests plus a review and Memory make the
+  // dedicated account's F12 progress demonstrable without inventing rewards.
+  for (const outing of [outings[2], outings[4]]) {
+    await prisma.participation.upsert({
+      where: { studentId_outingId: { studentId: demoStudent.userId, outingId: outing.outingId } },
+      update: {},
+      create: {
+        studentId: demoStudent.userId, outingId: outing.outingId,
+        requestedAt: at(-20), joinStatus: "accepted", attendanceStatus: "attended",
+      },
+    });
+    await prisma.review.upsert({
+      where: { studentId_outingId: { studentId: demoStudent.userId, outingId: outing.outingId } },
+      update: {},
+      create: {
+        studentId: demoStudent.userId, outingId: outing.outingId,
+        rating: 5, comment: `Enjoyed ${outing.title.toLowerCase()} and meeting new people.`,
+        createdAt: at(-8),
+      },
+    });
+  }
+  await findOrCreate(
+    () => prisma.memory.findFirst({
+      where: { studentId: demoStudent.userId, outingId: outings[2].outingId },
+    }),
+    () => prisma.memory.create({
+      data: {
+        studentId: demoStudent.userId, outingId: outings[2].outingId,
+        note: "A fun day exploring something new with the group.",
+        createdAt: at(-7),
+      },
+    }),
+  );
 
   // --- Carpool ----------------------------------------------------------
   for (let i = 0; i < 6; i += 1) {
@@ -903,7 +961,7 @@ async function seedDemo(adminUserId: number) {
   });
   const completedKeys = new Set(existingAwards.map((row) => `${row.studentId}:${row.questId}`));
   for (const quest of quests) {
-    const candidates = students.slice(0, 8);
+    const candidates = [...students.slice(0, 8), demoStudent];
     for (const student of candidates) {
       if (completedKeys.has(`${student.userId}:${quest.questId}`)) continue;
       try {
