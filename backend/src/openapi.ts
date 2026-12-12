@@ -20,9 +20,11 @@ import {
 } from "./features/catalog/openapi";
 import { administrationOpenApiPaths } from "./features/administration/openapi";
 import { reportingOpenApiPaths } from "./features/administration/reporting.openapi";
+import { staffInvitationOpenApiPaths } from "./features/administration/staff-invitations.openapi";
 import { outingOpenApiPaths } from "./features/outings/openapi";
 import { reviewOpenApiPaths } from "./features/reviews/openapi";
 import { memoryOpenApiPaths } from "./features/memories/openapi";
+import { questOpenApiPaths } from "./features/quests/openapi";
 import {
   moderationOpenApiPaths,
   moderationOpenApiSchemas,
@@ -61,8 +63,10 @@ export const openApiDocument = {
     ...outingOpenApiPaths,
     ...reviewOpenApiPaths,
     ...memoryOpenApiPaths,
+    ...questOpenApiPaths,
     ...administrationOpenApiPaths,
     ...reportingOpenApiPaths,
+    ...staffInvitationOpenApiPaths,
     ...moderationOpenApiPaths,
   },
   components: {

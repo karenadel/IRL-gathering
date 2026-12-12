@@ -7,6 +7,7 @@ import { adminAccountsRouter } from "./features/administration/accounts.routes";
 import { adminVenuesRouter } from "./features/administration/venues.routes";
 import { adminInterestsRouter } from "./features/administration/interests.routes";
 import { adminReportingRouter } from "./features/administration/reporting.routes";
+import { adminStaffInvitationsRouter, staffInvitationsRouter } from "./features/administration/staff-invitations.routes";
 import { authRouter } from "./features/auth/routes";
 import { interestsRouter } from "./features/catalog/interests.routes";
 import { organizationsRouter } from "./features/organizations/organization.routes";
@@ -25,6 +26,7 @@ import { participationRouter } from "./features/participation/participation.rout
 import { savedOutingsRouter } from "./features/saved-outings/saved-outings.routes";
 import { reviewsRouter } from "./features/reviews/reviews.routes";
 import { memoriesRouter } from "./features/memories/memories.routes";
+import { adminQuestsRouter, questsRouter } from "./features/quests/quests.routes";
 export const app = express();
 
 app.use(express.json());
@@ -75,6 +77,8 @@ app.use("/api/organizations", organizationsRouter);
 app.use("/api/admin/venues", adminVenuesRouter);
 app.use("/api/admin/interests", adminInterestsRouter);
 app.use("/api/admin", adminReportingRouter);
+app.use("/api/admin", adminQuestsRouter);
+app.use("/api/admin", adminStaffInvitationsRouter);
 app.use("/api/admin", adminAccountsRouter);
 app.use("/api/admin", administrationRouter);
 app.use("/api/venues", venuesRouter);
@@ -90,6 +94,8 @@ app.use("/api/moderation/reports", reportModerationRouter);
 app.use("/api/moderation", accountRestrictionsRouter);
 app.use("/api/organizer/announcements", organizerAnnouncementsRouter);
 app.use("/api/announcements", savedAnnouncementsRouter);
+app.use("/api/quests", questsRouter);
+app.use("/api/staff-invitations", staffInvitationsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
