@@ -2,178 +2,39 @@ import { useState } from "react";
 
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
 import AdminTabs from "../../admin/components/AdminTabs";
-import BackendSupportNotice from "../../admin/components/BackendSupportNotice";
 import DataTable, {
   type DataTableColumn,
 } from "../../admin/components/DataTable";
 import Notice from "../../admin/components/Notice";
+import ReportsQueuePanel from "../../admin/components/ReportsQueuePanel";
+import SanctionsHistoryPanel from "../../admin/components/SanctionsHistoryPanel";
 import {
   AccountStateBadge,
   ApprovalBadge,
-  StatusBadge,
 } from "../../admin/components/StatusBadge";
 import { ROLE_LABELS } from "../../admin/config/adminPresentation";
 import type {
   AccountDirectoryEntry,
   AccountStateFilter,
 } from "../../admin/types/admin.types";
+import { useAuth } from "../../auth/hooks/useAuth";
 import useModeratorAccounts, {
   type ModeratorRoleFilter,
 } from "../hooks/useModeratorAccounts";
+import usePlatformSanctions from "../../admin/hooks/usePlatformSanctions";
 import ModeratorAccountModal from "../components/ModeratorAccountModal";
 
 import "../../admin/pages/admin-pages.css";
 
-interface ReportRow {
-  id: string;
-  targetType: "account" | "outing" | "announcement";
-  target: string;
-  reporter: string;
-  severity: string;
-  submittedAt: string;
-  status: string;
-  reason: string;
-}
+type ModerationTab = "reports" | "directory" | "history";
 
-const REPORT_TARGET_LABELS: Record<ReportRow["targetType"], string> = {
-  account: "Account",
-  outing: "Outing",
-  announcement: "Announcement",
-};
+function tabFromQuery(): ModerationTab {
+  const requested = new URLSearchParams(window.location.search).get("tab");
 
-const reportColumns: DataTableColumn<ReportRow>[] = [
-  {
-    key: "id",
-    header: "Report ID",
-    render: (report) => (
-      <span className="admin-table__primary">#{report.id}</span>
-    ),
-  },
-  {
-    key: "targetType",
-    header: "Target type",
-    render: (report) => (
-      <span className="admin-table__secondary">
-        {REPORT_TARGET_LABELS[report.targetType]}
-      </span>
-    ),
-  },
-  {
-    key: "target",
-    header: "Target",
-    render: (report) => report.target,
-  },
-  {
-    key: "reporter",
-    header: "Reporter",
-    render: (report) => report.reporter,
-  },
-  {
-    key: "severity",
-    header: "Severity",
-    render: (report) => (
-      <StatusBadge tone="neutral">{report.severity}</StatusBadge>
-    ),
-  },
-  {
-    key: "submittedAt",
-    header: "Submitted",
-    render: (report) => report.submittedAt,
-  },
-  {
-    key: "status",
-    header: "Status",
-    render: (report) => (
-      <StatusBadge tone="neutral">{report.status}</StatusBadge>
-    ),
-  },
-  {
-    key: "reason",
-    header: "Report reason",
-    render: (report) => (
-      <span className="admin-table__secondary" title={report.reason}>
-        {report.reason}
-      </span>
-    ),
-  },
-  {
-    key: "actions",
-    header: "Actions",
-    render: () => (
-      <button
-        type="button"
-        className="admin-button admin-button--small"
-        disabled
-        title="Report details require a backend endpoint."
-      >
-        View details
-      </button>
-    ),
-  },
-];
+  if (requested === "directory" || requested === "sanctions") return "directory";
+  if (requested === "history") return "history";
 
-function ReportsTab() {
-  return (
-    <>
-      <BackendSupportNotice
-        title="Report review is not available yet"
-        items={[
-          "List and filter submitted reports.",
-          "Open a report and inspect the reported account, outing or announcement.",
-          "Record a decision, decision reason and the reviewing moderator.",
-          "Resolve the report after a decision.",
-          "Remove reported content independently of any sanction.",
-          "View or issue sanctions linked to the report.",
-        ]}
-      >
-        <p>
-          The database has a <code>Report</code> model with{" "}
-          <code>decidedByModeratorId</code>, <code>decisionType</code>,{" "}
-          <code>decisionReason</code> and <code>decidedAt</code>, but the
-          backend exposes no report routes. The frontend cannot retrieve or
-          decide any report, so no report rows are shown.
-        </p>
-      </BackendSupportNotice>
-
-      <div className="admin-toolbar">
-        <label className="admin-field">
-          <span>Target type</span>
-          <select disabled defaultValue="all">
-            <option value="all">Account, outing and announcement reports</option>
-          </select>
-        </label>
-
-        <label className="admin-field">
-          <span>Report status</span>
-          <select disabled defaultValue="all">
-            <option value="all">All statuses</option>
-          </select>
-        </label>
-
-        <label className="admin-field">
-          <span>Severity</span>
-          <select disabled defaultValue="all">
-            <option value="all">All severities</option>
-          </select>
-        </label>
-      </div>
-
-      <p className="admin-table-hint">
-        These controls are disabled because the backend does not expose report
-        filtering or report details.
-      </p>
-
-      <DataTable
-        columns={reportColumns}
-        rows={[]}
-        getRowKey={(report) => report.id}
-        caption="Submitted reports"
-        emptyTitle="Report data is unavailable"
-        emptyMessage="The backend does not expose a reports endpoint, so no reports can be displayed."
-        minWidth={1180}
-      />
-    </>
-  );
+  return "reports";
 }
 
 function AccountSanctionsTab() {
@@ -189,6 +50,9 @@ function AccountSanctionsTab() {
     isRefreshing,
     error,
     refetch,
+    loadMore,
+    hasMore,
+    isLoadingMore,
     appliedSearch,
   } = useModeratorAccounts({ search, role, state });
 
@@ -259,12 +123,12 @@ function AccountSanctionsTab() {
 
   return (
     <>
-      <Notice tone="info" title="Standalone account sanctions">
+      <Notice tone="info" title="This is the account directory, not a report queue">
         <p>
-          This workspace issues standalone warnings, suspensions and bans. The
-          current moderator API does not accept a report id, so sanctions issued
-          here are not linked to a report. Revoking a sanction remains
-          administrator-only.
+          Use this directory to issue a standalone account sanction. Reports
+          submitted by users about other users live in the{" "}
+          <strong>Reports queue</strong> tab. Revoking a sanction still requires
+          an administrator.
         </p>
       </Notice>
 
@@ -350,13 +214,28 @@ function AccountSanctionsTab() {
         minWidth={960}
       />
 
-      <p className="admin-table-hint">
-        The moderation directory returns at most 50 accounts and excludes
-        administrators. Refine your search to narrow the results.
-        {appliedSearch
-          ? ` Showing matches for “${appliedSearch}”.`
-          : ""}
-      </p>
+      {(hasMore || appliedSearch) && (
+        <div className="admin-table-footer">
+          {appliedSearch ? (
+            <span className="admin-table-meta">
+              Showing matches for “{appliedSearch}”
+            </span>
+          ) : (
+            <span />
+          )}
+
+          {hasMore && (
+            <button
+              type="button"
+              className="admin-button"
+              disabled={isLoadingMore}
+              onClick={() => void loadMore()}
+            >
+              {isLoadingMore ? "Loading…" : "Load more accounts"}
+            </button>
+          )}
+        </div>
+      )}
 
       {selectedAccount && (
         <ModeratorAccountModal
@@ -373,33 +252,57 @@ function AccountSanctionsTab() {
 }
 
 function ModeratorReportsModerationPage() {
-  const [activeTab, setActiveTab] = useState<"reports" | "sanctions">(
-    "reports"
-  );
+  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState<ModerationTab>(tabFromQuery);
+  const { sanctions, isLoading, error, refetch } = usePlatformSanctions();
 
   return (
     <section className="admin-page">
       <AdminPageHeader
-        eyebrow="Moderator workspace"
         title={
           <>
             Reports &amp; <em>moderation</em>
           </>
         }
-        description="Review reports against accounts, outings and announcements, record decisions and manage account sanctions."
+        description={
+          <p>
+            Review user-on-user reports, issue standalone sanctions and follow
+            every moderation action.
+          </p>
+        }
       />
 
       <AdminTabs
         tabs={[
-          { id: "reports", label: "Reports" },
-          { id: "sanctions", label: "Account sanctions" },
+          { id: "reports", label: "Reports queue" },
+          { id: "directory", label: "Account directory" },
+          {
+            id: "history",
+            label: "Sanctions history",
+            count: sanctions.length,
+          },
         ]}
         active={activeTab}
-        onChange={(id) => setActiveTab(id as "reports" | "sanctions")}
+        onChange={(id) => setActiveTab(id as ModerationTab)}
         label="Moderation sections"
       />
 
-      {activeTab === "reports" ? <ReportsTab /> : <AccountSanctionsTab />}
+      {activeTab === "reports" && (
+        <ReportsQueuePanel role="moderator" />
+      )}
+
+      {activeTab === "directory" && <AccountSanctionsTab />}
+
+      {activeTab === "history" && (
+        <SanctionsHistoryPanel
+          sanctions={sanctions}
+          isLoading={isLoading}
+          error={error}
+          onRetry={() => void refetch()}
+          currentUserId={user?.id}
+          previewLabel="Live moderator feed"
+        />
+      )}
     </section>
   );
 }

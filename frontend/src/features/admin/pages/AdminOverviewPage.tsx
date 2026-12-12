@@ -14,9 +14,7 @@ function AdminOverviewPage() {
     isLoading,
     error,
     refetch,
-  } = useModeratorRequests("all", {
-    includeAccountStates: false,
-  });
+  } = useModeratorRequests("all");
 
   const pendingCount = requests.filter(
     (request) => request.status === "pending"
@@ -37,41 +35,59 @@ function AdminOverviewPage() {
       <AdminPageHeader
         title={
           <>
-            IRL admin <em>dashboard</em>
+            Admin <em>dashboard</em>
           </>
         }
-        description="Start with the account directory, the moderator queue, or any of the platform management sections below."
       />
 
       <div className="admin-overview__stats" aria-label="Moderator statistics">
-        <div className="admin-stat">
-          <span className="admin-stat__label">Pending applications</span>
+        <div className="admin-stat admin-stat--warning">
+          <div className="admin-stat__top">
+            <span className="admin-stat__label">Pending applications</span>
+            <span className="admin-stat__icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+            </span>
+          </div>
           <strong className="admin-stat__value">
             {isLoading ? "—" : pendingCount}
           </strong>
-          <Link to="/admin/staff" className="admin-stat__link">
-            Review queue
-          </Link>
+          <div className="admin-stat__footer">
+            <Link to="/admin/staff" className="admin-stat__link">
+              Review queue →
+            </Link>
+          </div>
         </div>
 
-        <div className="admin-stat">
-          <span className="admin-stat__label">Approved moderators</span>
+        <div className="admin-stat admin-stat--success">
+          <div className="admin-stat__top">
+            <span className="admin-stat__label">Approved moderators</span>
+            <span className="admin-stat__icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            </span>
+          </div>
           <strong className="admin-stat__value">
             {isLoading ? "—" : approvedCount}
           </strong>
-          <p className="admin-stat__note">
-            Verified applicants with an approved request.
-          </p>
         </div>
 
-        <div className="admin-stat">
-          <span className="admin-stat__label">Rejected applications</span>
+        <div className="admin-stat admin-stat--danger">
+          <div className="admin-stat__top">
+            <span className="admin-stat__label">Rejected applications</span>
+            <span className="admin-stat__icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="m15 9-6 6M9 9l6 6" />
+              </svg>
+            </span>
+          </div>
           <strong className="admin-stat__value">
             {isLoading ? "—" : rejectedCount}
           </strong>
-          <p className="admin-stat__note">
-            Applications that were closed without approval.
-          </p>
         </div>
       </div>
 
@@ -90,11 +106,6 @@ function AdminOverviewPage() {
 
       <div className="admin-overview__heading">
         <h2>Management sections</h2>
-        <p>
-          Account and staff management are available now. Catalog sections are
-          read-only where the backend supports them, and reporting or
-          gamification sections show their backend dependencies explicitly.
-        </p>
       </div>
 
       <div className="admin-overview__links">
@@ -105,7 +116,6 @@ function AdminOverviewPage() {
             </span>
             <span className="admin-link-card__copy">
               <strong>{page.title}</strong>
-              <span>{page.description}</span>
             </span>
             <span className="admin-link-card__arrow" aria-hidden="true">
               →

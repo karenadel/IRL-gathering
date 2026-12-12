@@ -5,6 +5,7 @@ import AdminPageHeader from "../../admin/components/AdminPageHeader";
 import Notice from "../../admin/components/Notice";
 import { StatusBadge } from "../../admin/components/StatusBadge";
 import { moderatorPages } from "../config/ModeratorSidebar";
+import useModeratorOverviewStats from "../hooks/useModeratorOverviewStats";
 
 import "../../admin/pages/admin-pages.css";
 
@@ -17,6 +18,8 @@ function availabilityFor(path: string) {
 }
 
 function ModeratorOverviewPage() {
+  const { stats, isLoading, error, refetch } = useModeratorOverviewStats();
+
   const sections = moderatorPages.filter(
     (page) => page.path !== "/moderator/overview"
   );
@@ -24,30 +27,94 @@ function ModeratorOverviewPage() {
   return (
     <section className="admin-page">
       <AdminPageHeader
-        eyebrow="Moderator workspace"
         title={
           <>
-            IRL moderator <em>dashboard</em>
+            Moderator <em>dashboard</em>
           </>
         }
-        description="Review venues, announcements, outings and reports. Only account sanctions are backed by a moderator API today; the other sections explain exactly what the backend still needs."
       />
+
+      <div
+        className="admin-overview__stats"
+        aria-label="Moderation statistics"
+      >
+        <div className="admin-stat">
+          <div className="admin-stat__top">
+            <span className="admin-stat__label">Accounts in directory</span>
+            <span className="admin-stat__icon" aria-hidden="true">
+              <SidebarIcon name="users" />
+            </span>
+          </div>
+          <strong className="admin-stat__value">
+            {isLoading || !stats ? "—" : stats.totalAccounts}
+          </strong>
+          <div className="admin-stat__footer">
+            <Link
+              to="/moderator/reports?tab=directory"
+              className="admin-stat__link"
+            >
+              Review accounts →
+            </Link>
+          </div>
+        </div>
+
+        <div className="admin-stat admin-stat--danger">
+          <div className="admin-stat__top">
+            <span className="admin-stat__label">Restricted accounts</span>
+            <span className="admin-stat__icon" aria-hidden="true">
+              <SidebarIcon name="profile" />
+            </span>
+          </div>
+          <strong className="admin-stat__value">
+            {isLoading || !stats ? "—" : stats.restrictedAccounts}
+          </strong>
+          <p className="admin-stat__note">Suspended or banned accounts.</p>
+        </div>
+
+        <div className="admin-stat admin-stat--warning">
+          <div className="admin-stat__top">
+            <span className="admin-stat__label">Active sanctions</span>
+            <span className="admin-stat__icon" aria-hidden="true">
+              <SidebarIcon name="reports" />
+            </span>
+          </div>
+          <strong className="admin-stat__value">
+            {isLoading || !stats ? "—" : stats.activeSanctions}
+          </strong>
+          <div className="admin-stat__footer">
+            <Link
+              to="/moderator/reports?tab=history"
+              className="admin-stat__link"
+            >
+              Review sanctions →
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {error && (
+        <Notice tone="error" title="Moderation statistics are unavailable">
+          {error}{" "}
+          <button
+            type="button"
+            className="admin-link-button"
+            onClick={() => void refetch()}
+          >
+            Try again
+          </button>
+        </Notice>
+      )}
 
       <Notice tone="warning" title="Limited backend support">
         <p>
-          Venue inspection, announcement removal, outing removal and report
-          decisions do not have backend endpoints yet. Those sections stay
-          visible but read-only so nobody mistakes a missing API for an empty
-          queue. The account sanctions workspace uses the real moderation API.
+          Account sanctions use the live moderation API. Venue, announcement,
+          outing, and report actions remain read-only until their backend
+          endpoints are exposed.
         </p>
       </Notice>
 
       <div className="admin-overview__heading">
         <h2>Moderation sections</h2>
-        <p>
-          The layout, navigation and components mirror the admin workspace. Each
-          section states whether its data and actions are available.
-        </p>
       </div>
 
       <div className="admin-overview__links">
@@ -65,11 +132,12 @@ function ModeratorOverviewPage() {
               </span>
               <span className="admin-link-card__copy">
                 <strong>{page.title}</strong>
-                <span>{page.description}</span>
+                <div>
+                  <StatusBadge tone={availability.tone}>
+                    {availability.label}
+                  </StatusBadge>
+                </div>
               </span>
-              <StatusBadge tone={availability.tone}>
-                {availability.label}
-              </StatusBadge>
               <span className="admin-link-card__arrow" aria-hidden="true">
                 →
               </span>

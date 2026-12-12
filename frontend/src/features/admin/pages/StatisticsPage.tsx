@@ -1,11 +1,16 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
+import SidebarIcon from "../../../shared/components/Sidebar/SidebarIcon";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
 import BackendSupportNotice from "../components/BackendSupportNotice";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Notice from "../components/Notice";
+import { StatusBadge } from "../components/StatusBadge";
+import usePlatformSnapshot from "../hooks/usePlatformSnapshot";
 
+import "../components/admin-workflows.css";
 import "./admin-pages.css";
 
 type StatisticsTab = "participation" | "outings" | "moderation";
@@ -61,26 +66,63 @@ const MODERATION_COLUMNS: DataTableColumn<ModerationRecordRow>[] = [
 ];
 
 const STATISTICS = [
-  {
-    label: "Verified students",
-    note: "Students with a verified email address.",
-  },
-  {
-    label: "Completed outings",
-    note: "Outings marked complete by their host.",
-  },
-  {
-    label: "Average outing rating",
-    note: "Mean rating across submitted reviews.",
-  },
-  {
-    label: "Pending moderation items",
-    note: "Reports that have not been decided.",
-  },
-];
+  { label: "Verified students", icon: "users" },
+  { label: "Completed outings", icon: "check" },
+  { label: "Average outing rating", icon: "star" },
+  { label: "Pending moderation", icon: "flag" },
+] as const;
+
+function StatIcon({ kind }: { kind: (typeof STATISTICS)[number]["icon"] }) {
+  const props = {
+    width: 18,
+    height: 18,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
+
+  switch (kind) {
+    case "users":
+      return (
+        <svg {...props}>
+          <circle cx="9" cy="8" r="3.2" />
+          <path d="M3.5 20c0-3.1 2.4-5.3 5.5-5.3s5.5 2.2 5.5 5.3" />
+          <path d="M16 5.2a3 3 0 0 1 0 5.6" />
+          <path d="M17.5 14.8c1.9.6 3 2.2 3 4.2" />
+        </svg>
+      );
+    case "check":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8.5 12.5 2.5 2.5 4.5-5" />
+        </svg>
+      );
+    case "star":
+      return (
+        <svg {...props}>
+          <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z" />
+        </svg>
+      );
+    case "flag":
+      return (
+        <svg {...props}>
+          <path d="M5 21V4" />
+          <path d="M5 4h11l-2 3.5L16 11H5" />
+        </svg>
+      );
+  }
+}
 
 function StatisticsPage() {
   const [tab, setTab] = useState<StatisticsTab>("participation");
+  const { snapshot, isLoading, error, refetch } = usePlatformSnapshot();
+
+  const value = (next: number | undefined) =>
+    isLoading || next === undefined ? "—" : next;
 
   return (
     <section className="admin-page">
@@ -90,11 +132,154 @@ function StatisticsPage() {
             Reports &amp; <em>statistics</em>
           </>
         }
-        description="Platform-level totals and detailed operational reports. All values require backend aggregation endpoints."
+        description={
+          <p>
+            Live account and moderation totals are shown first. Participation
+            and outing reporting will join them when aggregation endpoints land.
+          </p>
+        }
       />
 
+      {error && (
+        <Notice tone="error" title="Live statistics are unavailable">
+          {error}{" "}
+          <button
+            type="button"
+            className="admin-link-button"
+            onClick={() => void refetch()}
+          >
+            Try again
+          </button>
+        </Notice>
+      )}
+
+      <div className="admin-overview__stats" aria-label="Live platform statistics">
+        <div className="admin-stat admin-stat--live">
+          <div className="admin-stat__top">
+            <span className="admin-stat__label">Community accounts</span>
+            <span className="admin-stat__icon" aria-hidden="true">
+              <SidebarIcon name="users" />
+            </span>
+          </div>
+          <strong className="admin-stat__value">
+            {value(snapshot?.totalAccounts)}
+          </strong>
+          <div className="admin-stat__live-row">
+            <span className="admin-stat__pill">
+              <strong>{value(snapshot?.students)}</strong> students
+            </span>
+            <span className="admin-stat__pill admin-stat__pill--lavender">
+              <strong>{value(snapshot?.organizers)}</strong> organizers
+            </span>
+          </div>
+        </div>
+
+        <div className="admin-stat admin-stat--live admin-stat--success">
+          <div className="admin-stat__top">
+            <span className="admin-stat__label">Administrators</span>
+            <span className="admin-stat__icon" aria-hidden="true">
+              <SidebarIcon name="staff" />
+            </span>
+          </div>
+          <strong className="admin-stat__value">
+            {value(snapshot?.administrators)}
+          </strong>
+          <div className="admin-stat__live-row">
+            <span className="admin-stat__pill admin-stat__pill--success">
+              <strong>{value(snapshot?.moderators)}</strong> moderators
+            </span>
+          </div>
+        </div>
+
+        <div className="admin-stat admin-stat--live admin-stat--danger">
+          <div className="admin-stat__top">
+            <span className="admin-stat__label">Restricted accounts</span>
+            <span className="admin-stat__icon" aria-hidden="true">
+              <SidebarIcon name="profile" />
+            </span>
+          </div>
+          <strong className="admin-stat__value">
+            {value(snapshot?.restrictedAccounts)}
+          </strong>
+          <div className="admin-stat__live-row">
+            <span className="admin-stat__pill admin-stat__pill--danger">
+              Suspended or banned
+            </span>
+          </div>
+        </div>
+
+        <div className="admin-stat admin-stat--live admin-stat--warning">
+          <div className="admin-stat__top">
+            <span className="admin-stat__label">Active sanctions</span>
+            <span className="admin-stat__icon" aria-hidden="true">
+              <SidebarIcon name="reports" />
+            </span>
+          </div>
+          <strong className="admin-stat__value">
+            {value(snapshot?.activeSanctions)}
+          </strong>
+          <div className="admin-stat__live-row">
+            <span className="admin-stat__pill admin-stat__pill--cream">
+              <strong>{value(snapshot?.warnings)}</strong> warnings
+            </span>
+            <span className="admin-stat__pill admin-stat__pill--danger">
+              <strong>{value(snapshot?.suspensions)}</strong> suspensions
+            </span>
+            <span className="admin-stat__pill admin-stat__pill--danger">
+              <strong>{value(snapshot?.bans)}</strong> bans
+            </span>
+          </div>
+          <div className="admin-stat__footer">
+            <Link to="/admin/reports" className="admin-stat__link">
+              Open sanction history →
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="admin-overview__stats" aria-label="Moderation workload">
+        <div className="admin-stat">
+          <div className="admin-stat__top">
+            <span className="admin-stat__label">Pending applications</span>
+            <span className="admin-stat__icon" aria-hidden="true">
+              <SidebarIcon name="staff" />
+            </span>
+          </div>
+          <strong className="admin-stat__value">
+            {value(snapshot?.pendingApplications)}
+          </strong>
+          <div className="admin-stat__footer">
+            <Link to="/admin/staff" className="admin-stat__link">
+              Review staff queue →
+            </Link>
+          </div>
+        </div>
+
+        <div className="admin-stat">
+          <div className="admin-stat__top">
+            <span className="admin-stat__label">Sanctions recorded</span>
+            <span className="admin-stat__icon" aria-hidden="true">
+              <SidebarIcon name="reports" />
+            </span>
+          </div>
+          <strong className="admin-stat__value">
+            {value(snapshot?.totalSanctions)}
+          </strong>
+          <div className="admin-stat__live-row">
+            <span className="admin-stat__pill">
+              <strong>{value(snapshot?.revokedSanctions)}</strong> revoked
+            </span>
+          </div>
+          <div className="admin-stat__footer">
+            <Link to="/admin/reports" className="admin-stat__link">
+              Open reports &amp; moderation →
+            </Link>
+          </div>
+        </div>
+      </div>
+
       <BackendSupportNotice
-        title="Statistics and detailed reports are not available yet"
+        title="Participation and outing statistics are not available yet"
         items={[
           "Verified student totals.",
           "Completed outing totals.",
@@ -106,31 +291,31 @@ function StatisticsPage() {
         ]}
       >
         <p>
-          The database models contain the underlying records, but the backend
-          exposes no statistics or reporting endpoints. No totals or rows are
-          shown because the frontend cannot calculate them safely.
+          Account and sanction counts above use the live moderation APIs. The
+          remaining cards and detailed reports need dedicated aggregation
+          endpoints.
         </p>
       </BackendSupportNotice>
 
-      <div className="admin-overview__stats" aria-label="Platform statistics">
+      <div className="admin-overview__stats" aria-label="Awaiting API statistics">
         {STATISTICS.map((statistic) => (
           <div className="admin-stat" key={statistic.label}>
-            <span className="admin-stat__label">{statistic.label}</span>
+            <div className="admin-stat__top">
+              <span className="admin-stat__label">{statistic.label}</span>
+              <span className="admin-stat__icon" aria-hidden="true">
+                <StatIcon kind={statistic.icon} />
+              </span>
+            </div>
             <strong className="admin-stat__value">—</strong>
-            <p className="admin-stat__note">
-              {statistic.note} Backend aggregation required.
-            </p>
+            <div className="admin-stat__footer">
+              <StatusBadge tone="neutral">Awaiting API</StatusBadge>
+            </div>
           </div>
         ))}
       </div>
 
       <div className="admin-overview__heading">
         <h2>Detailed reports</h2>
-        <p>
-          These reports will read from dedicated endpoints once they are
-          available. Filters, sorting and export are intentionally omitted until
-          the backend can serve the data.
-        </p>
       </div>
 
       <AdminTabs
@@ -179,14 +364,6 @@ function StatisticsPage() {
           minWidth={820}
         />
       )}
-
-      <Notice tone="info" title="No sample data">
-        <p>
-          Statistics and reports will remain in this explicit unavailable state
-          until the backend exposes the required aggregation endpoints. The
-          dashboard never substitutes mock numbers or fabricated rows.
-        </p>
-      </Notice>
     </section>
   );
 }

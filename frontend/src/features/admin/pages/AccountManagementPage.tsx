@@ -183,17 +183,28 @@ function AccountManagementPage() {
         }
       />
 
-      {hasMore && (
-        <button type="button" className="admin-button" disabled={isLoadingMore} onClick={() => void loadMore()}>
-          {isLoadingMore ? "Loading…" : "Load more accounts"}
-        </button>
+      {(hasMore || appliedSearch) && (
+        <div className="admin-table-footer">
+          {appliedSearch ? (
+            <span className="admin-table-meta">
+              Showing matches for “{appliedSearch}”
+            </span>
+          ) : (
+            <span />
+          )}
+
+          {hasMore && (
+            <button
+              type="button"
+              className="admin-button"
+              disabled={isLoadingMore}
+              onClick={() => void loadMore()}
+            >
+              {isLoadingMore ? "Loading…" : "Load more accounts"}
+            </button>
+          )}
+        </div>
       )}
-      <p className="admin-table-hint">
-        Results load in pages of up to 50 per account type. Refine your search to narrow them.
-        {appliedSearch
-          ? ` Showing matches for “${appliedSearch}”.`
-          : ""}
-      </p>
 
       {selectedAccount && (
         <AccountDetailsModal

@@ -25,7 +25,7 @@ export const adminPages: AdminPageConfig[] = [
     title: "Account Management",
     navLabel: "Account Management",
     description:
-      "Find student and organizer accounts, review their history and manage active sanctions.",
+      "Find student, organizer and moderator accounts, review their history and manage active sanctions.",
     icon: "users",
   },
   {

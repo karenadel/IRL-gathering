@@ -12,8 +12,6 @@ import type {
 } from "../types/admin.types";
 
 interface UseModeratorRequestsOptions {
-  /** Set to false when only application counts/details are needed. */
-  includeAccountStates?: boolean;
   /** Set to false to skip fetching, for example on a different tab. */
   enabled?: boolean;
 }
@@ -22,7 +20,6 @@ function useModeratorRequests(
   status: ModeratorStatusFilter,
   options: UseModeratorRequestsOptions = {}
 ) {
-  const includeAccountStates = options.includeAccountStates ?? true;
   const enabled = options.enabled ?? true;
 
   const [requests, setRequests] = useState<ModeratorStaff[]>([]);
@@ -58,12 +55,7 @@ function useModeratorRequests(
 
         if (requestIdRef.current !== requestId) return;
 
-        setRequests(
-          applications.map((request) => ({
-            ...request,
-            accountState: includeAccountStates ? request.accountState : null,
-          }))
-        );
+        setRequests(applications);
         hasLoadedRef.current = true;
       } catch (err) {
         if (requestIdRef.current !== requestId) return;
@@ -85,7 +77,7 @@ function useModeratorRequests(
       // Invalidate this request if the effect reruns or the component unmounts.
       if (requestIdRef.current === requestId) requestIdRef.current += 1;
     };
-  }, [enabled, status, includeAccountStates, refreshKey]);
+  }, [enabled, status, refreshKey]);
 
   const refetch = useCallback(() => {
     setRefreshKey((key) => key + 1);
@@ -94,14 +86,13 @@ function useModeratorRequests(
   const decide = useCallback(
     async (
       userId: string,
-      decision: ModeratorDecision,
-      reason?: string
+      decision: ModeratorDecision
     ): Promise<boolean> => {
       setPendingUserId(userId);
       setActionError(null);
 
       try {
-        await decideModeratorRequest(userId, decision, reason);
+        await decideModeratorRequest(userId, decision);
         setRefreshKey((key) => key + 1);
         return true;
       } catch (err) {

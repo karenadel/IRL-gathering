@@ -2,7 +2,6 @@ import api from "../../../api/client";
 import ENDPOINTS from "../../../api/endpoints";
 
 import type {
-  AccountDirectoryEntry,
   AccountDetail,
   AccountListResponse,
   AdministratorListResponse,
@@ -91,15 +90,27 @@ export const listAccountsPage = async (
   return response.data;
 };
 
-export const listAccounts = async (
-  params: ListAccountsParams = {}
-): Promise<AccountDirectoryEntry[]> => (await listAccountsPage(params)).users;
 export const listAccountSanctions = async (
   userId: string,
   status: "active" | "revoked" | "all" = "all"
 ): Promise<AccountSanction[]> => {
   const response = await api.get<SanctionListResponse>(SANCTIONS_BASE, {
     params: { userId, status },
+  });
+
+  return response.data.sanctions;
+};
+
+/**
+ * Platform-wide sanction feed. The moderation endpoint returns every sanction
+ * when `userId` is omitted; both approved moderators and administrators may
+ * read it. This is the data source for the moderation history tab.
+ */
+export const listPlatformSanctions = async (
+  status: "active" | "revoked" | "all" = "all"
+): Promise<AccountSanction[]> => {
+  const response = await api.get<SanctionListResponse>(SANCTIONS_BASE, {
+    params: { status },
   });
 
   return response.data.sanctions;
@@ -128,15 +139,11 @@ export const listModeratorRequests = async (
 
 export const decideModeratorRequest = async (
   userId: string,
-  decision: ModeratorDecision,
-  reason?: string
+  decision: ModeratorDecision
 ): Promise<ModeratorDecisionResponse["request"]> => {
   const response = await api.post<ModeratorDecisionResponse>(
     `${MODERATOR_REQUESTS_BASE}/${encodeURIComponent(userId)}/decision`,
-    {
-      decision,
-      ...(reason?.trim() ? { reason: reason.trim() } : {}),
-    }
+    { decision }
   );
 
   return response.data.request;

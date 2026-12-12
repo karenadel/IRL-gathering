@@ -246,10 +246,11 @@ function InterestManagementPage() {
         }
       />
 
-      <p className="admin-table-hint">
-        Showing {filteredInterests.length} of {interests.length} interests. The
-        catalog endpoint returns every interest without pagination.
-      </p>
+      <div className="admin-table-footer">
+        <span className="admin-table-meta">
+          Showing {filteredInterests.length} of {interests.length} interests
+        </span>
+      </div>
 
       <BackendSupportNotice
         title="Other catalog changes are not available"
@@ -318,9 +319,7 @@ function InterestManagementPage() {
       {selectedInterest && (
         <Modal
           title={selectedInterest.name}
-          description={
-            selectedInterest.category ?? "Interest without a category"
-          }
+          description={selectedInterest.category ?? "Uncategorized"}
           onClose={() => setSelectedId(null)}
           footer={
             <button
@@ -365,12 +364,6 @@ function InterestManagementPage() {
               </span>
             </div>
           </div>
-
-          <Notice tone="info" title="Availability is not modelled">
-            The catalog does not currently distinguish approval from
-            availability, so this detail view cannot show whether students can
-            select the interest.
-          </Notice>
         </Modal>
       )}
     </section>

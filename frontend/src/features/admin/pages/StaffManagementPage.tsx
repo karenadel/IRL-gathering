@@ -10,6 +10,7 @@ import DataTable, { type DataTableColumn } from "../components/DataTable";
 import ModeratorDecisionModal from "../components/ModeratorDecisionModal";
 import ModeratorDetailsModal from "../components/ModeratorDetailsModal";
 import Notice from "../components/Notice";
+import StaffInviteModal from "../components/StaffInviteModal";
 import {
   AccountStateBadge,
   ApprovalBadge,
@@ -25,9 +26,10 @@ import type {
 } from "../types/admin.types";
 import { formatAdminDate } from "../utils/formatAdminDate";
 
+import "../components/admin-workflows.css";
 import "./admin-pages.css";
 
-type StaffTab = "moderators" | "administrators";
+type StaffTab = "moderators" | "administrators" | "invitations";
 
 interface DecisionTarget {
   request: ModeratorStaff;
@@ -37,6 +39,74 @@ interface DecisionTarget {
 const STAFF_TABS = [
   { id: "moderators", label: "Moderators" },
   { id: "administrators", label: "Administrators" },
+  { id: "invitations", label: "Invitations" },
+];
+
+interface StaffInvitationRow {
+  id: string;
+  email: string;
+  proposedRole: string;
+  invitedBy: string;
+  invitedAt: string;
+  status: string;
+}
+
+const INVITATION_COLUMNS: DataTableColumn<StaffInvitationRow>[] = [
+  {
+    key: "email",
+    header: "Invitee",
+    render: (invitation) => (
+      <span className="admin-table__primary">{invitation.email}</span>
+    ),
+  },
+  {
+    key: "role",
+    header: "Proposed role",
+    render: (invitation) => (
+      <span className="admin-table__secondary">
+        {invitation.proposedRole}
+      </span>
+    ),
+  },
+  {
+    key: "invitedBy",
+    header: "Invited by",
+    render: (invitation) => (
+      <span className="admin-table__secondary">
+        {invitation.invitedBy}
+      </span>
+    ),
+  },
+  {
+    key: "invitedAt",
+    header: "Invited",
+    render: (invitation) => (
+      <span className="admin-table__secondary">
+        {invitation.invitedAt}
+      </span>
+    ),
+  },
+  {
+    key: "status",
+    header: "Status",
+    render: (invitation) => (
+      <span className="admin-table__secondary">{invitation.status}</span>
+    ),
+  },
+  {
+    key: "actions",
+    header: "Actions",
+    render: () => (
+      <button
+        type="button"
+        className="admin-button admin-button--small"
+        disabled
+        title="Revoking an invitation requires a backend endpoint."
+      >
+        Revoke
+      </button>
+    ),
+  },
 ];
 
 function StaffManagementPage() {
@@ -48,6 +118,7 @@ function StaffManagementPage() {
   const [adminSearch, setAdminSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedAdminId, setSelectedAdminId] = useState<string | null>(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [decisionTarget, setDecisionTarget] =
     useState<DecisionTarget | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -63,7 +134,6 @@ function StaffManagementPage() {
     refetch,
     clearActionError,
   } = useModeratorRequests(status, {
-    includeAccountStates: tab === "moderators",
     enabled: tab === "moderators",
   });
   const adminDirectory = useAdministrators(adminSearch, tab === "administrators");
@@ -159,16 +229,7 @@ function StaffManagementPage() {
       render: (request) => (
         <div className="admin-badge-row">
           <ApprovalBadge status={request.status} />
-          {request.accountState ? (
-            <AccountStateBadge state={request.accountState} />
-          ) : (
-            <StatusBadge
-              tone="neutral"
-                title="Account state is unavailable."
-            >
-              State n/a
-            </StatusBadge>
-          )}
+          <AccountStateBadge state={request.accountState} />
         </div>
       ),
     },
@@ -198,13 +259,12 @@ function StaffManagementPage() {
     },
   ];
 
-  async function submitDecision(reason: string): Promise<boolean> {
+  async function submitDecision(): Promise<boolean> {
     if (!decisionTarget) return false;
 
     const succeeded = await decide(
       decisionTarget.request.userId,
-      decisionTarget.decision,
-      reason
+      decisionTarget.decision
     );
 
     if (succeeded) {
@@ -231,7 +291,21 @@ function StaffManagementPage() {
             Staff <em>management</em>
           </>
         }
-        description="Review moderator applications and manage staff account access."
+        description={
+          <p>
+            Review moderator applications, inspect administrators and prepare
+            staff invitations.
+          </p>
+        }
+        actions={
+          <button
+            type="button"
+            className="admin-button admin-button--primary"
+            onClick={() => setInviteOpen(true)}
+          >
+            Invite staff
+          </button>
+        }
       />
 
       <AdminTabs
@@ -302,10 +376,7 @@ function StaffManagementPage() {
             }
           />
 
-          <p className="admin-table-hint">
-            Applications appear here after the applicant verifies their email.
-            Account state is returned with each application.
-          </p>
+          <div className="admin-table-footer" />
 
           <BackendSupportNotice
             title="Staff creation and editing require backend support"
@@ -317,12 +388,11 @@ function StaffManagementPage() {
           >
             <p>
               The table above uses the real moderator application workflow.
-              Creating and editing staff records cannot be implemented until the
-              backend exposes the corresponding endpoints.
+              Creating and editing staff records require dedicated backend endpoints.
             </p>
           </BackendSupportNotice>
         </>
-      ) : (
+      ) : tab === "administrators" ? (
         <div className="admin-staff-admin">
           <div className="admin-staff-admin__current">
             <span className="admin-staff-admin__avatar" aria-hidden="true">
@@ -335,19 +405,26 @@ function StaffManagementPage() {
               <strong>
                 {user?.fullName ?? "Administrator preview"}
               </strong>
-              <span>{user?.email ?? "No session in preview mode"}</span>
+              <span>{user?.email ?? "Preview session"}</span>
             </div>
             {user && (
               <AccountStateBadge state={user.accountState} />
             )}
           </div>
 
-          <label className="admin-field">
-            <span>Search administrators</span>
-            <input type="search" value={adminSearch} maxLength={150}
-              onChange={(event) => setAdminSearch(event.target.value)}
-              placeholder="Search by name or email" />
-          </label>
+          <div className="admin-toolbar admin-toolbar--single">
+            <label className="admin-field">
+              <span>Search administrators</span>
+              <input
+                type="search"
+                value={adminSearch}
+                maxLength={150}
+                onChange={(event) => setAdminSearch(event.target.value)}
+                placeholder="Search by name or email"
+              />
+            </label>
+          </div>
+
           {adminDirectory.error && (
             <Notice tone="error" title="Couldn't load administrators">
               {adminDirectory.error}{" "}
@@ -360,15 +437,81 @@ function StaffManagementPage() {
             emptyTitle={adminDirectory.error ? "Administrators unavailable" : "No administrators found"}
             emptyMessage="Try another search or retry the request." />
           {adminDirectory.hasMore && (
-            <button type="button" className="admin-button" disabled={adminDirectory.loading}
-              onClick={() => void adminDirectory.loadMore()}>
-              {adminDirectory.loading ? "Loading…" : "Load more administrators"}
-            </button>
+            <div className="admin-table-footer">
+              <span />
+              <button type="button" className="admin-button" disabled={adminDirectory.loading}
+                onClick={() => void adminDirectory.loadMore()}>
+                {adminDirectory.loading ? "Loading…" : "Load more administrators"}
+              </button>
+            </div>
           )}
-          <BackendSupportNotice title="Staff creation and editing still need backend support"
+          <BackendSupportNotice title="Staff creation and editing require backend support"
             items={["Create a moderator or administrator account.", "Edit another staff member.", "Deactivate or reactivate staff accounts."]}>
             <p>The directory above is live. Only the absolute administrator can soft-delete a regular administrator, using the separate owner deletion password; creation, editing and other state changes remain unavailable until their guarded backend routes exist.</p>
           </BackendSupportNotice>
+        </div>
+      ) : (
+        <div className="admin-staff-admin">
+          <div className="admin-invite-card">
+            <span className="admin-invite-card__eyebrow">
+              Invitation workflow
+            </span>
+            <h2>Move an existing account into a staff role</h2>
+            <p>
+              Invitations keep the person&apos;s current role until they accept.
+              Acceptance switches their active role and requires a fresh login.
+              Pending invitations stay visible here for administrators.
+            </p>
+            <ul className="admin-invite-card__steps">
+              <li>
+                <span>1</span>
+                Invite by email
+              </li>
+              <li>
+                <span>2</span>
+                They accept or decline
+              </li>
+              <li>
+                <span>3</span>
+                Role switches on next login
+              </li>
+            </ul>
+            <div className="admin-preview-actions">
+              <button
+                type="button"
+                className="admin-button admin-button--primary"
+                onClick={() => setInviteOpen(true)}
+              >
+                Invite staff member
+              </button>
+            </div>
+          </div>
+
+          <BackendSupportNotice
+            title="Invitations are not connected yet"
+            items={[
+              "Send an invitation to an existing account.",
+              "List pending and historical invitations.",
+              "Revoke a pending invitation.",
+              "Accept or decline an invitation from the recipient account.",
+              "Block duplicate invitations and protect the last active administrator.",
+            ]}
+          >
+            <p>
+              The invitation contract is agreed but not implemented. The list
+              below intentionally stays empty until the backend exposes it.
+            </p>
+          </BackendSupportNotice>
+
+          <DataTable
+            columns={INVITATION_COLUMNS}
+            rows={[]}
+            getRowKey={(invitation) => invitation.id}
+            caption="Staff invitations"
+            emptyTitle="No pending invitations"
+            emptyMessage="Invitations will appear here once the backend exposes the invitation API."
+            minWidth={940}
+          />
         </div>
       )}
 
@@ -413,6 +556,11 @@ function StaffManagementPage() {
           error={actionError}
         />
       )}
+
+      {inviteOpen && (
+        <StaffInviteModal onClose={() => setInviteOpen(false)} />
+      )}
+
     </section>
   );
 }

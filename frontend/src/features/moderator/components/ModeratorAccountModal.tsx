@@ -8,12 +8,14 @@ import {
   SANCTION_TYPE_LABELS,
 } from "../../admin/config/adminPresentation";
 import ConfirmDialog from "../../admin/components/ConfirmDialog";
+import CollapsibleSection from "../../admin/components/CollapsibleSection";
 import Modal from "../../admin/components/Modal";
 import Notice from "../../admin/components/Notice";
 import SanctionList from "../../admin/components/SanctionList";
 import {
   AccountStateBadge,
   ApprovalBadge,
+  StatusBadge,
 } from "../../admin/components/StatusBadge";
 import useAccountSanctions from "../../admin/hooks/useAccountSanctions";
 import type {
@@ -32,10 +34,10 @@ interface ModeratorAccountModalProps {
 
 function effectFor(type: AccountSanctionType): string {
   if (type === "warning") {
-    return "The warning is recorded in the account history. The account state does not change.";
+    return "Recorded in account history without changing account state.";
   }
 
-  return "The account is restricted and all of its active sessions are revoked immediately.";
+  return "Restricts the account and revokes all active sessions immediately.";
 }
 
 function ModeratorAccountModal({
@@ -48,6 +50,7 @@ function ModeratorAccountModal({
     sanctions,
     isLoading,
     error,
+    fetchedAt,
     refetch,
   } = useAccountSanctions(account.id);
 
@@ -62,6 +65,10 @@ function ModeratorAccountModal({
   const isSelf = user?.id === account.id;
   const isDeactivated = account.accountState === "deactivated";
   const canIssue = !isSelf && !isDeactivated;
+  const activeSanctionCount = sanctions.filter(
+    (sanction) => sanction.revokedAt === null
+  ).length;
+  const revokedSanctionCount = sanctions.length - activeSanctionCount;
 
   function updateReason(value: string) {
     setReason(value);
@@ -130,7 +137,7 @@ function ModeratorAccountModal({
     <>
       <Modal
         title={account.fullName}
-        description={`${ROLE_LABELS[account.role]} account · ${account.email}`}
+        description={`${ROLE_LABELS[account.role]} · #${account.id}`}
         onClose={onClose}
         size="lg"
         footer={
@@ -143,11 +150,14 @@ function ModeratorAccountModal({
           <span className="admin-detail-head__avatar" aria-hidden="true">
             {getInitials(account.fullName)}
           </span>
-          <div>
+          <div className="admin-detail-head__meta">
             <strong>{account.fullName}</strong>
             <span>{account.email}</span>
           </div>
-          <AccountStateBadge state={account.accountState} />
+          <div className="admin-badge-row">
+            <StatusBadge tone="info">{ROLE_LABELS[account.role]}</StatusBadge>
+            <AccountStateBadge state={account.accountState} />
+          </div>
         </div>
 
         {notice && (
@@ -156,72 +166,78 @@ function ModeratorAccountModal({
           </Notice>
         )}
 
-        <div className="admin-detail-grid">
-          <div className="admin-detail">
-            <span className="admin-detail__label">Full name</span>
-            <span className="admin-detail__value">{account.fullName}</span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">Email</span>
-            <span className="admin-detail__value">{account.email}</span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">Role</span>
-            <span className="admin-detail__value">
-              {ROLE_LABELS[account.role]}
-            </span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">Account state</span>
-            <span className="admin-detail__value">
-              <AccountStateBadge state={account.accountState} />
-            </span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">Account ID</span>
-            <span className="admin-detail__value">#{account.id}</span>
-          </div>
-
-          {account.moderatorApprovalStatus && (
+        <CollapsibleSection title="Profile facts" defaultOpen>
+          <div className="admin-detail-grid">
             <div className="admin-detail">
-              <span className="admin-detail__label">Moderator approval</span>
+              <span className="admin-detail__label">Account ID</span>
+              <span className="admin-detail__value">#{account.id}</span>
+            </div>
+
+            <div className="admin-detail">
+              <span className="admin-detail__label">Email</span>
+              <span className="admin-detail__value">{account.email}</span>
+            </div>
+
+            <div className="admin-detail">
+              <span className="admin-detail__label">Account type</span>
               <span className="admin-detail__value">
-                <ApprovalBadge status={account.moderatorApprovalStatus} />
+                {ROLE_LABELS[account.role]}
               </span>
             </div>
-          )}
-        </div>
 
-        <Notice tone="info" title="Standalone sanction">
-          <p>
-            The moderator API does not accept a report id, so a sanction issued
-            here is not linked to a report. Report decisions are unavailable
-            until the backend adds report routes. Revocation is
-            administrator-only.
-          </p>
-        </Notice>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Account state</span>
+              <span className="admin-detail__value">
+                <AccountStateBadge state={account.accountState} />
+              </span>
+            </div>
 
-        <section className="admin-section">
-          <div className="admin-section__head">
-            <h3>Sanctions &amp; history</h3>
+            {account.moderatorApprovalStatus && (
+              <div className="admin-detail">
+                <span className="admin-detail__label">Moderator approval</span>
+                <span className="admin-detail__value">
+                  <ApprovalBadge status={account.moderatorApprovalStatus} />
+                </span>
+              </div>
+            )}
           </div>
+        </CollapsibleSection>
 
+        <CollapsibleSection title="Account activity" defaultOpen>
+          <div className="admin-mini-stats">
+            <div className="admin-mini-stat">
+              <strong className="admin-mini-stat__value">
+                {isLoading ? "—" : sanctions.length}
+              </strong>
+              <span className="admin-mini-stat__label">Total sanctions</span>
+            </div>
+            <div className="admin-mini-stat">
+              <strong className="admin-mini-stat__value">
+                {isLoading ? "—" : activeSanctionCount}
+              </strong>
+              <span className="admin-mini-stat__label">Active sanctions</span>
+            </div>
+            <div className="admin-mini-stat">
+              <strong className="admin-mini-stat__value">
+                {isLoading ? "—" : revokedSanctionCount}
+              </strong>
+              <span className="admin-mini-stat__label">Revoked sanctions</span>
+            </div>
+          </div>
+        </CollapsibleSection>
+
+        <CollapsibleSection title="Sanctions & history" defaultOpen>
           <SanctionList
             sanctions={sanctions}
             isLoading={isLoading}
             error={error}
+            now={fetchedAt}
             emptyMessage="No sanctions have been recorded for this account."
             onRetry={() => void refetch()}
           />
-        </section>
+        </CollapsibleSection>
 
-        <section className="admin-section">
-          <h3>Issue a sanction</h3>
-
+        <CollapsibleSection title="Account actions" defaultOpen>
           {isSelf && (
             <Notice tone="warning" title="You cannot sanction yourself">
               Choose another account from the directory.
@@ -230,13 +246,13 @@ function ModeratorAccountModal({
 
           {!isSelf && isDeactivated && (
             <Notice tone="warning" title="Deactivated account">
-              A deactivated account cannot receive a new sanction. The backend
-              rejects this action with <code>ACCOUNT_DEACTIVATED</code>.
+              Deactivated accounts cannot receive a new sanction.
             </Notice>
           )}
 
           {canIssue && (
             <form
+              className="admin-modal-form"
               onSubmit={(event) => {
                 event.preventDefault();
                 openConfirm();
@@ -265,7 +281,7 @@ function ModeratorAccountModal({
                 className="admin-field"
                 htmlFor="moderator-sanction-reason"
               >
-                <span>Reason</span>
+                <span>Reason ({reason.trim().length}/2000)</span>
                 <textarea
                   id="moderator-sanction-reason"
                   value={reason}
@@ -277,24 +293,25 @@ function ModeratorAccountModal({
                   placeholder="Explain why this account is being sanctioned."
                 />
               </label>
-              <p className="admin-field__hint">
-                Mandatory. {reason.trim().length}/2000 characters.
-              </p>
-
-              <p className="admin-muted">{effectFor(type)}</p>
 
               {formError && <Notice tone="error">{formError}</Notice>}
 
-              <button
-                type="submit"
-                className="admin-button admin-button--danger"
-                disabled={isSubmitting}
-              >
-                Review sanction
-              </button>
+              <div className="admin-modal-form__actions">
+                <span className="admin-muted">
+                  {effectFor(type)} Standalone sanction — only administrators can revoke.
+                </span>
+
+                <button
+                  type="submit"
+                  className="admin-button admin-button--danger"
+                  disabled={isSubmitting}
+                >
+                  Review sanction
+                </button>
+              </div>
             </form>
           )}
-        </section>
+        </CollapsibleSection>
       </Modal>
 
       {confirmOpen && (
@@ -308,14 +325,13 @@ function ModeratorAccountModal({
           onClose={closeConfirm}
         >
           <p>
-            This records a {SANCTION_TYPE_LABELS[type].toLowerCase()} for{" "}
-            <strong>{account.fullName}</strong>. {effectFor(type)}
+            Record a {SANCTION_TYPE_LABELS[type].toLowerCase()} for{" "}
+            <strong>{account.fullName}</strong>? {effectFor(type)}
           </p>
-          <p className="admin-muted">Reason: {reason.trim()}</p>
-          <p className="admin-muted">
-            This is a standalone sanction. It is not linked to a report, and
-            only an administrator can revoke it.
-          </p>
+          <div className="admin-confirm__summary">
+            <strong>Reason</strong>
+            {reason.trim()}
+          </div>
         </ConfirmDialog>
       )}
     </>

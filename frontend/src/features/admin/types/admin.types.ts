@@ -27,13 +27,20 @@ export interface AccountDirectoryEntry {
   deletedAt: string | null;
 }
 
-/** The admin detail endpoint returns the same fields except the directory-only
- * moderator approval status, and it can also describe an administrator. */
-export interface AccountDetail
-  extends Omit<AccountDirectoryEntry, "moderatorApprovalStatus" | "role"> {
-  role: UserRole;
+/**
+ * Administrator-only account detail (`GET /api/admin/accounts/:userId`). It is
+ * a standalone shape: the endpoint returns the moderator approval status nested
+ * under `moderator`, not as a top-level directory field.
+ */
+export interface AccountDetail {
+  id: string;
+  fullName: string;
+  email: string;
+  deletedAt: string | null;
   contact: string;
   gender: string;
+  role: UserRole;
+  accountState: AccountState;
   createdAt: string;
   emailVerifiedAt: string | null;
   deletedByAdminId: string | null;
@@ -105,10 +112,11 @@ export interface ModeratorRequest {
   decisionReason: string | null;
 }
 
-/** Account state comes directly from the administrator application queue. */
-export interface ModeratorStaff extends Omit<ModeratorRequest, "accountState"> {
-  accountState: AccountState | null;
-}
+/**
+ * Account state is returned with every application by the backend, so this is
+ * the same shape as `ModeratorRequest`.
+ */
+export type ModeratorStaff = ModeratorRequest;
 
 export interface AccountListResponse {
   users: AccountDirectoryEntry[];

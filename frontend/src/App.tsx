@@ -1,7 +1,11 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import AuthPage from "./features/auth/pages/AuthPage";
 import { useAuth } from "./features/auth/hooks/useAuth";
+import { nextAuthStep } from "./features/auth/utils/nextAuthStep";
+import { accountRestrictionInfo } from "./features/auth/utils/accountRestriction";
 import RestrictedAccountPage from "./features/auth/pages/RestrictedAccountPage";
+import StudentHomePage from "./features/home/pages/StudentHomePage";
+import { LoadingState } from "./shared/components/PageState";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RoleRoute from "./features/auth/components/RoleRoute";
 import VerifyEmailRoute from "./features/auth/components/VerifyEmailRoute";
@@ -10,7 +14,8 @@ import OnboardingRoute from "./features/onboarding/components/OnboardingRoute";
 import InterestsOnboardingPage from "./features/onboarding/pages/InterestsOnboardingPage";
 import OrganizationSetupPage from "./features/onboarding/pages/OrganizationSetupPage";
 import AwaitingApprovalPage from "./features/onboarding/pages/AwaitingApprovalPage";
-import ProfilePage from "./features/profile/pages/ProfilePage";
+import LiveProfilePage from "./features/profile/pages/LiveProfilePage";
+import ProfilePreviewPage from "./features/profile/pages/ProfilePreviewPage";
 import ModeratorRejectedPage from "./features/onboarding/pages/ModeratorRejectedPage";
 import ChangePasswordPage from "./features/auth/pages/ChangePasswordPage";
 import PasswordResetPage from "./features/auth/pages/PasswordResetPage";
@@ -19,7 +24,6 @@ import MyAnnouncementsPage from "./features/organizer/pages/MyAnnouncementsPage"
 import AddAnnouncementPage from "./features/organizer/pages/AddAnnouncementPage";
 import EditAnnouncementPage from "./features/organizer/pages/EditAnnouncementPage";
 import OrganizationProfilePage from "./features/organizer/pages/OrganizationProfilePage";
-import OrganizerAccountPage from "./features/organizer/pages/OrganizerAccountPage";
 import AdminLayout from "./features/admin/layouts/AdminLayout";
 import AdminOverviewPage from "./features/admin/pages/AdminOverviewPage";
 import AccountManagementPage from "./features/admin/pages/AccountManagementPage";
@@ -37,33 +41,52 @@ import ModeratorOutingModerationPage from "./features/moderator/pages/ModeratorO
 import ModeratorReportsModerationPage from "./features/moderator/pages/ModeratorReportsModerationPage";
 
 
-function HomePage() {
-  const { user } = useAuth();
+/**
+ * "/" resolves to the signed-in user's home. Onboarding and approval steps win
+ * first so a user can never jump over them; signed-out visitors keep the public
+ * landing page.
+ */
+function RoleHome() {
+  const { user, isLoading } = useAuth();
 
-  if (
-    user?.role === "moderator" &&
-    user.moderatorApprovalStatus === "approved"
-  ) {
-    return <Navigate to="/moderator" replace />;
+  if (isLoading) {
+    return <LoadingState fullPage message="Loading…" />;
   }
 
-  return <h1>IRL Gathering</h1>;
+  if (!user) {
+    return <h1>IRL Gathering</h1>;
+  }
+
+  const step = nextAuthStep(user);
+  if (step) {
+    return <Navigate to={step} replace />;
+  }
+
+  switch (user.role) {
+    case "administrator":
+      return <Navigate to="/admin/overview" replace />;
+    case "moderator":
+      return <Navigate to="/moderator/overview" replace />;
+    case "organizer":
+      return <Navigate to="/organizer/announcements" replace />;
+    default:
+      return <Navigate to="/home" replace />;
+  }
 }
-
-
 
 function App() {
   const { authError } = useAuth();
 
-    // The backend uses ACCOUNT_SUSPENDED for suspended, banned, and
-  // deactivated accounts. Show a generic restriction message.
-  if (authError?.code === "ACCOUNT_SUSPENDED") {
-    return (<RestrictedAccountPage />);
+  // Only known account-restriction codes replace the whole app. The backend
+  // currently emits ACCOUNT_SUSPENDED for every inactive state; other codes are
+  // mapped defensively but are not assumed to exist.
+  if (accountRestrictionInfo(authError)) {
+    return <RestrictedAccountPage error={authError} />;
   }
 
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
+      <Route path="/" element={<RoleHome />} />
 
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<AuthPage />} />
@@ -125,7 +148,7 @@ function App() {
     {/* Profile previews */}
     <Route
       path="/preview/profile"
-      element={<ProfilePage preview />}
+      element={<ProfilePreviewPage />}
     />
 
     <Route
@@ -162,7 +185,7 @@ function App() {
 
       <Route
         path="account"
-        element={<OrganizerAccountPage />}
+        element={<Navigate to="/preview/profile" replace />}
       />
     </Route>
 
@@ -194,7 +217,10 @@ function App() {
       {/* Pages available only to authenticated, verified users */}
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/profile" element={<ProfilePage />} />
+        <Route element={<RoleRoute allowedRoles={["student"]} />}>
+          <Route path="/home" element={<StudentHomePage />} />
+        </Route>
+        <Route path="/profile" element={<LiveProfilePage />} />
         <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route element={
           <RoleRoute allowedRoles={["administrator"]} />
@@ -235,16 +261,8 @@ function App() {
         <Route element={<RoleRoute allowedRoles={["organizer"]} />}>
           <Route path="/organizer" element={<OrganizerLayout />}>
             <Route index element={<Navigate to="announcements" replace />} />
-
-            <Route
-              path="announcements"
-              element={<MyAnnouncementsPage />}
-            />
-
-            <Route
-              path="announcements/new"
-              element={<AddAnnouncementPage />}
-            />
+            <Route path="announcements" element={<MyAnnouncementsPage />}/>
+            <Route  path="announcements/new"element={<AddAnnouncementPage />}/>
 
             <Route
               path="announcements/:id/edit"
@@ -258,7 +276,7 @@ function App() {
 
             <Route
               path="account"
-              element={<OrganizerAccountPage />}
+              element={<Navigate to="/profile" replace />}
             />
           </Route>
         </Route>

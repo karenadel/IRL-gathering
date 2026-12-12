@@ -1,9 +1,11 @@
+import { useState } from "react";
+
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
 import BackendSupportNotice from "../../admin/components/BackendSupportNotice";
 import DataTable, {
   type DataTableColumn,
 } from "../../admin/components/DataTable";
-import Notice from "../../admin/components/Notice";
+import ModerationActionModal from "../../admin/components/ModerationActionModal";
 
 import "../../admin/pages/admin-pages.css";
 
@@ -71,16 +73,31 @@ const columns: DataTableColumn<AnnouncementRow>[] = [
 ];
 
 function ModeratorAnnouncementReviewPage() {
+  const [previewOpen, setPreviewOpen] = useState(false);
+
   return (
     <section className="admin-page">
       <AdminPageHeader
-        eyebrow="Moderator workspace"
         title={
           <>
             Announcement <em>moderation</em>
           </>
         }
-        description="Inspect reported announcements and remove violating content when moderation support is available."
+        description={
+          <p>
+            Review reported announcements and preview the removal workflow
+            without guessing the backend contract.
+          </p>
+        }
+        actions={
+          <button
+            type="button"
+            className="admin-button"
+            onClick={() => setPreviewOpen(true)}
+          >
+            Preview actions
+          </button>
+        }
       />
 
       <BackendSupportNotice
@@ -92,15 +109,8 @@ function ModeratorAnnouncementReviewPage() {
         ]}
       >
         <p>
-          Organizer announcement routes are owner-only and require the
-          organizer role. Student browsing only returns currently published
-          announcements. There is no moderator announcement route.
-        </p>
-        <p>
-          The model uses a free-form <code>lifecycleState</code> plus{" "}
-          <code>deletedAt</code> and <code>deletedByUserId</code> for soft
-          removal, but no staff-removal reason or route. Announcements are
-          published by organizers; no approval queue is planned.
+          Organizer announcement routes are owner-only, and there is no
+          moderator announcement endpoint yet.
         </p>
       </BackendSupportNotice>
 
@@ -129,30 +139,22 @@ function ModeratorAnnouncementReviewPage() {
         </label>
       </div>
 
-      <p className="admin-table-hint">
-        These controls are disabled because the backend does not expose an
-        announcement endpoint for moderators.
-      </p>
-
       <DataTable
         columns={columns}
         rows={[]}
         getRowKey={(announcement) => announcement.id}
         caption="Reported announcements"
         emptyTitle="Announcement data is unavailable"
-        emptyMessage="The backend does not expose an announcement list that a moderator is authorized to read, so no announcements can be displayed."
+        emptyMessage="The backend does not expose a moderator announcement list yet."
         minWidth={980}
       />
 
-      <Notice tone="info" title="Existing announcement lifecycle">
-        <p>
-          Organizers can create a draft, publish it, close it, withdraw it or
-          soft-delete it through <code>/api/organizer/announcements</code>.
-          Moderators cannot use those owner-scoped routes. Removed records keep
-          their <code>deletedAt</code> and <code>deletedByUserId</code>, so the
-          data model already supports a future soft-removal workflow.
-        </p>
-      </Notice>
+      {previewOpen && (
+        <ModerationActionModal
+          kind="announcement"
+          onClose={() => setPreviewOpen(false)}
+        />
+      )}
     </section>
   );
 }

@@ -1,9 +1,11 @@
+import { useState } from "react";
+
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
 import BackendSupportNotice from "../../admin/components/BackendSupportNotice";
 import DataTable, {
   type DataTableColumn,
 } from "../../admin/components/DataTable";
-import Notice from "../../admin/components/Notice";
+import ModerationActionModal from "../../admin/components/ModerationActionModal";
 
 import "../../admin/pages/admin-pages.css";
 
@@ -79,16 +81,31 @@ const columns: DataTableColumn<VenueRow>[] = [
 ];
 
 function ModeratorVenueManagementPage() {
+  const [previewOpen, setPreviewOpen] = useState(false);
+
   return (
     <section className="admin-page">
       <AdminPageHeader
-        eyebrow="Moderator workspace"
         title={
           <>
             Venue <em>management</em>
           </>
         }
-        description="Inspect venue records and address reported content when moderation support is available."
+        description={
+          <p>
+            Student-created venue moderation. The queue and action panel are
+            ready; the moderator endpoint is not.
+          </p>
+        }
+        actions={
+          <button
+            type="button"
+            className="admin-button"
+            onClick={() => setPreviewOpen(true)}
+          >
+            Preview actions
+          </button>
+        }
       />
 
       <BackendSupportNotice
@@ -100,18 +117,13 @@ function ModeratorVenueManagementPage() {
         ]}
       >
         <p>
-          The student venue catalog is restricted to students, and the
-          administrator venue endpoint is restricted to administrators. An
-          approved moderator receives <code>403 ROLE_FORBIDDEN</code> from both.
-        </p>
-        <p>
-          Venue approval is not part of the project plan. The current model
-          stores the name, area, address, location link, creator and an optional
-          creation timestamp; no moderator venue action is implemented.
+          The student and administrator venue endpoints return{" "}
+          <code>403 ROLE_FORBIDDEN</code> for moderators. No moderator venue
+          endpoint is implemented yet.
         </p>
       </BackendSupportNotice>
 
-      <div className="admin-toolbar">
+      <div className="admin-toolbar admin-toolbar--single">
         <label className="admin-field">
           <span>Search venues</span>
           <input
@@ -120,12 +132,7 @@ function ModeratorVenueManagementPage() {
             disabled
           />
         </label>
-
       </div>
-
-      <p className="admin-table-hint">
-        Search is disabled because no moderator venue endpoint exists.
-      </p>
 
       <DataTable
         columns={columns}
@@ -133,17 +140,16 @@ function ModeratorVenueManagementPage() {
         getRowKey={(venue) => venue.id}
         caption="Venue records"
         emptyTitle="Venue data is unavailable"
-        emptyMessage="The backend does not expose a venue list that a moderator is authorized to read, so no venue records can be shown."
+        emptyMessage="The backend does not expose a moderator venue list yet."
         minWidth={980}
       />
 
-      <Notice tone="info" title="What the backend can do today">
-        <p>
-          Students can create venues through <code>POST /api/venues</code>, and
-          administrators can list or create venues through{" "}
-          <code>/api/admin/venues</code>. Venues do not require approval.
-        </p>
-      </Notice>
+      {previewOpen && (
+        <ModerationActionModal
+          kind="venue"
+          onClose={() => setPreviewOpen(false)}
+        />
+      )}
     </section>
   );
 }
