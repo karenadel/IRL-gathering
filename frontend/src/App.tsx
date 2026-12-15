@@ -41,6 +41,7 @@ import ModeratorVenueManagementPage from "./features/moderator/pages/ModeratorVe
 import ModeratorAnnouncementReviewPage from "./features/moderator/pages/ModeratorAnnouncementReviewPage";
 import ModeratorOutingModerationPage from "./features/moderator/pages/ModeratorOutingModerationPage";
 import ModeratorReportsModerationPage from "./features/moderator/pages/ModeratorReportsModerationPage";
+import ModeratorAccountSanctionsPage from "./features/moderator/pages/ModeratorAccountSanctionsPage";
 
 
 /**
@@ -213,6 +214,7 @@ function App() {
       <Route path="announcements" element={<ModeratorAnnouncementReviewPage />}/>
       <Route path="outings" element={<ModeratorOutingModerationPage />} />
       <Route path="reports" element={<ModeratorReportsModerationPage />} />
+      <Route path="sanctions" element={<ModeratorAccountSanctionsPage />} />
     </Route>
   </>
 )}
@@ -257,6 +259,10 @@ function App() {
             <Route
               path="reports"
               element={<ModeratorReportsModerationPage />}
+            />
+            <Route
+              path="sanctions"
+              element={<ModeratorAccountSanctionsPage />}
             />
           </Route>
         </Route>

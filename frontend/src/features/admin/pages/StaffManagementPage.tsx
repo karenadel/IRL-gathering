@@ -7,11 +7,12 @@ import { useAuth } from "../../auth/hooks/useAuth";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
 import AdministratorAccountModal from "../components/AdministratorAccountModal";
-import BackendSupportNotice from "../components/BackendSupportNotice";
+import ConfirmDialog from "../components/ConfirmDialog";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import ModeratorDecisionModal from "../components/ModeratorDecisionModal";
 import ModeratorDetailsModal from "../components/ModeratorDetailsModal";
 import Notice from "../components/Notice";
+import StaffFormModal from "../components/StaffFormModal";
 import StaffInviteModal from "../components/StaffInviteModal";
 import {
   AccountStateBadge,
@@ -20,6 +21,10 @@ import {
 } from "../components/StatusBadge";
 import useModeratorRequests from "../hooks/useModeratorRequests";
 import useAdministrators from "../hooks/useAdministrators";
+import {
+  activateAdminAccount,
+  deactivateAdminAccount,
+} from "../api/admin.api";
 import {
   listStaffInvitations,
   revokeStaffInvitation,
@@ -30,6 +35,7 @@ import type {
   ModeratorDecision,
   ModeratorStaff,
   ModeratorStatusFilter,
+  StaffAccount,
 } from "../types/admin.types";
 import { formatAdminDate } from "../utils/formatAdminDate";
 
@@ -68,6 +74,13 @@ function StaffManagementPage() {
   const [invitationsLoading, setInvitationsLoading] = useState(false);
   const [invitationsError, setInvitationsError] = useState<string | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [staffFormOpen, setStaffFormOpen] = useState(false);
+  const [editingStaff, setEditingStaff] = useState<StaffAccount | null>(null);
+  const [deactivateTarget, setDeactivateTarget] =
+    useState<AdministratorEntry | null>(null);
+  const [deactivateReason, setDeactivateReason] = useState("");
+  const [stateBusy, setStateBusy] = useState(false);
+  const [stateError, setStateError] = useState<string | null>(null);
 
   const loadInvitations = useCallback(async () => {
     setInvitationsLoading(true);
@@ -96,6 +109,52 @@ function StaffManagementPage() {
       setInvitationsError(getApiError(caught).message);
     } finally {
       setRevokingId(null);
+    }
+  }
+
+  function openCreateStaff() {
+    setEditingStaff(null);
+    setStaffFormOpen(true);
+  }
+
+  function openEditStaff(admin: AdministratorEntry) {
+    setEditingStaff({ ...admin, role: "administrator" });
+    setStaffFormOpen(true);
+  }
+
+  async function confirmDeactivate() {
+    if (!deactivateTarget || stateBusy) return;
+    if (!deactivateReason.trim()) {
+      setStateError("A reason is required to deactivate an account.");
+      return;
+    }
+    setStateBusy(true);
+    setStateError(null);
+    try {
+      await deactivateAdminAccount(deactivateTarget.id, deactivateReason.trim());
+      setNotice(`${deactivateTarget.fullName}'s account was deactivated.`);
+      setDeactivateTarget(null);
+      setDeactivateReason("");
+      adminDirectory.refetch();
+    } catch (caught) {
+      setStateError(getApiError(caught).message);
+    } finally {
+      setStateBusy(false);
+    }
+  }
+
+  async function activate(admin: AdministratorEntry) {
+    if (stateBusy) return;
+    setStateBusy(true);
+    setStateError(null);
+    try {
+      await activateAdminAccount(admin.id);
+      setNotice(`${admin.fullName}'s account was reactivated.`);
+      adminDirectory.refetch();
+    } catch (caught) {
+      setNotice(`Couldn't reactivate account: ${getApiError(caught).message}`);
+    } finally {
+      setStateBusy(false);
     }
   }
 
@@ -144,17 +203,64 @@ function StaffManagementPage() {
     {
       key: "actions",
       header: "Actions",
-      render: (admin) => (
-        <div className="admin-table__actions">
-          <button
-            type="button"
-            className="admin-button admin-button--small"
-            onClick={() => setSelectedAdminId(admin.id)}
-          >
-            Manage
-          </button>
-        </div>
-      ),
+      render: (admin) => {
+        const isSelf = admin.id === user?.id;
+        const isDeactivated = admin.accountState === "deactivated";
+        return (
+          <div className="admin-table__actions">
+            <button
+              type="button"
+              className="admin-button admin-button--small"
+              onClick={() => setSelectedAdminId(admin.id)}
+            >
+              Manage
+            </button>
+            <button
+              type="button"
+              className="admin-button admin-button--small"
+              disabled={Boolean(admin.deletedAt)}
+              onClick={() => openEditStaff(admin)}
+            >
+              Edit
+            </button>
+            {isDeactivated ? (
+              <button
+                type="button"
+                className="admin-button admin-button--small"
+                disabled={stateBusy || Boolean(admin.deletedAt)}
+                onClick={() => void activate(admin)}
+              >
+                Activate
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="admin-button admin-button--small admin-button--danger"
+                disabled={
+                  stateBusy ||
+                  isSelf ||
+                  admin.isAbsolute ||
+                  Boolean(admin.deletedAt)
+                }
+                title={
+                  isSelf
+                    ? "You cannot deactivate your own account."
+                    : admin.isAbsolute
+                      ? "The absolute administrator cannot be deactivated."
+                      : undefined
+                }
+                onClick={() => {
+                  setStateError(null);
+                  setDeactivateReason("");
+                  setDeactivateTarget(admin);
+                }}
+              >
+                Deactivate
+              </button>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
@@ -334,13 +440,22 @@ function StaffManagementPage() {
           </p>
         }
         actions={
-          <button
-            type="button"
-            className="admin-button admin-button--primary"
-            onClick={() => setInviteOpen(true)}
-          >
-            Invite staff
-          </button>
+          <>
+            <button
+              type="button"
+              className="admin-button admin-button--primary"
+              onClick={openCreateStaff}
+            >
+              Create staff
+            </button>
+            <button
+              type="button"
+              className="admin-button"
+              onClick={() => setInviteOpen(true)}
+            >
+              Invite staff
+            </button>
+          </>
         }
       />
 
@@ -414,19 +529,10 @@ function StaffManagementPage() {
 
           <div className="admin-table-footer" />
 
-          <BackendSupportNotice
-            title="Staff creation and editing require backend support"
-            items={[
-              "Create a new moderator or administrator account.",
-              "Edit a staff member's name or email.",
-              "Directly activate or deactivate a staff account.",
-            ]}
-          >
-            <p>
-              The table above uses the real moderator application workflow.
-              Creating and editing staff records require dedicated backend endpoints.
-            </p>
-          </BackendSupportNotice>
+          <Notice tone="info" title="Approve applications, then manage the account">
+            Approved moderators and administrators can be edited or deactivated
+            on the Administrators tab. Deactivation revokes active sessions.
+          </Notice>
         </>
       ) : tab === "administrators" ? (
         <div className="admin-staff-admin">
@@ -481,12 +587,12 @@ function StaffManagementPage() {
               </button>
             </div>
           )}
-          <BackendSupportNotice title="Staff creation and editing require backend support"
-            items={["Create a moderator or administrator account.", "Edit another staff member.", "Deactivate or reactivate staff accounts."]}>
-            <p>The directory above is live. Only the absolute administrator can soft-delete a regular administrator, using the separate owner deletion password; creation, editing and other state changes remain unavailable until their guarded backend routes exist.</p>
-          </BackendSupportNotice>
-        </div>
-      ) : (
+          <Notice tone="info" title="Account lifecycle">
+            Create staff with the button above. Edit a moderator or administrator
+            here, or deactivate an account to revoke its active sessions. The
+            absolute administrator is protected from deactivation.
+          </Notice>
+        </div>      ) : (
         <div className="admin-staff-admin">
           <div className="admin-invite-card">
             <span className="admin-invite-card__eyebrow">
@@ -602,6 +708,59 @@ function StaffManagementPage() {
             void loadInvitations();
           }}
         />
+      )}
+
+      {staffFormOpen && (
+        <StaffFormModal
+          staff={editingStaff ?? undefined}
+          onClose={() => {
+            setStaffFormOpen(false);
+            setEditingStaff(null);
+          }}
+          onSaved={(saved, created) => {
+            setStaffFormOpen(false);
+            setEditingStaff(null);
+            setNotice(
+              created
+                ? `${saved.fullName}'s staff account was created and a password-reset email was sent.`
+                : `${saved.fullName}'s staff record was updated.`
+            );
+            adminDirectory.refetch();
+          }}
+        />
+      )}
+
+      {deactivateTarget && (
+        <ConfirmDialog
+          title={`Deactivate ${deactivateTarget.fullName}?`}
+          confirmLabel="Deactivate account"
+          tone="danger"
+          isBusy={stateBusy}
+          error={stateError}
+          onClose={() => {
+            if (!stateBusy) {
+              setDeactivateTarget(null);
+              setStateError(null);
+            }
+          }}
+          onConfirm={() => void confirmDeactivate()}
+        >
+          <p>
+            Deactivation signs the account out everywhere and blocks sign-in
+            until an administrator reactivates it. History is kept.
+          </p>
+          <label className="admin-field" htmlFor="staff-deactivate-reason">
+            <span>Reason (required)</span>
+            <textarea
+              id="staff-deactivate-reason"
+              value={deactivateReason}
+              rows={3}
+              maxLength={1000}
+              disabled={stateBusy}
+              onChange={(event) => setDeactivateReason(event.target.value)}
+            />
+          </label>
+        </ConfirmDialog>
       )}
 
     </section>
