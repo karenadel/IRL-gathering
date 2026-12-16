@@ -1,9 +1,14 @@
 
-import api from "../../../api/client";
+import { getInterests as getSharedInterests } from "../../interests/api/interests.api";
 import type { Interest } from "../types/outing.types";
 
 export const getInterests = async (): Promise<Interest[]> => {
-  const response = await api.get<Interest[]>("/interests");
+  const interests = await getSharedInterests();
 
-  return response.data;
+  return interests.map((interest) => ({
+    id: String(interest.id),
+    name: interest.name,
+    category: interest.category,
+    isCustom: interest.isCustom,
+  }));
 };

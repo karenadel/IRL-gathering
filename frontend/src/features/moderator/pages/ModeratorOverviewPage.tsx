@@ -10,11 +10,11 @@ import useModeratorOverviewStats from "../hooks/useModeratorOverviewStats";
 import "../../admin/pages/admin-pages.css";
 
 function availabilityFor(path: string) {
-  if (path === "/moderator/reports") {
-    return { tone: "warning" as const, label: "Partial" };
+  if (path === "/moderator/reports" || path === "/moderator/sanctions") {
+    return { tone: "success" as const, label: "Live" };
   }
 
-  return { tone: "danger" as const, label: "Backend required" };
+  return { tone: "warning" as const, label: "Contract" };
 }
 
 function ModeratorOverviewPage() {
@@ -50,7 +50,7 @@ function ModeratorOverviewPage() {
           </strong>
           <div className="admin-stat__footer">
             <Link
-              to="/moderator/reports?tab=directory"
+              to="/moderator/sanctions"
               className="admin-stat__link"
             >
               Review accounts →
@@ -105,11 +105,11 @@ function ModeratorOverviewPage() {
         </Notice>
       )}
 
-      <Notice tone="warning" title="Limited backend support">
+      <Notice tone="warning" title="Endpoint rollout">
         <p>
-          Account sanctions use the live moderation API. Venue, announcement,
-          outing, and report actions remain read-only until their backend
-          endpoints are exposed.
+          The moderation surfaces are built against the agreed backend contract.
+          Reports and account sanctions use live endpoints; venue, announcement
+          and outing moderation activate as those endpoints are deployed.
         </p>
       </Notice>
 

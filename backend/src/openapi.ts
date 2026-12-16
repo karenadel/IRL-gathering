@@ -19,7 +19,7 @@ import {
   catalogOpenApiSchemas,
 } from "./features/catalog/openapi";
 import { administrationOpenApiPaths } from "./features/administration/openapi";
-import { reportingOpenApiPaths } from "./features/administration/reporting.openapi";
+import { reportingOpenApiPaths as administrationReportingOpenApiPaths } from "./features/administration/reporting.openapi";
 import { staffInvitationOpenApiPaths } from "./features/administration/staff-invitations.openapi";
 import { outingOpenApiPaths } from "./features/outings/openapi";
 import { reviewOpenApiPaths } from "./features/reviews/openapi";
@@ -29,6 +29,14 @@ import {
   moderationOpenApiPaths,
   moderationOpenApiSchemas,
 } from "./features/moderation/openapi";
+import {
+  carpoolOpenApiPaths,
+  carpoolOpenApiSchemas,
+} from "./features/carpool/openapi";
+import {
+  reportingOpenApiPaths as outingReportingOpenApiPaths,
+  reportingOpenApiSchemas,
+} from "./features/reporting/openapi";
 
 export const openApiDocument = {
   openapi: "3.0.3",
@@ -65,9 +73,11 @@ export const openApiDocument = {
     ...memoryOpenApiPaths,
     ...questOpenApiPaths,
     ...administrationOpenApiPaths,
-    ...reportingOpenApiPaths,
+    ...administrationReportingOpenApiPaths,
     ...staffInvitationOpenApiPaths,
     ...moderationOpenApiPaths,
+    ...carpoolOpenApiPaths,
+    ...outingReportingOpenApiPaths,
   },
   components: {
     securitySchemes: {
@@ -84,6 +94,8 @@ export const openApiDocument = {
       ...announcementOpenApiSchemas,
       ...catalogOpenApiSchemas,
       ...moderationOpenApiSchemas,
+      ...carpoolOpenApiSchemas,
+      ...reportingOpenApiSchemas,
     },
   },
 };

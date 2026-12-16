@@ -3,7 +3,9 @@ import { useState } from "react";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import {
   createAdminQuest,
+  updateAdminQuest,
   type AdminBadge,
+  type AdminQuest,
   type QuestType,
 } from "../../quests/api/quests.api";
 import Modal from "./Modal";
@@ -13,6 +15,7 @@ import "./admin-workflows.css";
 
 interface QuestFormModalProps {
   badges: AdminBadge[];
+  quest?: AdminQuest;
   onClose: () => void;
   onCreated: () => void;
 }
@@ -32,16 +35,29 @@ function localDateTime(offsetDays = 0): string {
   return local.toISOString().slice(0, 16);
 }
 
-function QuestFormModal({ badges, onClose, onCreated }: QuestFormModalProps) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [type, setType] = useState<QuestType>("outings_attended");
-  const [targetValue, setTargetValue] = useState("1");
-  const [rewardPoints, setRewardPoints] = useState("50");
-  const [startAt, setStartAt] = useState(() => localDateTime());
-  const [endAt, setEndAt] = useState(() => localDateTime(30));
-  const [badgeId, setBadgeId] = useState("");
-  const [enabled, setEnabled] = useState(true);
+function toLocalInput(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+function QuestFormModal({ badges, quest, onClose, onCreated }: QuestFormModalProps) {
+  const isEdit = Boolean(quest);
+  const rewardsLocked = (quest?.completionCount ?? 0) > 0;
+  const [name, setName] = useState(quest?.name ?? "");
+  const [description, setDescription] = useState(quest?.description ?? "");
+  const [type, setType] = useState<QuestType>(quest?.questType ?? "outings_attended");
+  const [targetValue, setTargetValue] = useState(String(quest?.targetValue ?? 1));
+  const [rewardPoints, setRewardPoints] = useState(String(quest?.rewardPoints ?? 50));
+  const [startAt, setStartAt] = useState(() =>
+    quest ? toLocalInput(quest.startAt) : localDateTime()
+  );
+  const [endAt, setEndAt] = useState(() =>
+    quest ? toLocalInput(quest.endAt) : localDateTime(30)
+  );
+  const [badgeId, setBadgeId] = useState(quest?.badge?.id ?? "");
+  const [enabled, setEnabled] = useState(quest?.isEnabled ?? true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -58,17 +74,35 @@ function QuestFormModal({ badges, onClose, onCreated }: QuestFormModalProps) {
 
     setSaving(true);
     try {
-      await createAdminQuest({
-        questName: name.trim(),
-        ...(description.trim() ? { description: description.trim() } : {}),
-        questType: type,
-        targetValue: target,
-        rewardPoints: reward,
-        startAt: new Date(startAt).toISOString(),
-        endAt: new Date(endAt).toISOString(),
-        isEnabled: enabled,
-        ...(badgeId ? { badgeId: Number(badgeId) } : {}),
-      });
+      if (quest) {
+        await updateAdminQuest(quest.id, {
+          name: name.trim(),
+          description: description.trim() || null,
+          ...(rewardsLocked
+            ? {}
+            : {
+                questType: type,
+                targetValue: target,
+                rewardPoints: reward,
+                badgeId: badgeId ? Number(badgeId) : null,
+              }),
+          startAt: new Date(startAt).toISOString(),
+          endAt: new Date(endAt).toISOString(),
+          isEnabled: enabled,
+        });
+      } else {
+        await createAdminQuest({
+          questName: name.trim(),
+          ...(description.trim() ? { description: description.trim() } : {}),
+          questType: type,
+          targetValue: target,
+          rewardPoints: reward,
+          startAt: new Date(startAt).toISOString(),
+          endAt: new Date(endAt).toISOString(),
+          isEnabled: enabled,
+          ...(badgeId ? { badgeId: Number(badgeId) } : {}),
+        });
+      }
       onCreated();
     } catch (caught) {
       setError(getApiError(caught).message);
@@ -79,8 +113,14 @@ function QuestFormModal({ badges, onClose, onCreated }: QuestFormModalProps) {
 
   return (
     <Modal
-      title="Create quest"
-      description="Define the eligible action, target and reward."
+      title={isEdit ? `Edit ${quest?.name}` : "Create quest"}
+      description={
+        isEdit
+          ? rewardsLocked
+            ? "Completed quests keep their type, target, reward and badge. You can still edit the name, dates and availability."
+            : "Update this quest's definition and rewards."
+          : "Define the eligible action, target and reward."
+      }
       onClose={onClose}
       size="lg"
       footer={
@@ -94,12 +134,16 @@ function QuestFormModal({ badges, onClose, onCreated }: QuestFormModalProps) {
             onClick={() => void submit()}
             disabled={saving}
           >
-            {saving ? "Creating…" : "Create quest"}
+            {saving ? "Saving…" : isEdit ? "Save changes" : "Create quest"}
           </button>
         </>
       }
     >
-      {error && <Notice tone="error" title="Couldn't create quest">{error}</Notice>}
+      {error && (
+        <Notice tone="error" title={isEdit ? "Couldn't update quest" : "Couldn't create quest"}>
+          {error}
+        </Notice>
+      )}
 
       <div className="admin-modal-form">
         <label className="admin-field" htmlFor="quest-name">
@@ -118,7 +162,7 @@ function QuestFormModal({ badges, onClose, onCreated }: QuestFormModalProps) {
 
         <label className="admin-field" htmlFor="quest-type">
           <span>Quest type</span>
-          <select id="quest-type" value={type}
+          <select id="quest-type" value={type} disabled={rewardsLocked}
             onChange={(event) => setType(event.target.value as QuestType)}>
             {QUEST_TYPES.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
@@ -128,14 +172,14 @@ function QuestFormModal({ badges, onClose, onCreated }: QuestFormModalProps) {
 
         <label className="admin-field" htmlFor="quest-target">
           <span>Target value</span>
-          <input id="quest-target" type="number" min={1} max={1000} value={targetValue}
+          <input id="quest-target" type="number" min={1} max={1000} value={targetValue} disabled={rewardsLocked}
             onChange={(event) => setTargetValue(event.target.value)} />
           <span className="admin-field__hint">How many eligible activities inside this quest's dates; exploration counts distinct interests.</span>
         </label>
 
         <label className="admin-field" htmlFor="quest-reward">
           <span>Reward points</span>
-          <input id="quest-reward" type="number" min={0} max={10000} value={rewardPoints}
+          <input id="quest-reward" type="number" min={0} max={10000} value={rewardPoints} disabled={rewardsLocked}
             onChange={(event) => setRewardPoints(event.target.value)} />
         </label>
 
@@ -153,13 +197,17 @@ function QuestFormModal({ badges, onClose, onCreated }: QuestFormModalProps) {
 
         <label className="admin-field" htmlFor="quest-badge">
           <span>Badge (optional)</span>
-          <select id="quest-badge" value={badgeId} onChange={(event) => setBadgeId(event.target.value)}>
+          <select id="quest-badge" value={badgeId} disabled={rewardsLocked} onChange={(event) => setBadgeId(event.target.value)}>
             <option value="">No badge</option>
             {badges.map((badge) => (
               <option key={badge.id} value={badge.id}>{badge.name}</option>
             ))}
           </select>
-          <span className="admin-field__hint">The badge is earned when the quest is completed.</span>
+          <span className="admin-field__hint">
+            {rewardsLocked
+              ? "Locked because at least one student has completed this quest."
+              : "The badge is earned when the quest is completed."}
+          </span>
         </label>
 
         <label className="admin-field admin-field--check">

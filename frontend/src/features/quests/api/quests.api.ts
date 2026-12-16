@@ -105,6 +105,24 @@ export interface CreateBadgeInput {
   badgeImageUrl?: string;
 }
 
+export interface UpdateQuestInput {
+  name?: string;
+  description?: string | null;
+  questType?: QuestType;
+  targetValue?: number;
+  rewardPoints?: number;
+  startAt?: string;
+  endAt?: string;
+  badgeId?: number | null;
+  isEnabled?: boolean;
+}
+
+export interface UpdateBadgeInput {
+  name?: string;
+  description?: string | null;
+  imageUrl?: string | null;
+}
+
 export const getAdminQuests = async (): Promise<AdminQuest[]> => {
   const response = await api.get<{ quests: AdminQuest[] }>("/admin/quests");
   return response.data.quests;
@@ -124,6 +142,17 @@ export const setAdminQuestEnabled = async (
   await api.patch(`/admin/quests/${encodeURIComponent(questId)}`, { isEnabled });
 };
 
+export const updateAdminQuest = async (
+  questId: string,
+  input: UpdateQuestInput
+): Promise<AdminQuest> => {
+  const response = await api.patch<AdminQuest>(
+    `/admin/quests/${encodeURIComponent(questId)}`,
+    input
+  );
+  return response.data;
+};
+
 export const getAdminBadges = async (): Promise<AdminBadge[]> => {
   const response = await api.get<{ badges: AdminBadge[] }>("/admin/badges");
   return response.data.badges;
@@ -134,6 +163,17 @@ export const createAdminBadge = async (
 ): Promise<AdminBadge> => {
   const response = await api.post<AdminBadge>("/admin/badges", input);
   return response.data;
+};
+
+export const updateAdminBadge = async (
+  badgeId: string,
+  input: UpdateBadgeInput
+): Promise<QuestBadge> => {
+  const response = await api.patch<{ badge: QuestBadge }>(
+    `/admin/badges/${encodeURIComponent(badgeId)}`,
+    input
+  );
+  return response.data.badge;
 };
 
 export const getStudentQuests = async (): Promise<{

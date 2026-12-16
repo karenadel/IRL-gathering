@@ -4,9 +4,8 @@ import { changePassword } from "../api/auth.api";
 import { useAuth } from "../hooks/useAuth";
 import { validatePassword } from "../utils/passwordPolicy";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
-import OnboardingLayout from "../../onboarding/components/OnboardingLayout";
 import PasswordInput from "../components/PasswordInput";
-import "../components/AuthForm.css";
+import { AuthScene } from "../../../components/auth/AuthLayout";
 
 function ChangePasswordPage() {
   const navigate = useNavigate();
@@ -79,14 +78,22 @@ function ChangePasswordPage() {
   }
 
   return (
-    <OnboardingLayout
-      centered
-      title="Change your password."
-      intro="You’ll be logged out everywhere and asked to sign in with the new password."
-    >
+    <>
+      <AuthScene
+        mode="login"
+        promo={{
+          title: "Fresh start.",
+          body: "Choose a new password you’ll remember.",
+          cta: { label: "Back to profile", to: "/profile" },
+        }}
+      />
+      <h1 className="auth-title">Change your password.</h1>
+      <p className="auth-lead">
+        You’ll be logged out everywhere and asked to sign in with the new password.
+      </p>
       <form onSubmit={handleSubmit} noValidate>
-        <div className="form-field">
-          <label htmlFor="current-password">Current password</label>
+        <div className="auth-field">
+          <label className="auth-label" htmlFor="current-password">Current password</label>
           <PasswordInput
             id="current-password"
             name="currentPassword"
@@ -95,12 +102,12 @@ function ChangePasswordPage() {
             required
           />
           {errors.currentPassword && (
-            <p className="form-field__error">{errors.currentPassword}</p>
+            <p className="auth-error" role="alert">{errors.currentPassword}</p>
           )}
         </div>
 
-        <div className="form-field">
-          <label htmlFor="new-password">New password</label>
+        <div className="auth-field">
+          <label className="auth-label" htmlFor="new-password">New password</label>
           <PasswordInput
             id="new-password"
             name="newPassword"
@@ -110,13 +117,13 @@ function ChangePasswordPage() {
             required
           />
           {errors.newPassword && (
-            <p className="form-field__error">{errors.newPassword}</p>
+            <p className="auth-error" role="alert">{errors.newPassword}</p>
           )}
-          <p className="form-hint">Use at least 12 characters.</p>
+          <p className="auth-hint">Use at least 12 characters.</p>
         </div>
 
-        <div className="form-field">
-          <label htmlFor="confirm-new-password">Confirm new password</label>
+        <div className="auth-field">
+          <label className="auth-label" htmlFor="confirm-new-password">Confirm new password</label>
           <PasswordInput
             id="confirm-new-password"
             name="confirmPassword"
@@ -126,27 +133,27 @@ function ChangePasswordPage() {
             required
           />
           {errors.confirmPassword && (
-            <p className="form-field__error">{errors.confirmPassword}</p>
+            <p className="auth-error" role="alert">{errors.confirmPassword}</p>
           )}
         </div>
 
-        <button className="form-submit" type="submit" disabled={busy}>
+        <button className="auth-btn" type="submit" disabled={busy}>
           {busy ? "Saving…" : "Change password"}
         </button>
 
         {message && (
-          <p className="form-message form-message--err" role="alert">
+          <p className="auth-alert" role="alert">
             {message}
           </p>
         )}
       </form>
 
-      <p className="form-footer">
-        <Link to="/profile" className="link">
+      <p className="auth-foot">
+        <Link to="/profile" className="auth-link">
           Back to profile
         </Link>
       </p>
-    </OnboardingLayout>
+    </>
   );
 }
 

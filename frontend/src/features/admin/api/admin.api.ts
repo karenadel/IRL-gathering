@@ -13,7 +13,15 @@ import type {
   ReviewReportRow,
   AdminInterest,
   AdminVenue,
+  CreateStaffInput,
+  CreateStaffResponse,
   CreateVenueInput,
+  AccountStateResponse,
+  OutingActivityPage,
+  ParticipationReportPage,
+  StaffAccountResponse,
+  UpdateStaffInput,
+  UpdateVenueInput,
   ModerationArchive,
   ModeratorDecision,
   ModeratorDecisionResponse,
@@ -209,6 +217,17 @@ export const deleteAdminInterest = async (id: string): Promise<void> => {
   await api.delete(`/admin/interests/${encodeURIComponent(id)}`);
 };
 
+export const updateAdminInterest = async (
+  id: string,
+  input: { name?: string; category?: string | null }
+): Promise<AdminInterest> => {
+  const response = await api.patch<AdminInterest>(
+    `/admin/interests/${encodeURIComponent(id)}`,
+    input
+  );
+  return response.data;
+};
+
 export const listAdminVenues = async (): Promise<AdminVenue[]> => {
   const response = await api.get<{ venues: AdminVenue[] }>(VENUES_BASE);
 
@@ -226,4 +245,105 @@ export const createAdminVenue = async (
 
 export const deleteAdminVenue = async (id: string): Promise<void> => {
   await api.delete(`${VENUES_BASE}/${encodeURIComponent(id)}`);
+};
+
+export const updateAdminVenue = async (
+  id: string,
+  input: UpdateVenueInput
+): Promise<AdminVenue> => {
+  const response = await api.patch<AdminVenue>(
+    `${VENUES_BASE}/${encodeURIComponent(id)}`,
+    input
+  );
+  return response.data;
+};
+
+export const createStaff = async (
+  input: CreateStaffInput
+): Promise<CreateStaffResponse> => {
+  const response = await api.post<CreateStaffResponse>("/admin/staff", input);
+  return response.data;
+};
+
+export const updateStaff = async (
+  userId: string,
+  input: UpdateStaffInput
+): Promise<StaffAccountResponse> => {
+  const response = await api.patch<StaffAccountResponse>(
+    `/admin/staff/${encodeURIComponent(userId)}`,
+    input
+  );
+  return response.data;
+};
+
+export const deactivateAdminAccount = async (
+  userId: string,
+  reason: string
+): Promise<AccountStateResponse> => {
+  const response = await api.post<AccountStateResponse>(
+    `${ACCOUNTS_BASE}/${encodeURIComponent(userId)}/deactivate`,
+    { reason }
+  );
+  return response.data;
+};
+
+export const activateAdminAccount = async (
+  userId: string
+): Promise<AccountStateResponse> => {
+  const response = await api.post<AccountStateResponse>(
+    `${ACCOUNTS_BASE}/${encodeURIComponent(userId)}/activate`
+  );
+  return response.data;
+};
+
+export const getParticipationReport = async (params: {
+  page?: number;
+  from?: string;
+  to?: string;
+  joinStatus?: "pending" | "accepted" | "rejected" | "all";
+  attendanceStatus?: "not_recorded" | "attended" | "no_show" | "all";
+}): Promise<ParticipationReportPage> => {
+  const response = await api.get<ParticipationReportPage>(
+    "/admin/statistics/participation",
+    {
+      params: {
+        page: params.page ?? 1,
+        ...(params.from ? { from: params.from } : {}),
+        ...(params.to ? { to: params.to } : {}),
+        ...(params.joinStatus && params.joinStatus !== "all"
+          ? { joinStatus: params.joinStatus }
+          : {}),
+        ...(params.attendanceStatus && params.attendanceStatus !== "all"
+          ? { attendanceStatus: params.attendanceStatus }
+          : {}),
+      },
+    }
+  );
+  return response.data;
+};
+
+export const getOutingActivityReport = async (params: {
+  page?: number;
+  from?: string;
+  to?: string;
+  status?: "open" | "cancelled" | "completed" | "removed" | "all";
+  interestId?: string;
+  venueId?: string;
+}): Promise<OutingActivityPage> => {
+  const response = await api.get<OutingActivityPage>(
+    "/admin/statistics/outings",
+    {
+      params: {
+        page: params.page ?? 1,
+        ...(params.from ? { from: params.from } : {}),
+        ...(params.to ? { to: params.to } : {}),
+        ...(params.status && params.status !== "all"
+          ? { status: params.status }
+          : {}),
+        ...(params.interestId ? { interestId: params.interestId } : {}),
+        ...(params.venueId ? { venueId: params.venueId } : {}),
+      },
+    }
+  );
+  return response.data;
 };

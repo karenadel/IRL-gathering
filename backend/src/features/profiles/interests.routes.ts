@@ -11,6 +11,7 @@ import {
   interestIdsFrom,
 } from "../auth/validation";
 import {
+  getPublicStudentProfile,
   toProfile,
   updateOwnProfile,
   type ProfileUpdate,
@@ -140,5 +141,27 @@ profileRouter.put(
       interestIds: interestIds.map(String),
       onboardingComplete: true,
     });
+  },
+);
+
+profileRouter.get(
+  "/students/:studentId",
+  requireAuth,
+  requireRole("student"),
+  requireVerifiedEmail,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const rawId = request.params.studentId;
+    if (typeof rawId !== "string" || !/^[1-9][0-9]*$/.test(rawId)) {
+      throw new AppError(400, "VALIDATION_ERROR", "studentId must be a positive integer");
+    }
+
+    const studentId = Number(rawId);
+    if (!Number.isSafeInteger(studentId)) {
+      throw new AppError(400, "VALIDATION_ERROR", "studentId must be a positive integer");
+    }
+
+    const profile = await getPublicStudentProfile(auth.user.userId, studentId);
+    response.status(200).json({ profile });
   },
 );

@@ -1,0 +1,273 @@
+const jsonContent = (schema: object) => ({
+  content: { "application/json": { schema } },
+});
+
+const errorResponse = (description: string) => ({
+  description,
+  ...jsonContent({ $ref: "#/components/schemas/ErrorResponse" }),
+});
+
+const outingId = {
+  in: "path",
+  name: "outingId",
+  required: true,
+  schema: { type: "integer", minimum: 1 },
+};
+const rideId = {
+  in: "path",
+  name: "rideId",
+  required: true,
+  schema: { type: "integer", minimum: 1 },
+};
+const studentId = {
+  in: "path",
+  name: "studentId",
+  required: true,
+  schema: { type: "integer", minimum: 1 },
+};
+
+const secured = {
+  tags: ["Carpool"],
+  security: [{ cookieAuth: [] }],
+};
+
+export const carpoolOpenApiSchemas = {
+  CarpoolRide: {
+    type: "object",
+    required: [
+      "id",
+      "departureAt",
+      "departureArea",
+      "seatCapacity",
+      "acceptedPassengers",
+      "availableSeats",
+      "rideStatus",
+      "driver",
+      "isDriver",
+      "myRequestStatus",
+    ],
+    properties: {
+      id: { type: "string" },
+      departureAt: { type: "string", format: "date-time" },
+      departureArea: { type: "string" },
+      seatCapacity: { type: "integer", minimum: 1 },
+      acceptedPassengers: { type: "integer", minimum: 0 },
+      availableSeats: { type: "integer", minimum: 0 },
+      rideStatus: { type: "string", enum: ["open", "closed", "cancelled"] },
+      driver: {
+        type: "object",
+        required: ["id", "name"],
+        properties: { id: { type: "string" }, name: { type: "string" } },
+      },
+      isDriver: { type: "boolean" },
+      myRequestStatus: {
+        type: "string",
+        nullable: true,
+        enum: ["pending", "accepted", "rejected", "cancelled"],
+      },
+      passengerContactConsent: { type: "boolean" },
+      driverContactConsent: { type: "boolean" },
+      driverContact: { type: "string", nullable: true },
+    },
+  },
+  CarpoolRequest: {
+    type: "object",
+    required: [
+      "studentId",
+      "fullName",
+      "requestedAt",
+      "requestStatus",
+      "passengerContactConsent",
+      "driverContactConsent",
+    ],
+    properties: {
+      studentId: { type: "string" },
+      fullName: { type: "string" },
+      requestedAt: { type: "string", format: "date-time" },
+      requestStatus: {
+        type: "string",
+        enum: ["pending", "accepted", "rejected", "cancelled"],
+      },
+      passengerContactConsent: { type: "boolean" },
+      driverContactConsent: { type: "boolean" },
+      passengerContact: { type: "string", nullable: true },
+    },
+  },
+} as const;
+
+const standardErrors = {
+  "400": errorResponse("Invalid request"),
+  "401": errorResponse("Authentication required"),
+  "403": errorResponse("Student is not allowed to access this carpool resource"),
+  "404": errorResponse("Outing, ride or request not found"),
+  "409": errorResponse("Carpool state, time, role or capacity conflict"),
+};
+
+export const carpoolOpenApiPaths = {
+  "/api/outings/{outingId}/carpool/rides": {
+    get: {
+      ...secured,
+      summary: "List rides inside an outing",
+      parameters: [
+        outingId,
+        {
+          in: "query",
+          name: "status",
+          schema: { type: "string", enum: ["all", "open", "closed", "cancelled"] },
+        },
+        { in: "query", name: "page", schema: { type: "integer", minimum: 1 } },
+      ],
+      responses: {
+        "200": {
+          description: "Paginated ride list",
+          ...jsonContent({
+            type: "object",
+            properties: {
+              rides: {
+                type: "array",
+                items: { $ref: "#/components/schemas/CarpoolRide" },
+              },
+              pagination: { type: "object" },
+            },
+          }),
+        },
+        ...standardErrors,
+      },
+    },
+    post: {
+      ...secured,
+      summary: "Offer one ride for an outing",
+      parameters: [outingId],
+      requestBody: {
+        required: true,
+        ...jsonContent({
+          type: "object",
+          required: ["departureAt", "departureArea", "seatCapacity"],
+          properties: {
+            departureAt: { type: "string", format: "date-time" },
+            departureArea: { type: "string", maxLength: 150 },
+            seatCapacity: { type: "integer", minimum: 1 },
+          },
+        }),
+      },
+      responses: { "201": { description: "Ride created" }, ...standardErrors },
+    },
+  },
+  "/api/outings/{outingId}/carpool/rides/{rideId}": {
+    patch: {
+      ...secured,
+      summary: "Update an open ride as its driver",
+      parameters: [outingId, rideId],
+      requestBody: {
+        required: true,
+        ...jsonContent({
+          type: "object",
+          properties: {
+            departureAt: { type: "string", format: "date-time" },
+            departureArea: { type: "string", maxLength: 150 },
+            seatCapacity: { type: "integer", minimum: 1 },
+          },
+        }),
+      },
+      responses: { "200": { description: "Ride updated" }, ...standardErrors },
+    },
+  },
+  "/api/outings/{outingId}/carpool/rides/{rideId}/close": {
+    patch: {
+      ...secured,
+      summary: "Close a ride and reject its pending requests",
+      parameters: [outingId, rideId],
+      responses: { "200": { description: "Ride closed" }, ...standardErrors },
+    },
+  },
+  "/api/outings/{outingId}/carpool/rides/{rideId}/cancel": {
+    patch: {
+      ...secured,
+      summary: "Cancel a ride and its active requests",
+      parameters: [outingId, rideId],
+      responses: { "200": { description: "Ride cancelled" }, ...standardErrors },
+    },
+  },
+  "/api/outings/{outingId}/carpool/rides/{rideId}/requests": {
+    post: {
+      ...secured,
+      summary: "Request a seat",
+      parameters: [outingId, rideId],
+      responses: { "201": { description: "Seat requested" }, ...standardErrors },
+    },
+    get: {
+      ...secured,
+      summary: "List requests as the ride driver",
+      parameters: [
+        outingId,
+        rideId,
+        {
+          in: "query",
+          name: "status",
+          schema: {
+            type: "string",
+            enum: ["all", "pending", "accepted", "rejected", "cancelled"],
+          },
+        },
+        { in: "query", name: "page", schema: { type: "integer", minimum: 1 } },
+      ],
+      responses: { "200": { description: "Paginated request list" }, ...standardErrors },
+    },
+  },
+  "/api/outings/{outingId}/carpool/rides/{rideId}/requests/me": {
+    delete: {
+      ...secured,
+      summary: "Cancel the signed-in student's pending or accepted request",
+      parameters: [outingId, rideId],
+      responses: { "204": { description: "Request cancelled or already inactive" }, ...standardErrors },
+    },
+  },
+  "/api/outings/{outingId}/carpool/rides/{rideId}/requests/{studentId}/accept": {
+    patch: {
+      ...secured,
+      summary: "Accept a pending request with capacity enforcement",
+      parameters: [outingId, rideId, studentId],
+      responses: { "200": { description: "Request accepted" }, ...standardErrors },
+    },
+  },
+  "/api/outings/{outingId}/carpool/rides/{rideId}/requests/{studentId}/reject": {
+    patch: {
+      ...secured,
+      summary: "Reject a pending request",
+      parameters: [outingId, rideId, studentId],
+      responses: { "200": { description: "Request rejected" }, ...standardErrors },
+    },
+  },
+  "/api/outings/{outingId}/carpool/rides/{rideId}/requests/me/contact-consent": {
+    patch: {
+      ...secured,
+      summary: "Set passenger contact consent",
+      parameters: [outingId, rideId],
+      requestBody: {
+        required: true,
+        ...jsonContent({
+          type: "object",
+          required: ["consent"],
+          properties: { consent: { type: "boolean" } },
+        }),
+      },
+      responses: { "200": { description: "Passenger consent updated" }, ...standardErrors },
+    },
+  },
+  "/api/outings/{outingId}/carpool/rides/{rideId}/requests/{studentId}/contact-consent": {
+    patch: {
+      ...secured,
+      summary: "Set driver consent for one accepted passenger",
+      parameters: [outingId, rideId, studentId],
+      requestBody: {
+        required: true,
+        ...jsonContent({
+          type: "object",
+          required: ["consent"],
+          properties: { consent: { type: "boolean" } },
+        }),
+      },
+      responses: { "200": { description: "Driver consent updated" }, ...standardErrors },
+    },
+  },
+} as const;

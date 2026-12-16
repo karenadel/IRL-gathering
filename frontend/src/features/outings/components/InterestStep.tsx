@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 
+import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getInterests } from "../services/interestService";
 import type { Interest, OutingFormData } from "../types/outing.types";
 
@@ -10,12 +11,20 @@ interface InterestStepProps {
     field: keyof OutingFormData,
     value: OutingFormData[keyof OutingFormData],
   ) => void;
+  selectionError?: string;
+  onSelectName?: (name: string) => void;
 }
 
-function InterestStep({ formData, onChange }: InterestStepProps) {
+function InterestStep({
+  formData,
+  onChange,
+  selectionError,
+  onSelectName,
+}: InterestStepProps) {
   const [interests, setInterests] = useState<Interest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -30,9 +39,13 @@ function InterestStep({ formData, onChange }: InterestStepProps) {
         if (!cancelled) {
           setInterests(data);
         }
-      } catch {
+      } catch (err) {
         if (!cancelled) {
-          setError("We couldn't load interests. Please try again.");
+          const apiError = getApiError(err);
+          setError(
+            apiError.message ||
+              "We couldn't load interests. Please try again.",
+          );
         }
       } finally {
         if (!cancelled) {
@@ -46,10 +59,11 @@ function InterestStep({ formData, onChange }: InterestStepProps) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [retryCount]);
 
-  const handleSelect = (interestId: string) => {
-    onChange("interestId", interestId);
+  const handleSelect = (interest: Interest) => {
+    onChange("interestId", interest.id);
+    onSelectName?.(interest.name);
   };
 
   return (
@@ -72,13 +86,13 @@ function InterestStep({ formData, onChange }: InterestStepProps) {
       )}
 
       {error && (
-        <div className="outing-error">
+        <div className="outing-error" role="alert">
           <p>{error}</p>
 
           <button
             type="button"
             className="outing-button outing-button-secondary"
-            onClick={() => window.location.reload()}
+            onClick={() => setRetryCount((count) => count + 1)}
           >
             Retry
           </button>
@@ -103,7 +117,7 @@ function InterestStep({ formData, onChange }: InterestStepProps) {
                 className={`outing-interest-card ${
                   isSelected ? "selected" : ""
                 }`}
-                onClick={() => handleSelect(interest.id)}
+                onClick={() => handleSelect(interest)}
                 aria-pressed={isSelected}
               >
                 <span className="outing-interest-name">
@@ -125,6 +139,12 @@ function InterestStep({ formData, onChange }: InterestStepProps) {
             );
           })}
         </div>
+      )}
+
+      {selectionError && (
+        <p className="outing-field-error outing-audience-error" role="alert">
+          {selectionError}
+        </p>
       )}
     </section>
   );

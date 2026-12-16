@@ -2,6 +2,7 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import AuthPage from "../pages/AuthPage";
+import { AuthScene } from "../../../components/auth/AuthLayout";
 import { nextAuthStep } from "../utils/nextAuthStep";
 import { LoadingState } from "../../../shared/components/PageState";
 
@@ -23,7 +24,20 @@ function VerifyEmailRoute() {
   const from = state?.from;
 
   if (isLoading) {
-    return <LoadingState fullPage message="Loading…" />;
+    return (
+      <>
+        <AuthScene
+          mode="signup"
+          promo={{
+            title: "Almost there.",
+            body: "Enter the code we just emailed you to finish creating your account.",
+          }}
+        />
+        <div className="auth-loading">
+          <LoadingState message="Loading…" />
+        </div>
+      </>
+    );
   }
 
   if (!isAuthenticated || !user) {

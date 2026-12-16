@@ -1,21 +1,27 @@
 import { useState } from "react";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
-import { createAdminBadge } from "../../quests/api/quests.api";
+import {
+  createAdminBadge,
+  updateAdminBadge,
+  type AdminBadge,
+} from "../../quests/api/quests.api";
 import Modal from "./Modal";
 import Notice from "./Notice";
 
 import "./admin-workflows.css";
 
 interface BadgeFormModalProps {
+  badge?: AdminBadge;
   onClose: () => void;
   onCreated: () => void;
 }
 
-function BadgeFormModal({ onClose, onCreated }: BadgeFormModalProps) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
+function BadgeFormModal({ badge, onClose, onCreated }: BadgeFormModalProps) {
+  const isEdit = Boolean(badge);
+  const [name, setName] = useState(badge?.name ?? "");
+  const [description, setDescription] = useState(badge?.description ?? "");
+  const [imageUrl, setImageUrl] = useState(badge?.imageUrl ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -27,11 +33,19 @@ function BadgeFormModal({ onClose, onCreated }: BadgeFormModalProps) {
     }
     setSaving(true);
     try {
-      await createAdminBadge({
-        badgeName: name.trim(),
-        ...(description.trim() ? { description: description.trim() } : {}),
-        ...(imageUrl.trim() ? { badgeImageUrl: imageUrl.trim() } : {}),
-      });
+      if (badge) {
+        await updateAdminBadge(badge.id, {
+          name: name.trim(),
+          description: description.trim() || null,
+          imageUrl: imageUrl.trim() || null,
+        });
+      } else {
+        await createAdminBadge({
+          badgeName: name.trim(),
+          ...(description.trim() ? { description: description.trim() } : {}),
+          ...(imageUrl.trim() ? { badgeImageUrl: imageUrl.trim() } : {}),
+        });
+      }
       onCreated();
     } catch (caught) {
       setError(getApiError(caught).message);
@@ -42,8 +56,8 @@ function BadgeFormModal({ onClose, onCreated }: BadgeFormModalProps) {
 
   return (
     <Modal
-      title="Create badge"
-      description="Add a badge that a quest can award."
+      title={isEdit ? `Edit ${badge?.name}` : "Create badge"}
+      description={isEdit ? "Update this badge's details." : "Add a badge that a quest can award."}
       onClose={onClose}
       size="lg"
       footer={
@@ -53,12 +67,16 @@ function BadgeFormModal({ onClose, onCreated }: BadgeFormModalProps) {
           </button>
           <button type="button" className="admin-button admin-button--primary"
             onClick={() => void submit()} disabled={saving}>
-            {saving ? "Creating…" : "Create badge"}
+            {saving ? "Saving…" : isEdit ? "Save changes" : "Create badge"}
           </button>
         </>
       }
     >
-      {error && <Notice tone="error" title="Couldn't create badge">{error}</Notice>}
+      {error && (
+        <Notice tone="error" title={isEdit ? "Couldn't update badge" : "Couldn't create badge"}>
+          {error}
+        </Notice>
+      )}
 
       <div className="admin-modal-form">
         <label className="admin-field" htmlFor="badge-name">

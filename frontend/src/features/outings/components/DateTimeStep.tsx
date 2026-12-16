@@ -43,14 +43,14 @@ function DateTimeStep({
   const handleStartTimeChange = (newTime: string) => {
     onChange(
       "startAt",
-      date ? `${date}T${newTime}` : "",
+      newTime ? `${date}T${newTime}` : date ? `${date}T` : "",
     );
   };
 
   const handleEndTimeChange = (newTime: string) => {
     onChange(
       "endAt",
-      date ? `${date}T${newTime}` : "",
+      newTime ? `${date}T${newTime}` : date ? `${date}T` : "",
     );
   };
 
