@@ -5,6 +5,10 @@ import {
   getMyInterestIds,
 } from "../../interests/api/interests.api";
 import type { Interest } from "../../interests/types/interests.types";
+import {
+  interestCategoryEmoji,
+  interestEmoji,
+} from "../../interests/utils/interestCategoryEmoji";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { LoadingState } from "../../../shared/components/PageState";
@@ -233,7 +237,7 @@ function InterestsOnboardingPage() {
                             className="fun-cat-emoji"
                             aria-hidden="true"
                           >
-                            ✨
+                            {interestCategoryEmoji(category)}
                           </span>
                           {category}
                         </legend>
@@ -267,7 +271,7 @@ function InterestsOnboardingPage() {
                                   className="fun-chip__emoji"
                                   aria-hidden="true"
                                 >
-                                  {interest.isCustom ? "⭐" : "✨"}
+                                  {interestEmoji(interest.name, interest.category)}
                                 </span>
 
                                 {interest.name}

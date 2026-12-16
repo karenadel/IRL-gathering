@@ -484,7 +484,8 @@ test("password recovery verifies an OTP, replaces the password and revokes sessi
     method: "POST",
     body: { email: `unknown.${run}@irlg.test` },
   });
-  assert.equal(unknown.status, 202);
+  assert.equal(unknown.status, 404);
+  assert.equal(unknown.json.error.code, "EMAIL_NOT_FOUND");
   assert.equal(outbox.length, outboxBeforeUnknown);
 
   const outboxBeforeReset = outbox.length;

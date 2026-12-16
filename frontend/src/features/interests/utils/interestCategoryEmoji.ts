@@ -18,6 +18,50 @@ const categoryEmojis = new Map<string, string>([
   ["volunteering", "💛"],
 ]);
 
+const interestEmojis = new Map<string, string>([
+  ["football", "⚽"],
+  ["soccer", "⚽"],
+  ["basketball", "🏀"],
+  ["tennis", "🎾"],
+  ["swimming", "🏊"],
+  ["running", "🏃"],
+  ["cycling", "🚴"],
+  ["yoga", "🧘"],
+  ["hiking", "🥾"],
+  ["camping", "🏕️"],
+  ["photography", "📸"],
+  ["painting", "🎨"],
+  ["drawing", "✏️"],
+  ["cinema", "🎬"],
+  ["film", "🎬"],
+  ["movies", "🎬"],
+  ["music", "🎵"],
+  ["board games", "🎲"],
+  ["chess", "♟️"],
+  ["gaming", "🎮"],
+  ["video games", "🎮"],
+  ["coding", "💻"],
+  ["programming", "💻"],
+  ["robotics", "🤖"],
+  ["volunteering", "💛"],
+  ["food tours", "🍜"],
+  ["food", "🍽️"],
+  ["coffee", "☕"],
+  ["cooking", "🍳"],
+  ["museums", "🏛️"],
+  ["reading", "📚"],
+  ["books", "📚"],
+  ["debate", "🗣️"],
+]);
+
 export function interestCategoryEmoji(category: string | null | undefined): string {
   return categoryEmojis.get(category?.trim().toLowerCase() ?? "") ?? "⭐";
+}
+
+export function interestEmoji(
+  name: string | null | undefined,
+  category?: string | null | undefined
+): string {
+  const key = name?.trim().toLowerCase() ?? "";
+  return interestEmojis.get(key) ?? interestCategoryEmoji(category);
 }

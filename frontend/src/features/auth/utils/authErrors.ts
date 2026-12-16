@@ -15,6 +15,10 @@ export function authFieldErrors(error: ApiError): Record<string, string> {
       return {
         email: "An account with this email already exists. Try logging in instead.",
       };
+    case "EMAIL_NOT_FOUND":
+      return {
+        email: error.message || "This email is not registered.",
+      };
     case "INVALID_OR_EXPIRED_CODE":
       return {
         code: "That code is incorrect or has expired. Request a new code and try again.",
