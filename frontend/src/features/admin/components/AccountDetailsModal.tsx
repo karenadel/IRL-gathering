@@ -8,6 +8,8 @@ import {
   SANCTION_TYPE_LABELS,
 } from "../config/adminPresentation";
 import {
+  activateAdminAccount,
+  deactivateAdminAccount,
   getAccountDetail,
   issueAccountSanction,
 } from "../api/admin.api";
@@ -33,7 +35,7 @@ import "./admin-modal.css";
 interface AccountDetailsModalProps {
   account: AccountDirectoryEntry;
   onClose: () => void;
-  onAccountChanged: () => void;
+  onAccountChanged: (message?: string) => void;
   onDeleted?: () => void;
 }
 
@@ -69,6 +71,10 @@ function AccountDetailsModal({
   const [issuing, setIssuing] = useState(false);
   const [issueError, setIssueError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [deactivateReason, setDeactivateReason] = useState("");
+  const [stateBusy, setStateBusy] = useState(false);
+  const [stateError, setStateError] = useState<string | null>(null);
 
   const logoUrl = detail?.organizer?.organization?.logoUrl;
 
@@ -153,6 +159,54 @@ function AccountDetailsModal({
     }
   }
 
+  async function confirmDeactivate() {
+    if (stateBusy) return;
+    const reason = deactivateReason.trim();
+    if (!reason || reason.length > 1000) {
+      setStateError("Provide a reason of 1–1000 characters.");
+      return;
+    }
+    setStateBusy(true);
+    setStateError(null);
+    try {
+      await deactivateAdminAccount(account.id, reason);
+      const message = `${account.fullName}'s account was deactivated. Active sessions were revoked.`;
+      setDeactivateOpen(false);
+      setDeactivateReason("");
+      setNotice(message);
+      onAccountChanged(message);
+      void getAccountDetail(account.id)
+        .then(setDetail)
+        .catch(() => undefined);
+    } catch (err) {
+      setStateError(getApiError(err).message);
+    } finally {
+      setStateBusy(false);
+    }
+  }
+
+  async function activate() {
+    if (stateBusy) return;
+    setStateBusy(true);
+    setStateError(null);
+    try {
+      const result = await activateAdminAccount(account.id);
+      const message =
+        result.accountState === "active"
+          ? `${account.fullName}'s account was reactivated.`
+          : `${account.fullName}'s account was restored to ${result.accountState} because an active sanction remains.`;
+      setNotice(message);
+      onAccountChanged(message);
+      void getAccountDetail(account.id)
+        .then(setDetail)
+        .catch(() => undefined);
+    } catch (err) {
+      setStateError(getApiError(err).message);
+    } finally {
+      setStateBusy(false);
+    }
+  }
+
   return (
     <>
       <Modal
@@ -187,14 +241,12 @@ function AccountDetailsModal({
             <strong>{account.fullName}</strong>
             <span>{account.email}</span>
           </div>
-
           <div className="admin-badge-row">
             <StatusBadge tone="info">
               {ROLE_LABELS[account.role]}
             </StatusBadge>
 
             <AccountStateBadge state={account.accountState} />
-
             {account.deletedAt && (
               <StatusBadge tone="danger">Deleted</StatusBadge>
             )}
@@ -226,7 +278,6 @@ function AccountDetailsModal({
               <span className="admin-detail__label">Account ID</span>
               <span className="admin-detail__value">#{account.id}</span>
             </div>
-
             {detail && (
               <>
                 {detail.deletedAt && (
@@ -234,7 +285,7 @@ function AccountDetailsModal({
                     <div className="admin-detail">
                       <span className="admin-detail__label">Deleted</span>
                       <span className="admin-detail__value">
-                        {new Date(detail.deletedAt).toLocaleString()}
+                        {formatAdminDate(detail.deletedAt)}
                       </span>
                     </div>
 
@@ -250,7 +301,6 @@ function AccountDetailsModal({
                     </div>
                   </>
                 )}
-
                 <div className="admin-detail">
                   <span className="admin-detail__label">Contact</span>
                   <span className="admin-detail__value">
@@ -457,7 +507,7 @@ function AccountDetailsModal({
         </CollapsibleSection>
 
         <CollapsibleSection title="Account actions" defaultOpen>
-          {account.accountState !== "deactivated" && (
+          {!account.deletedAt && account.accountState !== "deactivated" && (
             <form
               className="admin-modal-form"
               onSubmit={(event) => {
@@ -529,50 +579,79 @@ function AccountDetailsModal({
             </form>
           )}
 
-          {account.accountState === "active" && (
-            <p className="admin-muted">
-              Direct deactivation is not available yet; a suspension or
-              ban revokes existing sessions.
-            </p>
-          )}
-
-          {(account.accountState === "suspended" ||
-            account.accountState === "banned") && (
-              <p className="admin-muted">
-                Revoke the active suspension or ban above to restore access.
-                The backend recalculates the account state from any remaining
-                active sanctions.
-              </p>
-            )}
-
-          {account.accountState === "deactivated" && (
-            <p className="admin-muted">
-              {account.deletedAt
-                ? "This account was soft-deleted. Its sessions were revoked, its public posts are hidden, and its history is retained for audit. There is no restore action."
-                : "Reactivation requires backend support. The current API cannot change a deactivated account back to active."}
-            </p>
-          )}
-
-          {!account.deletedAt && (
-            <section className="admin-section">
-              <h3>Danger zone</h3>
-
-              <p className="admin-muted">
-                Soft-deleting hides this account and its public posts while
-                keeping moderation history. It requires the separate owner
-                deletion password and cannot be undone here.
-              </p>
-
+          {!account.deletedAt && account.accountState !== "deactivated" && (
+            <div className="admin-modal-form__actions">
+              <span className="admin-muted">
+                Direct deactivation signs this account out everywhere and blocks
+                sign-in until an administrator reactivates it. Sanctions remain
+                separate from this action.
+              </span>
               <button
                 type="button"
                 className="admin-button admin-button--danger"
-                onClick={() => setDeleteOpen(true)}
+                disabled={stateBusy}
+                onClick={() => {
+                  setStateError(null);
+                  setDeactivateReason("");
+                  setDeactivateOpen(true);
+                }}
               >
-                Delete account
+                Deactivate account
               </button>
-            </section>
+            </div>
+          )}
+
+          {stateError && !deactivateOpen && (
+            <Notice tone="error">{stateError}</Notice>
+          )}
+
+          {(account.accountState === "suspended" ||
+            account.accountState === "banned") && !account.deletedAt && (
+            <p className="admin-muted">
+              Revoke the active suspension or ban above to restore access.
+              The backend recalculates the account state from any remaining
+              active sanctions.
+            </p>
+          )}
+
+          {account.accountState === "deactivated" && (
+            <div className="admin-modal-form__actions">
+              <span className="admin-muted">
+                {account.deletedAt
+                  ? "This account was soft-deleted. Its sessions were revoked, its public posts are hidden, and its history is retained for audit. There is no restore action."
+                  : "Reactivation restores the account to active, or back to suspended or banned when an active sanction remains. Revoked sessions stay revoked, so the person must sign in again."}
+              </span>
+              {!account.deletedAt && (
+                <button
+                  type="button"
+                  className="admin-button"
+                  disabled={stateBusy}
+                  onClick={() => void activate()}
+                >
+                  {stateBusy ? "Activating…" : "Activate account"}
+                </button>
+              )}
+            </div>
           )}
         </CollapsibleSection>
+
+        {!account.deletedAt && (
+          <section className="admin-section">
+            <h3>Danger zone</h3>
+            <p className="admin-muted">
+              Soft-deleting hides this account and its public posts while keeping
+              moderation history. It requires the separate owner deletion
+              password and cannot be undone here.
+            </p>
+            <button
+              type="button"
+              className="admin-button admin-button--danger"
+              onClick={() => setDeleteOpen(true)}
+            >
+              Delete account
+            </button>
+          </section>
+        )}
       </Modal>
 
       {sanctionToRevoke && (
@@ -620,6 +699,40 @@ function AccountDetailsModal({
             <strong>Reason</strong>
             {sanctionReason.trim()}
           </div>
+        </ConfirmDialog>
+      )}
+
+      {deactivateOpen && (
+        <ConfirmDialog
+          title={`Deactivate ${account.fullName}?`}
+          confirmLabel="Deactivate account"
+          tone="danger"
+          isBusy={stateBusy}
+          error={stateError}
+          onConfirm={() => void confirmDeactivate()}
+          onClose={() => {
+            if (!stateBusy) {
+              setDeactivateOpen(false);
+              setStateError(null);
+            }
+          }}
+        >
+          <p>
+            Deactivation signs the account out everywhere and blocks sign-in
+            until an administrator reactivates it. History and sanctions are
+            kept.
+          </p>
+          <label className="admin-field" htmlFor="account-deactivate-reason">
+            <span>Reason (required)</span>
+            <textarea
+              id="account-deactivate-reason"
+              value={deactivateReason}
+              rows={3}
+              maxLength={1000}
+              disabled={stateBusy}
+              onChange={(event) => setDeactivateReason(event.target.value)}
+            />
+          </label>
         </ConfirmDialog>
       )}
 

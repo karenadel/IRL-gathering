@@ -1,9 +1,18 @@
 import { Router, type RequestHandler } from "express";
+import type { Prisma } from "../../../generated/prisma/client";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
 import { requireAuth, requireApprovedModerator, requireRole, requireVerifiedEmail } from "../auth/middleware";
 import { getOutingDetails } from "../outings/outings.service";
+import {
+  MODERATION_PAGE_SIZE,
+  moderationChoice,
+  moderationDate,
+  moderationPage,
+  moderationSearch,
+  rejectUnknownQuery,
+} from "./content-validation";
 
 export const reportsRouter = Router();
 export const reportModerationRouter = Router();
@@ -33,7 +42,7 @@ const moderatorVisibleReports = {
     { targetOuting: { host: { user: { deletedAt: null } } } },
     { targetAnnouncement: { createdByOrganizer: { user: { deletedAt: null } } } },
   ],
-};
+} satisfies Prisma.ReportWhereInput;
 
 function reportDto(report: {
   reportId: number; submittedByStudentId: number; targetUserId: number | null;
@@ -55,6 +64,7 @@ function reportDto(report: {
     decisionReason: report.decisionReason,
     decidedByModeratorId: report.decidedByModeratorId === null ? null : String(report.decidedByModeratorId),
     decidedAt: report.decidedAt,
+    status: report.decidedAt === null ? "open" : "resolved",
   };
 }
 
@@ -157,28 +167,400 @@ reportModerationRouter.get(
   requireReportReader,
   requireVerifiedEmail,
   async (request, response) => {
-    const status = request.query.status ?? "pending";
-    const page = request.query.page ?? "1";
-    if (!["pending", "decided", "all"].includes(String(status)) ||
-      typeof page !== "string" || !/^[1-9]\d*$/.test(page) ||
-      !Number.isSafeInteger(Number(page)) || Number(page) > 100_000) {
-      throw new AppError(400, "VALIDATION_ERROR", "Invalid report status or page");
+    rejectUnknownQuery(request.query, [
+      "status",
+      "page",
+      "targetType",
+      "severity",
+      "from",
+      "to",
+      "search",
+    ]);
+    const status = moderationChoice(
+      request.query.status,
+      "status",
+      ["pending", "decided", "all"] as const,
+      "pending",
+    );
+    const targetType = moderationChoice(
+      request.query.targetType,
+      "targetType",
+      ["user", "outing", "announcement", "all"] as const,
+      "all",
+    );
+    const severity = moderationChoice(
+      request.query.severity,
+      "severity",
+      ["low", "medium", "high", "all"] as const,
+      "all",
+    );
+    const from = moderationDate(request.query.from, "from");
+    const to = moderationDate(request.query.to, "to");
+    if (from && to && from > to) {
+      throw new AppError(
+        400,
+        "VALIDATION_ERROR",
+        "from cannot be later than to",
+      );
     }
+    const search = moderationSearch(request.query.search);
+    const page = moderationPage(request.query.page);
     const where = {
-      ...(status === "all" ? {} : { decidedAt: status === "pending" ? null : { not: null } }),
-      ...(request.auth?.user.role === "administrator" ? {} : moderatorVisibleReports),
-    };
+      ...(status === "all"
+        ? {}
+        : { decidedAt: status === "pending" ? null : { not: null } }),
+      ...(targetType === "user"
+        ? { targetUserId: { not: null } }
+        : targetType === "outing"
+          ? { targetOutingId: { not: null } }
+          : targetType === "announcement"
+            ? { targetAnnouncementId: { not: null } }
+            : {}),
+      ...(severity === "all" ? {} : { severity }),
+      ...(from || to
+        ? {
+            submittedAt: {
+              ...(from ? { gte: from } : {}),
+              ...(to ? { lte: to } : {}),
+            },
+          }
+        : {}),
+      ...(search
+        ? {
+            AND: [
+              {
+                OR: [
+                  {
+                    submittedBy: {
+                      user: {
+                        OR: [
+                          {
+                            fullName: {
+                              contains: search,
+                              mode: "insensitive" as const,
+                            },
+                          },
+                          {
+                            email: {
+                              contains: search,
+                              mode: "insensitive" as const,
+                            },
+                          },
+                        ],
+                      },
+                    },
+                  },
+                  {
+                    targetUser: {
+                      OR: [
+                        {
+                          fullName: {
+                            contains: search,
+                            mode: "insensitive" as const,
+                          },
+                        },
+                        {
+                          email: {
+                            contains: search,
+                            mode: "insensitive" as const,
+                          },
+                        },
+                      ],
+                    },
+                  },
+                  {
+                    targetOuting: {
+                      OR: [
+                        {
+                          title: {
+                            contains: search,
+                            mode: "insensitive" as const,
+                          },
+                        },
+                        {
+                          host: {
+                            user: {
+                              fullName: {
+                                contains: search,
+                                mode: "insensitive" as const,
+                              },
+                            },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                  {
+                    targetAnnouncement: {
+                      OR: [
+                        {
+                          title: {
+                            contains: search,
+                            mode: "insensitive" as const,
+                          },
+                        },
+                        {
+                          organization: {
+                            organizationName: {
+                              contains: search,
+                              mode: "insensitive" as const,
+                            },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                ],
+              },
+            ],
+          }
+        : {}),
+      ...(request.auth?.user.role === "administrator"
+        ? {}
+        : moderatorVisibleReports),
+    } satisfies Prisma.ReportWhereInput;
     const [reports, total] = await prisma.$transaction([
       prisma.report.findMany({
         where,
         orderBy: [{ submittedAt: "desc" }, { reportId: "desc" }],
-        skip: (Number(page) - 1) * 20, take: 20,
+        skip: (page - 1) * MODERATION_PAGE_SIZE,
+        take: MODERATION_PAGE_SIZE,
+        include: {
+          submittedBy: {
+            select: {
+              user: {
+                select: { userId: true, fullName: true, email: true },
+              },
+            },
+          },
+          targetUser: { select: { userId: true, fullName: true } },
+          targetOuting: { select: { outingId: true, title: true } },
+          targetAnnouncement: {
+            select: { announcementId: true, title: true },
+          },
+        },
       }),
       prisma.report.count({ where }),
     ]);
     response.status(200).json({
-      reports: reports.map(reportDto), page: Number(page), total,
-      hasMore: Number(page) * 20 < total,
+      reports: reports.map((report) => ({
+        ...reportDto(report),
+        reporter: {
+          id: String(report.submittedBy.user.userId),
+          fullName: report.submittedBy.user.fullName,
+          email: report.submittedBy.user.email,
+        },
+        target: report.targetUser
+          ? {
+              id: String(report.targetUser.userId),
+              label: report.targetUser.fullName,
+            }
+          : report.targetOuting
+            ? {
+                id: String(report.targetOuting.outingId),
+                label: report.targetOuting.title,
+              }
+            : {
+                id: String(report.targetAnnouncement?.announcementId),
+                label: report.targetAnnouncement?.title ?? "Unavailable announcement",
+              },
+      })),
+      page,
+      total,
+      hasMore: page * MODERATION_PAGE_SIZE < total,
+    });
+  },
+);
+
+reportModerationRouter.get(
+  "/:reportId",
+  requireAuth,
+  requireReportReader,
+  requireVerifiedEmail,
+  async (request, response) => {
+    const reportId = reportIdFrom(request.params.reportId);
+    const report = await prisma.report.findFirst({
+      where: {
+        reportId,
+        ...(request.auth?.user.role === "administrator"
+          ? {}
+          : moderatorVisibleReports),
+      },
+      include: {
+        submittedBy: {
+          select: {
+            user: {
+              select: { userId: true, fullName: true, email: true },
+            },
+          },
+        },
+        targetUser: {
+          select: {
+            userId: true,
+            fullName: true,
+            email: true,
+            role: true,
+            accountState: true,
+          },
+        },
+        targetOuting: {
+          select: {
+            outingId: true,
+            title: true,
+            description: true,
+            status: true,
+            startAt: true,
+            endAt: true,
+            capacity: true,
+            removedAt: true,
+            host: {
+              select: {
+                user: { select: { userId: true, fullName: true } },
+              },
+            },
+            venue: { select: { venueId: true, venueName: true } },
+            interest: { select: { interestId: true, interestName: true } },
+          },
+        },
+        targetAnnouncement: {
+          select: {
+            announcementId: true,
+            title: true,
+            description: true,
+            category: true,
+            lifecycleState: true,
+            publishStartAt: true,
+            publishEndAt: true,
+            deletedAt: true,
+            organization: {
+              select: { organizationId: true, organizationName: true },
+            },
+            createdByOrganizer: {
+              select: {
+                user: {
+                  select: { userId: true, fullName: true, email: true },
+                },
+              },
+            },
+          },
+        },
+        decidedBy: {
+          select: {
+            user: { select: { userId: true, fullName: true } },
+          },
+        },
+        sanctions: {
+          orderBy: { issuedAt: "desc" },
+          select: {
+            sanctionId: true,
+            sanctionType: true,
+            reason: true,
+            issuedAt: true,
+            expiresAt: true,
+            revokedAt: true,
+          },
+        },
+      },
+    });
+    if (!report) {
+      throw new AppError(404, "REPORT_NOT_FOUND", "Report not found");
+    }
+
+    const target = report.targetUser
+      ? {
+          id: String(report.targetUser.userId),
+          title: report.targetUser.fullName,
+          type: "user" as const,
+          user: {
+            id: String(report.targetUser.userId),
+            fullName: report.targetUser.fullName,
+            email: report.targetUser.email,
+            role: report.targetUser.role,
+            accountState: report.targetUser.accountState,
+          },
+        }
+      : report.targetOuting
+        ? {
+            id: String(report.targetOuting.outingId),
+            title: report.targetOuting.title,
+            type: "outing" as const,
+            description: report.targetOuting.description,
+            status: report.targetOuting.status,
+            startAt: report.targetOuting.startAt,
+            endAt: report.targetOuting.endAt,
+            capacity: report.targetOuting.capacity,
+            removed: report.targetOuting.removedAt !== null,
+            host: {
+              id: String(report.targetOuting.host.user.userId),
+              fullName: report.targetOuting.host.user.fullName,
+            },
+            venue: {
+              id: String(report.targetOuting.venue.venueId),
+              name: report.targetOuting.venue.venueName,
+            },
+            interest: {
+              id: String(report.targetOuting.interest.interestId),
+              name: report.targetOuting.interest.interestName,
+            },
+          }
+        : {
+            id: String(report.targetAnnouncement?.announcementId),
+            title:
+              report.targetAnnouncement?.title ?? "Unavailable announcement",
+            type: "announcement" as const,
+            description: report.targetAnnouncement?.description ?? null,
+            category: report.targetAnnouncement?.category ?? null,
+            lifecycleState:
+              report.targetAnnouncement?.lifecycleState ?? null,
+            publishStartAt:
+              report.targetAnnouncement?.publishStartAt ?? null,
+            publishEndAt: report.targetAnnouncement?.publishEndAt ?? null,
+            removed: report.targetAnnouncement?.deletedAt !== null,
+            organization: report.targetAnnouncement
+              ? {
+                  id: String(
+                    report.targetAnnouncement.organization.organizationId,
+                  ),
+                  name: report.targetAnnouncement.organization.organizationName,
+                }
+              : null,
+            organizer: report.targetAnnouncement
+              ? {
+                  id: String(
+                    report.targetAnnouncement.createdByOrganizer.user.userId,
+                  ),
+                  fullName:
+                    report.targetAnnouncement.createdByOrganizer.user.fullName,
+                  email:
+                    report.targetAnnouncement.createdByOrganizer.user.email,
+                }
+              : null,
+          };
+
+    response.status(200).json({
+      report: {
+        ...reportDto(report),
+        reporter: {
+          id: String(report.submittedBy.user.userId),
+          fullName: report.submittedBy.user.fullName,
+          email: report.submittedBy.user.email,
+        },
+        target,
+        decidedBy: report.decidedBy
+          ? {
+              id: String(report.decidedBy.user.userId),
+              fullName: report.decidedBy.user.fullName,
+            }
+          : null,
+        sanctions: report.sanctions.map((sanction) => ({
+          id: String(sanction.sanctionId),
+          type: sanction.sanctionType,
+          reason: sanction.reason,
+          issuedAt: sanction.issuedAt,
+          expiresAt: sanction.expiresAt,
+          revokedAt: sanction.revokedAt,
+        })),
+      },
     });
   },
 );

@@ -2,10 +2,13 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import AuthPage from "./features/auth/pages/AuthPage";
+import AuthLayout from "./components/auth/AuthLayout";
 import { useAuth } from "./features/auth/hooks/useAuth";
 import { nextAuthStep } from "./features/auth/utils/nextAuthStep";
 import { accountRestrictionInfo } from "./features/auth/utils/accountRestriction";
 import RestrictedAccountPage from "./features/auth/pages/RestrictedAccountPage";
+import StudentQuestsPage from "./features/quests/pages/StudentQuestsPage";
+import InvitationsPage from "./features/invitations/pages/InvitationsPage";
 import { LoadingState } from "./shared/components/PageState";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RoleRoute from "./features/auth/components/RoleRoute";
@@ -16,9 +19,9 @@ import OnboardingRoute from "./features/onboarding/components/OnboardingRoute";
 import InterestsOnboardingPage from "./features/onboarding/pages/InterestsOnboardingPage";
 import OrganizationSetupPage from "./features/onboarding/pages/OrganizationSetupPage";
 import AwaitingApprovalPage from "./features/onboarding/pages/AwaitingApprovalPage";
+import LiveProfilePage from "./features/profile/pages/LiveProfilePage";
+import ProfilePreviewPage from "./features/profile/pages/ProfilePreviewPage";
 import ModeratorRejectedPage from "./features/onboarding/pages/ModeratorRejectedPage";
-
-import ProfilePage from "./features/profile/pages/ProfilePage";
 
 import ChangePasswordPage from "./features/auth/pages/ChangePasswordPage";
 import PasswordResetPage from "./features/auth/pages/PasswordResetPage";
@@ -28,8 +31,6 @@ import MyAnnouncementsPage from "./features/organizer/pages/MyAnnouncementsPage"
 import AddAnnouncementPage from "./features/organizer/pages/AddAnnouncementPage";
 import EditAnnouncementPage from "./features/organizer/pages/EditAnnouncementPage";
 import OrganizationProfilePage from "./features/organizer/pages/OrganizationProfilePage";
-import OrganizerAccountPage from "./features/organizer/pages/OrganizerAccountPage";
-
 import AdminLayout from "./features/admin/layouts/AdminLayout";
 import AdminOverviewPage from "./features/admin/pages/AdminOverviewPage";
 import AccountManagementPage from "./features/admin/pages/AccountManagementPage";
@@ -46,6 +47,7 @@ import ModeratorVenueManagementPage from "./features/moderator/pages/ModeratorVe
 import ModeratorAnnouncementReviewPage from "./features/moderator/pages/ModeratorAnnouncementReviewPage";
 import ModeratorOutingModerationPage from "./features/moderator/pages/ModeratorOutingModerationPage";
 import ModeratorReportsModerationPage from "./features/moderator/pages/ModeratorReportsModerationPage";
+import ModeratorAccountSanctionsPage from "./features/moderator/pages/ModeratorAccountSanctionsPage";
 
 import StudentHomePage from "./features/student-home/pages/StudentHomePage";
 import CreateOutingPage from "./features/outings/pages/CreateOutingPage";
@@ -102,17 +104,35 @@ function App() {
     <Routes>
       <Route path="/" element={<RoleHome />} />
 
-      {/* Guest routes */}
-      <Route element={<GuestRoute />}>
-        <Route path="/login" element={<AuthPage />} />
-        <Route path="/signup" element={<AuthPage />} />
-        <Route path="/forgot-password" element={<PasswordResetPage />} />
+      {/* Auth screens share the split photo/glass layout */}
+      <Route element={<AuthLayout />}>
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<AuthPage />} />
+          <Route path="/signup" element={<AuthPage />} />
+          <Route path="/forgot-password" element={<PasswordResetPage />} />
+        </Route>
+
+        <Route path="/verify-email" element={<VerifyEmailRoute />} />
+
+        <Route element={<ProtectedRoute />}>
+          <Route path="/change-password" element={<ChangePasswordPage />} />
+        </Route>
+
+        {/* Dev only: preview auth screens without a backend. Delete when the API is live. */}
+        {import.meta.env.DEV && (
+          <>
+            <Route
+              path="/preview/verify-email"
+              element={<AuthPage previewEmail="you@eng-st.cu.edu.eg" />}
+            />
+            <Route
+              path="/preview/change-password"
+              element={<ChangePasswordPage />}
+            />
+          </>
+        )}
       </Route>
 
-      {/* Email verification */}
-      <Route path="/verify-email" element={<VerifyEmailRoute />} />
-
-      {/* Onboarding */}
       <Route element={<OnboardingRoute />}>
         <Route path="/onboarding/interests" element={<InterestsOnboardingPage />} />
         <Route path="/onboarding/organization" element={<OrganizationSetupPage />} />
@@ -123,16 +143,11 @@ function App() {
       {/* Development previews */}
       {import.meta.env.DEV && (
         <>
-          <Route
-            path="/preview/verify-email"
-            element={<AuthPage previewEmail="you@eng-st.cu.edu.eg" />}
-          />
           <Route path="/preview/interests" element={<InterestsOnboardingPage />} />
           <Route path="/preview/organization" element={<OrganizationSetupPage />} />
           <Route path="/preview/awaiting-approval" element={<AwaitingApprovalPage />} />
           <Route path="/preview/moderator-rejected" element={<ModeratorRejectedPage />} />
-          <Route path="/preview/profile" element={<ProfilePage preview />} />
-          <Route path="/preview/change-password" element={<ChangePasswordPage />} />
+          <Route path="/preview/profile" element={<ProfilePreviewPage />} />
 
           {/* Student previews */}
           <Route path="/student/home" element={<StudentHomePage />} />
@@ -145,7 +160,7 @@ function App() {
             <Route path="announcements/new" element={<AddAnnouncementPage />} />
             <Route path="announcements/:id/edit" element={<EditAnnouncementPage />} />
             <Route path="organization" element={<OrganizationProfilePage />} />
-            <Route path="account" element={<OrganizerAccountPage />} />
+            <Route path="account" element={<Navigate to="/preview/profile" replace />} />
           </Route>
 
           {/* Admin preview */}
@@ -170,9 +185,12 @@ function App() {
             <Route path="announcements" element={<ModeratorAnnouncementReviewPage />} />
             <Route path="outings" element={<ModeratorOutingModerationPage />} />
             <Route path="reports" element={<ModeratorReportsModerationPage />} />
+            <Route path="sanctions" element={<ModeratorAccountSanctionsPage />} />
           </Route>
         </>
       )}
+
+      {/* Pages available only to authenticated, verified users */}
 
       {/* Authenticated routes */}
       <Route element={<ProtectedRoute />}>
@@ -188,10 +206,11 @@ function App() {
           <Route path="/student/saved" element={<SavedOutingsPage />} />
           <Route path="/student/profiles/:studentId" element={<StudentPublicProfilePage />} />
           <Route path="/student/profile" element={<Navigate to="/profile" replace />} />
+          <Route path="/student/quests" element={<StudentQuestsPage />} />
         </Route>
 
-        <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/change-password" element={<ChangePasswordPage />} />
+        <Route path="/profile" element={<LiveProfilePage />} />
+        <Route path="/invitations" element={<InvitationsPage />} />
 
         {/* Admin routes */}
         <Route element={<RoleRoute allowedRoles={["administrator"]} />}>
@@ -217,7 +236,14 @@ function App() {
             <Route path="venues" element={<ModeratorVenueManagementPage />} />
             <Route path="announcements" element={<ModeratorAnnouncementReviewPage />} />
             <Route path="outings" element={<ModeratorOutingModerationPage />} />
-            <Route path="reports" element={<ModeratorReportsModerationPage />} />
+            <Route
+              path="reports"
+              element={<ModeratorReportsModerationPage />}
+            />
+            <Route
+              path="sanctions"
+              element={<ModeratorAccountSanctionsPage />}
+            />
           </Route>
         </Route>
 
@@ -229,7 +255,7 @@ function App() {
             <Route path="announcements/new" element={<AddAnnouncementPage />} />
             <Route path="announcements/:id/edit" element={<EditAnnouncementPage />} />
             <Route path="organization" element={<OrganizationProfilePage />} />
-            <Route path="account" element={<OrganizerAccountPage />} />
+            <Route path="account" element={<Navigate to="/profile" replace />} />
           </Route>
         </Route>
       </Route>

@@ -234,6 +234,7 @@ export async function discoverOutings(
 
   const where = {
     status: "open",
+    removedAt: null,
     ...(availableOutingIds !== undefined
       ? { outingId: { in: availableOutingIds } }
       : {}),
@@ -482,6 +483,7 @@ export async function recommendOutings(
 
   const where = {
     status: "open",
+    removedAt: null,
     startAt: {
       gt: new Date(),
     },
@@ -695,7 +697,9 @@ export async function createOuting(
   };
 }
 
-export async function getOutingDetails(auth: AuthContext, outingId: number) {
+// Reuse one predicate for direct detail and saved/history cards so a bookmark
+// cannot bypass deleted-host, blocking or audience restrictions.
+export function visibleOutingWhere(auth: AuthContext): Prisma.OutingWhereInput {
   const student = auth.user.student;
 
   if (!student) {
@@ -706,9 +710,7 @@ export async function getOutingDetails(auth: AuthContext, outingId: number) {
     );
   }
 
-  const outing = await prisma.outing.findFirst({
-    where: {
-      outingId,
+  return {
       host: { user: { deletedAt: null } },
       OR: [
         { hostStudentId: auth.user.userId },
@@ -750,6 +752,14 @@ export async function getOutingDetails(auth: AuthContext, outingId: number) {
           ],
         },
       ],
+  };
+}
+
+export async function getOutingDetails(auth: AuthContext, outingId: number) {
+  const outing = await prisma.outing.findFirst({
+    where: {
+      outingId,
+      ...visibleOutingWhere(auth),
     },
     select: {
       ...outingDetailsSelect,
@@ -1069,6 +1079,21 @@ export async function cancelOuting(outingId: number, hostStudentId: number) {
     prisma.savedOuting.updateMany({
       where: { outingId, reminderEnabled: true },
       data: { reminderEnabled: false },
+    }),
+    prisma.carpoolRequest.updateMany({
+      where: {
+        requestStatus: { in: ["pending", "accepted"] },
+        ride: { outingId },
+      },
+      data: {
+        requestStatus: "cancelled",
+        passengerContactConsent: false,
+        driverContactConsent: false,
+      },
+    }),
+    prisma.carpoolRide.updateMany({
+      where: { outingId, rideStatus: { not: "cancelled" } },
+      data: { rideStatus: "cancelled" },
     }),
   ]);
 

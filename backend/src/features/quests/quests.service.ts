@@ -1,0 +1,611 @@
+import { prisma } from "../../config/prisma";
+import { AppError } from "../../shared/errors";
+import type { AuthContext } from "../auth/middleware";
+
+const QUEST_TYPES = [
+  "outings_attended",
+  "outings_hosted",
+  "reviews_written",
+  "memories_shared",
+  "comments_written",
+  "interests_explored",
+] as const;
+type QuestType = (typeof QUEST_TYPES)[number];
+
+// Ended quests stay visible for a week so a student can see what was missed
+// instead of the card silently disappearing. Progress is never awarded late.
+const ENDED_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+
+const LEVEL_TITLES = ["Newcomer", "Explorer", "Regular", "Host", "Trailblazer", "Legend"];
+const levelThreshold = (level: number) => 50 * level * (level - 1);
+
+export function levelForPoints(points: number) {
+  let level = 1;
+  while (level < 100 && points >= levelThreshold(level + 1)) level += 1;
+  const spanStart = levelThreshold(level);
+  const spanEnd = levelThreshold(level + 1);
+  return {
+    level,
+    levelTitle: LEVEL_TITLES[Math.min(level - 1, LEVEL_TITLES.length - 1)],
+    pointsIntoLevel: points - spanStart,
+    levelSpan: spanEnd - spanStart,
+    pointsToNextLevel: spanEnd - points,
+  };
+}
+
+/** Badge tier is presentation only; it is derived from the quest's reward. */
+const badgeTier = (rewardPoints: number): "bronze" | "silver" | "gold" =>
+  rewardPoints < 50 ? "bronze" : rewardPoints < 100 ? "silver" : "gold";
+
+const inWindow = (value: Date, startAt: Date, endAt: Date) =>
+  value >= startAt && value <= endAt;
+
+function positiveId(value: unknown, label: string): number {
+  const id = typeof value === "string" && /^[1-9]\d*$/.test(value) ? Number(value) : NaN;
+  if (!Number.isSafeInteger(id)) throw new AppError(400, "VALIDATION_ERROR", `Invalid ${label}`);
+  return id;
+}
+
+function bodyObject(value: unknown, keys: string[]): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+    Object.keys(value).some((key) => !keys.includes(key))) {
+    throw new AppError(400, "VALIDATION_ERROR", "Invalid request body");
+  }
+  return value as Record<string, unknown>;
+}
+
+function textField(value: unknown, label: string, max: number, required = true): string | null {
+  if (value === undefined || value === null) {
+    if (required) throw new AppError(400, "VALIDATION_ERROR", `${label} is required`);
+    return null;
+  }
+  if (typeof value !== "string") throw new AppError(400, "VALIDATION_ERROR", `${label} must be text`);
+  const text = value.trim();
+  if (!text || text.length > max) {
+    throw new AppError(400, "VALIDATION_ERROR", `${label} must be 1–${max} characters`);
+  }
+  return text;
+}
+
+function dateField(value: unknown, label: string): Date {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new AppError(400, "VALIDATION_ERROR", `${label} is required`);
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) throw new AppError(400, "VALIDATION_ERROR", `Invalid ${label}`);
+  return date;
+}
+
+export function questInputFrom(value: unknown) {
+  const body = bodyObject(value, [
+    "questName", "description", "questType", "targetValue", "rewardPoints",
+    "startAt", "endAt", "isEnabled", "badgeId",
+  ]);
+  const questName = textField(body.questName, "Quest name", 150)!;
+  const description = body.description == null ? null : textField(body.description, "Description", 4000, false);
+  if (typeof body.questType !== "string" || !QUEST_TYPES.includes(body.questType as QuestType)) {
+    throw new AppError(400, "VALIDATION_ERROR", `Quest type must be one of: ${QUEST_TYPES.join(", ")}`);
+  }
+  if (!Number.isInteger(body.targetValue) || (body.targetValue as number) < 1 ||
+    (body.targetValue as number) > 1000) {
+    throw new AppError(400, "VALIDATION_ERROR", "Target must be a whole number from 1 to 1000");
+  }
+  if (!Number.isInteger(body.rewardPoints) || (body.rewardPoints as number) < 0 ||
+    (body.rewardPoints as number) > 10000) {
+    throw new AppError(400, "VALIDATION_ERROR", "Reward points must be a whole number from 0 to 10000");
+  }
+  const startAt = dateField(body.startAt, "Start time");
+  const endAt = dateField(body.endAt, "End time");
+  if (endAt <= startAt) throw new AppError(400, "VALIDATION_ERROR", "End time must be after start time");
+  if (body.isEnabled !== undefined && typeof body.isEnabled !== "boolean") {
+    throw new AppError(400, "VALIDATION_ERROR", "isEnabled must be a boolean");
+  }
+  let badgeId: number | null = null;
+  if (body.badgeId !== undefined && body.badgeId !== null) {
+    if (!Number.isInteger(body.badgeId) || (body.badgeId as number) < 1) {
+      throw new AppError(400, "VALIDATION_ERROR", "Invalid badge ID");
+    }
+    badgeId = body.badgeId as number;
+  }
+  return {
+    questName,
+    description,
+    questType: body.questType as QuestType,
+    targetValue: body.targetValue as number,
+    rewardPoints: body.rewardPoints as number,
+    startAt,
+    endAt,
+    isEnabled: body.isEnabled === undefined ? true : body.isEnabled,
+    badgeId,
+  };
+}
+
+export function badgeInputFrom(value: unknown) {
+  const body = bodyObject(value, ["badgeName", "description", "badgeImageUrl"]);
+  const badgeName = textField(body.badgeName, "Badge name", 100)!;
+  const description = body.description == null ? null : textField(body.description, "Description", 2000, false);
+  const badgeImageUrl = body.badgeImageUrl == null
+    ? null : textField(body.badgeImageUrl, "Badge image URL", 2048, false)!;
+  if (badgeImageUrl && !/^https:\/\//i.test(badgeImageUrl)) {
+    throw new AppError(400, "VALIDATION_ERROR", "Badge image URL must use HTTPS");
+  }
+  return { badgeName, description, badgeImageUrl };
+}
+
+export function questEnabledFrom(value: unknown) {
+  const body = bodyObject(value, ["isEnabled"]);
+  if (typeof body.isEnabled !== "boolean") {
+    throw new AppError(400, "VALIDATION_ERROR", "isEnabled must be a boolean");
+  }
+  return body.isEnabled;
+}
+
+const badgeView = (badge: { badgeId: number; badgeName: string; description: string | null; badgeImageUrl: string | null } | null) =>
+  badge ? {
+    id: String(badge.badgeId),
+    name: badge.badgeName,
+    description: badge.description,
+    imageUrl: badge.badgeImageUrl,
+  } : null;
+
+function questState(
+  quest: { isEnabled: boolean; startAt: Date; endAt: Date },
+  now = new Date(),
+): "paused" | "scheduled" | "ended" | "active" {
+  if (!quest.isEnabled) return "paused";
+  if (quest.startAt > now) return "scheduled";
+  if (quest.endAt < now) return "ended";
+  return "active";
+}
+
+export async function listAdminQuests() {
+  const quests = await prisma.quest.findMany({
+    orderBy: [{ startAt: "desc" }, { questId: "desc" }],
+    select: {
+      questId: true, questName: true, description: true, questType: true,
+      targetValue: true, rewardPoints: true, startAt: true, endAt: true, isEnabled: true,
+      badge: { select: { badgeId: true, badgeName: true, description: true, badgeImageUrl: true } },
+      _count: { select: { completions: true } },
+    },
+  });
+  const now = new Date();
+  return quests.map((quest) => ({
+    id: String(quest.questId),
+    name: quest.questName,
+    description: quest.description,
+    questType: quest.questType,
+    targetValue: quest.targetValue,
+    rewardPoints: quest.rewardPoints,
+    startAt: quest.startAt,
+    endAt: quest.endAt,
+    isEnabled: quest.isEnabled,
+    state: questState(quest, now),
+    badge: badgeView(quest.badge),
+    completionCount: quest._count.completions,
+  }));
+}
+
+export async function createQuest(auth: AuthContext, input: ReturnType<typeof questInputFrom>) {
+  if (input.badgeId) {
+    const badge = await prisma.badge.findUnique({ where: { badgeId: input.badgeId }, select: { badgeId: true } });
+    if (!badge) throw new AppError(404, "BADGE_NOT_FOUND", "Badge does not exist");
+  }
+  const quest = await prisma.quest.create({
+    data: { ...input, createdByAdminId: auth.user.userId },
+    select: {
+      questId: true, questName: true, description: true, questType: true,
+      targetValue: true, rewardPoints: true, startAt: true, endAt: true, isEnabled: true,
+      badge: { select: { badgeId: true, badgeName: true, description: true, badgeImageUrl: true } },
+    },
+  });
+  return {
+    id: String(quest.questId),
+    name: quest.questName,
+    description: quest.description,
+    questType: quest.questType,
+    targetValue: quest.targetValue,
+    rewardPoints: quest.rewardPoints,
+    startAt: quest.startAt,
+    endAt: quest.endAt,
+    isEnabled: quest.isEnabled,
+    state: questState(quest),
+    badge: badgeView(quest.badge),
+    completionCount: 0,
+  };
+}
+
+export async function setQuestEnabled(questId: number, isEnabled: boolean) {
+  // F14 simple procedure; route authorization and body validation happen first.
+  const [result] = await prisma.$queryRaw<{ p_found: boolean }[]>`
+    CALL "irl_set_quest_enabled"(${questId}::integer, ${isEnabled}::boolean, NULL::boolean)
+  `;
+  if (!result?.p_found) throw new AppError(404, "QUEST_NOT_FOUND", "Quest does not exist");
+  return { id: String(questId), isEnabled };
+}
+
+export async function listBadges() {
+  const badges = await prisma.badge.findMany({
+    orderBy: { badgeId: "asc" },
+    select: {
+      badgeId: true, badgeName: true, description: true, badgeImageUrl: true,
+      _count: { select: { quests: true } },
+    },
+  });
+  return badges.map((badge) => ({
+    ...badgeView(badge),
+    questCount: badge._count.quests,
+  }));
+}
+
+export async function createBadge(auth: AuthContext, input: ReturnType<typeof badgeInputFrom>) {
+  // F14 simple procedure; the FK still ties each badge to its creator.
+  const [result] = await prisma.$queryRaw<{ p_badge_id: number }[]>`
+    CALL "irl_create_badge"(
+      ${auth.user.userId}::integer,
+      ${input.badgeName}::text,
+      ${input.description}::text,
+      ${input.badgeImageUrl}::text,
+      NULL::integer
+    )
+  `;
+  const badge = await prisma.badge.findUniqueOrThrow({
+    where: { badgeId: result.p_badge_id },
+    select: { badgeId: true, badgeName: true, description: true, badgeImageUrl: true },
+  });
+  return { ...badgeView(badge), questCount: 0 };
+}
+
+type AchievementRows = {
+  attended: { endAt: Date; interestId: number }[];
+  hosted: { endAt: Date }[];
+  reviews: { createdAt: Date }[];
+  memories: { createdAt: Date; outingId: number }[];
+  comments: { createdAt: Date; memoryId: number }[];
+};
+
+/**
+ * One read per source table keeps quest progress a single batch instead of a
+ * query per quest. Counting in JS also lets each quest apply its own window.
+ */
+async function achievementRows(studentId: number): Promise<AchievementRows> {
+  const [attended, hosted, reviews, memories, comments] = await Promise.all([
+    prisma.participation.findMany({
+      where: {
+        studentId,
+        joinStatus: "accepted",
+        attendanceStatus: "attended",
+        outing: { status: "completed" },
+      },
+      select: { outing: { select: { endAt: true, interestId: true } } },
+    }),
+    prisma.outing.findMany({
+      where: { hostStudentId: studentId, status: "completed" },
+      select: { endAt: true },
+    }),
+    prisma.review.findMany({ where: { studentId }, select: { createdAt: true } }),
+    prisma.memory.findMany({ where: { studentId }, select: { createdAt: true, outingId: true } }),
+    prisma.memoryComment.findMany({ where: { studentId }, select: { createdAt: true, memoryId: true } }),
+  ]);
+
+  return {
+    attended: attended.map((row) => row.outing),
+    hosted,
+    reviews,
+    memories,
+    comments,
+  };
+}
+
+function derivedProgress(
+  rows: AchievementRows,
+  type: QuestType,
+  startAt: Date,
+  endAt: Date,
+): number {
+  switch (type) {
+    case "outings_attended":
+      return rows.attended.filter((row) => inWindow(row.endAt, startAt, endAt)).length;
+    case "outings_hosted":
+      return rows.hosted.filter((row) => inWindow(row.endAt, startAt, endAt)).length;
+    case "reviews_written":
+      return rows.reviews.filter((row) => inWindow(row.createdAt, startAt, endAt)).length;
+    case "memories_shared":
+      // Multiple posts on one outing do not create extra rewards.
+      return new Set(
+        rows.memories.filter((row) => inWindow(row.createdAt, startAt, endAt))
+          .map((row) => row.outingId),
+      ).size;
+    case "comments_written":
+      // Repeating comments on the same Memory cannot farm progress.
+      return new Set(
+        rows.comments.filter((row) => inWindow(row.createdAt, startAt, endAt))
+          .map((row) => row.memoryId),
+      ).size;
+    case "interests_explored":
+      return new Set(
+        rows.attended
+          .filter((row) => inWindow(row.endAt, startAt, endAt))
+          .map((row) => row.interestId),
+      ).size;
+    default:
+      return 0;
+  }
+}
+
+async function studentTotals(studentId: number) {
+  const completions = await prisma.questCompletion.findMany({
+    where: { studentId },
+    select: {
+      questId: true,
+      quest: { select: { rewardPoints: true, badgeId: true } },
+    },
+  });
+  const points = completions.reduce((sum, row) => sum + row.quest.rewardPoints, 0);
+  const badges = new Set(
+    completions
+      .map((row) => row.quest.badgeId)
+      .filter((badgeId): badgeId is number => badgeId !== null),
+  ).size;
+
+  return {
+    points,
+    badges,
+    completed: completions.length,
+    completedQuestIds: new Set(completions.map((row) => row.questId)),
+  };
+}
+
+/** Rank is derived over the same active-student totals as the leaderboard. */
+async function studentRank(studentId: number): Promise<number | null> {
+  const [row] = await prisma.$queryRaw<{ rank: number }[]>`
+    WITH totals AS (
+      SELECT qc."studentId", SUM(q."rewardPoints")::integer AS points
+      FROM "QuestCompletion" qc
+      JOIN "Quest" q ON q."questId" = qc."questId"
+      JOIN "User" u ON u."userId" = qc."studentId"
+      WHERE u."deletedAt" IS NULL AND u."accountState" = 'active'
+      GROUP BY qc."studentId"
+    ), ranked AS (
+      SELECT "studentId", points,
+             ROW_NUMBER() OVER (ORDER BY points DESC, "studentId" ASC)::integer AS rank
+      FROM totals
+    )
+    SELECT rank FROM ranked WHERE "studentId" = ${studentId}
+  `;
+
+  return row?.rank ?? null;
+}
+
+/**
+ * Progress is always derived from current records inside the quest window,
+ * never stored. Ended quests stay visible briefly with no claim button.
+ */
+export async function listStudentQuests(auth: AuthContext) {
+  const studentId = auth.user.userId;
+  const now = new Date();
+  const [quests, rows, totals, rank] = await Promise.all([
+    prisma.quest.findMany({
+      where: {
+        isEnabled: true,
+        questType: { in: [...QUEST_TYPES] },
+        startAt: { lte: now },
+        endAt: { gte: new Date(now.getTime() - ENDED_GRACE_MS) },
+      },
+      select: {
+        questId: true, questName: true, description: true, questType: true,
+        targetValue: true, rewardPoints: true, startAt: true, endAt: true,
+        badge: { select: { badgeId: true, badgeName: true, description: true, badgeImageUrl: true } },
+      },
+    }),
+    achievementRows(studentId),
+    studentTotals(studentId),
+    studentRank(studentId),
+  ]);
+
+  const mapped = quests.map((quest) => {
+    const progress = derivedProgress(
+      rows,
+      quest.questType as QuestType,
+      quest.startAt,
+      quest.endAt,
+    );
+    const completed = totals.completedQuestIds.has(quest.questId);
+    const state = now > quest.endAt ? "ended" : "active";
+
+    return {
+      id: String(quest.questId),
+      name: quest.questName,
+      description: quest.description,
+      questType: quest.questType,
+      targetValue: quest.targetValue,
+      rewardPoints: quest.rewardPoints,
+      startAt: quest.startAt,
+      endAt: quest.endAt,
+      progress,
+      completed,
+      canComplete: state === "active" && !completed && progress >= quest.targetValue,
+      state,
+      badge: badgeView(quest.badge),
+    };
+  });
+
+  // Active quests first (soonest deadline), then recent misses.
+  mapped.sort((left, right) => {
+    if (left.state !== right.state) return left.state === "active" ? -1 : 1;
+    return left.state === "active"
+      ? left.endAt.getTime() - right.endAt.getTime()
+      : right.endAt.getTime() - left.endAt.getTime();
+  });
+
+  return {
+    quests: mapped,
+    summary: {
+      totalPoints: totals.points,
+      ...levelForPoints(totals.points),
+      rank,
+      completedQuests: totals.completed,
+      badges: totals.badges,
+    },
+  };
+}
+
+function procedureError(error: unknown): never {
+  const message = error instanceof Error ? error.message : String(error);
+  if (message.includes("QUEST_NOT_FOUND")) {
+    throw new AppError(404, "QUEST_NOT_FOUND", "Quest does not exist");
+  }
+  if (message.includes("QUEST_ALREADY_COMPLETED")) {
+    throw new AppError(409, "QUEST_ALREADY_COMPLETED", "Quest already completed");
+  }
+  if (message.includes("QUEST_INACTIVE")) {
+    throw new AppError(409, "QUEST_INACTIVE", "Quest is not active");
+  }
+  if (message.includes("QUEST_PROGRESS_INCOMPLETE")) {
+    throw new AppError(409, "QUEST_PROGRESS_INCOMPLETE", "Quest target has not been reached");
+  }
+  if (message.includes("STUDENT_NOT_ELIGIBLE") || message.includes("QUEST_TYPE_UNSUPPORTED")) {
+    throw new AppError(409, "QUEST_NOT_ELIGIBLE", "Quest cannot be completed by this account");
+  }
+  throw error;
+}
+
+export async function completeQuest(auth: AuthContext, questId: number) {
+  let result: { p_completed_at: Date; p_reward_points: number; p_badge_id: number | null } | undefined;
+  try {
+    // F14: the procedure re-checks eligibility and progress under a quest row
+    // lock, then inserts the completion once. The composite primary key is a
+    // second guard against concurrent awards.
+    [result] = await prisma.$queryRaw<
+      { p_completed_at: Date; p_reward_points: number; p_badge_id: number | null }[]
+    >`CALL "irl_complete_quest"(
+      ${auth.user.userId}::integer,
+      ${questId}::integer,
+      NULL::timestamptz,
+      NULL::integer,
+      NULL::integer
+    )`;
+  } catch (error) {
+    procedureError(error);
+  }
+  const quest = await prisma.quest.findUniqueOrThrow({
+    where: { questId },
+    select: { badge: { select: { badgeId: true, badgeName: true, description: true, badgeImageUrl: true } } },
+  });
+  return {
+    questId: String(questId),
+    completedAt: result!.p_completed_at,
+    rewardPoints: result!.p_reward_points,
+    badge: badgeView(quest.badge),
+  };
+}
+
+export async function listEarnedBadges(auth: AuthContext) {
+  const rows = await prisma.questCompletion.findMany({
+    where: { studentId: auth.user.userId, quest: { badgeId: { not: null } } },
+    orderBy: { completedAt: "asc" },
+    select: {
+      completedAt: true,
+      quest: {
+        select: {
+          questName: true,
+          rewardPoints: true,
+          badge: { select: {
+            badgeId: true, badgeName: true, description: true, badgeImageUrl: true,
+          } },
+        },
+      },
+    },
+  });
+
+  // Two quests may award the same badge; the badge wall shows it once, with
+  // the earliest award date. The leaderboard already counts distinct badges.
+  const seen = new Set<number>();
+  const badges: Record<string, unknown>[] = [];
+  for (const row of rows) {
+    const badge = row.quest.badge;
+    if (!badge || seen.has(badge.badgeId)) continue;
+    seen.add(badge.badgeId);
+    badges.push({
+      ...badgeView(badge),
+      tier: badgeTier(row.quest.rewardPoints),
+      questName: row.quest.questName,
+      earnedAt: row.completedAt,
+    });
+  }
+
+  return badges;
+}
+
+type LeaderboardTotals = { studentId: number; points: number; badges: number; rank: number };
+
+export async function questLeaderboard(auth: AuthContext) {
+  // Totals include every recorded completion, including paused or ended
+  // quests: earned points are history, not a live quest state. Deleted and
+  // inactive students are excluded, matching the account-visibility rules.
+  const [rows, meRows] = await Promise.all([
+    prisma.$queryRaw<LeaderboardTotals[]>`
+      WITH totals AS (
+        SELECT qc."studentId", SUM(q."rewardPoints")::integer AS points,
+               COUNT(DISTINCT q."badgeId")::integer AS badges
+        FROM "QuestCompletion" qc
+        JOIN "Quest" q ON q."questId" = qc."questId"
+        JOIN "User" u ON u."userId" = qc."studentId"
+        WHERE u."deletedAt" IS NULL AND u."accountState" = 'active'
+        GROUP BY qc."studentId"
+      ), ranked AS (
+        SELECT "studentId", points, badges,
+               ROW_NUMBER() OVER (ORDER BY points DESC, "studentId" ASC)::integer AS rank
+        FROM totals
+      )
+      SELECT * FROM ranked ORDER BY rank LIMIT 20
+    `,
+    prisma.$queryRaw<LeaderboardTotals[]>`
+      WITH totals AS (
+        SELECT qc."studentId", SUM(q."rewardPoints")::integer AS points,
+               COUNT(DISTINCT q."badgeId")::integer AS badges
+        FROM "QuestCompletion" qc
+        JOIN "Quest" q ON q."questId" = qc."questId"
+        JOIN "User" u ON u."userId" = qc."studentId"
+        WHERE u."deletedAt" IS NULL AND u."accountState" = 'active'
+        GROUP BY qc."studentId"
+      ), ranked AS (
+        SELECT "studentId", points, badges,
+               ROW_NUMBER() OVER (ORDER BY points DESC, "studentId" ASC)::integer AS rank
+        FROM totals
+      )
+      SELECT * FROM ranked WHERE "studentId" = ${auth.user.userId}
+    `,
+  ]);
+
+  const users = await prisma.user.findMany({
+    where: {
+      userId: {
+        in: [...rows.map((row) => row.studentId), auth.user.userId],
+      },
+    },
+    select: { userId: true, fullName: true },
+  });
+  const names = new Map(users.map((user) => [user.userId, user.fullName]));
+
+  const me = meRows[0];
+  return {
+    leaderboard: rows.map((row) => ({
+      rank: row.rank,
+      student: { id: String(row.studentId), fullName: names.get(row.studentId) ?? "Student" },
+      points: row.points,
+      badges: row.badges,
+      ...levelForPoints(row.points),
+    })),
+    me: me
+      ? {
+          rank: me.rank,
+          points: me.points,
+          badges: me.badges,
+          student: { id: String(me.studentId), fullName: names.get(me.studentId) ?? "Student" },
+          ...levelForPoints(me.points),
+        }
+      : null,
+  };
+}
+
+export const questIdFrom = (value: unknown) => positiveId(value, "quest ID");

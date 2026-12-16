@@ -1,83 +1,215 @@
+import { useEffect, useState } from "react";
+
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
-import BackendSupportNotice from "../../admin/components/BackendSupportNotice";
 import DataTable, {
   type DataTableColumn,
 } from "../../admin/components/DataTable";
+import Modal from "../../admin/components/Modal";
+import Notice from "../../admin/components/Notice";
+import { StatusBadge } from "../../admin/components/StatusBadge";
+import { formatAdminDate } from "../../admin/utils/formatAdminDate";
+import { getApiError } from "../../../shared/utils/getErrorMessage";
+import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
+import {
+  getModeratorOuting,
+  listModeratorOutings,
+  removeModeratorOuting,
+  restoreModeratorOuting,
+  type ModeratorOuting,
+  type ModeratorOutingDetail,
+  type ModeratorOutingPage,
+  type ModeratorOutingStateFilter,
+} from "../api/moderator.api";
 
 import "../../admin/pages/admin-pages.css";
 
-interface OutingRow {
-  id: string;
-  title: string;
-  host: string;
-  venue: string;
-  interest: string;
-  startAt: string;
-  endAt: string;
-  capacity: number;
-  status: string;
-}
-
-const columns: DataTableColumn<OutingRow>[] = [
-  {
-    key: "title",
-    header: "Outing title",
-    render: (outing) => (
-      <span className="admin-table__primary">{outing.title}</span>
-    ),
-  },
-  {
-    key: "host",
-    header: "Host",
-    render: (outing) => (
-      <span className="admin-table__secondary">{outing.host}</span>
-    ),
-  },
-  {
-    key: "venue",
-    header: "Venue",
-    render: (outing) => (
-      <span className="admin-table__secondary">{outing.venue}</span>
-    ),
-  },
-  {
-    key: "interest",
-    header: "Interest",
-    render: (outing) => (
-      <span className="admin-table__secondary">{outing.interest}</span>
-    ),
-  },
-  {
-    key: "startAt",
-    header: "Starts",
-    render: (outing) => (
-      <span className="admin-table__secondary">{outing.startAt}</span>
-    ),
-  },
-  {
-    key: "endAt",
-    header: "Ends",
-    render: (outing) => (
-      <span className="admin-table__secondary">{outing.endAt}</span>
-    ),
-  },
-  {
-    key: "capacity",
-    header: "Capacity",
-    render: (outing) => (
-      <span className="admin-table__secondary">{outing.capacity}</span>
-    ),
-  },
-  {
-    key: "status",
-    header: "Status",
-    render: (outing) => (
-      <span className="admin-table__secondary">{outing.status}</span>
-    ),
-  },
-];
+type RemoveTarget = { id: string; title: string } | null;
 
 function ModeratorOutingModerationPage() {
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<ModeratorOutingStateFilter>("all");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<ModeratorOutingPage | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [selected, setSelected] = useState<ModeratorOutingDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState<RemoveTarget>(null);
+  const [reason, setReason] = useState("");
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const debouncedSearch = useDebouncedValue(search, 300);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setIsLoading(true);
+      setError(null);
+      void listModeratorOutings({
+        search: debouncedSearch,
+        status,
+        from,
+        to,
+        page,
+      })
+        .then((result) => {
+          if (active) setData(result);
+        })
+        .catch((caught: unknown) => {
+          if (active) {
+            setData(null);
+            setError(getApiError(caught).message);
+          }
+        })
+        .finally(() => {
+          if (active) setIsLoading(false);
+        });
+    });
+    return () => {
+      active = false;
+    };
+  }, [debouncedSearch, status, from, to, page, revision]);
+
+  async function openDetails(outing: ModeratorOuting) {
+    setSelected(null);
+    setDetailLoading(true);
+    setNotice(null);
+    setActionError(null);
+    try {
+      setSelected(await getModeratorOuting(outing.id));
+    } catch (caught) {
+      setError(getApiError(caught).message);
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  async function confirmRemove() {
+    if (!removeTarget || actionBusy) return;
+    if (!reason.trim()) {
+      setActionError("A removal reason is required.");
+      return;
+    }
+    setActionBusy(true);
+    setActionError(null);
+    try {
+      await removeModeratorOuting(removeTarget.id, reason.trim());
+      setNotice(`“${removeTarget.title}” was removed from discovery.`);
+      setRemoveTarget(null);
+      setReason("");
+      setSelected(null);
+      setRevision((value) => value + 1);
+    } catch (caught) {
+      setActionError(getApiError(caught).message);
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function restore(outing: ModeratorOutingDetail) {
+    if (actionBusy) return;
+    setActionBusy(true);
+    setActionError(null);
+    try {
+      await restoreModeratorOuting(outing.id);
+      setNotice(`“${outing.title}” was restored.`);
+      setSelected(null);
+      setRevision((value) => value + 1);
+    } catch (caught) {
+      setActionError(getApiError(caught).message);
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  const columns: DataTableColumn<ModeratorOuting>[] = [
+    {
+      key: "title",
+      header: "Outing title",
+      width: "20%",
+      minWidth: 170,
+      render: (outing) => (
+        <span className="admin-table__primary">{outing.title}</span>
+      ),
+    },
+    {
+      key: "host",
+      header: "Host",
+      width: "13%",
+      minWidth: 120,
+      render: (outing) => (
+        <span className="admin-table__secondary">{outing.host.fullName}</span>
+      ),
+    },
+    {
+      key: "venue",
+      header: "Venue",
+      width: "16%",
+      minWidth: 140,
+      render: (outing) => (
+        <span className="admin-table__secondary">{outing.venue.name}</span>
+      ),
+    },
+    {
+      key: "interest",
+      header: "Interest",
+      width: "13%",
+      minWidth: 110,
+      render: (outing) => (
+        <span className="admin-table__secondary">{outing.interest.name}</span>
+      ),
+    },
+    {
+      key: "start",
+      header: "Starts",
+      width: "12%",
+      nowrap: true,
+      render: (outing) => (
+        <span className="admin-table__secondary">
+          {formatAdminDate(outing.startAt)}
+        </span>
+      ),
+    },
+    {
+      key: "participants",
+      header: "Participants",
+      width: "10%",
+      nowrap: true,
+      render: (outing) => `${outing.participantCount}/${outing.capacity}`,
+    },
+    {
+      key: "state",
+      header: "State",
+      width: "9%",
+      nowrap: true,
+      render: (outing) => (
+        <StatusBadge tone={outing.removed ? "danger" : "neutral"}>
+          {outing.state}
+        </StatusBadge>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      nowrap: true,
+      render: (outing) => (
+        <button
+          type="button"
+          className="admin-button admin-button--small"
+          onClick={() => void openDetails(outing)}
+        >
+          View
+        </button>
+      ),
+    },
+  ];
+
   return (
     <section className="admin-page">
       <AdminPageHeader
@@ -86,56 +218,320 @@ function ModeratorOutingModerationPage() {
             Outing <em>moderation</em>
           </>
         }
+        description={
+          <p>
+            Monitor all outings without student audience filters, inspect the
+            host and venue, and remove content with an auditable reason.
+          </p>
+        }
       />
 
-      <BackendSupportNotice
-        title="Outing moderation is not available yet"
-        items={[
-          "List outings for moderators, including completed and cancelled outings.",
-          "Search by title or host and filter by venue, status or date.",
-          "Open an outing's full details and related reports.",
-          "Remove an outing with a mandatory reason.",
-          "Restore a removed outing if that workflow is supported.",
-        ]}
-      >
-        <p>
-          Outing routes currently require the student role, and there is no
-          moderator outing endpoint yet.
-        </p>
-      </BackendSupportNotice>
+      {notice && <Notice tone="success" title="Outing updated">{notice}</Notice>}
 
       <div className="admin-toolbar">
         <label className="admin-field">
           <span>Search outings</span>
           <input
             type="search"
-            placeholder="Outing search is unavailable for moderators"
-            disabled
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            placeholder="Search by title, venue or interest"
+            maxLength={150}
+            autoComplete="off"
           />
         </label>
 
         <label className="admin-field">
-          <span>Outing status</span>
-          <select disabled defaultValue="unavailable">
-            <option value="unavailable">Unavailable</option>
+          <span>Outing state</span>
+          <select
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value as ModeratorOutingStateFilter);
+              setPage(1);
+            }}
+          >
+            <option value="all">All states</option>
+            <option value="open">Open</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="completed">Completed</option>
+            <option value="removed">Removed</option>
           </select>
         </label>
 
         <label className="admin-field">
-          <span>Date range</span>
-          <input type="date" disabled />
+          <span>From</span>
+          <input
+            type="date"
+            value={from}
+            onChange={(event) => {
+              setFrom(event.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
+
+        <label className="admin-field">
+          <span>To</span>
+          <input
+            type="date"
+            value={to}
+            onChange={(event) => {
+              setTo(event.target.value);
+              setPage(1);
+            }}
+          />
         </label>
       </div>
 
+      {error && (
+        <Notice tone="error" title="Couldn't load outings">
+          {error}{" "}
+          <button
+            type="button"
+            className="admin-link-button"
+            onClick={() => setRevision((value) => value + 1)}
+          >
+            Try again
+          </button>
+        </Notice>
+      )}
+
       <DataTable
         columns={columns}
-        rows={[]}
+        rows={data?.outings ?? []}
         getRowKey={(outing) => outing.id}
-        caption="Outing moderation queue"
-        emptyTitle="Outing data is unavailable"
-        emptyMessage="The backend does not expose a moderator outing list yet."
-        minWidth={1180}
+        isLoading={isLoading}
+        caption="Moderator outing list"
+        emptyTitle={error ? "Outings are unavailable" : "No outings found"}
+        emptyMessage={
+          error
+            ? "Use the retry action above to load the list again."
+            : "Try a different search, state or date range."
+        }
+        minWidth={1100}
       />
+
+      {data && (
+        <div className="admin-table-footer">
+          <span className="admin-table-meta">
+            Showing {data.outings.length} of {data.total} outings
+          </span>
+          <div className="admin-table__actions">
+            <button
+              type="button"
+              className="admin-button admin-button--small"
+              disabled={isLoading || page === 1}
+              onClick={() => setPage((value) => value - 1)}
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              className="admin-button admin-button--small"
+              disabled={isLoading || !data.hasMore}
+              onClick={() => setPage((value) => value + 1)}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
+
+      {detailLoading && <p role="status">Loading outing details…</p>}
+
+      {selected && !detailLoading && (
+        <Modal
+          title={selected.title}
+          description={`${selected.venue.name} · ${selected.interest.name}`}
+          onClose={() => setSelected(null)}
+          size="lg"
+          footer={
+            <>
+              <button type="button" className="admin-button" onClick={() => setSelected(null)}>
+                Close
+              </button>
+              {selected.removed ? (
+                <button
+                  type="button"
+                  className="admin-button admin-button--primary"
+                  disabled={actionBusy}
+                  onClick={() => void restore(selected)}
+                >
+                  Restore
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="admin-button admin-button--danger"
+                  disabled={actionBusy}
+                  onClick={() => {
+                    setActionError(null);
+                    setReason("");
+                    setRemoveTarget({ id: selected.id, title: selected.title });
+                  }}
+                >
+                  Remove
+                </button>
+              )}
+            </>
+          }
+        >
+          {actionError && (
+            <Notice tone="error" title="Couldn't complete the action">
+              {actionError}
+            </Notice>
+          )}
+          <div className="admin-detail-grid">
+            <div className="admin-detail">
+              <span className="admin-detail__label">Host</span>
+              <span className="admin-detail__value">
+                {selected.host.fullName} ({selected.host.email})
+              </span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Host account state</span>
+              <span className="admin-detail__value">{selected.host.accountState}</span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">State</span>
+              <span className="admin-detail__value">
+                <StatusBadge tone={selected.removed ? "danger" : "neutral"}>
+                  {selected.state}
+                </StatusBadge>
+              </span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Participants</span>
+              <span className="admin-detail__value">
+                {selected.participantCount}/{selected.capacity}
+              </span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Starts</span>
+              <span className="admin-detail__value">
+                {formatAdminDate(selected.startAt)}
+              </span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Ends</span>
+              <span className="admin-detail__value">
+                {formatAdminDate(selected.endAt)}
+              </span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Budget per person</span>
+              <span className="admin-detail__value">
+                {selected.budgetPerPerson ?? "—"}
+              </span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Audience</span>
+              <span className="admin-detail__value">
+                {selected.audienceGender} · years {selected.minAcademicYear ?? "any"}–
+                {selected.maxAcademicYear ?? "any"}
+              </span>
+            </div>
+            <div className="admin-detail admin-detail--full">
+              <span className="admin-detail__label">Venue</span>
+              <span className="admin-detail__value">
+                {selected.venue.name} · {selected.venue.address}
+              </span>
+            </div>
+            <div className="admin-detail admin-detail--full">
+              <span className="admin-detail__label">Description</span>
+              <span className="admin-detail__value">{selected.description}</span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Reports</span>
+              <span className="admin-detail__value">{selected.reportCount}</span>
+            </div>
+            {selected.removed && (
+              <>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Removed by</span>
+                  <span className="admin-detail__value">
+                    {selected.removedBy
+                      ? `${selected.removedBy.fullName} (#${selected.removedBy.id})`
+                      : "—"}
+                  </span>
+                </div>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Removed at</span>
+                  <span className="admin-detail__value">
+                    {formatAdminDate(selected.removedAt)}
+                  </span>
+                </div>
+                <div className="admin-detail admin-detail--full">
+                  <span className="admin-detail__label">Removal reason</span>
+                  <span className="admin-detail__value">
+                    {selected.removalReason ?? "—"}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+        </Modal>
+      )}
+
+      {removeTarget && (
+        <Modal
+          title={`Remove “${removeTarget.title}”?`}
+          description="The outing is hidden from discovery and new joins are rejected. Its history is kept."
+          onClose={() => {
+            if (!actionBusy) setRemoveTarget(null);
+          }}
+          footer={
+            <>
+              <button
+                type="button"
+                className="admin-button"
+                disabled={actionBusy}
+                onClick={() => setRemoveTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="moderator-outing-remove-form"
+                className="admin-button admin-button--danger"
+                disabled={actionBusy}
+              >
+                {actionBusy ? "Removing…" : "Confirm removal"}
+              </button>
+            </>
+          }
+        >
+          <form
+            id="moderator-outing-remove-form"
+            className="admin-modal-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void confirmRemove();
+            }}
+          >
+            <label className="admin-field" htmlFor="outing-remove-reason">
+              <span>Reason (required)</span>
+              <textarea
+                id="outing-remove-reason"
+                value={reason}
+                rows={4}
+                maxLength={2000}
+                required
+                disabled={actionBusy}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </label>
+            {actionError && (
+              <Notice tone="error" title="Couldn't remove outing">
+                {actionError}
+              </Notice>
+            )}
+          </form>
+        </Modal>
+      )}
     </section>
   );
 }

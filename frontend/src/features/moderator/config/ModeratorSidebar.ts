@@ -39,8 +39,16 @@ export const moderatorPages: AdminPageConfig[] = [
     title: "Reports & Moderation",
     navLabel: "Reports & Moderation",
     description:
-      "Review reports, record moderation decisions and manage account sanctions.",
+      "Review reports for accounts, outings and announcements, and follow the sanction history.",
     icon: "reports",
+  },
+  {
+    path: "/moderator/sanctions",
+    title: "Account Sanctions",
+    navLabel: "Account Sanctions",
+    description:
+      "Search the account directory and issue a standalone sanction.",
+    icon: "users",
   },
 ];
 

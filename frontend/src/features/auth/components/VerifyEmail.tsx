@@ -11,8 +11,6 @@ import {
 } from "../utils/cooldownStore";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import OtpInput from "./OtpInput";
-import "./AuthForm.css";
-import "./VerifyEmail.css";
 
 const CODE_LENGTH = 6;
 const FALLBACK_RESEND_SECONDS = 60;
@@ -164,15 +162,15 @@ function VerifyEmail({ email, initialDeliveryFailed = false }: Props) {
       : "Resend code";
 
   return (
-    <div className="verify">
-      <h1>Check your email</h1>
-      <p className="form-intro">
+    <div>
+      <h1 className="auth-title">Check your email</h1>
+      <p className="auth-lead">
         Enter the 6-digit code we sent to {email}.
       </p>
 
       <form ref={formRef} onSubmit={handleSubmit} noValidate>
-        <div className="form-field">
-          <label htmlFor="code-1" id="code-label">
+        <div className="auth-field">
+          <label className="auth-label" htmlFor="code-1" id="code-label">
             Verification code
           </label>
           <OtpInput
@@ -186,14 +184,14 @@ function VerifyEmail({ email, initialDeliveryFailed = false }: Props) {
             shakeKey={shakeKey}
           />
           {codeError && (
-            <p className="form-field__error" id="code-error">
+            <p className="auth-error" id="code-error" role="alert">
               {codeError}
             </p>
           )}
         </div>
 
         <button
-          className="form-submit"
+          className="auth-btn"
           type="submit"
           disabled={verifying || sending || attemptsExhausted}
         >
@@ -201,27 +199,27 @@ function VerifyEmail({ email, initialDeliveryFailed = false }: Props) {
         </button>
 
         {error && (
-          <p className="form-message form-message--err" role="alert">
+          <p className="auth-alert" role="alert">
             {error}
           </p>
         )}
         {notice && (
-          <p className="form-message form-message--ok" role="status">
+          <p className="auth-alert auth-alert--ok" role="status">
             {notice}
           </p>
         )}
       </form>
 
-      <div className="form-actions-row">
+      <div className="auth-actions">
         <button
           type="button"
-          className="link"
+          className="auth-link"
           onClick={handleResend}
           disabled={verifying || sending || cooldown.isCoolingDown}
         >
           {resendLabel}
         </button>
-        <button type="button" className="link" onClick={handleLogout}>
+        <button type="button" className="auth-link" onClick={handleLogout}>
           Log out
         </button>
       </div>

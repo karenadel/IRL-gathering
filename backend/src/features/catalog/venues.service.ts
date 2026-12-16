@@ -7,8 +7,16 @@ type VenueCreator = {
   adminId?: number;
 };
 
-// student can search for venues it'll get matched partially and case insensitive during creating an outing.
-export async function getVenues(rawSearch: unknown) {
+type VenueSearchOptions = {
+  searchExactAddress?: boolean;
+};
+
+// Student searches use only public venue fields. Administrators may also
+// search the exact address while managing the catalog.
+export async function getVenues(
+  rawSearch: unknown,
+  options: VenueSearchOptions = {},
+) {
   if (rawSearch !== undefined && typeof rawSearch !== "string") {
     throw new AppError(400, "INVALID_SEARCH", "Search must be a string");
   }
@@ -39,12 +47,16 @@ export async function getVenues(rawSearch: unknown) {
                 mode: "insensitive",
               },
             },
-            {
-              address: {
-                contains: search,
-                mode: "insensitive",
-              },
-            },
+            ...(options.searchExactAddress
+              ? [
+                  {
+                    address: {
+                      contains: search,
+                      mode: "insensitive" as const,
+                    },
+                  },
+                ]
+              : []),
           ],
         }
       : undefined,
@@ -57,6 +69,8 @@ export async function getVenues(rawSearch: unknown) {
       venueId: true,
       venueName: true,
       generalArea: true,
+      // Kept internal because the administrator catalog needs these fields.
+      // The verified-student route deliberately omits them from its response.
       address: true,
       locationLink: true,
     },

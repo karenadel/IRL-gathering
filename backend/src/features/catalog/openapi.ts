@@ -30,9 +30,18 @@ export const catalogOpenApiSchemas = {
       locationLink: { type: "string", nullable: true },
     },
   },
+  VenueSummary: {
+    type: "object",
+    required: ["id", "name", "generalArea"],
+    properties: {
+      id: { type: "string" },
+      name: { type: "string" },
+      generalArea: { type: "string", nullable: true },
+    },
+  },
 } as const;
 
-const venueCollectionPath = (roles: string) => ({
+const venueCollectionPath = (roles: string, listSchema: string) => ({
   get: {
     tags: ["Catalog"],
     summary: `Search venues (${roles})`,
@@ -53,7 +62,7 @@ const venueCollectionPath = (roles: string) => ({
           properties: {
             venues: {
               type: "array",
-              items: { $ref: "#/components/schemas/Venue" },
+              items: { $ref: listSchema },
             },
           },
         }),
@@ -175,6 +184,23 @@ export const catalogOpenApiPaths = {
       },
     },
   },
+  "/api/admin/interests/{id}": {
+    delete: {
+      tags: ["Catalog"],
+      summary: "Delete an unused official interest",
+      description: "Verified administrator only. Student-created custom interests remain under their creator's control. An interest selected by any student or referenced by any outing cannot be deleted; history is preserved.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "id", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: {
+        "204": { description: "Official interest deleted" },
+        "400": errorResponse("Invalid interest ID"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified administrator required or interest is student-created"),
+        "404": errorResponse("Interest not found"),
+        "409": errorResponse("Interest is in use"),
+      },
+    },
+  },
   "/api/interests/custom/{interestId}": {
     delete: {
       tags: ["Catalog"],
@@ -197,6 +223,29 @@ export const catalogOpenApiPaths = {
       },
     },
   },
-  "/api/venues": venueCollectionPath("verified student"),
-  "/api/admin/venues": venueCollectionPath("administrator"),
+  "/api/venues": venueCollectionPath(
+    "verified student",
+    "#/components/schemas/VenueSummary",
+  ),
+  "/api/admin/venues": venueCollectionPath(
+    "administrator",
+    "#/components/schemas/Venue",
+  ),
+  "/api/admin/venues/{id}": {
+    delete: {
+      tags: ["Catalog"],
+      summary: "Delete a venue not used by any outing",
+      description: "Administrator only. Outing history is preserved: a referenced venue cannot be deleted, even if the outing is cancelled or completed.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "id", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: {
+        "204": { description: "Venue deleted" },
+        "400": errorResponse("Invalid venue ID"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Administrator required"),
+        "404": errorResponse("Venue not found"),
+        "409": errorResponse("Venue is used by an outing"),
+      },
+    },
+  },
 } as const;

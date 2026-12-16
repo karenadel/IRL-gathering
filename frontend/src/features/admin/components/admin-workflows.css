@@ -1,0 +1,309 @@
+/* ==========================================================================
+   Workflow surfaces for newer admin and moderator screens.
+   Built on the same brand tokens as admin-ui.css and admin-modal.css:
+   plum, berry, pink, lavender and cream with soft gradients and glass.
+   ========================================================================== */
+
+/* ---------- preview labels and cards ---------- */
+
+.admin-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid rgba(201, 181, 224, 0.72);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(238, 231, 242, 0.9), rgba(255, 192, 222, 0.42));
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--berry-700);
+}
+
+.admin-preview-ribbon {
+  margin-bottom: 14px;
+}
+
+.admin-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+}
+
+.admin-preview-card {
+  position: relative;
+  padding: 17px 19px;
+  border: 1px solid rgba(124, 14, 68, 0.1);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 192, 222, 0.3), transparent 52%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.95), rgba(251, 247, 239, 0.86));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 4px 16px rgba(40, 20, 33, 0.05);
+}
+
+.admin-preview-card--lavender {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(201, 181, 224, 0.44), transparent 54%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.95), rgba(243, 238, 247, 0.9));
+}
+
+.admin-preview-card--cream {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 244, 222, 0.85), transparent 56%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.94), rgba(251, 247, 239, 0.9));
+}
+
+.admin-preview-card--spaced {
+  margin-top: 16px;
+}
+
+.admin-preview-card p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.admin-preview-card__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 10.5px/1 var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--berry-500);
+}
+
+.admin-preview-card h3 {
+  margin: 8px 0 10px;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 21px;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+  color: var(--plum-950);
+}
+
+.admin-preview-facts {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+}
+
+.admin-preview-fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 12.5px;
+}
+
+.admin-preview-fact dt {
+  color: var(--text-muted);
+}
+
+.admin-preview-fact dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  color: var(--plum-900);
+  overflow-wrap: anywhere;
+}
+
+.admin-preview-empty {
+  padding: 22px 18px;
+  border: 1px dashed rgba(124, 14, 68, 0.24);
+  border-radius: 15px;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.72), rgba(247, 229, 232, 0.32));
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.admin-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* ---------- history chips ---------- */
+
+.admin-history-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.admin-history-chip {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 16px 13px;
+  border: 1px solid rgba(67, 20, 44, 0.08);
+  border-radius: var(--admin-radius-md, 15px);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.96), rgba(251, 247, 239, 0.88));
+  box-shadow: var(--admin-shadow-xs, 0 1px 2px rgba(40, 20, 33, 0.04));
+}
+
+.admin-history-chip::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 3px;
+  border-radius: 0 0 999px 999px;
+  background: linear-gradient(90deg, var(--berry-700), var(--berry-500), var(--lavender-400));
+  opacity: 0.78;
+}
+
+.admin-history-chip--pink {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.96), rgba(247, 229, 232, 0.9));
+}
+
+.admin-history-chip--lavender {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.96), rgba(238, 231, 242, 0.92));
+}
+
+.admin-history-chip--cream {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.96), rgba(255, 244, 222, 0.8));
+}
+
+.admin-history-chip--warning::after {
+  background: linear-gradient(90deg, #b7791f, #e0a84b);
+}
+
+.admin-history-chip--danger::after {
+  background: linear-gradient(90deg, #b3261e, #d86596);
+}
+
+.admin-history-chip--success::after {
+  background: linear-gradient(90deg, #2f7a5a, #5cae89);
+}
+
+.admin-history-chip__value {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--plum-950);
+}
+
+.admin-history-chip__label {
+  display: block;
+  margin-top: 8px;
+  font: 600 10.5px/1.2 var(--font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.admin-history-filters {
+  align-items: flex-end;
+}
+
+.admin-history-filters .admin-field--check {
+  min-width: 160px;
+}
+
+.admin-field--check {
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  border: 1px solid rgba(67, 20, 44, 0.12);
+  border-radius: var(--admin-radius-sm, 11px);
+  background: rgba(255, 255, 255, 0.86);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--plum-900);
+}
+
+.admin-field--check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--berry-700);
+}
+
+.admin-table__reason {
+  display: block;
+  max-width: 26ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- live stat extras ---------- */
+
+.admin-stat--live::before {
+  background: linear-gradient(90deg, var(--berry-700), var(--berry-500), var(--lavender-400));
+}
+
+.admin-stat__live-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.admin-stat__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(124, 14, 68, 0.12);
+  background: rgba(255, 255, 255, 0.72);
+  font: 600 10.5px/1 var(--font-body);
+  color: var(--plum-700);
+}
+
+.admin-stat__pill strong {
+  color: var(--berry-700);
+}
+
+.admin-stat__pill--lavender {
+  border-color: rgba(201, 181, 224, 0.72);
+  background: rgba(238, 231, 242, 0.78);
+}
+
+.admin-stat__pill--cream {
+  border-color: rgba(224, 168, 75, 0.28);
+  background: rgba(255, 244, 222, 0.72);
+}
+
+.admin-stat__pill--danger {
+  border-color: rgba(179, 38, 30, 0.2);
+  background: rgba(249, 222, 220, 0.6);
+}
+
+.admin-stat__pill--success {
+  border-color: rgba(47, 122, 90, 0.22);
+  background: rgba(227, 241, 234, 0.72);
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 720px) {
+  .admin-history-stats {
+    grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  }
+
+  .admin-preview-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-history-chip,
+  .admin-preview-card {
+    transition: none;
+  }
+}

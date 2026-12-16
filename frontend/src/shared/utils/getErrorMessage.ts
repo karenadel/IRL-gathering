@@ -102,6 +102,10 @@ function friendlyMessage(
     return "We couldn't send the email right now. Please try again in a moment.";
   }
 
+  if (code === "ROLE_HISTORY_CONFLICT") {
+    return "This account has activity tied to its current role, so the switch was refused. The account and invitation are unchanged.";
+  }
+
   if (status === 401) {
     if (code === "INVALID_CREDENTIALS") {
       return backendMessage ?? "Email or password is incorrect.";
