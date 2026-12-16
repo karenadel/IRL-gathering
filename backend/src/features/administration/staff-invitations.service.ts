@@ -41,11 +41,6 @@ export function invitationStatusFilter(value: unknown): InvitationStatus | "all"
   return status as InvitationStatus | "all";
 }
 
-function isForeignKeyViolation(error: unknown) {
-  return typeof error === "object" && error !== null && "code" in error &&
-    (error.code === "P2003" || error.code === "23503");
-}
-
 function isUniqueViolation(error: unknown) {
   return typeof error === "object" && error !== null && "code" in error &&
     (error.code === "P2002" || error.code === "23505");
@@ -169,12 +164,7 @@ export async function declineInvitation(auth: AuthContext, invitationId: number)
   return { id: String(invitationId), status: "declined" };
 }
 
-/**
- * Accepting changes one active role. The database's exactly-one-subtype
- * constraint means old subtype rows can only be removed when no historical
- * activity references them; otherwise the transaction safely reports a
- * conflict and leaves the account and invitation unchanged.
- */
+/** Accepting changes one active role without discarding historical subtype rows. */
 export async function acceptInvitation(auth: AuthContext, invitationId: number) {
   const userId = auth.user.userId;
   return prisma.$transaction(async (tx) => {
@@ -192,8 +182,7 @@ export async function acceptInvitation(auth: AuthContext, invitationId: number) 
       throw new AppError(409, "INVITATION_NOT_PENDING", "Invitation is no longer pending");
     }
 
-    // Match auth/subtype locking order: the User row is locked before its
-    // subtype row is replaced, so a concurrent role mutation serializes here.
+    // Match auth/subtype locking order: serialize the role change on User.
     await tx.$queryRaw`SELECT "userId" FROM "User" WHERE "userId" = ${userId}::integer FOR UPDATE`;
     const invitation = await tx.staffInvitation.findUniqueOrThrow({
       where: { invitationId },
@@ -211,28 +200,6 @@ export async function acceptInvitation(auth: AuthContext, invitationId: number) 
     }
     if (!PROPOSED_ROLES.includes(invitation.proposedRole as ProposedRole)) {
       throw new AppError(409, "ROLE_NOT_INVITABLE", "This invitation has an unsupported role");
-    }
-
-    try {
-      if (user.role === "student") {
-        await tx.student.delete({ where: { userId } });
-      } else if (user.role === "organizer") {
-        await tx.organizer.delete({ where: { userId } });
-      } else if (user.role === "moderator") {
-        await tx.moderator.delete({ where: { userId } });
-      } else {
-        throw new AppError(409, "ROLE_NOT_INVITABLE", "Administrator accounts cannot accept invitations");
-      }
-    } catch (error) {
-      if (error instanceof AppError) throw error;
-      if (isForeignKeyViolation(error)) {
-        throw new AppError(
-          409,
-          "ROLE_HISTORY_CONFLICT",
-          "This account has activity tied to its current role; an administrator must review the role history before switching",
-        );
-      }
-      throw error;
     }
 
     if (invitation.proposedRole === "moderator") {

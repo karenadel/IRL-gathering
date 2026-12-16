@@ -48,7 +48,7 @@ export const staffInvitationOpenApiPaths = {
     post: {
       tags: ["Admin staff invitations"],
       summary: "Invite an existing user to a staff role",
-      description: "Issuing an invitation does not change the target role. Only a student, organizer or moderator may be invited to moderator or regular administrator; absolute-admin status is never granted. Acceptance requires that the account has no role history that the exactly-one-subtype constraint would strand.",
+      description: "Issuing an invitation does not change the target role. Only a student, organizer or moderator may be invited to moderator or regular administrator; absolute-admin status is never granted. Accepted users keep historical activity under their previous role.",
       security: [{ cookieAuth: [] }],
       requestBody: {
         required: true,
@@ -102,7 +102,7 @@ export const staffInvitationOpenApiPaths = {
     post: {
       tags: ["Staff invitations"],
       summary: "Accept my staff invitation",
-      description: "Switches the active role only if the invitation is still pending, the original role is unchanged and no historical activity prevents removing the old subtype. Acceptance revokes existing sessions; sign in again.",
+      description: "Switches the active role only if the invitation is still pending and the original role is unchanged. Keeps old role records and activity; only the new role grants access. Acceptance revokes existing sessions; sign in again.",
       security: [{ cookieAuth: [] }],
       parameters: [invitationIdParam],
       responses: {
@@ -111,7 +111,7 @@ export const staffInvitationOpenApiPaths = {
         "401": { description: "Authentication required" },
         "403": { description: "Verified email required" },
         "404": { description: "Invitation not found or addressed to another user" },
-        "409": { description: "No longer pending, role changed, account ineligible or role history conflict" },
+        "409": { description: "No longer pending, role changed or account ineligible" },
       },
     },
   },

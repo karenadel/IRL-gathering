@@ -482,8 +482,8 @@ function StaffManagementPage() {
             </div>
           )}
           <BackendSupportNotice title="Staff creation and editing require backend support"
-            items={["Create a moderator or administrator account.", "Edit another staff member.", "Deactivate or reactivate staff accounts."]}>
-            <p>The directory above is live. Only the absolute administrator can soft-delete a regular administrator, using the separate owner deletion password; creation, editing and other state changes remain unavailable until their guarded backend routes exist.</p>
+            items={["Create a new moderator or administrator account.", "Edit another staff member."]}>
+            <p>The directory above is live. The absolute administrator can pause or restore a regular administrator with Manage, or separately soft-delete one using the owner deletion password.</p>
           </BackendSupportNotice>
         </div>
       ) : (
@@ -523,10 +523,10 @@ function StaffManagementPage() {
             </div>
           </div>
 
-          <Notice tone="info" title="Role history is checked on acceptance">
-            Invitations never change a role by themselves. A recipient with
-            historical activity tied to their current role is refused until an
-            administrator reviews it; their account and invitation stay intact.
+          <Notice tone="info" title="Old activity stays intact">
+            Invitations never change a role by themselves. After acceptance,
+            earlier outings and organizations stay recorded, but only the new
+            role has access. The recipient must sign in again.
           </Notice>
 
           {invitationsError && (
@@ -579,6 +579,7 @@ function StaffManagementPage() {
             );
             adminDirectory.refetch();
           }}
+          onChanged={() => adminDirectory.refetch()}
         />
       )}
 

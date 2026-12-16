@@ -39,9 +39,9 @@ export function toIdentity(user: UserWithIdentity): PublicIdentity {
     role: user.role,
     accountState: user.accountState,
     emailVerified: Boolean(user.emailVerifiedAt),
-    academicYear: user.student?.academicYear ?? null,
+    academicYear: user.role === "student" ? user.student?.academicYear ?? null : null,
     onboardingComplete,
-    moderatorApprovalStatus: user.moderator?.approvalStatus ?? null,
+    moderatorApprovalStatus: user.role === "moderator" ? user.moderator?.approvalStatus ?? null : null,
     isAbsolute: user.administrator?.isAbsolute ?? false,
   };
 }

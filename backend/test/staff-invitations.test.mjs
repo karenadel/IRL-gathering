@@ -18,7 +18,7 @@ const { app } = await import("../dist/src/app.js");
 const { prisma } = await import("../dist/src/config/prisma.js");
 const { openApiDocument } = await import("../dist/src/openapi.js");
 
-test("staff invitations issue, revoke, decline and atomically accept a safe role switch", async () => {
+test("staff invitations keep old role history while switching one active role", async () => {
   for (const path of ["/api/admin/staff-invitations", "/api/admin/staff-invitations/{invitationId}",
     "/api/staff-invitations/mine", "/api/staff-invitations/{invitationId}/accept",
     "/api/staff-invitations/{invitationId}/decline"]) {
@@ -37,7 +37,8 @@ test("staff invitations issue, revoke, decline and atomically accept a safe role
         role, passwordHash: hash, gender: "female", contact: "+201000000095",
         emailVerifiedAt: new Date(),
       } });
-      if (role === "student") await tx.student.create({ data: { userId: created.userId, academicYear: 2 } });
+    if (role === "student") await tx.student.create({ data: { userId: created.userId, academicYear: 2 } });
+    if (role === "organizer") await tx.organizer.create({ data: { userId: created.userId } });
       if (role === "administrator") await tx.administrator.create({ data: { userId: created.userId } });
       return created;
     });
@@ -49,8 +50,12 @@ test("staff invitations issue, revoke, decline and atomically accept a safe role
     const admin = await account("administrator", "admin");
     const fresh = await account("student", "fresh");
     const history = await account("student", "history");
+    const organizer = await account("organizer", "organizer");
     const declining = await account("student", "declining");
     const outsider = await account("student", "outsider");
+    const organization = await prisma.organization.create({ data: {
+      organizerId: organizer.userId, organizationName: `Invite ${suffix}`, organizationType: "club",
+    } });
     const venue = await prisma.venue.findFirst({ select: { venueId: true } });
     assert.ok(venue, "isolated DB needs a seeded venue");
     interestId = (await prisma.interest.create({ data: {
@@ -73,8 +78,8 @@ test("staff invitations issue, revoke, decline and atomically accept a safe role
       assert.equal(result.status, 200);
       return result.headers.get("set-cookie").split(";")[0];
     }
-    const [adminCookie, freshCookie, historyCookie, decliningCookie, outsiderCookie] =
-      await Promise.all([admin, fresh, history, declining, outsider].map(login));
+    const [adminCookie, freshCookie, historyCookie, organizerCookie, decliningCookie, outsiderCookie] =
+      await Promise.all([admin, fresh, history, organizer, declining, outsider].map(login));
     const send = (cookie, path, method = "GET", body) =>
       fetch(`${base}${path}`, {
         method, headers: { Cookie: cookie, Origin: base, ...(body ? { "Content-Type": "application/json" } : {}) },
@@ -118,7 +123,7 @@ test("staff invitations issue, revoke, decline and atomically accept a safe role
       include: { moderator: true, student: true, administrator: true },
     });
     assert.equal(switched.role, "moderator");
-    assert.equal(switched.student, null);
+    assert.ok(switched.student, "the old student record is retained");
     assert.equal(switched.moderator.approvalStatus, "approved");
     assert.equal(switched.moderator.decidedByAdminId, admin.userId);
     assert.equal(switched.administrator, null);
@@ -126,19 +131,61 @@ test("staff invitations issue, revoke, decline and atomically accept a safe role
     const freshLogin = await login(fresh);
     const me = await (await send(freshLogin, "/api/auth/me")).json();
     assert.equal(me.user.role, "moderator");
+    assert.equal(me.user.academicYear, null, "historical student data is not exposed as an active student profile");
+    assert.equal((await send(freshLogin, "/api/profile/me/interests")).status, 403,
+      "retaining a student row must not grant student access");
     assert.equal((await send(freshLogin, `/api/staff-invitations/${freshInvite.id}/accept`, "POST")).status, 409);
 
-    // An account with historical activity cannot silently discard its subtype.
+    // Historical outings and interests must survive both staff promotions.
     const historyInvite = await (await issue(history.userId, "moderator")).json();
-    assert.equal((await send(historyCookie, `/api/staff-invitations/${historyInvite.id}/accept`, "POST")).status, 409);
-    const stillStudent = await prisma.user.findUnique({ where: { userId: history.userId }, include: { student: true } });
-    assert.equal(stillStudent.role, "student");
-    assert.ok(stillStudent.student, "failed acceptance leaves the original subtype intact");
-    const pendingAfterFailure = await prisma.staffInvitation.findUnique({ where: { invitationId: Number(historyInvite.id) } });
-    assert.equal(pendingAfterFailure.status, "pending", "failed acceptance rolls back the claim");
-    assert.equal((await send(adminCookie, `/api/admin/staff-invitations/${historyInvite.id}`, "DELETE")).status, 200);
-    assert.equal((await send(historyCookie, `/api/staff-invitations/${historyInvite.id}/accept`, "POST")).status, 409);
-    assert.equal((await prisma.user.findUnique({ where: { userId: history.userId } })).role, "student");
+    assert.equal((await send(historyCookie, `/api/staff-invitations/${historyInvite.id}/accept`, "POST")).status, 200);
+    assert.equal((await send(historyCookie, "/api/auth/me")).status, 401);
+    const historyAsModerator = await prisma.user.findUnique({
+      where: { userId: history.userId }, include: { student: true, moderator: true },
+    });
+    assert.equal(historyAsModerator.role, "moderator");
+    assert.ok(historyAsModerator.student);
+    assert.ok(historyAsModerator.moderator);
+    assert.equal((await prisma.outing.findUnique({ where: { outingId } })).hostStudentId, history.userId);
+    assert.equal((await prisma.interest.findUnique({ where: { interestId } })).createdByStudentId, history.userId);
+    const moderatorCookie = await login(history);
+    assert.equal((await send(moderatorCookie, "/api/profile/me/interests")).status, 403);
+    assert.equal((await send(moderatorCookie, `/api/staff-invitations/${historyInvite.id}/accept`, "POST")).status, 409);
+    const adminInvite = await (await issue(history.userId, "administrator")).json();
+    assert.equal((await send(moderatorCookie, `/api/staff-invitations/${adminInvite.id}/accept`, "POST")).status, 200);
+    assert.equal((await send(moderatorCookie, "/api/auth/me")).status, 401);
+    const promoted = await prisma.user.findUnique({
+      where: { userId: history.userId }, include: { student: true, moderator: true, administrator: true },
+    });
+    assert.equal(promoted.role, "administrator");
+    assert.ok(promoted.student);
+    assert.ok(promoted.moderator);
+    assert.equal(promoted.administrator.isAbsolute, false);
+    assert.equal((await prisma.outing.findUnique({ where: { outingId } })).hostStudentId, history.userId);
+    const adminLogin = await login(history);
+    assert.equal((await send(adminLogin, "/api/profile/me/interests")).status, 403);
+    assert.equal((await send(adminLogin, "/api/admin/staff-invitations")).status, 200);
+    assert.equal((await (await send(adminLogin, "/api/auth/me")).json()).user.moderatorApprovalStatus, null);
+
+    const organizerInvite = await (await issue(organizer.userId, "administrator")).json();
+    assert.equal((await send(organizerCookie, `/api/staff-invitations/${organizerInvite.id}/accept`, "POST")).status, 200);
+    const retainedOrganization = await prisma.organization.findUnique({
+      where: { organizationId: organization.organizationId },
+    });
+    assert.equal(retainedOrganization.organizerId, organizer.userId);
+    const organizerAsAdmin = await prisma.user.findUnique({
+      where: { userId: organizer.userId }, include: { organizer: true, administrator: true },
+    });
+    assert.equal(organizerAsAdmin.role, "administrator");
+    assert.ok(organizerAsAdmin.organizer);
+    assert.ok(organizerAsAdmin.administrator);
+    const organizerAdminCookie = await login(organizer);
+    assert.equal((await send(organizerAdminCookie, "/api/organizations/me")).status, 403);
+
+    await assert.rejects(prisma.$transaction(async (tx) => {
+      await tx.administrator.create({ data: { userId: outsider.userId } });
+    }), "an ordinary student may not gain an additional subtype");
+    assert.equal((await prisma.user.findUnique({ where: { userId: outsider.userId } })).role, "student");
 
     const declineInvite = await (await issue(declining.userId, "administrator")).json();
     assert.equal((await send(decliningCookie, `/api/staff-invitations/${declineInvite.id}/decline`, "POST")).status, 200);
@@ -161,9 +208,11 @@ test("staff invitations issue, revoke, decline and atomically accept a safe role
         await prisma.outing.delete({ where: { outingId } });
       }
       if (interestId) await prisma.interest.delete({ where: { interestId } });
+      await prisma.organization.deleteMany({ where: { organizerId: { in: userIds } } });
       await prisma.$transaction(async (tx) => {
         await tx.session.deleteMany({ where: { userId: { in: userIds } } });
         await tx.student.deleteMany({ where: { userId: { in: userIds } } });
+        await tx.organizer.deleteMany({ where: { userId: { in: userIds } } });
         await tx.moderator.deleteMany({ where: { userId: { in: userIds } } });
         await tx.administrator.deleteMany({ where: { userId: { in: userIds } } });
         await tx.user.deleteMany({ where: { userId: { in: userIds } } });

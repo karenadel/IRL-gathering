@@ -89,9 +89,8 @@ function StaffInviteModal({ onClose, onInvited }: StaffInviteModalProps) {
 
       <Notice tone="info" title="The current role stays active until acceptance">
         The recipient sees the invitation on their profile or at{" "}
-        <code>/invitations</code>. Acceptance switches the active role and
-        requires a fresh login. Accounts with historical activity tied to their
-        current role must be reviewed by an administrator before switching.
+        <code>/invitations</code>. Acceptance switches the active role, keeps
+        earlier activity and requires a fresh login.
       </Notice>
 
       <div className="admin-modal-form">
