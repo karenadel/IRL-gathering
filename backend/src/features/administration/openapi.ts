@@ -13,14 +13,18 @@ export const administrationOpenApiPaths = {
     { post: {
       tags: ["Administration"],
       summary: `${action === "deactivate" ? "Pause" : "Restore"} a non-deleted account`,
-      description: "Separate from irreversible deletion and disciplinary sanctions. Only the absolute administrator may change another regular administrator; nobody may change themselves or the absolute administrator. Deactivation revokes sessions. Activation refuses accounts with active suspension/ban.",
+      description: "Separate from irreversible deletion and disciplinary sanctions. Only the absolute administrator may change another regular administrator; nobody may change themselves or the absolute administrator. Deactivation requires and records a reason, revokes sessions and pending staff invitations. Activation refuses accounts with active suspension/ban.",
       security: [{ cookieAuth: [] }],
       parameters: [{ in: "path", name: "userId", required: true, schema: { type: "integer", minimum: 1 } }],
+      ...(action === "deactivate" ? { requestBody: { required: true, ...jsonContent({
+        type: "object", required: ["reason"], additionalProperties: false,
+        properties: { reason: { type: "string", minLength: 1, maxLength: 1000 } },
+      }) } } : {}),
       responses: {
         "200": { description: "New account state", ...jsonContent({ type: "object", properties: {
           id: { type: "string" }, accountState: { type: "string", enum: ["active", "deactivated"] },
         } }) },
-        "400": errorResponse("Invalid account ID"),
+         "400": errorResponse("Invalid account ID or reason"),
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Actor or target forbidden"),
         "404": errorResponse("Account not found"),
@@ -98,7 +102,7 @@ export const administrationOpenApiPaths = {
             properties: {
               account: {
                 type: "object",
-                 required: ["id", "fullName", "email", "contact", "gender", "role", "accountState", "deletedAt", "deletedByAdminId", "emailVerifiedAt", "createdAt", "student", "organizer", "moderator", "administrator", "counts"],
+                  required: ["id", "fullName", "email", "contact", "gender", "role", "accountState", "deactivationReason", "deactivatedAt", "deactivatedByAdminId", "deletedAt", "deletedByAdminId", "emailVerifiedAt", "createdAt", "student", "organizer", "moderator", "administrator", "counts"],
                 properties: {
                   id: { type: "string" },
                   fullName: { type: "string" },
@@ -242,6 +246,9 @@ export const administrationOpenApiPaths = {
                     fullName: { type: "string" },
                     email: { type: "string" },
                     accountState: { type: "string" },
+                    deactivationReason: { type: "string", nullable: true },
+                    deactivatedAt: { type: "string", format: "date-time", nullable: true },
+                    deactivatedByAdminId: { type: "string", nullable: true },
                     status: { type: "string" },
                     requestedAt: { type: "string", format: "date-time" },
                     decidedAt: { type: "string", format: "date-time", nullable: true },

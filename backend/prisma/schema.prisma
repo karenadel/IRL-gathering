@@ -27,6 +27,9 @@ model User {
   gender           String    @db.VarChar(20)
   role             String    @db.VarChar(20)
   accountState     String    @default("active") @db.VarChar(20)
+  deactivationReason String? @db.VarChar(1000)
+  deactivatedAt      DateTime? @db.Timestamptz(6)
+  deactivatedByAdminId Int?
   deletedAt        DateTime? @db.Timestamptz(6)
   deletedByAdminId Int?
   emailVerifiedAt  DateTime? @db.Timestamptz(6)
@@ -222,12 +225,13 @@ model PasswordReset {
 
 // -------------------- Interests --------------------
 
-// No interest-approval state (D-004): every interest in this table is selectable.
+// No interest-approval queue (D-004); inactive entries remain for historical references.
 model Interest {
   interestId       Int     @id @default(autoincrement())
   interestName     String  @db.VarChar(100)
   interestCategory String? @db.VarChar(100)
   isCustom         Boolean @default(false)
+  isActive         Boolean @default(true)
 
   createdByStudentId Int?
   createdByAdminId   Int?
@@ -279,6 +283,7 @@ model Venue {
   generalArea  String? @db.VarChar(150)
   address      String  @db.Text
   locationLink String? @db.Text
+  isActive     Boolean @default(true)
 
   createdByStudentId Int?
   createdByAdminId   Int?

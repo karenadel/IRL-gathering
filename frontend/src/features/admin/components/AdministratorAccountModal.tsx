@@ -9,7 +9,6 @@ import DeleteAccountDialog from "./DeleteAccountDialog";
 import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
 import Notice from "./Notice";
-import StaffEditDialog from "./StaffEditDialog";
 import { AccountStateBadge, StatusBadge } from "./StatusBadge";
 
 import "./admin-modal.css";
@@ -35,8 +34,8 @@ function AdministratorAccountModal({
   const [detail, setDetail] = useState<AccountDetail | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
   const [stateAction, setStateAction] = useState<"activate" | "deactivate" | null>(null);
+  const [stateReason, setStateReason] = useState("");
   const [stateError, setStateError] = useState<string | null>(null);
   const [stateBusy, setStateBusy] = useState(false);
 
@@ -66,12 +65,17 @@ function AdministratorAccountModal({
 
   async function confirmStateChange() {
     if (!stateAction || stateBusy) return;
+    if (stateAction === "deactivate" && !stateReason.trim()) {
+      setStateError("Enter a reason for deactivation.");
+      return;
+    }
     setStateBusy(true);
     setStateError(null);
     try {
-      await changeAccountState(administrator.id, stateAction);
+      await changeAccountState(administrator.id, stateAction, stateReason.trim());
       setDetail(await getAccountDetail(administrator.id));
       setStateAction(null);
+      setStateReason("");
       onChanged();
     } catch (error) {
       setStateError(getApiError(error).message);
@@ -203,18 +207,13 @@ function AdministratorAccountModal({
         {canChangeState && (
           <section className="admin-section">
             <h3>Account access</h3>
+            {detail?.deactivationReason && <p className="admin-muted">
+              Last manual deactivation: {detail.deactivationReason}
+            </p>}
             <p className="admin-muted">Deactivation ends sessions but can be reversed. It does not delete this administrator.</p>
             <button type="button" className="admin-button"
               onClick={() => setStateAction(detail?.accountState === "active" ? "deactivate" : "activate")}>
               {detail?.accountState === "active" ? "Deactivate administrator" : "Activate administrator"}
-            </button>
-          </section>
-        )}
-        {canDelete && detail && (
-          <section className="admin-section">
-            <h3>Staff details</h3>
-            <button type="button" className="admin-button" onClick={() => setEditOpen(true)}>
-              Edit staff details
             </button>
           </section>
         )}
@@ -242,17 +241,12 @@ function AdministratorAccountModal({
           {stateAction === "deactivate"
             ? "End this administrator's sessions without deleting their account?"
             : "Restore this administrator's access? Active sanctions must be revoked first."}
+          {stateAction === "deactivate" && <label className="admin-field">
+            Reason (required)
+            <textarea value={stateReason} maxLength={1000} required
+              onChange={(event) => setStateReason(event.target.value)} />
+          </label>}
         </ConfirmDialog>
-      )}
-      {editOpen && detail && (
-        <StaffEditDialog staff={{ id: detail.id, fullName: detail.fullName,
-          contact: detail.contact, gender: detail.gender }}
-          onClose={() => setEditOpen(false)}
-          onSaved={() => {
-            setEditOpen(false);
-            void getAccountDetail(administrator.id).then(setDetail);
-            onChanged();
-          }} />
       )}
     </>
   );

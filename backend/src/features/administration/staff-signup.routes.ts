@@ -22,6 +22,27 @@ const inviteLimit = rateLimit({ windowMs: 60 * 60_000, limit: 10,
   standardHeaders: true, legacyHeaders: false,
   message: { error: { code: "TOO_MANY_REQUESTS", message: "Too many staff invitations" } } });
 
+function signupOrigin(): string {
+  const origin = process.env.STAFF_SIGNUP_ORIGIN ?? env.allowedOrigins[0];
+  if (!origin || !/^https?:\/\/[^/]+$/.test(origin)) {
+    throw new AppError(503, "MAIL_UNAVAILABLE", "Staff signup origin is not configured");
+  }
+  return origin;
+}
+
+function invitationIdFrom(raw: unknown): number {
+  const id = typeof raw === "string" && /^[1-9]\d*$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isSafeInteger(id)) throw new AppError(400, "VALIDATION_ERROR", "Invalid invitation ID");
+  return id;
+}
+
+async function mailSignupLink(email: string, proposedRole: string, token: string) {
+  await sendMail({
+    to: email, subject: "IRL staff invitation",
+    text: `You were invited to join IRL staff as a ${proposedRole}.\nOpen ${signupOrigin()}/staff-signup?token=${token} to create your account. Verify your email and accept the invitation before staff access starts.\nIf you did not expect this, ignore this message.`,
+  });
+}
+
 adminStaffSignupRouter.get("/staff", requireAuth, requireRole("administrator"), requireVerifiedEmail,
   async (_request, response) => {
     const rows = await prisma.staffSignupInvitation.findMany({
@@ -36,14 +57,45 @@ adminStaffSignupRouter.get("/staff", requireAuth, requireRole("administrator"), 
 
 adminStaffSignupRouter.delete("/staff/:invitationId", requireAuth, requireRole("administrator"), requireVerifiedEmail,
   async (request, response) => {
-    const raw = request.params.invitationId;
-    const id = typeof raw === "string" && /^[1-9]\d*$/.test(raw) ? Number(raw) : NaN;
-    if (!Number.isSafeInteger(id)) throw new AppError(400, "VALIDATION_ERROR", "Invalid invitation ID");
+    const id = invitationIdFrom(request.params.invitationId);
     const changed = await prisma.staffSignupInvitation.updateMany({
       where: { invitationId: id, status: "pending" }, data: { status: "revoked" },
     });
     if (!changed.count) throw new AppError(409, "INVITATION_NOT_PENDING", "Invitation not pending or not found");
     response.json({ id: String(id), status: "revoked" });
+  });
+
+adminStaffSignupRouter.post("/staff/:invitationId/resend",
+  requireAuth, requireRole("administrator"), requireVerifiedEmail, inviteLimit,
+  async (request, response) => {
+    const invitationId = invitationIdFrom(request.params.invitationId);
+    const token = randomBytes(32).toString("hex");
+    // Rotate under the same lock that signup uses; a claimed/revoked link
+    // can never become pending again through resend.
+    const invite = await prisma.$transaction(async (tx) => {
+      const [locked] = await tx.$queryRaw<{ invitationId: number }[]>`
+        SELECT "invitationId" FROM "StaffSignupInvitation"
+        WHERE "invitationId" = ${invitationId} FOR UPDATE
+      `;
+      if (!locked) throw new AppError(404, "INVITATION_NOT_FOUND", "Invitation unavailable");
+      const row = await tx.staffSignupInvitation.findUniqueOrThrow({ where: { invitationId } });
+      if (row.status !== "pending") throw new AppError(409, "INVITATION_NOT_PENDING", "Only unused invitations can be resent");
+      if (await tx.user.findUnique({ where: { email: row.email }, select: { userId: true } })) {
+        throw new AppError(409, "EMAIL_TAKEN", "An account already uses this address");
+      }
+      await tx.staffSignupInvitation.update({ where: { invitationId }, data: { tokenHash: sha256Hex(token) } });
+      return row;
+    });
+    try {
+      await mailSignupLink(invite.email, invite.proposedRole, token);
+    } catch (error) {
+      await prisma.staffSignupInvitation.updateMany({
+        where: { invitationId, status: "pending", tokenHash: sha256Hex(token) },
+        data: { status: "revoked" },
+      });
+      throw error;
+    }
+    response.json({ id: String(invitationId), email: invite.email, proposedRole: invite.proposedRole, status: "pending" });
   });
 
 adminStaffSignupRouter.post("/staff", requireAuth, requireRole("administrator"), requireVerifiedEmail, inviteLimit,
@@ -73,16 +125,8 @@ adminStaffSignupRouter.post("/staff", requireAuth, requireRole("administrator"),
       throw error;
     }
     // A signup link is a secret. Only the addressed mailbox receives it.
-    const origin = process.env.STAFF_SIGNUP_ORIGIN ?? env.allowedOrigins[0];
-    if (!origin || !/^https?:\/\/[^/]+$/.test(origin)) {
-      await prisma.staffSignupInvitation.delete({ where: { invitationId: invite.invitationId } });
-      throw new AppError(503, "MAIL_UNAVAILABLE", "Staff signup origin is not configured");
-    }
     try {
-      await sendMail({
-        to: email, subject: "IRL staff invitation",
-        text: `You were invited to join IRL staff as a ${body.proposedRole}.\nOpen ${origin}/staff-signup?token=${token} to create your account. Verify your email and accept the invitation before staff access starts.\nIf you did not expect this, ignore this message.`,
-      });
+      await mailSignupLink(email, body.proposedRole, token);
     } catch (error) {
       await prisma.staffSignupInvitation.deleteMany({ where: { invitationId: invite.invitationId, status: "pending" } });
       throw error;

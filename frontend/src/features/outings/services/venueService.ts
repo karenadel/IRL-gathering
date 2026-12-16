@@ -8,11 +8,11 @@ import type {
 export const getVenues = async (
   search?: string,
 ): Promise<Venue[]> => {
-  const response = await api.get<Venue[]>("/venues", {
+  const response = await api.get<{ venues: Venue[] }>("/venues", {
     params: search ? { search } : undefined,
   });
 
-  return response.data;
+  return response.data.venues;
 };
 
 export const createVenue = async (

@@ -154,6 +154,7 @@ export const profileOpenApiPaths = {
     put: {
       tags: ["Profile"],
       summary: "Replace the signed-in student's selected interests",
+      description: "Inactive interests cannot be newly selected; previously selected inactive IDs may be kept while editing other selections.",
       security: [{ cookieAuth: [] }],
       requestBody: {
         required: true,
@@ -175,6 +176,7 @@ export const profileOpenApiPaths = {
         "400": errorResponse("Interest selection is invalid"),
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Verified student account required"),
+        "409": errorResponse("New interest is inactive"),
       },
     },
   },

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { createAdminVenue, deleteAdminVenue } from "../api/admin.api";
+import { createAdminVenue, setAdminVenueAvailability } from "../api/admin.api";
 import AdminPageHeader from "../components/AdminPageHeader";
 import BackendSupportNotice from "../components/BackendSupportNotice";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -79,8 +79,8 @@ function VenueManagementPage() {
     setDeleting(true);
     setDeleteError(null);
     try {
-      await deleteAdminVenue(deleteTarget.id);
-      setNotice(`“${deleteTarget.name}” was deleted.`);
+      await setAdminVenueAvailability(deleteTarget.id, !deleteTarget.isActive);
+      setNotice(`“${deleteTarget.name}” is now ${deleteTarget.isActive ? "inactive" : "active"}.`);
       setSelectedId(null);
       setDeleteTarget(null);
       refetch();
@@ -182,7 +182,7 @@ function VenueManagementPage() {
       header: "Venue name",
       render: (venue) => (
         <span className="admin-table__primary" title={venue.name}>
-          {venue.name}
+          {venue.name}{!venue.isActive && " · Inactive"}
         </span>
       ),
     },
@@ -233,9 +233,9 @@ function VenueManagementPage() {
           >
             View
           </button>
-          <button type="button" className="admin-button admin-button--small admin-button--danger"
-            onClick={() => { setDeleteError(null); setDeleteTarget(venue); }}>
-            Delete
+           <button type="button" className="admin-button admin-button--small"
+             onClick={() => { setDeleteError(null); setDeleteTarget(venue); }}>
+             {venue.isActive ? "Deactivate" : "Activate"}
           </button>
         </div>
       ),
@@ -351,8 +351,8 @@ function VenueManagementPage() {
         ]}
       >
         <p>
-          Listing, creating and deleting unused venues are available. Venues
-          referenced by outings cannot be deleted; there is no approval workflow.
+           Listing, creating and reversible deactivation are available. Existing
+           outings keep their venue; there is no approval workflow.
         </p>
       </BackendSupportNotice>
 
@@ -508,15 +508,16 @@ function VenueManagementPage() {
       )}
       {deleteTarget && (
         <ConfirmDialog
-          title={`Delete ${deleteTarget.name}?`}
-          confirmLabel="Delete venue"
-          tone="danger"
+           title={`${deleteTarget.isActive ? "Deactivate" : "Activate"} ${deleteTarget.name}?`}
+           confirmLabel={`${deleteTarget.isActive ? "Deactivate" : "Activate"} venue`}
           isBusy={deleting}
           error={deleteError}
           onClose={() => { if (!deleting) setDeleteTarget(null); }}
           onConfirm={() => void confirmDelete()}
         >
-          <p>Only venues with no outing history can be deleted. This cannot be undone.</p>
+           <p>{deleteTarget.isActive
+             ? "New outings cannot use this venue; existing outings stay recorded. You can reactivate it later."
+             : "This venue will be available for new outings again."}</p>
         </ConfirmDialog>
       )}
     </section>

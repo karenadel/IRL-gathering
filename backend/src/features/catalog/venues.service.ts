@@ -9,6 +9,7 @@ type VenueCreator = {
 
 type VenueSearchOptions = {
   searchExactAddress?: boolean;
+  includeInactive?: boolean;
 };
 
 // Student searches use only public venue fields. Administrators may also
@@ -32,8 +33,9 @@ export async function getVenues(
   }
 
   return prisma.venue.findMany({
-    where: search
-      ? {
+    where: {
+      ...(options.includeInactive ? {} : { isActive: true }),
+      ...(search ? {
           OR: [
             {
               venueName: {
@@ -58,8 +60,8 @@ export async function getVenues(
                 ]
               : []),
           ],
-        }
-      : undefined,
+        } : {}),
+    },
 
     orderBy: {
       venueName: "asc",
@@ -73,6 +75,7 @@ export async function getVenues(
       // The verified-student route deliberately omits them from its response.
       address: true,
       locationLink: true,
+      isActive: true,
     },
   });
 }
@@ -155,6 +158,7 @@ export async function createVenue(
       generalArea: true,
       address: true,
       locationLink: true,
+      isActive: true,
     },
   });
 }

@@ -2,7 +2,7 @@ import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 
 /** Reversible account pause; never restores a soft-deleted account or an active sanction. */
-export async function changeAccountState(actorId: number, targetId: number, action: "deactivate" | "activate") {
+export async function changeAccountState(actorId: number, targetId: number, action: "deactivate" | "activate", reason?: string) {
   return prisma.$transaction(async (tx) => {
     if (actorId === targetId) {
       throw new AppError(403, "ACCOUNT_STATE_FORBIDDEN", "You cannot change your own account state");
@@ -43,8 +43,17 @@ export async function changeAccountState(actorId: number, targetId: number, acti
       if (restriction) throw new AppError(409, "ACTIVE_SANCTION", "Revoke active sanctions before activation");
     }
     const state = action === "deactivate" ? "deactivated" : "active";
-    await tx.user.update({ where: { userId: targetId }, data: { accountState: state } });
+    await tx.user.update({ where: { userId: targetId }, data: {
+      accountState: state,
+      ...(action === "deactivate" ? {
+        deactivationReason: reason, deactivatedAt: new Date(), deactivatedByAdminId: actorId,
+      } : {}),
+    } });
     if (action === "deactivate") {
+      await tx.staffInvitation.updateMany({
+        where: { invitedUserId: targetId, status: "pending" },
+        data: { status: "revoked", decidedAt: new Date() },
+      });
       await tx.$executeRaw`
         UPDATE "Session" SET "revokedAt" = clock_timestamp()
         WHERE "userId" = ${targetId} AND "revokedAt" IS NULL

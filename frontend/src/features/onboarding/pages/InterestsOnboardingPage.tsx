@@ -81,7 +81,7 @@ function InterestsOnboardingPage() {
   function surpriseMe() {
     if (load.status !== "ready") return;
     setError(null);
-    const pool = load.list.filter((i) => !selected.includes(i.id));
+    const pool = load.list.filter((i) => i.isActive && !selected.includes(i.id));
     const picks = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
     setSelected((prev) => [...prev, ...picks.map((p) => p.id)]);
   }
@@ -178,12 +178,12 @@ function InterestsOnboardingPage() {
                       style={{ ["--tilt" as string]: `${(idx % 2 ? 1 : -1) * (1 + (idx % 3))}deg` }}
                       aria-pressed={on}
                       onClick={() => toggle(i.id)}
-                      disabled={busy}
+                       disabled={busy || (!i.isActive && !on)}
                     >
                       <span className="fun-chip__emoji" aria-hidden="true">
                         {i.isCustom ? "⭐" : "✨"}
                       </span>
-                      {i.name}
+                       {i.name}{!i.isActive && " (inactive)"}
                       {on && (
                         <span className="fun-chip__check" aria-hidden="true">
                           ✓

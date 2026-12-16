@@ -57,29 +57,35 @@ test("reversible account state ends sessions without deleting history or bypassi
     const studentCookie = await login(student);
     const moderatorCookie = await login(moderator);
     const call = (cookie, id, action) => fetch(`${base}/api/admin/accounts/${id}/${action}`, {
-      method: "POST", headers: { Cookie: cookie, Origin: base },
+      method: "POST", headers: { Cookie: cookie, Origin: base, "Content-Type": "application/json" },
+      body: JSON.stringify(action === "deactivate" ? { reason: "Manual pause for testing" } : {}),
     });
     for (const action of ["activate", "deactivate"]) {
       assert.ok(openApiDocument.paths[`/api/admin/accounts/{userId}/${action}`]);
     }
-    assert.ok(openApiDocument.paths["/api/admin/staff/{userId}"]);
+    assert.equal(openApiDocument.paths["/api/admin/staff/{userId}"], undefined);
     const edit = (cookie, id, body) => fetch(`${base}/api/admin/staff/${id}`, {
       method: "PATCH", headers: { Cookie: cookie, Origin: base, "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    assert.equal((await edit(moderatorCookie, moderator.userId, { fullName: "Wrong role" })).status, 403);
-    assert.equal((await edit(adminCookie, student.userId, { fullName: "Wrong target" })).status, 403);
-    assert.equal((await edit(adminCookie, moderator.userId, { role: "administrator" })).status, 400);
-    assert.equal((await edit(adminCookie, moderator.userId, { email: "changed@example.com" })).status, 400);
-    const edited = await edit(adminCookie, moderator.userId,
-      { fullName: "Updated Moderator", contact: "+201000000098", gender: "male" });
-    assert.equal(edited.status, 200);
-    assert.equal((await edited.json()).staff.fullName, "Updated Moderator");
+    assert.equal((await edit(adminCookie, moderator.userId, { fullName: "Wrong owner" })).status, 404);
     assert.equal((await prisma.user.findUnique({ where: { userId: moderator.userId } })).email, moderator.email);
+    assert.equal((await fetch(`${base}/api/admin/accounts/${student.userId}/deactivate`, {
+      method: "POST", headers: { Cookie: adminCookie, Origin: base, "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    })).status, 400);
     assert.equal((await call(studentCookie, student.userId, "deactivate")).status, 403);
     assert.equal((await call(adminCookie, admin.userId, "deactivate")).status, 403);
     assert.equal((await call(adminCookie, student.userId, "activate")).status, 409);
+    const staffInvite = await prisma.staffInvitation.create({ data: {
+      invitedUserId: student.userId, invitedByAdminId: admin.userId,
+      previousRole: "student", proposedRole: "moderator",
+    } });
     assert.equal((await call(adminCookie, student.userId, "deactivate")).status, 200);
+    assert.equal((await prisma.user.findUnique({ where: { userId: student.userId } })).deactivationReason,
+      "Manual pause for testing");
+    assert.equal((await prisma.staffInvitation.findUnique({ where: { invitationId: staffInvite.invitationId } })).status,
+      "revoked");
     assert.equal((await fetch(`${base}/api/auth/me`, { headers: { Cookie: studentCookie } })).status, 401);
     assert.equal((await prisma.user.findUnique({ where: { userId: student.userId } })).deletedAt, null);
     assert.equal((await call(adminCookie, student.userId, "deactivate")).status, 409);
@@ -102,6 +108,7 @@ test("reversible account state ends sessions without deleting history or bypassi
   } finally {
     if (server) await new Promise((resolve) => server.close(resolve));
     if (ids.length) {
+      await prisma.staffInvitation.deleteMany({ where: { invitedUserId: { in: ids } } });
       await prisma.accountSanction.deleteMany({ where: { receivedByUserId: { in: ids } } });
       await prisma.session.deleteMany({ where: { userId: { in: ids } } });
       await prisma.$transaction(async (tx) => {

@@ -44,7 +44,7 @@ adminInterestsRouter.post(
         isCustom: false,
         createdByAdminId: auth.user.userId,
       },
-      select: { interestId: true, interestName: true, interestCategory: true },
+      select: { interestId: true, interestName: true, interestCategory: true, isActive: true },
     }).catch(rethrowInterestCreateError);
 
     response.status(201).json({
@@ -53,12 +53,13 @@ adminInterestsRouter.post(
       category: interest.interestCategory,
       isCustom: false,
       canDelete: false,
+      isActive: interest.isActive,
     });
   },
 );
 
-adminInterestsRouter.delete(
-  "/:id",
+adminInterestsRouter.patch(
+  "/:id/availability",
   requireAuth,
   requireRole("administrator"),
   requireVerifiedEmail,
@@ -68,29 +69,22 @@ adminInterestsRouter.delete(
       throw new AppError(400, "VALIDATION_ERROR", "Interest ID must be a positive integer");
     }
     const interestId = Number(id);
-    // Limit admin deletion to official interests: students still own their
-    // custom-interest deletion flow. An atomic condition protects existing use.
-    const deleted = await prisma.interest.deleteMany({
-      where: {
-        interestId, isCustom: false,
-        studentSelections: { none: {} }, outings: { none: {} },
-      },
+    const body = request.body as Record<string, unknown> | undefined;
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).length !== 1 || typeof body.isActive !== "boolean") {
+      throw new AppError(400, "VALIDATION_ERROR", "Provide only isActive as a boolean");
+    }
+    const updated = await prisma.interest.update({
+      where: { interestId },
+      data: { isActive: body.isActive },
     }).catch((error: unknown) => {
-      if (typeof error === "object" && error !== null && "code" in error && error.code === "P2003") {
-        throw new AppError(409, "INTEREST_IN_USE", "Interest is in use");
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
+        throw new AppError(404, "INTEREST_NOT_FOUND", "Interest not found");
       }
       throw error;
     });
-    if (deleted.count === 0) {
-      const interest = await prisma.interest.findUnique({
-        where: { interestId }, select: { isCustom: true },
-      });
-      if (!interest) throw new AppError(404, "INTEREST_NOT_FOUND", "Interest not found");
-      if (interest.isCustom) {
-        throw new AppError(403, "INTEREST_DELETE_FORBIDDEN", "Student-created interests are managed by their creator");
-      }
-      throw new AppError(409, "INTEREST_IN_USE", "Interest is in use");
-    }
-    response.status(204).send();
+    response.json({ id: String(updated.interestId), name: updated.interestName,
+      category: updated.interestCategory, isCustom: updated.isCustom,
+      isActive: updated.isActive, canDelete: false });
   },
 );

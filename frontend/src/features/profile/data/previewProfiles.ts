@@ -22,6 +22,7 @@ const INTEREST = (
   name,
   category,
   isCustom: false,
+  isActive: true,
   canDelete: false,
 });
 

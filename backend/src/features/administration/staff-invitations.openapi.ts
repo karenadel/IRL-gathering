@@ -62,6 +62,23 @@ export const staffInvitationOpenApiPaths = {
         "409": { description: "Not pending or unavailable" } },
     },
   },
+  "/api/admin/staff/{invitationId}/resend": {
+    post: {
+      tags: ["Admin staff invitations"],
+      summary: "Resend an unused new-account signup link",
+      description: "Rotates the secret; the previous link stops working. Claimed or revoked invitations cannot be resent. If delivery fails the new link is revoked; issue a new invitation instead.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ name: "invitationId", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: {
+        "200": { description: "Email sent; returns id, email, proposedRole and pending status without the token" },
+        "400": { description: "Invalid ID" }, "401": { description: "Login required" },
+        "403": { description: "Verified administrator required" },
+        "404": { description: "Invitation not found" },
+        "409": { description: "Invitation already claimed/revoked or account exists" },
+        "503": { description: "Mail delivery or signup origin unavailable" },
+      },
+    },
+  },
   "/api/staff-signup/{token}": {
     get: {
       tags: ["Staff invitations"], summary: "Read signup invitation from email link",
@@ -81,27 +98,6 @@ export const staffInvitationOpenApiPaths = {
       responses: { "201": { description: "Account created; emailVerification sent/failed and next /verify-email; session cookie set" },
         "400": { description: "Invalid signup details" }, "404": { description: "Invalid link" },
         "409": { description: "Link already claimed or email already registered" }, "429": { description: "Rate limited" } },
-    },
-  },
-  "/api/admin/staff/{userId}": {
-    patch: {
-      tags: ["Administration"],
-      summary: "Edit staff name, contact or gender",
-      description: "Email, role and absolute status cannot be changed. Only the absolute administrator may edit another regular administrator; pending applicants and deleted staff cannot be edited.",
-      security: [{ cookieAuth: [] }],
-      parameters: [{ name: "userId", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
-      requestBody: { required: true, content: { "application/json": { schema: {
-        type: "object", additionalProperties: false, minProperties: 1,
-        properties: { fullName: { type: "string", minLength: 2, maxLength: 150 },
-          contact: { type: "string" }, gender: { type: "string", enum: ["female", "male"] } },
-      } } } },
-      responses: {
-        "200": { description: "Updated staff profile (id, fullName, email, contact, gender, role)" },
-        "400": { description: "Invalid fields or ID" },
-        "401": { description: "Authentication required" },
-        "403": { description: "Insufficient permission or ineligible target" },
-        "404": { description: "Staff member not found" },
-      },
     },
   },
   "/api/admin/staff-invitations": {

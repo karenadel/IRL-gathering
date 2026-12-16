@@ -153,26 +153,27 @@ profileRouter.put(
         "Select at least one interest",
       );
     }
-    // validate the interestIds
-    const found = await prisma.interest.findMany({
-      where: { interestId: { in: interestIds } },
-      select: { interestId: true },
-    });
-
-    if (found.length !== interestIds.length) {
-      throw new AppError(
-        400,
-        "UNKNOWN_INTEREST",
-        "One or more interests do not exist",
-      );
-    }
     await prisma.$transaction(async (tx) => {
+      const [found, existing] = await Promise.all([
+        tx.interest.findMany({ where: { interestId: { in: interestIds } },
+          select: { interestId: true, isActive: true } }),
+        tx.studentInterest.findMany({ where: { studentId: auth.user.userId },
+          select: { interestId: true } }),
+      ]);
+      const previous = new Set(existing.map((row) => row.interestId));
+      if (found.length !== interestIds.length) {
+        throw new AppError(400, "UNKNOWN_INTEREST", "One or more interests do not exist");
+      }
+      if (found.some((row) => !row.isActive && !previous.has(row.interestId))) {
+        throw new AppError(409, "INTEREST_UNAVAILABLE", "A new interest is unavailable");
+      }
       await tx.studentInterest.deleteMany({
-        where: { studentId: auth.user.userId },
+        where: { studentId: auth.user.userId, interestId: { notIn: interestIds } },
       });
 
-      await tx.studentInterest.createMany({
-        data: interestIds.map((interestId) => ({
+      const additions = interestIds.filter((interestId) => !previous.has(interestId));
+      if (additions.length) await tx.studentInterest.createMany({
+        data: additions.map((interestId) => ({
           studentId: auth.user.userId,
           interestId,
         })),

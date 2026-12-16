@@ -8,7 +8,6 @@ import { useAuth } from "../../auth/hooks/useAuth";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
 import AdministratorAccountModal from "../components/AdministratorAccountModal";
-import BackendSupportNotice from "../components/BackendSupportNotice";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import ModeratorDecisionModal from "../components/ModeratorDecisionModal";
 import ModeratorDetailsModal from "../components/ModeratorDetailsModal";
@@ -114,6 +113,21 @@ function StaffManagementPage() {
       await loadInvitations();
     } catch (caught) {
       setInvitationsError(getApiError(caught).message);
+    } finally {
+      setRevokingId(null);
+    }
+  }
+
+  async function resendNewInvitation(id: string) {
+    setRevokingId(id);
+    setInvitationsError(null);
+    try {
+      await api.post(`/admin/staff/${encodeURIComponent(id)}/resend`);
+      setNotice("A fresh signup link was emailed; the previous link is invalid.");
+      await loadInvitations();
+    } catch (caught) {
+      setInvitationsError(getApiError(caught).message);
+      await loadInvitations();
     } finally {
       setRevokingId(null);
     }
@@ -434,19 +448,6 @@ function StaffManagementPage() {
 
           <div className="admin-table-footer" />
 
-          <BackendSupportNotice
-            title="Staff creation and editing require backend support"
-            items={[
-              "Create a new moderator or administrator account.",
-              "Edit a staff member's name or email.",
-              "Directly activate or deactivate a staff account.",
-            ]}
-          >
-            <p>
-              The table above uses the real moderator application workflow.
-              Creating and editing staff records require dedicated backend endpoints.
-            </p>
-          </BackendSupportNotice>
         </>
       ) : tab === "administrators" ? (
         <div className="admin-staff-admin">
@@ -572,8 +573,12 @@ function StaffManagementPage() {
               <div key={invitation.id} className="admin-modal-form__actions">
                 <span>{invitation.email} · {invitation.proposedRole} · {invitation.status}</span>
                 {invitation.status === "pending" &&
-                  <button type="button" className="admin-button" disabled={revokingId === invitation.id}
-                    onClick={() => void revokeNewInvitation(invitation.id)}>Revoke</button>}
+                  <>
+                    <button type="button" className="admin-button" disabled={revokingId === invitation.id}
+                      onClick={() => void resendNewInvitation(invitation.id)}>Resend</button>
+                    <button type="button" className="admin-button" disabled={revokingId === invitation.id}
+                      onClick={() => void revokeNewInvitation(invitation.id)}>Revoke</button>
+                  </>}
               </div>
             ))}
             {!invitationsLoading && newStaffInvitations.length === 0 && <p>No signup invitations yet.</p>}

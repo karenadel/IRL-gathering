@@ -57,6 +57,19 @@ export function errorHandler(
     return;
   }
 
+  // A catalog item may become inactive between an API pre-check and its
+  // insert. Database triggers serialize the write; report that race as a
+  // conflict instead of leaking a generic server error.
+  if (error instanceof Error &&
+    /Interest is not available|Venue is not available/.test(error.message)) {
+    const interest = error.message.includes("Interest is not available");
+    response.status(409).json({ error: {
+      code: interest ? "INTEREST_UNAVAILABLE" : "VENUE_UNAVAILABLE",
+      message: interest ? "Interest is inactive" : "Venue is inactive",
+    } });
+    return;
+  }
+
   console.error("Unhandled error", error);
   response.status(500).json({
     error: {

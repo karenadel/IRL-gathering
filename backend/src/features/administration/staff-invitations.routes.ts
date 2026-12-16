@@ -1,7 +1,6 @@
 import { Router } from "express";
 import type { AuthContext } from "../auth/middleware";
 import { requireAuth, requireRole, requireVerifiedEmail } from "../auth/middleware";
-import { staffProfileInput, updateStaffProfile } from "./staff-profile.service";
 import {
   acceptInvitation, declineInvitation, invitationIdFrom, invitationInputFrom,
   invitationStatusFilter, issueInvitation, listInvitations, listMyInvitations,
@@ -10,11 +9,6 @@ import {
 
 export const adminStaffInvitationsRouter = Router();
 adminStaffInvitationsRouter.use(requireAuth, requireRole("administrator"), requireVerifiedEmail);
-
-adminStaffInvitationsRouter.patch("/staff/:userId", async (request, response) => {
-  const id = invitationIdFrom(request.params.userId);
-  response.json(await updateStaffProfile((request.auth as AuthContext).user.userId, id, staffProfileInput(request.body)));
-});
 
 adminStaffInvitationsRouter.get("/staff-invitations", async (request, response) => {
   response.json({ invitations: await listInvitations(invitationStatusFilter(request.query.status)) });

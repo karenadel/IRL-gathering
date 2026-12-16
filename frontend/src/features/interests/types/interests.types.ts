@@ -3,5 +3,6 @@ export interface Interest {
   name: string;
   category: string | null;
   isCustom: boolean;
+  isActive: boolean;
   canDelete: boolean;
 }

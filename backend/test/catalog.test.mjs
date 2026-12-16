@@ -248,7 +248,7 @@ test("administrator creates an official interest with unique names across all cr
   }), 1);
 });
 
-test("administrator deletes only unused official interests", async () => {
+test("administrator toggles official and custom interests without deleting history", async () => {
   const created = await call("/api/admin/interests", {
     method: "POST", cookie: cookies.admin,
     body: { name: `Removable official ${run}` },
@@ -256,19 +256,33 @@ test("administrator deletes only unused official interests", async () => {
   assert.equal(created.status, 201, JSON.stringify(created.json));
   const interestId = Number(created.json.id);
   createdInterestIds.push(interestId);
-  const path = `/api/admin/interests/${interestId}`;
-  assert.equal((await call(path, { method: "DELETE" })).status, 401);
-  assert.equal((await call(path, { method: "DELETE", cookie: cookies.studentA })).status, 403);
-  assert.equal((await call("/api/admin/interests/nope", { method: "DELETE", cookie: cookies.admin })).status, 400);
-  assert.equal((await call("/api/admin/interests/2147483647", { method: "DELETE", cookie: cookies.admin })).status, 404);
-  const custom = await createInterest(cookies.studentA, "admin-delete-forbidden");
-  const forbidden = await call(`/api/admin/interests/${custom.id}`, { method: "DELETE", cookie: cookies.admin });
-  assert.equal(forbidden.status, 403);
+  const path = `/api/admin/interests/${interestId}/availability`;
+  const toggle = (url, cookie, isActive) => call(url, { method: "PATCH", cookie, body: { isActive } });
+  assert.equal((await toggle(path, undefined, false)).status, 401);
+  assert.equal((await toggle(path, cookies.studentA, false)).status, 403);
+  assert.equal((await toggle("/api/admin/interests/nope/availability", cookies.admin, false)).status, 400);
+  assert.equal((await toggle("/api/admin/interests/2147483647/availability", cookies.admin, false)).status, 404);
+  const custom = await createInterest(cookies.studentA, "admin-availability");
+  assert.equal((await toggle(`/api/admin/interests/${custom.id}/availability`, cookies.admin, false)).status, 200);
+  assert.equal((await toggle(`/api/admin/interests/${custom.id}/availability`, cookies.admin, true)).status, 200);
   await prisma.studentInterest.create({ data: { studentId: users.studentA.userId, interestId } });
-  const inUse = await call(path, { method: "DELETE", cookie: cookies.admin });
-  assert.equal(inUse.status, 409, JSON.stringify(inUse.json));
-  assert.equal(inUse.json.error.code, "INTEREST_IN_USE");
-  await prisma.studentInterest.delete({ where: { studentId_interestId: { studentId: users.studentA.userId, interestId } } });
+  assert.equal((await toggle(path, cookies.admin, false)).status, 200);
+  assert.equal((await prisma.studentInterest.count({ where: { interestId } })), 1);
+  assert.equal((await call("/api/interests", { cookie: cookies.studentB })).json.interests.some(
+    (item) => item.id === String(interestId)), false);
+  assert.equal((await call("/api/interests", { cookie: cookies.studentA })).json.interests.find(
+    (item) => item.id === String(interestId)).isActive, false);
+  assert.equal((await call("/api/interests", { cookie: cookies.admin })).json.interests.find(
+    (item) => item.id === String(interestId)).isActive, false);
+  await assert.rejects(prisma.studentInterest.create({
+    data: { studentId: users.studentB.userId, interestId },
+  }), /Interest is not available/);
+  assert.equal((await call("/api/profile/me/interests", { method: "PUT", cookie: cookies.studentB,
+    body: { interestIds: [String(interestId)] } })).status, 409);
+  const retained = await call("/api/profile/me/interests", { method: "PUT", cookie: cookies.studentA,
+    body: { interestIds: [String(interestId)] } });
+  assert.equal(retained.status, 200, JSON.stringify(retained.json));
+  assert.equal((await toggle(path, cookies.admin, true)).status, 200);
   const venue = await call("/api/admin/venues", {
     method: "POST", cookie: cookies.admin,
     body: { name: `Interest history venue ${run}`, address: `Address ${run}` },
@@ -285,12 +299,13 @@ test("administrator deletes only unused official interests", async () => {
     },
   });
   createdOutingIds.push(outing.outingId);
-  assert.equal((await call(path, { method: "DELETE", cookie: cookies.admin })).status, 409);
+  assert.equal((await toggle(path, cookies.admin, false)).status, 200);
+  assert.equal((await prisma.outing.count({ where: { outingId: outing.outingId } })), 1);
+  assert.equal((await toggle(path, cookies.admin, true)).status, 200);
   await prisma.outing.delete({ where: { outingId: outing.outingId } });
   createdOutingIds.pop();
-  assert.equal((await call(path, { method: "DELETE", cookie: cookies.admin })).status, 204);
-  assert.equal((await call(path, { method: "DELETE", cookie: cookies.admin })).status, 404);
-  assert.match(openApiDocument.paths["/api/admin/interests/{id}"].delete.description, /history/);
+  assert.ok(openApiDocument.paths["/api/admin/interests/{id}/availability"].patch);
+  await prisma.studentInterest.deleteMany({ where: { studentId: users.studentA.userId, interestId } });
 });
 
 test("Pair A interest catalog and student selections", async (t) => {
@@ -428,7 +443,7 @@ test("Pair A interest catalog and student selections", async (t) => {
   });
 });
 
-test("admin venue deletion refuses referenced venues and non-admins", async () => {
+test("admin venue availability keeps referenced outings", async () => {
   const created = await call("/api/admin/venues", {
     method: "POST", cookie: cookies.admin,
     body: { name: `Deletion venue ${run}`, address: `Address ${run}` },
@@ -436,11 +451,12 @@ test("admin venue deletion refuses referenced venues and non-admins", async () =
   assert.equal(created.status, 201, JSON.stringify(created.json));
   const venueId = Number(created.json.id);
   createdVenueIds.push(venueId);
-  const path = `/api/admin/venues/${venueId}`;
-  assert.equal((await call(path, { method: "DELETE", cookie: cookies.studentA })).status, 403);
-  assert.equal((await call(path, { method: "DELETE" })).status, 401);
-  assert.equal((await call("/api/admin/venues/abc", { method: "DELETE", cookie: cookies.admin })).status, 400);
-  assert.equal((await call("/api/admin/venues/2147483647", { method: "DELETE", cookie: cookies.admin })).status, 404);
+  const path = `/api/admin/venues/${venueId}/availability`;
+  const toggle = (url, cookie, isActive) => call(url, { method: "PATCH", cookie, body: { isActive } });
+  assert.equal((await toggle(path, cookies.studentA, false)).status, 403);
+  assert.equal((await toggle(path, undefined, false)).status, 401);
+  assert.equal((await toggle("/api/admin/venues/abc/availability", cookies.admin, false)).status, 400);
+  assert.equal((await toggle("/api/admin/venues/2147483647/availability", cookies.admin, false)).status, 404);
   const interest = await createInterest(cookies.studentA, "deletion");
   const outing = await prisma.outing.create({
     data: {
@@ -451,14 +467,22 @@ test("admin venue deletion refuses referenced venues and non-admins", async () =
     },
   });
   createdOutingIds.push(outing.outingId);
-  const inUse = await call(path, { method: "DELETE", cookie: cookies.admin });
-  assert.equal(inUse.status, 409, JSON.stringify(inUse.json));
-  assert.equal(inUse.json.error.code, "VENUE_IN_USE");
+  assert.equal((await toggle(path, cookies.admin, false)).status, 200);
+  assert.equal((await prisma.outing.count({ where: { outingId: outing.outingId } })), 1);
+  assert.equal((await call("/api/venues", { cookie: cookies.studentA })).json.venues.some(
+    (item) => item.id === String(venueId)), false);
+  assert.equal((await call("/api/admin/venues", { cookie: cookies.admin })).json.venues.find(
+    (item) => item.id === String(venueId)).isActive, false);
+  await assert.rejects(prisma.outing.create({ data: {
+    hostStudentId: users.studentA.userId, venueId, interestId: interest.id,
+    title: "Inactive venue should fail", description: "Not selectable",
+    startAt: new Date(Date.now() + 86_400_000),
+    endAt: new Date(Date.now() + 90_000_000), capacity: 5,
+  } }), /Venue is not available/);
+  assert.equal((await toggle(path, cookies.admin, true)).status, 200);
   await prisma.outing.delete({ where: { outingId: outing.outingId } });
   createdOutingIds.pop();
-  assert.equal((await call(path, { method: "DELETE", cookie: cookies.admin })).status, 204);
-  assert.equal((await call(path, { method: "DELETE", cookie: cookies.admin })).status, 404);
-  assert.match(openApiDocument.paths["/api/admin/venues/{id}"].delete.description, /history/);
+  assert.ok(openApiDocument.paths["/api/admin/venues/{id}/availability"].patch);
 });
 
 test("Pair A student and administrator venue catalog", async (t) => {

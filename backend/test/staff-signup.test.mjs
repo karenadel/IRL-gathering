@@ -49,6 +49,7 @@ test("new staff signup link, OTP and acceptance grant no early staff access", as
     assert.ok(openApiDocument.paths["/api/admin/staff"]?.post);
     assert.ok(openApiDocument.paths["/api/admin/staff"]?.get);
     assert.ok(openApiDocument.paths["/api/admin/staff/{invitationId}"]?.delete);
+    assert.ok(openApiDocument.paths["/api/admin/staff/{invitationId}/resend"]?.post);
     assert.ok(openApiDocument.paths["/api/staff-signup/{token}"]?.post);
     assert.equal((await send("/api/admin/staff", "POST", undefined,
       { email, proposedRole: "administrator" })).status, 401);
@@ -72,16 +73,21 @@ test("new staff signup link, OTP and acceptance grant no early staff access", as
     assert.ok(mail);
     const token = mail.text.match(/staff-signup\?token=([a-f0-9]{64})/)?.[1];
     assert.ok(token, "the secret is delivered by email, not the admin response");
-    const details = await send(`/api/staff-signup/${token}`);
+    assert.equal((await send(`/api/admin/staff/${inviteId}/resend`, "POST", adminCookie)).status, 200);
+    assert.equal((await send(`/api/staff-signup/${token}`)).status, 404);
+    const freshToken = outbox.findLast((item) => item.to === email).text
+      .match(/staff-signup\?token=([a-f0-9]{64})/)?.[1];
+    assert.notEqual(freshToken, token);
+    const details = await send(`/api/staff-signup/${freshToken}`);
     assert.equal((await details.json()).proposedRole, "administrator");
-    const registered = await send(`/api/staff-signup/${token}`, "POST", undefined, {
+    const registered = await send(`/api/staff-signup/${freshToken}`, "POST", undefined, {
       fullName: "New Staff Person", contact: "+201000000098", gender: "female", password,
     });
     assert.equal(registered.status, 201);
     userId = Number((await registered.json()).user.id);
     claimedIds.push(userId);
     const recipientCookie = registered.headers.get("set-cookie").split(";")[0];
-    assert.equal((await send(`/api/staff-signup/${token}`, "POST", undefined, {
+    assert.equal((await send(`/api/staff-signup/${freshToken}`, "POST", undefined, {
       fullName: "Another Person", contact: "+201000000098", gender: "female", password,
     })).status, 409);
     assert.equal((await send("/api/admin/administrators", "GET", recipientCookie)).status, 403);

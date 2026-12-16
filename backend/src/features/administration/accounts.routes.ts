@@ -23,10 +23,24 @@ for (const action of ["deactivate", "activate"] as const) {
     requireRole("administrator"),
     requireVerifiedEmail,
     async (request, response) => {
+      const body = request.body as Record<string, unknown> | undefined;
+      if (body !== undefined && (!body || typeof body !== "object" || Array.isArray(body) ||
+        Object.keys(body).some((key) => key !== "reason"))) {
+        throw new AppError(400, "VALIDATION_ERROR", "Only reason is allowed");
+      }
+      const reason = body?.reason;
+      if (action === "deactivate" &&
+        (typeof reason !== "string" || reason.trim().length < 1 || reason.trim().length > 1000)) {
+        throw new AppError(400, "VALIDATION_ERROR", "Reason must be 1–1000 characters");
+      }
+      if (action === "activate" && reason !== undefined) {
+        throw new AppError(400, "VALIDATION_ERROR", "Activation does not take a reason");
+      }
       response.json(await changeAccountState(
         (request.auth as AuthContext).user.userId,
         accountIdFrom(request.params.userId),
         action,
+        action === "deactivate" ? (reason as string).trim() : undefined,
       ));
     },
   );
@@ -86,6 +100,9 @@ adminAccountsRouter.get(
         fullName: user.fullName,
         email: user.email,
         accountState: user.accountState,
+        deactivationReason: user.deactivationReason,
+        deactivatedAt: user.deactivatedAt,
+        deactivatedByAdminId: user.deactivatedByAdminId === null ? null : String(user.deactivatedByAdminId),
         deletedAt: user.deletedAt,
         createdAt: user.createdAt,
         isAbsolute: user.administrator?.isAbsolute ?? false,

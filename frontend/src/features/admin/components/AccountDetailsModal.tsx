@@ -26,7 +26,6 @@ import DeleteAccountDialog from "./DeleteAccountDialog";
 import Modal from "./Modal";
 import Notice from "./Notice";
 import SanctionList from "./SanctionList";
-import StaffEditDialog from "./StaffEditDialog";
 import { AccountStateBadge, ApprovalBadge, StatusBadge } from "./StatusBadge";
 
 import "./admin-modal.css";
@@ -69,8 +68,8 @@ function AccountDetailsModal({
   const [issuing, setIssuing] = useState(false);
   const [issueError, setIssueError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
   const [stateAction, setStateAction] = useState<"deactivate" | "activate" | null>(null);
+  const [stateReason, setStateReason] = useState("");
   const [stateBusy, setStateBusy] = useState(false);
   const [stateError, setStateError] = useState<string | null>(null);
   const logoUrl = detail?.organizer?.organization?.logoUrl;
@@ -140,12 +139,17 @@ function AccountDetailsModal({
 
   async function confirmStateChange() {
     if (!stateAction || stateBusy) return;
+    if (stateAction === "deactivate" && !stateReason.trim()) {
+      setStateError("Enter a reason for deactivation.");
+      return;
+    }
     setStateBusy(true);
     setStateError(null);
     try {
-      await changeAccountState(account.id, stateAction);
+      await changeAccountState(account.id, stateAction, stateReason.trim());
       setNotice(stateAction === "deactivate" ? "Account deactivated; sessions ended." : "Account activated.");
       setStateAction(null);
+      setStateReason("");
       setDetail(await getAccountDetail(account.id));
       onAccountChanged();
     } catch (error) {
@@ -388,13 +392,9 @@ function AccountDetailsModal({
         </CollapsibleSection>
 
         <CollapsibleSection title="Account actions" defaultOpen>
-          {!account.deletedAt && account.role === "moderator" &&
-            detail?.moderator?.approvalStatus === "approved" && (
-            <div className="admin-modal-form__actions">
-              <span className="admin-muted">Edit moderator name, contact and gender. Email and role stay unchanged.</span>
-              <button type="button" className="admin-button" onClick={() => setEditOpen(true)}>Edit staff details</button>
-            </div>
-          )}
+          {detail?.deactivationReason && <p className="admin-muted">
+            Last manual deactivation: {detail.deactivationReason}
+          </p>}
           {!account.deletedAt && (detail?.accountState === "active" || detail?.accountState === "deactivated") && (
             <div className="admin-modal-form__actions">
               <span className="admin-muted">Deactivation pauses access without deleting the account.</span>
@@ -527,6 +527,11 @@ function AccountDetailsModal({
           {stateAction === "deactivate"
             ? "This ends current sessions. The account and its history remain; an admin can activate it later."
             : "Restore access to this account? Active suspensions and bans must be revoked first."}
+          {stateAction === "deactivate" && <label className="admin-field">
+            Reason (required)
+            <textarea value={stateReason} maxLength={1000} required
+              onChange={(event) => setStateReason(event.target.value)} />
+          </label>}
         </ConfirmDialog>
       )}
       {confirmIssueOpen && (
@@ -562,17 +567,6 @@ function AccountDetailsModal({
             onDeleted?.();
           }}
         />
-      )}
-      {editOpen && detail && (
-        <StaffEditDialog staff={{ id: detail.id, fullName: detail.fullName,
-          contact: detail.contact, gender: detail.gender }}
-          onClose={() => setEditOpen(false)}
-          onSaved={() => {
-            setEditOpen(false);
-            setNotice("Staff details saved.");
-            void getAccountDetail(account.id).then(setDetail);
-            onAccountChanged();
-          }} />
       )}
     </>
   );

@@ -104,19 +104,14 @@ export const deleteAccount = async (
 
 export const changeAccountState = async (
   userId: string,
-  action: "deactivate" | "activate"
+  action: "deactivate" | "activate",
+  reason?: string
 ): Promise<{ id: string; accountState: "deactivated" | "active" }> => {
   const response = await api.post<{ id: string; accountState: "deactivated" | "active" }>(
-    `${ACCOUNTS_BASE}/${encodeURIComponent(userId)}/${action}`
+    `${ACCOUNTS_BASE}/${encodeURIComponent(userId)}/${action}`,
+    action === "deactivate" ? { reason } : {}
   );
   return response.data;
-};
-
-export const editStaffProfile = async (
-  userId: string,
-  input: { fullName: string; contact: string; gender: string }
-): Promise<void> => {
-  await api.patch(`/admin/staff/${encodeURIComponent(userId)}`, input);
 };
 
 interface ListAccountsParams {
@@ -222,8 +217,8 @@ export const createAdminInterest = async (
   return response.data;
 };
 
-export const deleteAdminInterest = async (id: string): Promise<void> => {
-  await api.delete(`/admin/interests/${encodeURIComponent(id)}`);
+export const setAdminInterestAvailability = async (id: string, isActive: boolean): Promise<void> => {
+  await api.patch(`/admin/interests/${encodeURIComponent(id)}/availability`, { isActive });
 };
 
 export const listAdminVenues = async (): Promise<AdminVenue[]> => {
@@ -241,6 +236,6 @@ export const createAdminVenue = async (
   return response.data;
 };
 
-export const deleteAdminVenue = async (id: string): Promise<void> => {
-  await api.delete(`${VENUES_BASE}/${encodeURIComponent(id)}`);
+export const setAdminVenueAvailability = async (id: string, isActive: boolean): Promise<void> => {
+  await api.patch(`${VENUES_BASE}/${encodeURIComponent(id)}/availability`, { isActive });
 };
