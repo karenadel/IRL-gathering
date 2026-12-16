@@ -1,5 +1,7 @@
 # Admin/moderator frontend handoff
 
+> Current staff/account/catalog/Memory contract: [STAFF_CATALOG_MEMORY_CONTRACT.md](./STAFF_CATALOG_MEMORY_CONTRACT.md). Earlier dated proposals below do not override implemented routes.
+
 ## Working now
 
 | Screen | API | Frontend check |
