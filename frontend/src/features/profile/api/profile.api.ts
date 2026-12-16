@@ -19,3 +19,16 @@ export async function updateOwnProfile(
   );
   return response.data.profile;
 }
+
+export async function uploadOwnPhoto(file: File): Promise<string> {
+  const body = new FormData();
+  body.append("photo", file);
+  const response = await api.put<{ profilePhotoUrl: string }>(
+    `${ENDPOINTS.PROFILE.ME}/photo`, body
+  );
+  return response.data.profilePhotoUrl;
+}
+
+export async function deleteOwnPhoto(): Promise<void> {
+  await api.delete(`${ENDPOINTS.PROFILE.ME}/photo`);
+}

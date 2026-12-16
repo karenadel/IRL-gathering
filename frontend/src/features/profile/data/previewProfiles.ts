@@ -29,6 +29,7 @@ export const PREVIEW_PROFILE_RECORDS: Record<UserRole, PreviewProfileRecord> = {
   student: {
     profile: {
       id: "preview-student",
+      profilePhotoUrl: null,
       fullName: "Mona Ahmed",
       email: "mona.preview@irlg.dev",
       role: "student",
@@ -53,6 +54,7 @@ export const PREVIEW_PROFILE_RECORDS: Record<UserRole, PreviewProfileRecord> = {
   organizer: {
     profile: {
       id: "preview-organizer",
+      profilePhotoUrl: null,
       fullName: "Youssef Kamal",
       email: "youssef.preview@irlg.dev",
       role: "organizer",
@@ -81,6 +83,7 @@ export const PREVIEW_PROFILE_RECORDS: Record<UserRole, PreviewProfileRecord> = {
   moderator: {
     profile: {
       id: "preview-moderator",
+      profilePhotoUrl: null,
       fullName: "Salma Hassan",
       email: "salma.preview@irlg.dev",
       role: "moderator",
@@ -100,6 +103,7 @@ export const PREVIEW_PROFILE_RECORDS: Record<UserRole, PreviewProfileRecord> = {
   administrator: {
     profile: {
       id: "preview-administrator",
+      profilePhotoUrl: null,
       fullName: "Omar El-Sayed",
       email: "omar.preview@irlg.dev",
       role: "administrator",

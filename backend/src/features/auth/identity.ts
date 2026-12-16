@@ -16,6 +16,7 @@ export type UserWithIdentity = Prisma.UserGetPayload<{ include: typeof identityI
 export type PublicIdentity = {
   id: string;
   fullName: string;
+  profilePhotoUrl: string | null;
   email: string;
   role: string;
   accountState: string;
@@ -38,6 +39,7 @@ export function toIdentity(user: UserWithIdentity): PublicIdentity {
   return {
     id: String(user.userId),
     fullName: user.fullName,
+    profilePhotoUrl: user.profilePhotoUrl,
     email: user.email,
     role: user.role,
     accountState: user.accountState,

@@ -498,7 +498,7 @@
   gap: clamp(20px, 3vw, 38px);
 }
 
-/* ---------- portrait placeholder ---------- */
+/* ---------- profile portrait ---------- */
 
 .profile-portrait {
   --avatar-size: clamp(96px, 11vw, 122px);
@@ -579,6 +579,28 @@
   font-weight: 500;
   letter-spacing: 0.01em;
   color: rgba(255, 244, 222, 0.58);
+}
+
+.profile-portrait__photo-action {
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: rgba(37, 17, 30, 0.32);
+  color: #fff;
+  font: 600 12px var(--font-body);
+  cursor: pointer;
+}
+
+.profile-portrait__photo-action:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.profile-portrait__error {
+  max-width: 180px;
+  text-align: center;
+  font-size: 11px;
+  color: #ffe0e0;
 }
 
 /* ---------- hero identity ---------- */

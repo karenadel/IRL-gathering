@@ -1,4 +1,5 @@
 import { Router } from "express";
+import multer from "multer";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
@@ -15,8 +16,55 @@ import {
   updateOwnProfile,
   type ProfileUpdate,
 } from "./profile.service";
+import { removeProfilePhoto, uploadProfilePhoto } from "./profile-photo.service";
 
 export const profileRouter = Router();
+
+const photoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+  fileFilter: (_request, file, callback) => {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) {
+      callback(new AppError(400, "INVALID_PROFILE_PHOTO", "Choose a JPEG, PNG or WebP photo"));
+      return;
+    }
+    callback(null, true);
+  },
+});
+
+function hasImageSignature(file: Express.Multer.File): boolean {
+  const b = file.buffer;
+  return (file.mimetype === "image/jpeg" && b.length >= 3 &&
+      b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff)
+    || (file.mimetype === "image/png" && b.length >= 8 &&
+      b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
+    || (file.mimetype === "image/webp" && b.length >= 12 &&
+      b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP");
+}
+
+profileRouter.put("/me/photo", requireAuth, requireVerifiedEmail,
+  photoUpload.single("photo"), async (request, response) => {
+    if (!request.file || !hasImageSignature(request.file)) {
+      throw new AppError(400, "INVALID_PROFILE_PHOTO", "Choose a valid JPEG, PNG or WebP photo");
+    }
+    const userId = (request.auth as AuthContext).user.userId;
+    const profilePhotoUrl = await uploadProfilePhoto(userId, request.file.buffer);
+    await prisma.user.update({ where: { userId }, data: { profilePhotoUrl } });
+    response.json({ profilePhotoUrl });
+  });
+
+profileRouter.delete("/me/photo", requireAuth, requireVerifiedEmail,
+  async (request, response) => {
+    const userId = (request.auth as AuthContext).user.userId;
+    const current = await prisma.user.findUniqueOrThrow({
+      where: { userId }, select: { profilePhotoUrl: true },
+    });
+    if (current.profilePhotoUrl) {
+      await removeProfilePhoto(userId);
+      await prisma.user.update({ where: { userId }, data: { profilePhotoUrl: null } });
+    }
+    response.status(204).send();
+  });
 
 profileRouter.get("/me", requireAuth, (request, response) => {
   const auth = request.auth as AuthContext;

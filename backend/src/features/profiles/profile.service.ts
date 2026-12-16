@@ -12,6 +12,7 @@ export function toProfile(user: UserWithIdentity) {
   return {
     id: String(user.userId),
     fullName: user.fullName,
+    profilePhotoUrl: user.profilePhotoUrl,
     email: user.email,
     role: user.role,
     gender: user.gender,

@@ -449,6 +449,57 @@ test("users can read and edit only their own validated profile fields", async ()
   assert.equal(organizerUpdate.json.profile.academicYear, null);
 });
 
+test("optional profile photo is private to its owner and falls back to initials", async () => {
+  const { v2: cloudinary } = await import("cloudinary");
+  const { PassThrough } = await import("node:stream");
+  const originalUpload = cloudinary.uploader.upload_stream;
+  const originalDestroy = cloudinary.uploader.destroy;
+  const login = await call("/api/auth/login", {
+    method: "POST", body: { email: studentEmail, password },
+  });
+  assert.equal(login.status, 200);
+  const cookie = login.sessionCookie;
+  const photoPath = "/api/profile/me/photo";
+  const form = (bytes, type) => {
+    const data = new FormData();
+    data.append("photo", new Blob([new Uint8Array(bytes)], { type }), "photo.png");
+    return data;
+  };
+  const photoRequest = (body, session = cookie) => fetch(url(photoPath), {
+    method: "PUT", headers: { Origin: baseUrl, ...(session ? { Cookie: session } : {}) },
+    body,
+  });
+  try {
+    assert.equal((await photoRequest(form([137, 80, 78, 71, 13, 10, 26, 10], "image/png"), null)).status, 401);
+    assert.equal((await photoRequest(form([1, 2, 3], "image/png"))).status, 400);
+    assert.equal((await photoRequest(form([1, 2, 3], "text/plain"))).status, 400);
+    assert.equal((await call(photoPath, { method: "DELETE", cookie })).status, 204);
+    const before = await call("/api/profile/me", { cookie });
+    assert.equal(before.json.profile.profilePhotoUrl, null);
+    cloudinary.uploader.upload_stream = (_options, callback) => {
+      const stream = new PassThrough();
+      stream.on("data", () => {});
+      stream.on("end", () => callback(null, {
+        secure_url: "https://res.cloudinary.com/test/image/upload/profile-photo.png",
+      }));
+      return stream;
+    };
+    cloudinary.uploader.destroy = async () => ({ result: "ok" });
+    const saved = await photoRequest(form([137, 80, 78, 71, 13, 10, 26, 10], "image/png"));
+    assert.equal(saved.status, 200, await saved.clone().text());
+    assert.match((await saved.json()).profilePhotoUrl, /^https:/);
+    assert.match((await prisma.user.findUniqueOrThrow({
+      where: { userId: Number(before.json.profile.id) },
+    })).profilePhotoUrl, /^https:/);
+    const removed = await call(photoPath, { method: "DELETE", cookie });
+    assert.equal(removed.status, 204);
+    assert.equal((await call("/api/profile/me", { cookie })).json.profile.profilePhotoUrl, null);
+  } finally {
+    cloudinary.uploader.upload_stream = originalUpload;
+    cloudinary.uploader.destroy = originalDestroy;
+  }
+});
+
 test("password change revokes sessions and replaces the password", async () => {
   const login = await call("/api/auth/login", {
     method: "POST",
