@@ -32,6 +32,26 @@ const secured = {
 };
 
 export const carpoolOpenApiSchemas = {
+  MyCarpoolRide: {
+    allOf: [
+      { $ref: "#/components/schemas/CarpoolRide" },
+      {
+        type: "object",
+        required: ["outing"],
+        properties: {
+          outing: {
+            type: "object",
+            required: ["id", "title", "status", "startAt", "endAt"],
+            properties: {
+              id: { type: "string" }, title: { type: "string" }, status: { type: "string" },
+              startAt: { type: "string", format: "date-time" },
+              endAt: { type: "string", format: "date-time" },
+            },
+          },
+        },
+      },
+    ],
+  },
   CarpoolRide: {
     type: "object",
     required: [
@@ -104,6 +124,46 @@ const standardErrors = {
 };
 
 export const carpoolOpenApiPaths = {
+  "/api/carpools/mine": {
+    get: {
+      ...secured,
+      summary: "List the signed-in student's carpools across outings",
+      description: "All (default) combines offered rides and requests that are pending or accepted. Offered includes all ride statuses; joined excludes rejected/cancelled requests. Includes past rides. Requires current outing membership; removed outings are excluded. Ordered by departureAt ascending, then ride ID ascending. outingOptions covers the entire selected tab before the outing filter and pagination. Contact consent rules match the outing rides list.",
+      parameters: [
+        { in: "query", name: "tab", schema: { type: "string", enum: ["all", "offered", "joined"], default: "all" } },
+        { in: "query", name: "outingId", schema: { type: "integer", minimum: 1 } },
+        { in: "query", name: "page", schema: { type: "integer", minimum: 1, default: 1 } },
+      ],
+      responses: {
+        "200": {
+          description: "Personal rides, outing filter options and pagination (20 rides per page). Unrelated outing filters return an empty list.",
+          ...jsonContent({
+            type: "object",
+            required: ["rides", "outingOptions", "pagination"],
+            properties: {
+              rides: { type: "array", items: { $ref: "#/components/schemas/MyCarpoolRide" } },
+              outingOptions: {
+                type: "array", items: {
+                  type: "object", required: ["id", "title"],
+                  properties: { id: { type: "string" }, title: { type: "string" } },
+                },
+              },
+              pagination: {
+                type: "object", required: ["page", "pageSize", "totalItems", "totalPages"],
+                properties: {
+                  page: { type: "integer", minimum: 1 }, pageSize: { type: "integer", enum: [20] },
+                  totalItems: { type: "integer", minimum: 0 }, totalPages: { type: "integer", minimum: 0 },
+                },
+              },
+            },
+          }),
+        },
+        "400": errorResponse("Invalid tab, outingId or page"),
+        "401": standardErrors["401"],
+        "403": standardErrors["403"],
+      },
+    },
+  },
   "/api/outings/{outingId}/carpool/rides": {
     get: {
       ...secured,

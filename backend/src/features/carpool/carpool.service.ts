@@ -6,6 +6,7 @@ import type {
   RequestStatus,
   RideStatus,
   UpdateRideInput,
+  myCarpoolsQueryFrom,
 } from "./carpool.validation";
 
 const PAGE_SIZE = 20;
@@ -192,6 +193,94 @@ export async function getRides(
         driverContact: revealDriverContact ? ride.driver.user.contact : null,
       };
     }),
+    pagination: pagination(query.page, totalItems),
+  };
+}
+
+export async function getMyCarpools(
+  studentId: number,
+  query: ReturnType<typeof myCarpoolsQueryFrom>,
+) {
+  const offered = { driverStudentId: studentId };
+  const joined = {
+    requests: { some: { studentId, requestStatus: { in: ["pending", "accepted"] } } },
+  };
+  // Match the outing carpool membership rule, and never expose removed outings.
+  const tabWhere: Prisma.CarpoolRideWhereInput = {
+    outing: {
+      removedAt: null,
+      OR: [
+        { hostStudentId: studentId },
+        { participations: { some: { studentId, joinStatus: "accepted" } } },
+      ],
+    },
+    ...(query.tab === "offered" ? offered
+      : query.tab === "joined" ? joined
+      : { OR: [offered, joined] }),
+  };
+  const where: Prisma.CarpoolRideWhereInput = {
+    ...tabWhere,
+    ...(query.outingId === undefined ? {} : { outingId: query.outingId }),
+  };
+  const [totalItems, rides, outingOptions] = await prisma.$transaction([
+    prisma.carpoolRide.count({ where }),
+    prisma.carpoolRide.findMany({
+      where,
+      orderBy: [{ departureAt: "asc" }, { rideId: "asc" }],
+      skip: (query.page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      select: {
+        rideId: true,
+        driverStudentId: true,
+        departureAt: true,
+        departureArea: true,
+        seatCapacity: true,
+        rideStatus: true,
+        outing: { select: { outingId: true, title: true, status: true, startAt: true, endAt: true } },
+        driver: { select: { user: { select: { userId: true, fullName: true, contact: true } } } },
+        requests: {
+          where: { studentId },
+          select: { requestStatus: true, passengerContactConsent: true, driverContactConsent: true },
+          take: 1,
+        },
+        _count: { select: { requests: { where: { requestStatus: "accepted" } } } },
+      },
+    }),
+    // Options cover the entire tab, regardless of selected outing or current page.
+    prisma.carpoolRide.findMany({
+      where: tabWhere,
+      distinct: ["outingId"],
+      select: { outing: { select: { outingId: true, title: true } } },
+      orderBy: { outingId: "asc" },
+    }),
+  ]);
+  return {
+    rides: rides.map((ride) => {
+      const ownRequest = ride.requests[0];
+      const revealDriverContact = ride.rideStatus !== "cancelled"
+        && ownRequest?.requestStatus === "accepted"
+        && ownRequest.passengerContactConsent && ownRequest.driverContactConsent;
+      return {
+        id: String(ride.rideId),
+        outing: {
+          id: String(ride.outing.outingId), title: ride.outing.title,
+          status: ride.outing.status, startAt: ride.outing.startAt, endAt: ride.outing.endAt,
+        },
+        departureAt: ride.departureAt,
+        departureArea: ride.departureArea,
+        seatCapacity: ride.seatCapacity,
+        acceptedPassengers: ride._count.requests,
+        availableSeats: Math.max(0, ride.seatCapacity - ride._count.requests),
+        rideStatus: ride.rideStatus,
+        driver: { id: String(ride.driver.user.userId), name: ride.driver.user.fullName },
+        isDriver: ride.driverStudentId === studentId,
+        myRequestStatus: ownRequest?.requestStatus ?? null,
+        passengerContactConsent: ownRequest?.passengerContactConsent ?? false,
+        driverContactConsent: ownRequest?.driverContactConsent ?? false,
+        driverContact: revealDriverContact ? ride.driver.user.contact : null,
+      };
+    }),
+    outingOptions: outingOptions.map(({ outing }) => ({ id: String(outing.outingId), title: outing.title })),
     pagination: pagination(query.page, totalItems),
   };
 }
