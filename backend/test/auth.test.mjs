@@ -104,7 +104,7 @@ before(async () => {
         fullName: "Test Administrator",
         email: adminEmail,
         passwordHash,
-        gender: "prefer_not_to_say",
+        gender: "female",
         contact: "+201000000096",
         role: "administrator",
         emailVerifiedAt: new Date(),
@@ -405,13 +405,20 @@ test("users can read and edit only their own validated profile fields", async ()
   assert.equal(updated.json.profile.contact, "+201000000088");
   assert.equal(updated.json.profile.academicYear, 4);
 
-  const partial = await call("/api/profile/me", {
+  const rejectedGender = await call("/api/profile/me", {
     method: "PATCH",
     body: { gender: "prefer_not_to_say" },
     cookie: login.sessionCookie,
   });
+  assert.equal(rejectedGender.status, 400);
+
+  const partial = await call("/api/profile/me", {
+    method: "PATCH",
+    body: { gender: "female" },
+    cookie: login.sessionCookie,
+  });
   assert.equal(partial.status, 200, JSON.stringify(partial.json));
-  assert.equal(partial.json.profile.gender, "prefer_not_to_say");
+  assert.equal(partial.json.profile.gender, "female");
   assert.equal(partial.json.profile.fullName, "Updated Student");
   assert.equal(partial.json.profile.academicYear, 4);
   const stored = await prisma.user.findUniqueOrThrow({

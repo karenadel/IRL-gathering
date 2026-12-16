@@ -18,7 +18,7 @@ export const profileOpenApiSchemas = {
       role: { type: "string", readOnly: true },
       gender: {
         type: "string",
-        enum: ["female", "male", "prefer_not_to_say"],
+        enum: ["female", "male"],
       },
       contact: { type: "string" },
       academicYear: {
@@ -37,7 +37,7 @@ export const profileOpenApiSchemas = {
       fullName: { type: "string", minLength: 2, maxLength: 150 },
       gender: {
         type: "string",
-        enum: ["female", "male", "prefer_not_to_say"],
+        enum: ["female", "male"],
       },
       contact: { type: "string" },
       academicYear: {

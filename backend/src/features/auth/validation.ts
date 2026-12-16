@@ -3,7 +3,7 @@ import { AppError } from "../../shared/errors";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CONTACT_PATTERN = /^\+?[0-9][0-9 ()-]{6,38}$/;
 const FACULTY_DOMAIN = "eng-st.cu.edu.eg";
-const GENDERS = new Set(["female", "male", "prefer_not_to_say"]);
+const GENDERS = new Set(["female", "male"]);
 
 export function canonicalEmail(value: unknown): string {
   if (typeof value !== "string") {
@@ -68,7 +68,7 @@ export function genderFrom(value: unknown): string {
     throw new AppError(
       400,
       "VALIDATION_ERROR",
-      "gender must be female, male or prefer_not_to_say",
+      "gender must be female or male",
     );
   }
 

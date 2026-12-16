@@ -60,7 +60,7 @@ async function createUser(role, suffix) {
             : `catalog.${suffix}.${run}@irlg.test`,
         passwordHash,
         contact: "+201000000091",
-        gender: role === "student" ? "female" : "prefer_not_to_say",
+        gender: role === "student" ? "female" : "male",
         role,
         emailVerifiedAt: new Date(),
       },

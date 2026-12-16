@@ -42,13 +42,11 @@ export const ROLE_PRESENTATION: Record<UserRole, RolePresentation> = {
 export const GENDER_LABELS: Record<Gender, string> = {
   female: "Female",
   male: "Male",
-  prefer_not_to_say: "Prefer not to say",
 };
 
 export const GENDER_OPTIONS: { value: Gender; label: string }[] = [
   { value: "female", label: GENDER_LABELS.female },
   { value: "male", label: GENDER_LABELS.male },
-  { value: "prefer_not_to_say", label: GENDER_LABELS.prefer_not_to_say },
 ];
 
 /**

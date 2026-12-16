@@ -16,7 +16,7 @@ export function toProfile(user: UserWithIdentity) {
     role: user.role,
     gender: user.gender,
     contact: user.contact,
-    academicYear: user.student?.academicYear ?? null,
+    academicYear: user.role === "student" ? user.student?.academicYear ?? null : null,
   };
 }
 

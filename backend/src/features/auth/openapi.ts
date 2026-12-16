@@ -111,7 +111,7 @@ export const authOpenApiSchemas = {
       },
       gender: {
         type: "string",
-        enum: ["female", "male", "prefer_not_to_say"],
+        enum: ["female", "male"],
       },
       contact: { type: "string", example: "+201001234567" },
     },
