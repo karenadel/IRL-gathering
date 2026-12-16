@@ -9,6 +9,7 @@ import {
 } from "../auth/middleware";
 import {
   announcementBrowseFilters,
+  announcementBrowseOptions,
   announcementIdFrom,
 } from "./announcement.validation";
 
@@ -79,6 +80,7 @@ function toStudentAnnouncementDto(announcement: {
   publishEndAt: Date;
   organization: { organizationName: string };
   savedByStudents: { savedAt: Date }[];
+  _count: { savedByStudents: number };
 }) {
   const saved = announcement.savedByStudents[0];
   return {
@@ -97,6 +99,7 @@ function toStudentAnnouncementDto(announcement: {
     publishStartAt: announcement.publishStartAt.toISOString(),
     publishEndAt: announcement.publishEndAt.toISOString(),
     isSaved: Boolean(saved),
+    savedCount: announcement._count.savedByStudents,
     savedAt: saved?.savedAt.toISOString() ?? null,
   };
 }
@@ -107,6 +110,9 @@ savedAnnouncementsRouter.get(
   async (request, response) => {
     const auth = request.auth as AuthContext;
     const filters = announcementBrowseFilters(
+      request.query as Record<string, unknown>,
+    );
+    const options = announcementBrowseOptions(
       request.query as Record<string, unknown>,
     );
     const announcements = await prisma.announcement.findMany({
@@ -150,8 +156,16 @@ savedAnnouncementsRouter.get(
             }
           : {}),
       },
-      orderBy: [{ publishStartAt: "desc" }, { announcementId: "desc" }],
+      orderBy: [
+        ...(options.sort === "most_saved"
+          ? [{ savedByStudents: { _count: "desc" as const } }]
+          : []),
+        { publishStartAt: "desc" },
+        { announcementId: "desc" },
+      ],
+      ...(options.limit === undefined ? {} : { take: options.limit }),
       include: {
+        _count: { select: { savedByStudents: true } },
         organization: {
           select: { organizationName: true },
         },
@@ -209,6 +223,7 @@ savedAnnouncementsRouter.get(
         ...currentlyVisible(new Date()),
       },
       include: {
+        _count: { select: { savedByStudents: true } },
         organization: {
           select: { organizationName: true },
         },

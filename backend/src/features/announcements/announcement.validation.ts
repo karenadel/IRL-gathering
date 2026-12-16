@@ -194,3 +194,24 @@ export function announcementBrowseFilters(query: Record<string, unknown>) {
 
   return { search, category, organizationId };
 }
+
+export function announcementBrowseOptions(query: Record<string, unknown>): {
+  sort: "newest" | "most_saved";
+  limit: number | undefined;
+} {
+  const sort = query.sort ?? "newest";
+  if (sort !== "newest" && sort !== "most_saved") {
+    throw new AppError(400, "VALIDATION_ERROR", "sort must be newest or most_saved");
+  }
+  let limit: number | undefined;
+  if (query.limit !== undefined) {
+    if (typeof query.limit !== "string" || !/^[1-9][0-9]*$/.test(query.limit)) {
+      throw new AppError(400, "VALIDATION_ERROR", "limit must be an integer between 1 and 100");
+    }
+    limit = Number(query.limit);
+    if (!Number.isSafeInteger(limit) || limit > 100) {
+      throw new AppError(400, "VALIDATION_ERROR", "limit must be an integer between 1 and 100");
+    }
+  }
+  return { sort, limit };
+}
