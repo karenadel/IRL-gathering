@@ -1,16 +1,20 @@
 import { useMemo, useState } from "react";
+import { Sparkles } from "lucide-react";
 
 import AdminPageHeader from "../components/AdminPageHeader";
+import CollapsibleSection from "../components/CollapsibleSection";
 import ConfirmDialog from "../components/ConfirmDialog";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Modal from "../components/Modal";
 import Notice from "../components/Notice";
 import { StatusBadge } from "../components/StatusBadge";
 import { createAdminInterest, setAdminInterestAvailability } from "../api/admin.api";
+import { interestEmoji } from "../../interests/utils/interestCategoryEmoji";
 import useInterests from "../hooks/useInterests";
 import type { AdminInterest } from "../types/admin.types";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 
+import "../components/admin-workflows.css";
 import "./admin-pages.css";
 
 type InterestSourceFilter = "all" | "official" | "custom";
@@ -259,6 +263,7 @@ function InterestManagementPage() {
         <Modal
           title="Add official interest"
           description="Available to students immediately after it is added."
+          size="lg"
           onClose={() => { if (!submitting) setCreateOpen(false); }}
           footer={
             <>
@@ -271,23 +276,67 @@ function InterestManagementPage() {
             </>
           }
         >
-          <form id="admin-interest-form" onSubmit={(event) => {
-            event.preventDefault();
-            void submitCreate();
-          }}>
-            <label className="admin-field" htmlFor="admin-interest-name">
-              <span>Name</span>
-              <input id="admin-interest-name" value={newName} required minLength={2}
-                maxLength={100} disabled={submitting}
-                onChange={(event) => setNewName(event.target.value)} />
-            </label>
-            <label className="admin-field" htmlFor="admin-interest-category">
-              <span>Category (optional)</span>
-              <input id="admin-interest-category" value={newCategory}
-                maxLength={100} disabled={submitting}
-                onChange={(event) => setNewCategory(event.target.value)} />
-            </label>
+          <Notice tone="info" title="Visible in student discovery & onboarding">
+            Official interests appear across outing creation and onboarding immediately.
+          </Notice>
+
+          <form
+            id="admin-interest-form"
+            className="admin-modal-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submitCreate();
+            }}
+          >
+            <div className="admin-modal-card">
+              <div className="admin-modal-card__head">
+                <span className="admin-modal-card__icon" aria-hidden="true">
+                  <Sparkles size={18} />
+                </span>
+                <div>
+                  <h3>Interest details</h3>
+                  <p>Names are matched case-insensitively across official and custom interests.</p>
+                </div>
+              </div>
+
+              <div className="admin-modal-form__grid">
+                <label className="admin-field" htmlFor="admin-interest-name">
+                  <span>Name</span>
+                  <input id="admin-interest-name" value={newName} required minLength={2}
+                    maxLength={100} disabled={submitting} placeholder="Board Games"
+                    onChange={(event) => setNewName(event.target.value)} />
+                  <span className="admin-field__hint">{newName.trim().length}/100 characters</span>
+                </label>
+                <label className="admin-field" htmlFor="admin-interest-category">
+                  <span>Category (optional)</span>
+                  <input id="admin-interest-category" value={newCategory}
+                    maxLength={100} disabled={submitting} placeholder="Social"
+                    onChange={(event) => setNewCategory(event.target.value)} />
+                </label>
+              </div>
+            </div>
+
             {createError && <Notice tone="error" title="Couldn't add interest">{createError}</Notice>}
+
+            <section className="admin-preview-card admin-preview-card--lavender">
+              <span className="admin-preview-card__eyebrow">Catalog preview</span>
+              <h3>
+                <span aria-hidden="true" style={{ marginRight: 8 }}>
+                  {interestEmoji(newName.trim(), newCategory.trim() || null)}
+                </span>
+                {newName.trim() || "New official interest"}
+              </h3>
+              <dl className="admin-preview-facts">
+                <div className="admin-preview-fact">
+                  <dt>Source</dt>
+                  <dd>Official</dd>
+                </div>
+                <div className="admin-preview-fact">
+                  <dt>Category</dt>
+                  <dd>{newCategory.trim() || "Uncategorized"}</dd>
+                </div>
+              </dl>
+            </section>
           </form>
         </Modal>
       )}
@@ -296,6 +345,7 @@ function InterestManagementPage() {
         <ConfirmDialog
            title={`${deleteTarget.isActive ? "Deactivate" : "Activate"} ${deleteTarget.name}?`}
            confirmLabel={`${deleteTarget.isActive ? "Deactivate" : "Activate"} interest`}
+           tone={deleteTarget.isActive ? "danger" : "primary"}
           isBusy={deleting}
           error={deleteError}
           onClose={() => { if (!deleting) setDeleteTarget(null); }}
@@ -311,6 +361,7 @@ function InterestManagementPage() {
         <Modal
           title={selectedInterest.name}
           description={selectedInterest.category ?? "Uncategorized"}
+          size="lg"
           onClose={() => setSelectedId(null)}
           footer={
             <button
@@ -322,39 +373,59 @@ function InterestManagementPage() {
             </button>
           }
         >
-          <div className="admin-detail-grid">
-            <div className="admin-detail">
-              <span className="admin-detail__label">Interest name</span>
-              <span className="admin-detail__value">
-                {selectedInterest.name}
-              </span>
+          <div className="admin-detail-head">
+            <span className="admin-detail-head__avatar admin-detail-head__avatar--rounded" aria-hidden="true">
+              {interestEmoji(selectedInterest.name, selectedInterest.category)}
+            </span>
+            <div className="admin-detail-head__meta">
+              <strong>{selectedInterest.name}</strong>
+              <span>{selectedInterest.category ?? "Uncategorized"}</span>
             </div>
-
-            <div className="admin-detail">
-              <span className="admin-detail__label">Category</span>
-              <span className="admin-detail__value">
-                {selectedInterest.category ?? "Uncategorized"}
-              </span>
-            </div>
-
-            <div className="admin-detail">
-              <span className="admin-detail__label">Source</span>
-              <span className="admin-detail__value">
-                <StatusBadge
-                  tone={selectedInterest.isCustom ? "info" : "neutral"}
-                >
-                  {selectedInterest.isCustom ? "Custom" : "Official"}
-                </StatusBadge>
-              </span>
-            </div>
-
-            <div className="admin-detail">
-              <span className="admin-detail__label">Interest ID</span>
-              <span className="admin-detail__value">
-                #{selectedInterest.id}
-              </span>
+            <div className="admin-badge-row">
+              <StatusBadge tone={selectedInterest.isCustom ? "info" : "neutral"}>
+                {selectedInterest.isCustom ? "Custom" : "Official"}
+              </StatusBadge>
+              <StatusBadge tone={selectedInterest.isActive ? "success" : "danger"}>
+                {selectedInterest.isActive ? "Active" : "Inactive"}
+              </StatusBadge>
             </div>
           </div>
+
+          <CollapsibleSection title="Interest catalog details" defaultOpen>
+            <div className="admin-detail-grid">
+              <div className="admin-detail">
+                <span className="admin-detail__label">Interest name</span>
+                <span className="admin-detail__value">
+                  {selectedInterest.name}
+                </span>
+              </div>
+
+              <div className="admin-detail admin-detail--lavender">
+                <span className="admin-detail__label">Category</span>
+                <span className="admin-detail__value">
+                  {selectedInterest.category ?? "Uncategorized"}
+                </span>
+              </div>
+
+              <div className="admin-detail">
+                <span className="admin-detail__label">Source</span>
+                <span className="admin-detail__value">
+                  <StatusBadge
+                    tone={selectedInterest.isCustom ? "info" : "neutral"}
+                  >
+                    {selectedInterest.isCustom ? "Custom" : "Official"}
+                  </StatusBadge>
+                </span>
+              </div>
+
+              <div className="admin-detail admin-detail--cream">
+                <span className="admin-detail__label">Interest ID</span>
+                <span className="admin-detail__value">
+                  #{selectedInterest.id}
+                </span>
+              </div>
+            </div>
+          </CollapsibleSection>
         </Modal>
       )}
     </section>

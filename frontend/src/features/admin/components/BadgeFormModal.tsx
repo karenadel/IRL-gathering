@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Award } from "lucide-react";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import {
@@ -78,28 +79,40 @@ function BadgeFormModal({ badge, onClose, onCreated }: BadgeFormModalProps) {
         </Notice>
       )}
 
-      <div className="admin-modal-form">
-        <label className="admin-field" htmlFor="badge-name">
-          <span>Badge name</span>
-          <input id="badge-name" value={name} onChange={(event) => setName(event.target.value)}
-            placeholder="Trailblazer" maxLength={100} />
-          <span className="admin-field__hint">{name.length}/100 characters</span>
-        </label>
+      <div className="admin-modal-card">
+        <div className="admin-modal-card__head">
+          <span className="admin-modal-card__icon" aria-hidden="true">
+            <Award size={18} />
+          </span>
+          <div>
+            <h3>Badge identity</h3>
+            <p>Name, description, and optional artwork displayed on student profiles.</p>
+          </div>
+        </div>
 
-        <label className="admin-field" htmlFor="badge-description">
-          <span>Description (optional)</span>
-          <textarea id="badge-description" rows={3} value={description}
-            onChange={(event) => setDescription(event.target.value)} maxLength={2000}
-            placeholder="What does this badge celebrate?" />
-        </label>
+        <div className="admin-modal-form">
+          <label className="admin-field" htmlFor="badge-name">
+            <span>Badge name</span>
+            <input id="badge-name" value={name} onChange={(event) => setName(event.target.value)}
+              placeholder="Trailblazer" maxLength={100} />
+            <span className="admin-field__hint">{name.length}/100 characters</span>
+          </label>
 
-        <label className="admin-field" htmlFor="badge-image">
-          <span>Image URL (optional)</span>
-          <input id="badge-image" type="url" value={imageUrl}
-            onChange={(event) => setImageUrl(event.target.value)}
-            placeholder="https://…" maxLength={2048} />
-          <span className="admin-field__hint">Must be a direct HTTPS image URL.</span>
-        </label>
+          <label className="admin-field" htmlFor="badge-description">
+            <span>Description (optional)</span>
+            <textarea id="badge-description" rows={3} value={description}
+              onChange={(event) => setDescription(event.target.value)} maxLength={2000}
+              placeholder="What does this badge celebrate?" />
+          </label>
+
+          <label className="admin-field" htmlFor="badge-image">
+            <span>Image URL (optional)</span>
+            <input id="badge-image" type="url" value={imageUrl}
+              onChange={(event) => setImageUrl(event.target.value)}
+              placeholder="https://…" maxLength={2048} />
+            <span className="admin-field__hint">Must be a direct HTTPS image URL.</span>
+          </label>
+        </div>
       </div>
 
       <section className="admin-preview-card admin-preview-card--lavender">

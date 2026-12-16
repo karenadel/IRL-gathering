@@ -452,6 +452,83 @@
   gap: 10px;
 }
 
+.mem-card__head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mem-icon-delete {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(67, 20, 44, 0.12);
+  border-radius: 50%;
+  background: #fff;
+  color: #8b6d7c;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.mem-icon-delete:hover:not(:disabled) {
+  border-color: rgba(169, 34, 62, 0.35);
+  background: #fdecec;
+  color: #a11e3b;
+}
+
+.mem-icon-delete:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.mem-delete-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid rgba(169, 34, 62, 0.2);
+  border-radius: 14px;
+  background: #fdf2f4;
+  color: #7c172d;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.mem-delete-confirm__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mem-delete-confirm__btn {
+  padding: 5px 11px;
+  border: 1px solid rgba(67, 20, 44, 0.16);
+  border-radius: 999px;
+  background: #fff;
+  color: #5b4452;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mem-delete-confirm__btn--danger {
+  border-color: transparent;
+  background: #b92446;
+  color: #fff;
+}
+
+.mem-delete-confirm__btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .mem-author {
   display: flex;
   align-items: center;
@@ -700,7 +777,7 @@
 
 .mem-comment__meta {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 2px;
@@ -715,10 +792,70 @@
   white-space: nowrap;
 }
 
+.mem-comment__right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
 .mem-comment__meta time {
   flex: 0 0 auto;
   color: #998691;
   font-size: 9px;
+}
+
+.mem-comment__delete {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #9b8390;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.mem-comment__delete:hover:not(:disabled) {
+  background: rgba(169, 34, 62, 0.12);
+  color: #a11e3b;
+}
+
+.mem-comment__delete:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.mem-comment__confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mem-comment__confirm-btn {
+  padding: 2px 8px;
+  border: 1px solid rgba(67, 20, 44, 0.14);
+  border-radius: 999px;
+  background: #fff;
+  color: #5b4452;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mem-comment__confirm-btn--danger {
+  border-color: transparent;
+  background: #b92446;
+  color: #fff;
+}
+
+.mem-comment__confirm-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .mem-comment__bubble p {

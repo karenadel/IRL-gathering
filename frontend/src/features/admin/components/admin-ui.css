@@ -838,16 +838,37 @@
 }
 
 .admin-collapsible--section {
+  position: relative;
+  overflow: hidden;
   margin-top: 16px;
-  padding: 18px 20px;
-  border: 1px solid rgba(124, 14, 68, 0.1);
-  border-radius: var(--admin-radius-md);
+  padding: 19px 22px;
+  border: 1px solid rgba(124, 14, 68, 0.11);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 192, 222, 0.24), transparent 52%),
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(251, 247, 239, 0.84) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 8px 22px -16px rgba(67, 20, 44, 0.2);
+}
+
+.admin-collapsible--section::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
   background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.9) 0%,
-    rgba(251, 247, 239, 0.72) 100%
+    90deg,
+    var(--pink-300, #ffc0de) 0%,
+    var(--lavender-400, #c9b5e0) 40%,
+    var(--berry-500, #d86596) 78%,
+    var(--cream-100, #fff4de) 100%
   );
-  box-shadow: 0 2px 10px rgba(40, 20, 33, 0.03);
+  opacity: 0.85;
 }
 
 .admin-collapsible--compact {

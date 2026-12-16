@@ -23,6 +23,8 @@ import "./announcement-card.css";
 
 interface AnnouncementCardProps {
   announcement: StudentAnnouncement;
+  id?: string;
+  highlighted?: boolean;
   busy?: boolean;
   variant?: "card" | "post";
   onToggleSave: (announcement: StudentAnnouncement) => void;
@@ -30,6 +32,8 @@ interface AnnouncementCardProps {
 
 function AnnouncementCard({
   announcement,
+  id,
+  highlighted = false,
   busy = false,
   variant = "card",
   onToggleSave,
@@ -61,9 +65,11 @@ function AnnouncementCard({
 
   return (
     <article
+      id={id}
+      tabIndex={highlighted ? -1 : undefined}
       className={`ann-card ${isPost ? "ann-card--post" : ""} ann-theme-${theme} ${
         showDetails ? "is-open" : ""
-      }`}
+      } ${highlighted ? "ann-card--highlighted" : ""}`}
     >
       <div className="ann-card__top">
         <span className="ann-card__org-mark" aria-hidden="true">

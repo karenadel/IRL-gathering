@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
+import { getInitials } from "../../../shared/utils/initials";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { changeAccountState, getAccountDetail } from "../api/admin.api";
 import type { AccountDetail, AdministratorEntry } from "../types/admin.types";
 import { formatAdminDate } from "../utils/formatAdminDate";
+import CollapsibleSection from "./CollapsibleSection";
 import DeleteAccountDialog from "./DeleteAccountDialog";
 import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
@@ -72,7 +74,11 @@ function AdministratorAccountModal({
     setStateBusy(true);
     setStateError(null);
     try {
-      await changeAccountState(administrator.id, stateAction, stateReason.trim());
+      await changeAccountState(
+        administrator.id,
+        stateAction,
+        stateAction === "deactivate" ? stateReason.trim() : undefined
+      );
       setDetail(await getAccountDetail(administrator.id));
       setStateAction(null);
       setStateReason("");
@@ -110,88 +116,130 @@ function AdministratorAccountModal({
           </button>
         }
       >
-        <div className="admin-detail-grid">
-          <div className="admin-detail">
-            <span className="admin-detail__label">Role</span>
-            <span className="admin-detail__value">Administrator</span>
+        <div className="admin-detail-head">
+          <span className="admin-detail-head__avatar" aria-hidden="true">
+            {getInitials(administrator.fullName)}
+          </span>
+          <div className="admin-detail-head__meta">
+            <strong>{administrator.fullName}</strong>
+            <span>{administrator.email}</span>
           </div>
-          <div className="admin-detail">
-            <span className="admin-detail__label">Account state</span>
-            <span className="admin-detail__value">
-              <div className="admin-badge-row">
-                <AccountStateBadge state={detail?.accountState ?? administrator.accountState} />
-                {administrator.isAbsolute && (
-                  <StatusBadge tone="info">Absolute</StatusBadge>
-                )}
-                {administrator.deletedAt && (
-                  <StatusBadge tone="danger">Deleted</StatusBadge>
-                )}
-              </div>
-            </span>
-          </div>
-          <div className="admin-detail">
-            <span className="admin-detail__label">Created</span>
-            <span className="admin-detail__value">
-              {formatAdminDate(administrator.createdAt)}
-            </span>
-          </div>
-          <div className="admin-detail">
-            <span className="admin-detail__label">Created by admin</span>
-            <span className="admin-detail__value">
-              {administrator.createdByAdminId
-                ? `#${administrator.createdByAdminId}`
-                : "Seed / initial account"}
-            </span>
+          <div className="admin-badge-row">
+            <StatusBadge tone="info">
+              {administrator.isAbsolute ? "Absolute Admin" : "Administrator"}
+            </StatusBadge>
+            <AccountStateBadge state={detail?.accountState ?? administrator.accountState} />
+            {administrator.deletedAt && (
+              <StatusBadge tone="danger">Deleted</StatusBadge>
+            )}
           </div>
         </div>
 
-        {detailError && (
-          <Notice tone="error" title="Couldn't load administrator details">
-            {detailError}
-          </Notice>
-        )}
-        {!detail && !detailError && (
-          <p className="admin-muted">Loading administrator details…</p>
-        )}
-        {detail && (
+        <CollapsibleSection title="Administrator profile" defaultOpen>
           <div className="admin-detail-grid">
             <div className="admin-detail">
-              <span className="admin-detail__label">Email verified</span>
+              <span className="admin-detail__label">Role</span>
+              <span className="admin-detail__value">Administrator</span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Account state</span>
               <span className="admin-detail__value">
-                {detail.emailVerifiedAt ? "Yes" : "No"}
+                <div className="admin-badge-row">
+                  <AccountStateBadge state={detail?.accountState ?? administrator.accountState} />
+                  {administrator.isAbsolute && (
+                    <StatusBadge tone="info">Absolute</StatusBadge>
+                  )}
+                  {administrator.deletedAt && (
+                    <StatusBadge tone="danger">Deleted</StatusBadge>
+                  )}
+                </div>
               </span>
             </div>
             <div className="admin-detail">
-              <span className="admin-detail__label">Contact</span>
-              <span className="admin-detail__value">{detail.contact}</span>
+              <span className="admin-detail__label">Created</span>
+              <span className="admin-detail__value">
+                {formatAdminDate(administrator.createdAt)}
+              </span>
             </div>
             <div className="admin-detail">
-              <span className="admin-detail__label">Gender</span>
-              <span className="admin-detail__value">{detail.gender}</span>
+              <span className="admin-detail__label">Created by admin</span>
+              <span className="admin-detail__value">
+                {administrator.createdByAdminId
+                  ? `#${administrator.createdByAdminId}`
+                  : "Seed / initial account"}
+              </span>
             </div>
-            {detail.deletedAt && (
-              <>
-                <div className="admin-detail">
-                  <span className="admin-detail__label">Deleted</span>
-                  <span className="admin-detail__value">
-                    {formatAdminDate(detail.deletedAt)}
-                  </span>
-                </div>
-                <div className="admin-detail">
-                  <span className="admin-detail__label">Deleted by admin</span>
-                  <span className="admin-detail__value">
-                    {detail.deletedByAdminId
-                      ? `#${detail.deletedByAdminId}`
-                      : "Unknown"}
-                  </span>
-                </div>
-              </>
-            )}
           </div>
+
+          {detailError && (
+            <Notice tone="error" title="Couldn't load administrator details">
+              {detailError}
+            </Notice>
+          )}
+          {!detail && !detailError && (
+            <div className="admin-inline-loading" role="status" style={{ marginTop: 12 }}>
+              <span className="admin-spinner" aria-hidden="true" />
+              Loading administrator details…
+            </div>
+          )}
+          {detail && (
+            <div className="admin-detail-grid" style={{ marginTop: 10 }}>
+              <div className="admin-detail">
+                <span className="admin-detail__label">Email verified</span>
+                <span className="admin-detail__value">
+                  {detail.emailVerifiedAt ? "Yes" : "No"}
+                </span>
+              </div>
+              <div className="admin-detail">
+                <span className="admin-detail__label">Contact</span>
+                <span className="admin-detail__value">{detail.contact}</span>
+              </div>
+              <div className="admin-detail">
+                <span className="admin-detail__label">Gender</span>
+                <span className="admin-detail__value">{detail.gender}</span>
+              </div>
+              {detail.deletedAt && (
+                <>
+                  <div className="admin-detail">
+                    <span className="admin-detail__label">Deleted</span>
+                    <span className="admin-detail__value">
+                      {formatAdminDate(detail.deletedAt)}
+                    </span>
+                  </div>
+                  <div className="admin-detail">
+                    <span className="admin-detail__label">Deleted by admin</span>
+                    <span className="admin-detail__value">
+                      {detail.deletedByAdminId
+                        ? `#${detail.deletedByAdminId}`
+                        : "Unknown"}
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </CollapsibleSection>
+
+        {canChangeState && (
+          <section className="admin-section admin-section--lavender">
+            <span className="admin-section__eyebrow">Lifecycle</span>
+            <h3>Account access</h3>
+            {detail?.deactivationReason && (
+              <p className="admin-muted">
+                Last manual deactivation: {detail.deactivationReason}
+              </p>
+            )}
+            <p className="admin-muted">Deactivation ends sessions but can be reversed. It does not delete this administrator.</p>
+            <button type="button" className="admin-button"
+              onClick={() => setStateAction(detail?.accountState === "active" ? "deactivate" : "activate")}>
+              {detail?.accountState === "active" ? "Deactivate administrator" : "Activate administrator"}
+            </button>
+          </section>
         )}
 
         {canDelete && (
-          <section className="admin-section">
+          <section className="admin-section admin-section--danger">
+            <span className="admin-section__eyebrow">Irreversible</span>
             <h3>Danger zone</h3>
             <p className="admin-muted">
               Soft-deleting this administrator keeps the audit record but ends
@@ -204,20 +252,6 @@ function AdministratorAccountModal({
               onClick={() => setDeleteOpen(true)}
             >
               Delete administrator
-            </button>
-          </section>
-        )}
-
-        {canChangeState && (
-          <section className="admin-section">
-            <h3>Account access</h3>
-            {detail?.deactivationReason && <p className="admin-muted">
-              Last manual deactivation: {detail.deactivationReason}
-            </p>}
-            <p className="admin-muted">Deactivation ends sessions but can be reversed. It does not delete this administrator.</p>
-            <button type="button" className="admin-button"
-              onClick={() => setStateAction(detail?.accountState === "active" ? "deactivate" : "activate")}>
-              {detail?.accountState === "active" ? "Deactivate administrator" : "Activate administrator"}
             </button>
           </section>
         )}

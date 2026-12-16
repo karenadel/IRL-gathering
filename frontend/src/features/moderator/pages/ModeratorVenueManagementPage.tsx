@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
+import CollapsibleSection from "../../admin/components/CollapsibleSection";
 import DataTable, {
   type DataTableColumn,
 } from "../../admin/components/DataTable";
@@ -9,6 +10,7 @@ import Notice from "../../admin/components/Notice";
 import { StatusBadge } from "../../admin/components/StatusBadge";
 import { formatAdminDate } from "../../admin/utils/formatAdminDate";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
+import { getInitials } from "../../../shared/utils/initials";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
 import {
   listModeratorVenues,
@@ -241,6 +243,7 @@ function ModeratorVenueManagementPage() {
         <Modal
           title={selected.name}
           description={selected.generalArea ?? "Venue details"}
+          size="lg"
           onClose={() => setSelected(null)}
           footer={
             <button
@@ -252,64 +255,84 @@ function ModeratorVenueManagementPage() {
             </button>
           }
         >
-          <div className="admin-detail-grid">
-            <div className="admin-detail">
-              <span className="admin-detail__label">General area</span>
-              <span className="admin-detail__value">
-                {selected.generalArea ?? "—"}
-              </span>
+          <div className="admin-detail-head">
+            <span className="admin-detail-head__avatar admin-detail-head__avatar--rounded" aria-hidden="true">
+              {getInitials(selected.name, "VN")}
+            </span>
+            <div className="admin-detail-head__meta">
+              <strong>{selected.name}</strong>
+              <span>{selected.generalArea ?? selected.address}</span>
             </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Source</span>
-              <span className="admin-detail__value">
-                {selected.source === "student"
-                  ? "Student-suggested"
-                  : "Official"}
-              </span>
-            </div>
-            <div className="admin-detail admin-detail--full">
-              <span className="admin-detail__label">Address</span>
-              <span className="admin-detail__value">{selected.address}</span>
-            </div>
-            <div className="admin-detail admin-detail--full">
-              <span className="admin-detail__label">Location link</span>
-              <span className="admin-detail__value">
-                {selected.locationLink ? (
-                  <a
-                    href={selected.locationLink}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open location
-                  </a>
-                ) : (
-                  "—"
-                )}
-              </span>
-            </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Outings using venue</span>
-              <span className="admin-detail__value">{selected.outingCount}</span>
-            </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Submitted by</span>
-              <span className="admin-detail__value">
-                {selected.source === "student"
-                  ? `Student #${selected.createdByStudentId}`
-                  : `Admin #${selected.createdByAdminId ?? "—"}`}
-              </span>
-            </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Submitted</span>
-              <span className="admin-detail__value">
-                {formatAdminDate(selected.createdAt)}
-              </span>
-            </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Venue ID</span>
-              <span className="admin-detail__value">#{selected.id}</span>
+            <div className="admin-badge-row">
+              <StatusBadge tone={selected.source === "student" ? "info" : "neutral"}>
+                {selected.source === "student" ? "Student-suggested" : "Official"}
+              </StatusBadge>
+              <StatusBadge tone="neutral">
+                {selected.outingCount} {selected.outingCount === 1 ? "outing" : "outings"}
+              </StatusBadge>
             </div>
           </div>
+
+          <CollapsibleSection title="Location & catalog details" defaultOpen>
+            <div className="admin-detail-grid">
+              <div className="admin-detail">
+                <span className="admin-detail__label">General area</span>
+                <span className="admin-detail__value">
+                  {selected.generalArea ?? "—"}
+                </span>
+              </div>
+              <div className="admin-detail admin-detail--lavender">
+                <span className="admin-detail__label">Source</span>
+                <span className="admin-detail__value">
+                  {selected.source === "student"
+                    ? "Student-suggested"
+                    : "Official"}
+                </span>
+              </div>
+              <div className="admin-detail admin-detail--full">
+                <span className="admin-detail__label">Address</span>
+                <span className="admin-detail__value">{selected.address}</span>
+              </div>
+              <div className="admin-detail admin-detail--full">
+                <span className="admin-detail__label">Location link</span>
+                <span className="admin-detail__value">
+                  {selected.locationLink ? (
+                    <a
+                      href={selected.locationLink}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open location ↗
+                    </a>
+                  ) : (
+                    "—"
+                  )}
+                </span>
+              </div>
+              <div className="admin-detail">
+                <span className="admin-detail__label">Outings using venue</span>
+                <span className="admin-detail__value">{selected.outingCount}</span>
+              </div>
+              <div className="admin-detail">
+                <span className="admin-detail__label">Submitted by</span>
+                <span className="admin-detail__value">
+                  {selected.source === "student"
+                    ? `Student #${selected.createdByStudentId}`
+                    : `Admin #${selected.createdByAdminId ?? "—"}`}
+                </span>
+              </div>
+              <div className="admin-detail">
+                <span className="admin-detail__label">Submitted</span>
+                <span className="admin-detail__value">
+                  {formatAdminDate(selected.createdAt)}
+                </span>
+              </div>
+              <div className="admin-detail admin-detail--cream">
+                <span className="admin-detail__label">Venue ID</span>
+                <span className="admin-detail__value">#{selected.id}</span>
+              </div>
+            </div>
+          </CollapsibleSection>
         </Modal>
       )}
     </section>

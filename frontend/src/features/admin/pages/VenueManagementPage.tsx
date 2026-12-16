@@ -1,16 +1,21 @@
 import { useMemo, useState } from "react";
+import { MapPin } from "lucide-react";
 
 import { createAdminVenue, setAdminVenueAvailability } from "../api/admin.api";
 import AdminPageHeader from "../components/AdminPageHeader";
+import CollapsibleSection from "../components/CollapsibleSection";
 import ConfirmDialog from "../components/ConfirmDialog";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Modal from "../components/Modal";
 import Notice from "../components/Notice";
+import { StatusBadge } from "../components/StatusBadge";
 import useVenues from "../hooks/useVenues";
 import type { AdminVenue, CreateVenueInput } from "../types/admin.types";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
+import { getInitials } from "../../../shared/utils/initials";
 import { formatAdminDate } from "../utils/formatAdminDate";
 
+import "../components/admin-workflows.css";
 import "./admin-pages.css";
 
 interface VenueFormState {
@@ -360,6 +365,7 @@ function VenueManagementPage() {
         <Modal
           title={selectedVenue.name}
           description={selectedVenue.generalArea ?? "Venue details"}
+          size="lg"
           onClose={() => setSelectedId(null)}
           footer={
             <button
@@ -371,64 +377,77 @@ function VenueManagementPage() {
             </button>
           }
         >
-          <div className="admin-detail-grid">
-            <div className="admin-detail">
-              <span className="admin-detail__label">Venue name</span>
-              <span className="admin-detail__value">{selectedVenue.name}</span>
+          <div className="admin-detail-head">
+            <span className="admin-detail-head__avatar admin-detail-head__avatar--rounded" aria-hidden="true">
+              {getInitials(selectedVenue.name, "VN")}
+            </span>
+            <div className="admin-detail-head__meta">
+              <strong>{selectedVenue.name}</strong>
+              <span>{selectedVenue.generalArea ?? selectedVenue.address}</span>
             </div>
-
-            <div className="admin-detail">
-              <span className="admin-detail__label">General area</span>
-              <span className="admin-detail__value">
-                {selectedVenue.generalArea ?? "—"}
-              </span>
-            </div>
-
-            <div className="admin-detail admin-detail--full">
-              <span className="admin-detail__label">Address</span>
-              <span className="admin-detail__value">
-                {selectedVenue.address}
-              </span>
-            </div>
-
-            <div className="admin-detail admin-detail--full">
-              <span className="admin-detail__label">Location link</span>
-              <span className="admin-detail__value">
-                {selectedVenue.locationLink ? (
-                  <a
-                    href={selectedVenue.locationLink}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open location
-                  </a>
-                ) : (
-                  "—"
-                )}
-              </span>
-            </div>
-
-            <div className="admin-detail">
-              <span className="admin-detail__label">Venue ID</span>
-              <span className="admin-detail__value">#{selectedVenue.id}</span>
-            </div>
-
-            <div className="admin-detail">
-              <span className="admin-detail__label">Source</span>
-              <span className="admin-detail__value">
+            <div className="admin-badge-row">
+              <StatusBadge tone={selectedVenue.createdByStudentId ? "info" : "neutral"}>
                 {selectedVenue.createdByStudentId ? "Student-suggested" : "Official"}
-              </span>
-            </div>
-
-            <div className="admin-detail">
-              <span className="admin-detail__label">Added</span>
-              <span className="admin-detail__value">
-                {selectedVenue.createdAt
-                  ? formatAdminDate(selectedVenue.createdAt)
-                  : "—"}
-              </span>
+              </StatusBadge>
+              <StatusBadge tone={selectedVenue.isActive ? "success" : "danger"}>
+                {selectedVenue.isActive ? "Active" : "Inactive"}
+              </StatusBadge>
             </div>
           </div>
+
+          <CollapsibleSection title="Location & catalog details" defaultOpen>
+            <div className="admin-detail-grid">
+              <div className="admin-detail">
+                <span className="admin-detail__label">Venue name</span>
+                <span className="admin-detail__value">{selectedVenue.name}</span>
+              </div>
+
+              <div className="admin-detail admin-detail--lavender">
+                <span className="admin-detail__label">General area</span>
+                <span className="admin-detail__value">
+                  {selectedVenue.generalArea ?? "—"}
+                </span>
+              </div>
+
+              <div className="admin-detail admin-detail--full">
+                <span className="admin-detail__label">Address</span>
+                <span className="admin-detail__value">
+                  {selectedVenue.address}
+                </span>
+              </div>
+
+              <div className="admin-detail admin-detail--full">
+                <span className="admin-detail__label">Location link</span>
+                <span className="admin-detail__value">
+                  {selectedVenue.locationLink ? (
+                    <a
+                      href={selectedVenue.locationLink}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open location ↗
+                    </a>
+                  ) : (
+                    "—"
+                  )}
+                </span>
+              </div>
+
+              <div className="admin-detail">
+                <span className="admin-detail__label">Venue ID</span>
+                <span className="admin-detail__value">#{selectedVenue.id}</span>
+              </div>
+
+              <div className="admin-detail admin-detail--cream">
+                <span className="admin-detail__label">Added</span>
+                <span className="admin-detail__value">
+                  {selectedVenue.createdAt
+                    ? formatAdminDate(selectedVenue.createdAt)
+                    : "—"}
+                </span>
+              </div>
+            </div>
+          </CollapsibleSection>
         </Modal>
       )}
 
@@ -436,6 +455,7 @@ function VenueManagementPage() {
         <Modal
           title="Add venue"
           description="Create a venue in the shared catalog."
+          size="lg"
           onClose={closeCreate}
           footer={
             <>
@@ -458,6 +478,10 @@ function VenueManagementPage() {
             </>
           }
         >
+          <Notice tone="info" title="Official shared venue">
+            Added venues become immediately selectable when students propose new outings.
+          </Notice>
+
           <form
             id="admin-venue-form"
             className="admin-modal-form"
@@ -466,57 +490,74 @@ function VenueManagementPage() {
               void submitCreate();
             }}
           >
-            <label className="admin-field" htmlFor="venue-name">
-              <span>Venue name ({form.name.length}/150)</span>
-              <input
-                id="venue-name"
-                value={form.name}
-                onChange={(event) => updateForm("name", event.target.value)}
-                maxLength={150}
-                required
-                disabled={isSubmitting}
-              />
-            </label>
+            <div className="admin-modal-card">
+              <div className="admin-modal-card__head">
+                <span className="admin-modal-card__icon" aria-hidden="true">
+                  <MapPin size={18} />
+                </span>
+                <div>
+                  <h3>Venue location</h3>
+                  <p>Enter the public name, neighborhood, street address, and optional map link.</p>
+                </div>
+              </div>
 
-            <label className="admin-field" htmlFor="venue-area">
-              <span>General area (optional)</span>
-              <input
-                id="venue-area"
-                value={form.generalArea}
-                onChange={(event) =>
-                  updateForm("generalArea", event.target.value)
-                }
-                maxLength={150}
-                disabled={isSubmitting}
-              />
-            </label>
+              <div className="admin-modal-form__grid">
+                <label className="admin-field" htmlFor="venue-name">
+                  <span>Venue name ({form.name.length}/150)</span>
+                  <input
+                    id="venue-name"
+                    value={form.name}
+                    onChange={(event) => updateForm("name", event.target.value)}
+                    maxLength={150}
+                    placeholder="Zamalek Garden Cafe"
+                    required
+                    disabled={isSubmitting}
+                  />
+                </label>
 
-            <label className="admin-field" htmlFor="venue-address">
-              <span>Address</span>
-              <input
-                id="venue-address"
-                value={form.address}
-                onChange={(event) => updateForm("address", event.target.value)}
-                maxLength={500}
-                required
-                disabled={isSubmitting}
-              />
-            </label>
+                <label className="admin-field" htmlFor="venue-area">
+                  <span>General area (optional)</span>
+                  <input
+                    id="venue-area"
+                    value={form.generalArea}
+                    onChange={(event) =>
+                      updateForm("generalArea", event.target.value)
+                    }
+                    maxLength={150}
+                    placeholder="Zamalek"
+                    disabled={isSubmitting}
+                  />
+                </label>
 
-            <label className="admin-field" htmlFor="venue-link">
-              <span>Location link (optional)</span>
-              <input
-                id="venue-link"
-                type="url"
-                value={form.locationLink}
-                onChange={(event) =>
-                  updateForm("locationLink", event.target.value)
-                }
-                maxLength={2048}
-                placeholder="https://maps.example.com/…"
-                disabled={isSubmitting}
-              />
-            </label>
+                <label className="admin-field admin-modal-form__full" htmlFor="venue-address">
+                  <span>Address</span>
+                  <input
+                    id="venue-address"
+                    value={form.address}
+                    onChange={(event) => updateForm("address", event.target.value)}
+                    maxLength={500}
+                    placeholder="12 26th of July Corridor, Zamalek"
+                    required
+                    disabled={isSubmitting}
+                  />
+                </label>
+
+                <label className="admin-field admin-modal-form__full" htmlFor="venue-link">
+                  <span>Location link (optional)</span>
+                  <input
+                    id="venue-link"
+                    type="url"
+                    value={form.locationLink}
+                    onChange={(event) =>
+                      updateForm("locationLink", event.target.value)
+                    }
+                    maxLength={2048}
+                    placeholder="https://maps.example.com/…"
+                    disabled={isSubmitting}
+                  />
+                </label>
+              </div>
+            </div>
 
             {formError && <Notice tone="error">{formError}</Notice>}
           </form>
@@ -526,6 +567,7 @@ function VenueManagementPage() {
         <ConfirmDialog
            title={`${deleteTarget.isActive ? "Deactivate" : "Activate"} ${deleteTarget.name}?`}
            confirmLabel={`${deleteTarget.isActive ? "Deactivate" : "Activate"} venue`}
+           tone={deleteTarget.isActive ? "danger" : "primary"}
           isBusy={deleting}
           error={deleteError}
           onClose={() => { if (!deleting) setDeleteTarget(null); }}

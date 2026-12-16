@@ -2,6 +2,16 @@ import api from "../../../api/client";
 
 export type ProposedStaffRole = "moderator" | "administrator";
 export type InvitationStatus = "pending" | "accepted" | "declined" | "revoked";
+export type StaffSignupInvitationStatus = "pending" | "claimed" | "revoked";
+
+export interface StaffSignupInvitation {
+  id: string;
+  email: string;
+  proposedRole: ProposedStaffRole;
+  status: StaffSignupInvitationStatus;
+  createdAt: string;
+  claimedAt: string | null;
+}
 
 export interface StaffInvitation {
   id: string;
@@ -75,4 +85,54 @@ export const declineStaffInvitation = async (invitationId: string): Promise<void
   await api.post(
     `/staff-invitations/${encodeURIComponent(invitationId)}/decline`
   );
+};
+
+export const listStaffSignupInvitations = async (): Promise<
+  StaffSignupInvitation[]
+> => {
+  const response = await api.get<{ invitations: StaffSignupInvitation[] }>(
+    "/admin/staff"
+  );
+  return response.data.invitations;
+};
+
+export const createStaffSignupInvitation = async (
+  email: string,
+  proposedRole: ProposedStaffRole
+): Promise<{
+  id: string;
+  email: string;
+  proposedRole: ProposedStaffRole;
+  status: "pending";
+}> => {
+  const response = await api.post<{
+    id: string;
+    email: string;
+    proposedRole: ProposedStaffRole;
+    status: "pending";
+  }>("/admin/staff", { email, proposedRole });
+  return response.data;
+};
+
+export const resendStaffSignupInvitation = async (
+  invitationId: string
+): Promise<{
+  id: string;
+  email: string;
+  proposedRole: ProposedStaffRole;
+  status: "pending";
+}> => {
+  const response = await api.post<{
+    id: string;
+    email: string;
+    proposedRole: ProposedStaffRole;
+    status: "pending";
+  }>(`/admin/staff/${encodeURIComponent(invitationId)}/resend`);
+  return response.data;
+};
+
+export const revokeStaffSignupInvitation = async (
+  invitationId: string
+): Promise<void> => {
+  await api.delete(`/admin/staff/${encodeURIComponent(invitationId)}`);
 };

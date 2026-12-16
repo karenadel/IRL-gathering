@@ -6,6 +6,50 @@
 
 /* ---------- preview labels and cards ---------- */
 
+.admin-workflow-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 16px;
+  padding: 12px 15px;
+  border: 1px solid rgba(124, 14, 68, 0.12);
+  border-radius: 18px;
+  background: linear-gradient(
+    135deg,
+    rgba(247, 229, 232, 0.62) 0%,
+    rgba(238, 231, 242, 0.66) 55%,
+    rgba(255, 244, 222, 0.68) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.admin-workflow-ribbon__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 12.5px/1.2 var(--font-body);
+  color: var(--plum-900);
+}
+
+.admin-workflow-ribbon__dot {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--berry-700), var(--berry-500));
+  color: var(--cream-50);
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 3px 8px rgba(124, 14, 68, 0.25);
+}
+
+.admin-workflow-ribbon__arrow {
+  color: var(--berry-500);
+  font-weight: 700;
+}
+
 .admin-preview-badge {
   display: inline-flex;
   align-items: center;
@@ -32,15 +76,30 @@
 
 .admin-preview-card {
   position: relative;
-  padding: 17px 19px;
-  border: 1px solid rgba(124, 14, 68, 0.1);
-  border-radius: 18px;
+  overflow: hidden;
+  padding: 19px 21px;
+  border: 1px solid rgba(124, 14, 68, 0.11);
+  border-radius: 22px;
   background:
-    radial-gradient(circle at 100% 0%, rgba(255, 192, 222, 0.3), transparent 52%),
-    linear-gradient(150deg, rgba(255, 255, 255, 0.95), rgba(251, 247, 239, 0.86));
+    radial-gradient(circle at 100% 0%, rgba(255, 192, 222, 0.34), transparent 52%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.96), rgba(251, 247, 239, 0.88));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 4px 16px rgba(40, 20, 33, 0.05);
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 10px 26px -18px rgba(67, 20, 44, 0.24);
+}
+
+.admin-preview-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3.5px;
+  background: linear-gradient(
+    90deg,
+    var(--pink-300) 0%,
+    var(--lavender-400) 40%,
+    var(--berry-500) 78%,
+    var(--cream-100) 100%
+  );
 }
 
 .admin-preview-card--lavender {

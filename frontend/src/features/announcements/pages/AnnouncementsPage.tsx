@@ -43,6 +43,7 @@ function AnnouncementsPage() {
   const [hotRetryCount, setHotRetryCount] = useState(0);
   const [categories, setCategories] = useState<string[]>([]);
   const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ label?: string; message: string } | null>(
     null,
   );
@@ -187,6 +188,41 @@ function AnnouncementsPage() {
     setSearch("");
     setCategory("");
   };
+
+  const handleJumpToAnnouncement = (announcement: StudentAnnouncement) => {
+    if (view !== "all") {
+      setView("all");
+    }
+    const alreadyVisible =
+      view === "all" && visibleItems.some((item) => item.id === announcement.id);
+    if (!alreadyVisible && (search.trim() || category)) {
+      setSearch("");
+      setCategory("");
+    }
+    setHighlightedId(announcement.id);
+  };
+
+  useEffect(() => {
+    if (!highlightedId || isLoading) return;
+    const target = document.getElementById(`announcement-${highlightedId}`);
+    if (!target) return;
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    target.scrollIntoView({
+      behavior: reducedMotion ? "auto" : "smooth",
+      block: "center",
+    });
+
+    const timer = window.setTimeout(() => {
+      setHighlightedId((current) =>
+        current === highlightedId ? null : current,
+      );
+    }, 2400);
+
+    return () => window.clearTimeout(timer);
+  }, [highlightedId, isLoading, visibleItems]);
 
   const handleToggleSave = async (announcement: StudentAnnouncement) => {
     if (busyIds[announcement.id]) return;
@@ -446,6 +482,8 @@ function AnnouncementsPage() {
             {visibleItems.map((announcement) => (
               <AnnouncementCard
                 key={announcement.id}
+                id={`announcement-${announcement.id}`}
+                highlighted={highlightedId === announcement.id}
                 announcement={announcement}
                 variant="post"
                 busy={Boolean(busyIds[announcement.id])}
@@ -487,17 +525,24 @@ function AnnouncementsPage() {
                 <ol className="ann-hot-list">
                   {hottest.items.map((item, index) => (
                     <li key={item.id} className="ann-hot-item">
-                      <span className="ann-hot-item__rank">#{index + 1}</span>
-                      <div className="ann-hot-item__copy">
-                        <strong>{item.title}</strong>
-                        <span>
-                          {item.organization.name} · {item.category}
-                        </span>
-                        <small>
-                          {item.savedCount ?? 0}{" "}
-                          {(item.savedCount ?? 0) === 1 ? "save" : "saves"}
-                        </small>
-                      </div>
+                      <button
+                        type="button"
+                        className="ann-hot-item__link"
+                        onClick={() => handleJumpToAnnouncement(item)}
+                        aria-label={`Jump to ${item.title}`}
+                      >
+                        <span className="ann-hot-item__rank">#{index + 1}</span>
+                        <div className="ann-hot-item__copy">
+                          <strong>{item.title}</strong>
+                          <span>
+                            {item.organization.name} · {item.category}
+                          </span>
+                          <small>
+                            {item.savedCount ?? 0}{" "}
+                            {(item.savedCount ?? 0) === 1 ? "save" : "saves"}
+                          </small>
+                        </div>
+                      </button>
                       <button
                         type="button"
                         className={`ann-hot-item__save ${

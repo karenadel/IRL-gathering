@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
-import api from "../../../api/client";
 
 import Toast from "../../../shared/components/Toast";
 import { useAuth } from "../../auth/hooks/useAuth";
@@ -27,8 +26,12 @@ import {
 } from "../api/admin.api";
 import {
   listStaffInvitations,
+  listStaffSignupInvitations,
+  resendStaffSignupInvitation,
   revokeStaffInvitation,
+  revokeStaffSignupInvitation,
   type StaffInvitation,
+  type StaffSignupInvitation,
 } from "../api/staff-invitations.api";
 import type {
   AdministratorEntry,
@@ -73,9 +76,7 @@ function StaffManagementPage() {
   const [invitationsLoading, setInvitationsLoading] = useState(false);
   const [invitationsError, setInvitationsError] = useState<string | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
-  const [newStaffInvitations, setNewStaffInvitations] = useState<Array<{
-    id: string; email: string; proposedRole: string; status: string;
-  }>>([]);
+  const [newStaffInvitations, setNewStaffInvitations] = useState<StaffSignupInvitation[]>([]);
   const [deactivateTarget, setDeactivateTarget] =
     useState<{ id: string; fullName: string } | null>(null);
   const [deactivateReason, setDeactivateReason] = useState("");
@@ -86,9 +87,12 @@ function StaffManagementPage() {
     setInvitationsLoading(true);
     setInvitationsError(null);
     try {
-      setInvitations(await listStaffInvitations("all"));
-      const response = await api.get<{ invitations: typeof newStaffInvitations }>("/admin/staff");
-      setNewStaffInvitations(response.data.invitations);
+      const [existingRows, signupRows] = await Promise.all([
+        listStaffInvitations("all"),
+        listStaffSignupInvitations(),
+      ]);
+      setInvitations(existingRows);
+      setNewStaffInvitations(signupRows);
     } catch (caught) {
       setInvitationsError(getApiError(caught).message);
     } finally {
@@ -118,7 +122,7 @@ function StaffManagementPage() {
     setRevokingId(id);
     setInvitationsError(null);
     try {
-      await api.delete(`/admin/staff/${encodeURIComponent(id)}`);
+      await revokeStaffSignupInvitation(id);
       setNotice("Signup invitation revoked.");
       await loadInvitations();
     } catch (caught) {
@@ -132,7 +136,7 @@ function StaffManagementPage() {
     setRevokingId(id);
     setInvitationsError(null);
     try {
-      await api.post(`/admin/staff/${encodeURIComponent(id)}/resend`);
+      await resendStaffSignupInvitation(id);
       setNotice("A fresh signup link was emailed; the previous link is invalid.");
       await loadInvitations();
     } catch (caught) {
@@ -254,6 +258,23 @@ function StaffManagementPage() {
       render: (admin) => {
         const isSelf = admin.id === user?.id;
         const isDeactivated = admin.accountState === "deactivated";
+        const isActive = admin.accountState === "active";
+        const canChangeState =
+          Boolean(user?.isAbsolute) &&
+          !isSelf &&
+          !admin.isAbsolute &&
+          !admin.deletedAt &&
+          (isActive || isDeactivated);
+        const stateTitle = isSelf
+          ? "You cannot deactivate your own account."
+          : admin.isAbsolute
+            ? "The absolute administrator cannot be deactivated."
+            : !user?.isAbsolute
+              ? "Only the absolute administrator can change another administrator's state."
+              : admin.deletedAt
+                ? "Deleted accounts cannot be changed."
+                : undefined;
+
         return (
           <div className="admin-table__actions">
             <button
@@ -263,14 +284,12 @@ function StaffManagementPage() {
             >
               Manage
             </button>
-            {!isDeactivated && !admin.deletedAt && (
-              <span className="admin-muted">Manage account state</span>
-            )}
             {isDeactivated ? (
               <button
                 type="button"
                 className="admin-button admin-button--small"
-                disabled={stateBusy || Boolean(admin.deletedAt)}
+                disabled={stateBusy || !canChangeState}
+                title={stateTitle}
                 onClick={() =>
                   void activate({ id: admin.id, fullName: admin.fullName })
                 }
@@ -281,19 +300,8 @@ function StaffManagementPage() {
               <button
                 type="button"
                 className="admin-button admin-button--small admin-button--danger"
-                disabled={
-                  stateBusy ||
-                  isSelf ||
-                  admin.isAbsolute ||
-                  Boolean(admin.deletedAt)
-                }
-                title={
-                  isSelf
-                    ? "You cannot deactivate your own account."
-                    : admin.isAbsolute
-                      ? "The absolute administrator cannot be deactivated."
-                      : undefined
-                }
+                disabled={stateBusy || !canChangeState}
+                title={stateTitle}
                 onClick={() => {
                   setStateError(null);
                   setDeactivateReason("");
@@ -372,7 +380,17 @@ function StaffManagementPage() {
       width: "10%",
       nowrap: true,
       render: (invitation) => (
-        <span className="admin-table__secondary">{invitation.status}</span>
+        <StatusBadge
+          tone={
+            invitation.status === "accepted"
+              ? "success"
+              : invitation.status === "pending"
+                ? "info"
+                : "neutral"
+          }
+        >
+          {invitation.status}
+        </StatusBadge>
       ),
     },
     {
@@ -388,6 +406,101 @@ function StaffManagementPage() {
         >
           {revokingId === invitation.id ? "Revoking…" : "Revoke"}
         </button>
+      ),
+    },
+  ];
+
+  const signupInvitationColumns: DataTableColumn<StaffSignupInvitation>[] = [
+    {
+      key: "email",
+      header: "Recipient email",
+      width: "28%",
+      minWidth: 200,
+      render: (invitation) => (
+        <span className="admin-table__primary">{invitation.email}</span>
+      ),
+    },
+    {
+      key: "role",
+      header: "Proposed role",
+      width: "16%",
+      nowrap: true,
+      render: (invitation) => (
+        <span className="admin-table__secondary">
+          {invitation.proposedRole === "administrator"
+            ? "Administrator"
+            : "Moderator"}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      width: "12%",
+      nowrap: true,
+      render: (invitation) => (
+        <StatusBadge
+          tone={
+            invitation.status === "claimed"
+              ? "success"
+              : invitation.status === "pending"
+                ? "info"
+                : "neutral"
+          }
+        >
+          {invitation.status}
+        </StatusBadge>
+      ),
+    },
+    {
+      key: "sent",
+      header: "Sent",
+      width: "15%",
+      nowrap: true,
+      render: (invitation) => (
+        <span className="admin-table__secondary">
+          {formatAdminDate(invitation.createdAt)}
+        </span>
+      ),
+    },
+    {
+      key: "claimed",
+      header: "Claimed",
+      width: "15%",
+      nowrap: true,
+      render: (invitation) => (
+        <span className="admin-table__secondary">
+          {invitation.claimedAt ? formatAdminDate(invitation.claimedAt) : "—"}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      nowrap: true,
+      render: (invitation) => (
+        <div className="admin-table__actions">
+          <button
+            type="button"
+            className="admin-button admin-button--small"
+            disabled={
+              invitation.status !== "pending" || revokingId === invitation.id
+            }
+            onClick={() => void resendNewInvitation(invitation.id)}
+          >
+            Resend
+          </button>
+          <button
+            type="button"
+            className="admin-button admin-button--small admin-button--danger"
+            disabled={
+              invitation.status !== "pending" || revokingId === invitation.id
+            }
+            onClick={() => void revokeNewInvitation(invitation.id)}
+          >
+            Revoke
+          </button>
+        </div>
       ),
     },
   ];
@@ -469,7 +582,9 @@ function StaffManagementPage() {
             >
               Review
             </button>
-            {isApproved && (
+            {isApproved &&
+              (request.accountState === "active" ||
+                request.accountState === "deactivated") && (
               <>
                 {isDeactivated ? (
                   <button
@@ -767,26 +882,25 @@ function StaffManagementPage() {
             isLoading={invitationsLoading}
             caption="Staff invitations"
             emptyTitle="No invitations yet"
-            emptyMessage="Use “Invite staff member” to invite an existing account."
+            emptyMessage="Use “Invite staff” to invite an existing account."
             minWidth={940}
           />
-          <h2>New-account signup invitations</h2>
-          <p className="admin-muted">New people receive an email link, verify their address, then accept the staff role.</p>
-          <div className="admin-modal-form">
-            {newStaffInvitations.map((invitation) => (
-              <div key={invitation.id} className="admin-modal-form__actions">
-                <span>{invitation.email} · {invitation.proposedRole} · {invitation.status}</span>
-                {invitation.status === "pending" &&
-                  <>
-                    <button type="button" className="admin-button" disabled={revokingId === invitation.id}
-                      onClick={() => void resendNewInvitation(invitation.id)}>Resend</button>
-                    <button type="button" className="admin-button" disabled={revokingId === invitation.id}
-                      onClick={() => void revokeNewInvitation(invitation.id)}>Revoke</button>
-                  </>}
-              </div>
-            ))}
-            {!invitationsLoading && newStaffInvitations.length === 0 && <p>No signup invitations yet.</p>}
-          </div>
+
+          <h2 className="admin-section-title">New-account signup invitations</h2>
+          <p className="admin-muted">
+            New people receive an email signup link, verify their address, then
+            accept the staff role at <code>/invitations</code>.
+          </p>
+          <DataTable
+            columns={signupInvitationColumns}
+            rows={newStaffInvitations}
+            getRowKey={(invitation) => invitation.id}
+            isLoading={invitationsLoading}
+            caption="New-account signup invitations"
+            emptyTitle="No signup invitations yet"
+            emptyMessage="Choose “New person — email signup link” when inviting staff."
+            minWidth={860}
+          />
         </div>
       )}
 
@@ -836,9 +950,14 @@ function StaffManagementPage() {
       {inviteOpen && (
         <StaffInviteModal
           onClose={() => setInviteOpen(false)}
-          onInvited={() => {
+          onInvited={(mode) => {
             setInviteOpen(false);
-            setNotice("Invitation created in-app. It appears in the Invitations tab.");
+            setNotice(
+              mode === "new"
+                ? "Signup link emailed. It appears under New-account signup invitations."
+                : "Invitation created in-app. It appears in the Invitations tab."
+            );
+            setTab("invitations");
             void loadInvitations();
           }}
         />
