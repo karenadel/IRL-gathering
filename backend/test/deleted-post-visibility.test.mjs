@@ -133,6 +133,9 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
     await prisma.savedAnnouncement.create({
       data: { studentId: viewer.userId, announcementId },
     });
+    await prisma.savedOuting.create({
+      data: { studentId: viewer.userId, outingId, reminderEnabled: true },
+    });
 
     server = app.listen(0);
     await new Promise((resolve) => server.once("listening", resolve));
@@ -149,6 +152,22 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
       return { status: result.status, json: await result.json() };
     };
     assert.equal((await read(`/api/outings/${outingId}`)).status, 200);
+    assert.ok((await read("/api/outings/saved?scope=upcoming")).json.outings.some((item) => item.id === String(outingId)));
+    await prisma.userBlock.create({
+      data: { blockingUserId: host.userId, blockedUserId: viewer.userId },
+    });
+    assert.equal((await read(`/api/outings/${outingId}`)).status, 404);
+    for (const path of ["/api/outings/saved?scope=upcoming", "/api/outings/saved?scope=reminders"]) {
+      const hidden = await read(path);
+      assert.ok(!hidden.json.outings.some((item) => item.id === String(outingId)));
+    }
+    await prisma.userBlock.delete({
+      where: { blockingUserId_blockedUserId: { blockingUserId: host.userId, blockedUserId: viewer.userId } },
+    });
+    await prisma.outing.update({ where: { outingId }, data: { audienceGender: "male" } });
+    assert.equal((await read(`/api/outings/${outingId}`)).status, 404);
+    assert.ok(!(await read("/api/outings/saved?scope=upcoming")).json.outings.some((item) => item.id === String(outingId)));
+    await prisma.outing.update({ where: { outingId }, data: { audienceGender: "all" } });
     assert.equal((await read(`/api/announcements/${announcementId}`)).status, 200);
     const join = () => fetch(`${url}/api/outings/${outingId}/participation`, {
       method: "POST", headers: { Cookie: cookie, Origin: url },
@@ -228,6 +247,10 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
     const hiddenJoin = await join();
     assert.equal(hiddenJoin.status, 404);
     assert.equal((await hiddenJoin.json()).error.code, "OUTING_NOT_FOUND");
+    const repeatSave = await fetch(`${url}/api/outings/${outingId}/save`, {
+      method: "PUT", headers: { Cookie: cookie, Origin: url },
+    });
+    assert.equal(repeatSave.status, 404);
     assert.equal(await prisma.participation.count({
       where: { outingId, studentId: viewer.userId },
     }), 0, "a hidden outing must not gain a new join request");
@@ -239,6 +262,15 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
         studentContactConsent: true, hostContactConsent: true,
       },
     });
+    const participating = await read("/api/outings/participating");
+    assert.equal(participating.status, 200);
+    assert.ok(!participating.json.outings.some((item) => item.id === String(outingId)));
+    const savedOutings = await read("/api/outings/saved?scope=upcoming");
+    assert.equal(savedOutings.status, 200);
+    assert.ok(!savedOutings.json.outings.some((item) => item.id === String(outingId)));
+    const reminders = await read("/api/outings/saved?scope=reminders");
+    assert.ok(!reminders.json.outings.some((item) => item.id === String(outingId)));
+    assert.equal(await prisma.savedOuting.count({ where: { outingId, studentId: viewer.userId } }), 1);
     assert.equal((await read(`/api/outings/${outingId}/participation`)).status, 404);
     const consent = await fetch(`${url}/api/outings/${outingId}/participation/contact-consent`, {
       method: "PATCH",
@@ -307,9 +339,13 @@ test("deleted hosts' outings and organizers' announcements disappear from studen
       if (announcementId) await prisma.announcement.delete({ where: { announcementId } });
       if (organizationId) await prisma.organization.delete({ where: { organizationId } });
       if (outingId) {
+        await prisma.savedOuting.deleteMany({ where: { outingId } });
         await prisma.participation.deleteMany({ where: { outingId } });
         await prisma.outing.delete({ where: { outingId } });
       }
+      await prisma.userBlock.deleteMany({
+        where: { blockingUserId: { in: created }, blockedUserId: { in: created } },
+      });
       if (participantOutingId) {
         await prisma.participation.deleteMany({ where: { outingId: participantOutingId } });
         await prisma.outing.delete({ where: { outingId: participantOutingId } });

@@ -28,11 +28,16 @@ export interface AccountDirectoryEntry {
   deletedAt: string | null;
 }
 
-/** The admin detail endpoint returns the same fields except the directory-only
- * moderator approval status, and it can also describe an administrator. */
-export interface AccountDetail
-  extends Omit<AccountDirectoryEntry, "moderatorApprovalStatus" | "role"> {
-  role: UserRole;
+/**
+ * Administrator-only account detail (`GET /api/admin/accounts/:userId`). It is
+ * a standalone shape: the endpoint returns the moderator approval status nested
+ * under `moderator`, not as a top-level directory field.
+ */
+export interface AccountDetail {
+  id: string;
+  fullName: string;
+  email: string;
+  deletedAt: string | null;
   contact: string;
   gender: string;
   createdAt: string;
@@ -81,6 +86,76 @@ export interface AdministratorListResponse {
 }
 
 export type AccountSanctionType = "warning" | "suspension" | "ban";
+
+export interface AdminStatistics {
+  verifiedStudents: number;
+  averageOutingRating: number | null;
+  unresolvedReports: number;
+  verifiedOrganizers: number;
+  publishedAnnouncements: number;
+  reviewsWritten: number;
+  questCompletions: number;
+  badgesAwarded: number;
+  completedOutings: number;
+}
+
+export interface QuestReportRow {
+  id: string;
+  name: string;
+  type: string;
+  badge: string | null;
+  state: string;
+  completions: number;
+  pointsAwarded: number;
+}
+
+export interface ReviewReportRow {
+  outingId: string;
+  outing: string;
+  reviewCount: number;
+  averageRating: number | null;
+  memoryCount: number;
+}
+
+export type ReportDecisionFilter = "all" | "resolved" | "dismissed";
+export type ReportSanctionFilter = "all" | AccountSanctionType;
+export type ReportSort = "newest" | "oldest";
+
+export interface ModerationDecisionRecord {
+  id: string;
+  submittedByStudentId: string;
+  targetType: "user" | "outing" | "announcement";
+  targetId: string;
+  submittedAt: string;
+  severity: string;
+  reason: string;
+  decisionType: Exclude<ReportDecisionFilter, "all">;
+  decisionReason: string | null;
+  decidedAt: string;
+  decidedByModeratorId: string | null;
+}
+
+export interface ModerationSanctionRecord {
+  id: string;
+  reportId: string | null;
+  receivedByUserId: string;
+  issuedByUserId: string;
+  revokedByUserId: string | null;
+  sanctionType: AccountSanctionType;
+  reason: string;
+  issuedAt: string;
+  expiresAt: string | null;
+  revokedAt: string | null;
+}
+
+export interface ModerationArchive {
+  decisions: ModerationDecisionRecord[];
+  sanctions: ModerationSanctionRecord[];
+  page: number;
+  pageSize: number;
+  decisionTotal: number;
+  sanctionTotal: number;
+}
 
 export interface AccountSanction {
   id: string;
@@ -159,6 +234,9 @@ export interface AdminVenue {
   generalArea: string | null;
   address: string;
   locationLink: string | null;
+  createdByStudentId?: string | null;
+  createdByAdminId?: string | null;
+  createdAt?: string | null;
 }
 
 export interface CreateVenueInput {
@@ -166,4 +244,92 @@ export interface CreateVenueInput {
   generalArea?: string;
   address: string;
   locationLink?: string;
+}
+
+export interface UpdateVenueInput {
+  name?: string;
+  generalArea?: string | null;
+  address?: string;
+  locationLink?: string | null;
+}
+
+export type StaffRole = "moderator" | "administrator";
+export type StaffGender = "female" | "male" | "prefer_not_to_say";
+
+export interface CreateStaffInput {
+  fullName: string;
+  email: string;
+  role: StaffRole;
+  contact?: string;
+  gender?: StaffGender;
+}
+
+export interface UpdateStaffInput {
+  fullName?: string;
+  email?: string;
+  contact?: string;
+  gender?: StaffGender;
+}
+
+export interface StaffAccount {
+  id: string;
+  fullName: string;
+  email: string;
+  role: UserRole;
+  accountState: AccountState;
+}
+
+export interface CreateStaffResponse {
+  user: StaffAccount;
+  invitation: { status: "sent" | "failed" };
+}
+
+export interface StaffAccountResponse {
+  user: StaffAccount;
+}
+
+export interface AccountStateResponse {
+  id: string;
+  accountState: AccountState;
+}
+
+export interface ParticipationReportRow {
+  outingId: string;
+  outingTitle: string;
+  outingStartAt: string;
+  studentId: string;
+  studentName: string;
+  joinStatus: "pending" | "accepted" | "rejected";
+  attendanceStatus: "not_recorded" | "attended" | "no_show";
+  requestedAt: string;
+}
+
+export interface ParticipationReportPage {
+  participations: ParticipationReportRow[];
+  page: number;
+  pageSize: number;
+  total: number;
+  hasMore: boolean;
+}
+
+export interface OutingActivityRow {
+  id: string;
+  title: string;
+  status: string;
+  state: string;
+  startAt: string;
+  endAt: string;
+  host: { id: string; fullName: string };
+  venue: { id: string; name: string };
+  interest: { id: string; name: string };
+  acceptedCount: number;
+  capacity: number;
+}
+
+export interface OutingActivityPage {
+  outings: OutingActivityRow[];
+  page: number;
+  pageSize: number;
+  total: number;
+  hasMore: boolean;
 }

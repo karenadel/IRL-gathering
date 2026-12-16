@@ -1,0 +1,214 @@
+.quests-section {
+  margin-bottom: 2rem;
+}
+
+.quest-hero {
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  border-radius: 18px;
+  background: linear-gradient(130deg, #3a2a4a, #73538d);
+  color: #fff;
+}
+
+.quest-hero__headline,
+.quest-hero__stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.quest-hero__headline h2 {
+  margin: 0.3rem 0 0;
+}
+
+.quest-hero__eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.75rem;
+}
+
+.quest-hero__stats {
+  border-top: 1px solid #ffffff55;
+  padding-top: 0.75rem;
+}
+
+.quest-progress--level {
+  background: #ffffff55;
+}
+
+.quest-progress--level span {
+  background: #f6cf72;
+}
+
+.quest-card--ended {
+  opacity: 0.7;
+}
+
+.badge-card--bronze { border-color: #af7b50; }
+.badge-card--silver { border-color: #8995a8; }
+.badge-card--gold { border-color: #bf963c; }
+
+.quests-section h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.2rem;
+}
+
+.quests-muted {
+  color: var(--muted, #6b6472);
+  margin: 0.25rem 0;
+  font-size: 0.92rem;
+}
+
+.quests-alert {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  margin-bottom: 1rem;
+}
+
+.quests-alert p {
+  margin: 0;
+}
+
+.quests-alert--error {
+  background: #fdecec;
+  color: #8a1f1f;
+}
+
+.quests-alert--success {
+  background: #eaf6ee;
+  color: #1f6236;
+}
+
+.quest-list,
+.badge-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.quest-card {
+  border: 1px solid rgba(49, 35, 62, 0.14);
+  border-radius: 14px;
+  padding: 1rem;
+  background: #fffdf9;
+}
+
+.quest-card__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.quest-card__head h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1rem;
+}
+
+.quest-card__points {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.quest-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(49, 35, 62, 0.1);
+  overflow: hidden;
+  margin: 0.75rem 0 0.4rem;
+}
+
+.quest-progress span {
+  display: block;
+  height: 100%;
+  background: #6d4c8d;
+  border-radius: inherit;
+}
+
+.quest-card__actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.quest-btn {
+  border-radius: 999px;
+  border: 1px solid transparent;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.quest-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.quest-btn--primary {
+  background: #3a2a4a;
+  color: #fff;
+}
+
+.quest-btn--ghost {
+  background: transparent;
+  border-color: currentColor;
+  color: inherit;
+}
+
+.badge-list {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.badge-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid rgba(49, 35, 62, 0.14);
+  border-radius: 14px;
+  padding: 0.75rem;
+  background: #fffdf9;
+}
+
+.badge-card img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.badge-card__mark {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #f1e6d6;
+  font-size: 1.2rem;
+}
+
+.quest-leaderboard {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.quest-leaderboard th,
+.quest-leaderboard td {
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid rgba(49, 35, 62, 0.12);
+}
+
+.quest-leaderboard th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted, #6b6472);
+}

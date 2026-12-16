@@ -36,14 +36,24 @@ if (mode !== "bootstrap" && mode !== "demo") {
 
 // Demo credentials must come from the operator, not a shared default.
 const demoPassword = process.env.SEED_DEMO_PASSWORD;
+const databaseIdentity = (raw: string) => {
+  const url = new URL(raw);
+  return [
+    url.hostname.replace(/-pooler(?=\.)/, "").toLowerCase(),
+    url.port, url.pathname, url.searchParams.get("schema") ?? "public",
+  ].join(":");
+};
 if (
   mode === "demo" &&
   (!demoPassword ||
     process.env.SEED_DEMO_ISOLATED !== "yes" ||
-    process.env.NEON_BRANCH === "production")
+    process.env.TEST_DATABASE_ISOLATED !== "yes" ||
+    !process.env.TEST_DATABASE_URL ||
+    databaseIdentity(connectionString) !== databaseIdentity(process.env.TEST_DATABASE_URL) ||
+    (process.env.NEON_BRANCH ?? "").toLowerCase() === "production")
 ) {
   throw new Error(
-    "Demo seed requires SEED_DEMO_PASSWORD, SEED_DEMO_ISOLATED=yes and a non-production branch",
+    "Demo seed requires a private password, SEED_DEMO_ISOLATED=yes, TEST_DATABASE_ISOLATED=yes and DATABASE_URL matching TEST_DATABASE_URL on a non-production branch",
   );
 }
 const referenceNow = new Date("2026-11-26T12:00:00.000Z");
@@ -334,6 +344,30 @@ async function seedDemo(adminUserId: number) {
     students.push(user);
   }
 
+  // Never replace an existing account password just to support a demo.
+  // These two dedicated accounts instead use the operator's private demo
+  // password on first creation, without affecting any existing user.
+  await ensureAccount({
+    email: "demo.admin@irlg.test",
+    fullName: "IRL Demo Administrator",
+    role: "administrator",
+    passwordHash,
+    gender: "prefer_not_to_say",
+    contact: "+201000009901",
+    emailVerified: true,
+    administrator: { createdByAdminId: adminUserId, isAbsolute: false },
+  });
+  const demoStudent = await ensureAccount({
+    email: "demo.student@eng-st.cu.edu.eg",
+    fullName: "IRL Demo Explorer",
+    role: "student",
+    passwordHash,
+    gender: "prefer_not_to_say",
+    contact: "+201000009902",
+    emailVerified: true,
+    student: { academicYear: 2, onboardingCompletedAt: referenceNow },
+  });
+
   // Interests: 3 per student, rotating.
   for (let i = 0; i < students.length; i += 1) {
     for (let k = 0; k < 3; k += 1) {
@@ -371,6 +405,30 @@ async function seedDemo(adminUserId: number) {
       type: "Arts",
       description: "Music, photography and museum meetups.",
     },
+    ...([
+      ["Nile Clean-Up Circle", "Volunteering", "Weekend river clean-ups and sustainability meetups."],
+      ["Cairo Makers Lab", "Technology", "Hands-on electronics and maker workshops."],
+      ["Campus Running Crew", "Sports", "Inclusive morning runs for all experience levels."],
+      ["Book Exchange Society", "Education", "Student book swaps and reading discussions."],
+      ["University Debate Forum", "Education", "Open debates and public speaking practice."],
+      ["Film Photography Collective", "Arts", "Photo walks, darkroom basics and exhibitions."],
+      ["Egyptian Heritage Walks", "Culture", "Guided visits to historic neighbourhoods."],
+      ["Open Source Students", "Technology", "Collaborative programming and code reviews."],
+      ["Women in Engineering Circle", "Education", "Mentoring and technical talks for engineering students."],
+      ["Campus Board Games Club", "Social", "Friendly tabletop evenings and tournaments."],
+      ["Green Campus Initiative", "Volunteering", "Recycling projects and low-waste student events."],
+      ["Student Music Sessions", "Arts", "Acoustic jams and introductory music workshops."],
+      ["Neighbourhood Food Explorers", "Culture", "Affordable shared food tours around Cairo."],
+      ["Weekend Hiking Group", "Sports", "Beginner-friendly hikes with planned routes."],
+      ["Community Tutoring Project", "Volunteering", "Peer-led study help and school outreach."],
+      ["Campus Robotics Circle", "Technology", "Small-group robot builds and demonstrations."],
+      ["Museum Discovery Club", "Culture", "Accessible student museum visits and discussions."],
+      ["Wellness and Yoga Society", "Sports", "Low-cost movement and wellness sessions."],
+    ] as const).map(([name, type, description], index) => ({
+      email: `organizer${String(index + 3).padStart(2, "0")}@irlg.test`,
+      fullName: `Demo Organizer ${index + 3}`,
+      name, type, description,
+    })),
   ];
   const organizations: { user: User; organization: Organization }[] = [];
   for (const spec of organizerSpecs) {
@@ -380,7 +438,7 @@ async function seedDemo(adminUserId: number) {
       role: "organizer",
       passwordHash,
       gender: "prefer_not_to_say",
-      contact: "+201000000002",
+      contact: `+2010000${String(2000 + organizations.length + 1).slice(-4)}`,
       emailVerified: true,
     });
     const organization = await findOrCreate(
@@ -503,7 +561,7 @@ async function seedDemo(adminUserId: number) {
           hostContactConsent: k <= 2,
         },
       });
-      if (isPast && k <= 4) {
+      if (isPast && k <= 3) {
         await prisma.review.upsert({
           where: {
             studentId_outingId: {
@@ -542,52 +600,84 @@ async function seedDemo(adminUserId: number) {
       });
     }
 
-    if (isPast && i % 2 === 0) {
-      const author = students[(i + 3) % students.length];
-      const memory = await findOrCreate(
-        () =>
-          prisma.memory.findFirst({
+    if (isPast) {
+      // Host and accepted/attended k=1 participant can both post Memories.
+      const authors = [
+        students.find((student) => student.userId === outing.hostStudentId)!,
+        students[(i + 2) % students.length],
+      ];
+      for (const [position, author] of authors.entries()) {
+        const memory = await findOrCreate(
+          () => prisma.memory.findFirst({
             where: { studentId: author.userId, outingId: outing.outingId },
           }),
-        () =>
-          prisma.memory.create({
+          () => prisma.memory.create({
             data: {
               studentId: author.userId,
               outingId: outing.outingId,
-              note: `Highlights from ${outing.title.toLowerCase()}.`,
-              photoUrl: `https://example.test/memories/${outing.outingId}.jpg`,
+              note: position === 0
+                ? `Hosting ${outing.title.toLowerCase()} brought our group together.`
+                : `My favourite moment from ${outing.title.toLowerCase()}.`,
               createdAt: at(i - 9),
             },
           }),
-      );
-      const commenter = students[(i + 9) % students.length];
-      await findOrCreate(
-        () =>
-          prisma.memoryComment.findFirst({
+        );
+        const commenter = students[(i + 9) % students.length];
+        await findOrCreate(
+          () => prisma.memoryComment.findFirst({
             where: { memoryId: memory.memoryId, studentId: commenter.userId },
           }),
-        () =>
-          prisma.memoryComment.create({
+          () => prisma.memoryComment.create({
             data: {
               memoryId: memory.memoryId,
               studentId: commenter.userId,
-              content: "Great photos, thanks for sharing!",
+              content: "Thanks for sharing this memory!",
               createdAt: at(i - 8),
             },
           }),
-      );
-      await prisma.memoryReaction.upsert({
-        where: {
-          studentId_memoryId: {
-            studentId: commenter.userId,
-            memoryId: memory.memoryId,
-          },
-        },
-        update: {},
-        create: { studentId: commenter.userId, memoryId: memory.memoryId },
-      });
+        );
+        await prisma.memoryReaction.upsert({
+          where: { studentId_memoryId: { studentId: commenter.userId, memoryId: memory.memoryId } },
+          update: {},
+          create: { studentId: commenter.userId, memoryId: memory.memoryId },
+        });
+      }
     }
   }
+
+  // Two different completed interests plus a review and Memory make the
+  // dedicated account's F12 progress demonstrable without inventing rewards.
+  for (const outing of [outings[2], outings[4]]) {
+    await prisma.participation.upsert({
+      where: { studentId_outingId: { studentId: demoStudent.userId, outingId: outing.outingId } },
+      update: {},
+      create: {
+        studentId: demoStudent.userId, outingId: outing.outingId,
+        requestedAt: at(-20), joinStatus: "accepted", attendanceStatus: "attended",
+      },
+    });
+    await prisma.review.upsert({
+      where: { studentId_outingId: { studentId: demoStudent.userId, outingId: outing.outingId } },
+      update: {},
+      create: {
+        studentId: demoStudent.userId, outingId: outing.outingId,
+        rating: 5, comment: `Enjoyed ${outing.title.toLowerCase()} and meeting new people.`,
+        createdAt: at(-8),
+      },
+    });
+  }
+  await findOrCreate(
+    () => prisma.memory.findFirst({
+      where: { studentId: demoStudent.userId, outingId: outings[2].outingId },
+    }),
+    () => prisma.memory.create({
+      data: {
+        studentId: demoStudent.userId, outingId: outings[2].outingId,
+        note: "A fun day exploring something new with the group.",
+        createdAt: at(-7),
+      },
+    }),
+  );
 
   // --- Carpool ----------------------------------------------------------
   for (let i = 0; i < 6; i += 1) {
@@ -634,10 +724,11 @@ async function seedDemo(adminUserId: number) {
   }
 
   // --- Announcements ----------------------------------------------------
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < 20; i += 1) {
     const { user: organizerUser, organization } =
       organizations[i % organizations.length];
-    const title = `Announcement ${i + 1}: ${i % 2 === 0 ? "tech meetup" : "arts workshop"}`;
+    const category = ["technology", "arts", "volunteering", "sports"][i % 4];
+    const title = `Announcement ${i + 1}: ${category} ${["meetup", "workshop", "challenge", "showcase"][Math.floor(i / 4) % 4]}`;
     await findOrCreate(
       () => prisma.announcement.findFirst({ where: { title } }),
       () =>
@@ -647,7 +738,7 @@ async function seedDemo(adminUserId: number) {
             createdByOrganizerId: organizerUser.userId,
             title,
             description: `Details for ${title.toLowerCase()}.`,
-            category: i % 2 === 0 ? "technology" : "arts",
+            category,
             locationOrLink: "https://example.test/announcements",
             publishStartAt: at(-5),
             publishEndAt: at(25),
@@ -664,6 +755,7 @@ async function seedDemo(adminUserId: number) {
     severity: string;
     targetUserId?: number;
     targetOutingId?: number;
+    targetAnnouncementTitle?: string;
     decisionType?: string;
     decisionReason?: string;
   };
@@ -672,22 +764,43 @@ async function seedDemo(adminUserId: number) {
       reason: "Inappropriate comment on an outing",
       severity: "medium",
       targetUserId: students[4].userId,
-      decisionType: "warning",
-      decisionReason: "First warning issued.",
+      decisionType: "resolved",
+      decisionReason: "Reviewed the account concern and resolved the report.",
     },
     { reason: "Spam announcement", severity: "low" },
     {
       reason: "Unsafe behaviour at a meetup",
       severity: "high",
       targetOutingId: outings[2].outingId,
-      decisionType: "suspension",
-      decisionReason: "Temporary suspension.",
+      decisionType: "resolved",
+      decisionReason: "Reviewed the host and recorded a temporary suspension.",
     },
+    ...Array.from({ length: 17 }, (_, index): ReportSpec => {
+      const targetOuting = outings[(index + 1) % 16];
+      const topic = ["safety information", "accessibility details", "respectful conduct"][index % 3];
+      return index % 3 === 0
+        ? {
+            reason: `Outing ${index + 1}: please check ${topic} before the next meetup`,
+            severity: index % 2 === 0 ? "medium" : "low",
+            targetOutingId: targetOuting.outingId,
+            ...(index % 2 === 0 ? {
+              decisionType: "dismissed",
+              decisionReason: "Details reviewed and no breach found.",
+            } : {}),
+          }
+        : {
+            reason: `Announcement ${index + 2}: please clarify ${topic} for students`,
+            severity: "low",
+            targetAnnouncementTitle: `Announcement ${index + 2}: ${
+              ["technology", "arts", "volunteering", "sports"][(index + 1) % 4]
+            } ${["meetup", "workshop", "challenge", "showcase"][Math.floor((index + 1) / 4) % 4]}`,
+          };
+    }),
   ];
 
   for (const spec of reportSpecs) {
     const targetAnnouncement = await prisma.announcement.findFirst({
-      where: { title: "Announcement 1: tech meetup" },
+      where: { title: spec.targetAnnouncementTitle ?? "Announcement 1: technology meetup" },
     });
     const report = await findOrCreate(
       () => prisma.report.findFirst({ where: { reason: spec.reason } }),
@@ -714,7 +827,7 @@ async function seedDemo(adminUserId: number) {
         }),
     );
 
-    if (spec.decisionType === "suspension") {
+    if (spec.reason === "Unsafe behaviour at a meetup") {
       await findOrCreate(
         () =>
           prisma.accountSanction.findFirst({
@@ -723,7 +836,7 @@ async function seedDemo(adminUserId: number) {
         () =>
           prisma.accountSanction.create({
             data: {
-              receivedByUserId: students[4].userId,
+              receivedByUserId: students[2].userId,
               issuedByUserId: approvedModerator.userId,
               reportId: report.reportId,
               sanctionType: "suspension",
@@ -738,10 +851,11 @@ async function seedDemo(adminUserId: number) {
 
   // --- Badges, quests, completions -------------------------------------
   const badgeNames = [
-    "First Outing",
-    "Social Butterfly",
-    "Trail Blazer",
-    "Code Contributor",
+    "First Step", "Weekend Regular", "Group Leader", "Thoughtful Reviewer",
+    "Memory Keeper", "Curious Explorer", "Outing Companion", "Community Builder",
+    "Helpful Critic", "Storyteller", "Good Neighbour", "New Horizons",
+    "Adventure Seeker", "Gathering Guide", "Insightful Voice", "Shared Moments",
+    "Friendly Presence", "Open Mind", "Trail Blazer", "Campus Legend",
   ];
   const badges: Badge[] = [];
   for (const badgeName of badgeNames) {
@@ -762,29 +876,55 @@ async function seedDemo(adminUserId: number) {
 
   const questSpecs = [
     {
-      questName: "Join five outings",
-      questType: "participation",
-      targetValue: 5,
-      rewardPoints: 50,
-    },
-    {
-      questName: "Write three reviews",
-      questType: "review",
-      targetValue: 3,
+      questName: "First Adventure",
+      questType: "outings_attended",
+      targetValue: 1,
       rewardPoints: 30,
     },
     {
-      questName: "Share a memory",
-      questType: "memory",
-      targetValue: 1,
-      rewardPoints: 20,
+      questName: "Weekend Regular",
+      questType: "outings_attended",
+      targetValue: 3,
+      rewardPoints: 75,
     },
     {
-      questName: "Invite a friend",
-      questType: "referral",
+      questName: "Lead the Way",
+      questType: "outings_hosted",
       targetValue: 1,
-      rewardPoints: 40,
+      rewardPoints: 70,
     },
+    {
+      questName: "Give Back",
+      questType: "reviews_written",
+      targetValue: 2,
+      rewardPoints: 55,
+    },
+    {
+      questName: "Share a Moment",
+      questType: "memories_shared",
+      targetValue: 1,
+      rewardPoints: 50,
+    },
+    {
+      questName: "Try Something New",
+      questType: "interests_explored",
+      targetValue: 2,
+      rewardPoints: 90,
+    },
+    { questName: "Find Your Crew", questType: "outings_attended", targetValue: 2, rewardPoints: 45 },
+    { questName: "Community Regular", questType: "outings_attended", targetValue: 4, rewardPoints: 95 },
+    { questName: "Two Good Reviews", questType: "reviews_written", targetValue: 3, rewardPoints: 70 },
+    { questName: "Remember Together", questType: "memories_shared", targetValue: 2, rewardPoints: 70 },
+    { questName: "Two Conversations", questType: "comments_written", targetValue: 2, rewardPoints: 35 },
+    { questName: "Beyond the Familiar", questType: "interests_explored", targetValue: 3, rewardPoints: 110 },
+    { questName: "Adventure Seeker", questType: "outings_attended", targetValue: 5, rewardPoints: 120 },
+    { questName: "Host Again", questType: "outings_hosted", targetValue: 2, rewardPoints: 120 },
+    { questName: "Trusted Reviewer", questType: "reviews_written", targetValue: 4, rewardPoints: 100 },
+    { questName: "Share Three Moments", questType: "memories_shared", targetValue: 3, rewardPoints: 100 },
+    { questName: "Conversation Starter", questType: "comments_written", targetValue: 3, rewardPoints: 55 },
+    { questName: "Explore Four Interests", questType: "interests_explored", targetValue: 4, rewardPoints: 140 },
+    { questName: "Lead Three Outings", questType: "outings_hosted", targetValue: 3, rewardPoints: 150 },
+    { questName: "Campus Legend", questType: "outings_attended", targetValue: 8, rewardPoints: 180 },
   ];
   const quests: Quest[] = [];
   for (let i = 0; i < questSpecs.length; i += 1) {
@@ -811,22 +951,41 @@ async function seedDemo(adminUserId: number) {
     );
   }
 
-  for (let i = 0; i < quests.length; i += 1) {
-    const student = students[i * 3];
-    await prisma.questCompletion.upsert({
-      where: {
-        studentId_questId: {
-          studentId: student.userId,
-          questId: quests[i].questId,
-        },
-      },
-      update: {},
-      create: {
-        studentId: student.userId,
-        questId: quests[i].questId,
-        completedAt: at(-2),
-      },
-    });
+  // Seeded completions must obey the exact same progress and one-time award
+  // rules as API calls; never fabricate a win for an ineligible student. A
+  // small sample yields a visible leaderboard without making 480
+  // remote procedure calls (most of which would reject incomplete quests).
+  const existingAwards = await prisma.questCompletion.findMany({
+    where: { questId: { in: quests.map((quest) => quest.questId) } },
+    select: { studentId: true, questId: true },
+  });
+  const completedKeys = new Set(existingAwards.map((row) => `${row.studentId}:${row.questId}`));
+  for (const quest of quests) {
+    const candidates = [...students.slice(0, 8), demoStudent];
+    for (const student of candidates) {
+      if (completedKeys.has(`${student.userId}:${quest.questId}`)) continue;
+      try {
+        await prisma.$queryRaw`
+          CALL "irl_complete_quest"(
+            ${student.userId}::integer,
+            ${quest.questId}::integer,
+            NULL::timestamptz,
+            NULL::integer,
+            NULL::integer
+          )
+        `;
+        completedKeys.add(`${student.userId}:${quest.questId}`);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (message.includes("QUEST_PROGRESS_INCOMPLETE") ||
+            message.includes("QUEST_ALREADY_COMPLETED") ||
+            message.includes("QUEST_INACTIVE") ||
+            // A previous isolated test may have deactivated a demo account.
+            // Never reactivate it or fabricate an award merely for seeding.
+            message.includes("STUDENT_NOT_ELIGIBLE")) continue;
+        throw error;
+      }
+    }
   }
 
   // --- Blocks -----------------------------------------------------------

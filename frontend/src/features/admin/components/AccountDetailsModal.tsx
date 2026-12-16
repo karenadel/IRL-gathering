@@ -187,14 +187,12 @@ function AccountDetailsModal({
             <strong>{account.fullName}</strong>
             <span>{account.email}</span>
           </div>
-
           <div className="admin-badge-row">
             <StatusBadge tone="info">
               {ROLE_LABELS[account.role]}
             </StatusBadge>
 
             <AccountStateBadge state={account.accountState} />
-
             {account.deletedAt && (
               <StatusBadge tone="danger">Deleted</StatusBadge>
             )}
@@ -226,7 +224,6 @@ function AccountDetailsModal({
               <span className="admin-detail__label">Account ID</span>
               <span className="admin-detail__value">#{account.id}</span>
             </div>
-
             {detail && (
               <>
                 {detail.deletedAt && (
@@ -234,7 +231,7 @@ function AccountDetailsModal({
                     <div className="admin-detail">
                       <span className="admin-detail__label">Deleted</span>
                       <span className="admin-detail__value">
-                        {new Date(detail.deletedAt).toLocaleString()}
+                        {formatAdminDate(detail.deletedAt)}
                       </span>
                     </div>
 
@@ -250,7 +247,6 @@ function AccountDetailsModal({
                     </div>
                   </>
                 )}
-
                 <div className="admin-detail">
                   <span className="admin-detail__label">Contact</span>
                   <span className="admin-detail__value">
@@ -457,7 +453,7 @@ function AccountDetailsModal({
         </CollapsibleSection>
 
         <CollapsibleSection title="Account actions" defaultOpen>
-          {account.accountState !== "deactivated" && (
+          {!account.deletedAt && account.accountState !== "deactivated" && (
             <form
               className="admin-modal-form"
               onSubmit={(event) => {
@@ -552,27 +548,25 @@ function AccountDetailsModal({
                 : "Reactivation requires backend support. The current API cannot change a deactivated account back to active."}
             </p>
           )}
-
-          {!account.deletedAt && (
-            <section className="admin-section">
-              <h3>Danger zone</h3>
-
-              <p className="admin-muted">
-                Soft-deleting hides this account and its public posts while
-                keeping moderation history. It requires the separate owner
-                deletion password and cannot be undone here.
-              </p>
-
-              <button
-                type="button"
-                className="admin-button admin-button--danger"
-                onClick={() => setDeleteOpen(true)}
-              >
-                Delete account
-              </button>
-            </section>
-          )}
         </CollapsibleSection>
+
+        {!account.deletedAt && (
+          <section className="admin-section">
+            <h3>Danger zone</h3>
+            <p className="admin-muted">
+              Soft-deleting hides this account and its public posts while keeping
+              moderation history. It requires the separate owner deletion
+              password and cannot be undone here.
+            </p>
+            <button
+              type="button"
+              className="admin-button admin-button--danger"
+              onClick={() => setDeleteOpen(true)}
+            >
+              Delete account
+            </button>
+          </section>
+        )}
       </Modal>
 
       {sanctionToRevoke && (

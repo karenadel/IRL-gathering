@@ -47,7 +47,7 @@ profileRouter.patch("/me", requireAuth, async (request, response) => {
       ? { academicYear: academicYearFrom(data.academicYear) }
       : {}),
   };
-  const user = await updateOwnProfile(auth.user.userId, auth.user.role, update);
+  const user = await updateOwnProfile(auth.user.userId, update);
   response.status(200).json({ profile: toProfile(user) });
 });
 

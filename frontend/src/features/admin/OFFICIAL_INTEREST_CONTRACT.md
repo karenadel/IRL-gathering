@@ -2,11 +2,11 @@
 
 > **ACCEPTED PRODUCT RULE (D-030):** An administrator may create an interest; it is **official**, not a student-created custom interest.
 >
-> **BACKEND IMPLEMENTED, FRONTEND NOT WIRED:** `POST /api/admin/interests` and its Swagger entry exist on the F13 feature branch. A unique database index enforces names across custom/official interests. Focused isolated test covers roles, verification, invalid/duplicate input, catalog visibility and concurrent student/admin creation. Pair A owns the shared interest catalog and should review before team merge. Keep the Create button unavailable until the frontend is connected and browser-tested.
+> **BACKEND AND FRONTEND WIRED; BROWSER NOT VERIFIED:** `POST /api/admin/interests` and its Swagger entry exist. The `/admin/interests` Add official interest form calls the real API and refreshes the catalog. A unique database index enforces names across custom/official interests. Focused isolated backend checks cover roles, invalid/duplicate input, catalog visibility and concurrent student/admin creation. Pair A should review the shared catalog changes before team merge. The UI build/lint pass is not a browser test.
 
 ## What already exists
 
-- `GET /api/interests` returns `{ interests: [{ id, name, category, isCustom, canDelete }] }` to verified students/admins. The admin `/admin/interests` page currently **reads only** this catalog.
+- `GET /api/interests` returns `{ interests: [{ id, name, category, isCustom, canDelete }] }` to verified students/admins. The admin `/admin/interests` page reads the catalog and can add official interests.
 - Verified students may `POST /api/interests/custom` with `{ name, category? }`; it stores `isCustom: true` and the student creator. **Do not change this endpoint into an admin route.**
 - The `Interest` schema already has `isCustom` (default `false`) and nullable `createdByAdminId` pointing to an administrator. There is no approval queue/status and no admin interest-create route.
 

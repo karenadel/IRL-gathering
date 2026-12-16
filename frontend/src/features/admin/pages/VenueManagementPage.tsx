@@ -1,14 +1,19 @@
 import { useMemo, useState } from "react";
 
-import { createAdminVenue } from "../api/admin.api";
+import {
+  createAdminVenue,
+  deleteAdminVenue,
+  updateAdminVenue,
+} from "../api/admin.api";
 import AdminPageHeader from "../components/AdminPageHeader";
-import BackendSupportNotice from "../components/BackendSupportNotice";
+import ConfirmDialog from "../components/ConfirmDialog";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Modal from "../components/Modal";
 import Notice from "../components/Notice";
 import useVenues from "../hooks/useVenues";
 import type { AdminVenue, CreateVenueInput } from "../types/admin.types";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
+import { formatAdminDate } from "../utils/formatAdminDate";
 
 import "./admin-pages.css";
 
@@ -65,10 +70,32 @@ function VenueManagementPage() {
   const [area, setArea] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingVenue, setEditingVenue] = useState<AdminVenue | null>(null);
+  const [source, setSource] = useState<"all" | "official" | "student">("all");
   const [form, setForm] = useState<VenueFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminVenue | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  async function confirmDelete() {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteAdminVenue(deleteTarget.id);
+      setNotice(`“${deleteTarget.name}” was deleted.`);
+      setSelectedId(null);
+      setDeleteTarget(null);
+      refetch();
+    } catch (error) {
+      setDeleteError(getApiError(error).message);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   const areas = useMemo(
     () =>
@@ -93,10 +120,15 @@ function VenueManagementPage() {
         (venue.generalArea ?? "").toLowerCase().includes(query);
       const matchesArea =
         area === "all" || (venue.generalArea ?? "") === area;
+      const matchesSource =
+        source === "all" ||
+        (source === "student"
+          ? Boolean(venue.createdByStudentId)
+          : !venue.createdByStudentId);
 
-      return matchesSearch && matchesArea;
+      return matchesSearch && matchesArea && matchesSource;
     });
-  }, [venues, search, area]);
+  }, [venues, search, area, source]);
 
   const selectedVenue =
     filteredVenues.find((venue) => venue.id === selectedId) ??
@@ -109,7 +141,20 @@ function VenueManagementPage() {
   }
 
   function openCreate() {
+    setEditingVenue(null);
     setForm(EMPTY_FORM);
+    setFormError(null);
+    setCreateOpen(true);
+  }
+
+  function openEdit(venue: AdminVenue) {
+    setEditingVenue(venue);
+    setForm({
+      name: venue.name,
+      generalArea: venue.generalArea ?? "",
+      address: venue.address,
+      locationLink: venue.locationLink ?? "",
+    });
     setFormError(null);
     setCreateOpen(true);
   }
@@ -118,6 +163,7 @@ function VenueManagementPage() {
     if (isSubmitting) return;
 
     setCreateOpen(false);
+    setEditingVenue(null);
     setFormError(null);
   }
 
@@ -143,10 +189,23 @@ function VenueManagementPage() {
     setFormError(null);
 
     try {
-      const venue = await createAdminVenue(input);
-      setCreateOpen(false);
-      setForm(EMPTY_FORM);
-      setNotice(`“${venue.name}” was added to the venue catalog.`);
+      if (editingVenue) {
+        const venue = await updateAdminVenue(editingVenue.id, {
+          name: input.name,
+          address: input.address,
+          generalArea: form.generalArea.trim() || null,
+          locationLink: form.locationLink.trim() || null,
+        });
+        setCreateOpen(false);
+        setEditingVenue(null);
+        setForm(EMPTY_FORM);
+        setNotice(`“${venue.name}” was updated.`);
+      } else {
+        const venue = await createAdminVenue(input);
+        setCreateOpen(false);
+        setForm(EMPTY_FORM);
+        setNotice(`“${venue.name}” was added to the venue catalog.`);
+      }
       refetch();
     } catch (err) {
       setFormError(getApiError(err).message);
@@ -212,6 +271,17 @@ function VenueManagementPage() {
           >
             View
           </button>
+          <button
+            type="button"
+            className="admin-button admin-button--small"
+            onClick={() => openEdit(venue)}
+          >
+            Edit
+          </button>
+          <button type="button" className="admin-button admin-button--small admin-button--danger"
+            onClick={() => { setDeleteError(null); setDeleteTarget(venue); }}>
+            Delete
+          </button>
         </div>
       ),
     },
@@ -237,7 +307,7 @@ function VenueManagementPage() {
       />
 
       {notice && (
-        <Notice tone="success" title="Venue added">
+        <Notice tone="success" title="Venue updated">
           {notice}
         </Notice>
       )}
@@ -264,6 +334,20 @@ function VenueManagementPage() {
                 {value}
               </option>
             ))}
+          </select>
+        </label>
+
+        <label className="admin-field">
+          <span>Source</span>
+          <select
+            value={source}
+            onChange={(event) =>
+              setSource(event.target.value as "all" | "official" | "student")
+            }
+          >
+            <option value="all">All sources</option>
+            <option value="official">Official</option>
+            <option value="student">Student-suggested</option>
           </select>
         </label>
       </div>
@@ -301,21 +385,6 @@ function VenueManagementPage() {
           Showing {filteredVenues.length} of {venues.length} venues
         </span>
       </div>
-
-      <BackendSupportNotice
-        title="Venue catalog is create-only"
-        items={[
-          "Edit an existing venue.",
-          "Approve or reject a venue.",
-          "Deactivate a venue or hide it from outing creation.",
-          "Delete a venue that is referenced by outings.",
-        ]}
-      >
-        <p>
-          The current schema supports listing and creating venues only. Existing
-          outings keep their venue references.
-        </p>
-      </BackendSupportNotice>
 
       {selectedVenue && (
         <Modal
@@ -373,14 +442,34 @@ function VenueManagementPage() {
               <span className="admin-detail__label">Venue ID</span>
               <span className="admin-detail__value">#{selectedVenue.id}</span>
             </div>
+
+            <div className="admin-detail">
+              <span className="admin-detail__label">Source</span>
+              <span className="admin-detail__value">
+                {selectedVenue.createdByStudentId ? "Student-suggested" : "Official"}
+              </span>
+            </div>
+
+            <div className="admin-detail">
+              <span className="admin-detail__label">Added</span>
+              <span className="admin-detail__value">
+                {selectedVenue.createdAt
+                  ? formatAdminDate(selectedVenue.createdAt)
+                  : "—"}
+              </span>
+            </div>
           </div>
         </Modal>
       )}
 
       {createOpen && (
         <Modal
-          title="Add venue"
-          description="Create a venue in the shared catalog."
+          title={editingVenue ? `Edit ${editingVenue.name}` : "Add venue"}
+          description={
+            editingVenue
+              ? "Update this venue in the shared catalog."
+              : "Create a venue in the shared catalog."
+          }
           onClose={closeCreate}
           footer={
             <>
@@ -398,7 +487,11 @@ function VenueManagementPage() {
                 className="admin-button admin-button--primary"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "Adding…" : "Add venue"}
+                {isSubmitting
+                  ? "Saving…"
+                  : editingVenue
+                    ? "Save changes"
+                    : "Add venue"}
               </button>
             </>
           }
@@ -466,6 +559,19 @@ function VenueManagementPage() {
             {formError && <Notice tone="error">{formError}</Notice>}
           </form>
         </Modal>
+      )}
+      {deleteTarget && (
+        <ConfirmDialog
+          title={`Delete ${deleteTarget.name}?`}
+          confirmLabel="Delete venue"
+          tone="danger"
+          isBusy={deleting}
+          error={deleteError}
+          onClose={() => { if (!deleting) setDeleteTarget(null); }}
+          onConfirm={() => void confirmDelete()}
+        >
+          <p>Only venues with no outing history can be deleted. This cannot be undone.</p>
+        </ConfirmDialog>
       )}
     </section>
   );

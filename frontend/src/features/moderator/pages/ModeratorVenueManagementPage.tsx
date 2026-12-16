@@ -1,83 +1,127 @@
+import { useEffect, useState } from "react";
+
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
-import BackendSupportNotice from "../../admin/components/BackendSupportNotice";
 import DataTable, {
   type DataTableColumn,
 } from "../../admin/components/DataTable";
+import Modal from "../../admin/components/Modal";
+import Notice from "../../admin/components/Notice";
+import { StatusBadge } from "../../admin/components/StatusBadge";
+import { formatAdminDate } from "../../admin/utils/formatAdminDate";
+import { getApiError } from "../../../shared/utils/getErrorMessage";
+import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
+import {
+  listModeratorVenues,
+  type ModeratorVenue,
+  type ModeratorVenuePage,
+  type VenueSourceFilter,
+} from "../api/moderator.api";
 
 import "../../admin/pages/admin-pages.css";
 
-interface VenueRow {
-  id: string;
-  name: string;
-  generalArea: string | null;
-  address: string;
-  locationLink: string | null;
-  suggestedBy: string | null;
-  createdAt: string | null;
-}
-
-const columns: DataTableColumn<VenueRow>[] = [
-  {
-    key: "name",
-    header: "Venue name",
-    render: (venue) => (
-      <span className="admin-table__primary">{venue.name}</span>
-    ),
-  },
-  {
-    key: "area",
-    header: "General area",
-    render: (venue) => (
-      <span className="admin-table__secondary">
-        {venue.generalArea ?? "—"}
-      </span>
-    ),
-  },
-  {
-    key: "address",
-    header: "Address",
-    render: (venue) => (
-      <span className="admin-table__secondary">{venue.address}</span>
-    ),
-  },
-  {
-    key: "location",
-    header: "Location",
-    render: (venue) =>
-      venue.locationLink ? (
-        <a
-          className="admin-link-button"
-          href={venue.locationLink}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Open location
-        </a>
-      ) : (
-        <span className="admin-table__secondary">—</span>
-      ),
-  },
-  {
-    key: "suggestedBy",
-    header: "Suggested by",
-    render: (venue) => (
-      <span className="admin-table__secondary">
-        {venue.suggestedBy ?? "—"}
-      </span>
-    ),
-  },
-  {
-    key: "createdAt",
-    header: "Submission date",
-    render: (venue) => (
-      <span className="admin-table__secondary">
-        {venue.createdAt ?? "—"}
-      </span>
-    ),
-  },
-];
-
 function ModeratorVenueManagementPage() {
+  const [search, setSearch] = useState("");
+  const [source, setSource] = useState<VenueSourceFilter>("student");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<ModeratorVenuePage | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [selected, setSelected] = useState<ModeratorVenue | null>(null);
+
+  const debouncedSearch = useDebouncedValue(search, 300);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setIsLoading(true);
+      setError(null);
+      void listModeratorVenues({
+        search: debouncedSearch,
+        source,
+        page,
+      })
+        .then((result) => {
+          if (active) setData(result);
+        })
+        .catch((caught: unknown) => {
+          if (active) {
+            setData(null);
+            setError(getApiError(caught).message);
+          }
+        })
+        .finally(() => {
+          if (active) setIsLoading(false);
+        });
+    });
+    return () => {
+      active = false;
+    };
+  }, [debouncedSearch, source, page, revision]);
+
+  const columns: DataTableColumn<ModeratorVenue>[] = [
+    {
+      key: "name",
+      header: "Venue name",
+      render: (venue) => (
+        <span className="admin-table__primary">{venue.name}</span>
+      ),
+    },
+    {
+      key: "area",
+      header: "General area",
+      render: (venue) => (
+        <span className="admin-table__secondary">
+          {venue.generalArea ?? "—"}
+        </span>
+      ),
+    },
+    {
+      key: "address",
+      header: "Address",
+      render: (venue) => (
+        <span className="admin-table__secondary">{venue.address}</span>
+      ),
+    },
+    {
+      key: "source",
+      header: "Source",
+      render: (venue) => (
+        <StatusBadge tone={venue.source === "student" ? "info" : "neutral"}>
+          {venue.source === "student" ? "Student-suggested" : "Official"}
+        </StatusBadge>
+      ),
+    },
+    {
+      key: "outings",
+      header: "Outings",
+      render: (venue) => venue.outingCount,
+    },
+    {
+      key: "created",
+      header: "Submitted",
+      render: (venue) => (
+        <span className="admin-table__secondary">
+          {formatAdminDate(venue.createdAt)}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      render: (venue) => (
+        <button
+          type="button"
+          className="admin-button admin-button--small"
+          onClick={() => setSelected(venue)}
+        >
+          View
+        </button>
+      ),
+    },
+  ];
+
   return (
     <section className="admin-page">
       <AdminPageHeader
@@ -86,43 +130,175 @@ function ModeratorVenueManagementPage() {
             Venue <em>management</em>
           </>
         }
+        description={
+          <p>
+            Read-only venue catalog for moderators. Filter to student-suggested
+            venues to inspect what was added during outing creation.
+          </p>
+        }
       />
 
-      <BackendSupportNotice
-        title="Venue moderation is not available yet"
-        items={[
-          "List venues for moderators.",
-          "Open a venue and inspect the student who suggested it.",
-          "Handle reports about venue content if that workflow is agreed.",
-        ]}
-      >
-        <p>
-          The student and administrator venue endpoints return{" "}
-          <code>403 ROLE_FORBIDDEN</code> for moderators. No moderator venue
-          endpoint is implemented yet.
-        </p>
-      </BackendSupportNotice>
-
-      <div className="admin-toolbar admin-toolbar--single">
+      <div className="admin-toolbar">
         <label className="admin-field">
           <span>Search venues</span>
           <input
             type="search"
-            placeholder="Venue search is unavailable for moderators"
-            disabled
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            placeholder="Search by name, area or address"
+            maxLength={150}
+            autoComplete="off"
           />
+        </label>
+
+        <label className="admin-field">
+          <span>Source</span>
+          <select
+            value={source}
+            onChange={(event) => {
+              setSource(event.target.value as VenueSourceFilter);
+              setPage(1);
+            }}
+          >
+            <option value="student">Student-suggested</option>
+            <option value="admin">Official</option>
+            <option value="all">All sources</option>
+          </select>
         </label>
       </div>
 
+      {error && (
+        <Notice tone="error" title="Couldn't load venues">
+          {error}{" "}
+          <button
+            type="button"
+            className="admin-link-button"
+            onClick={() => setRevision((value) => value + 1)}
+          >
+            Try again
+          </button>
+        </Notice>
+      )}
+
       <DataTable
         columns={columns}
-        rows={[]}
+        rows={data?.venues ?? []}
         getRowKey={(venue) => venue.id}
-        caption="Venue records"
-        emptyTitle="Venue data is unavailable"
-        emptyMessage="The backend does not expose a moderator venue list yet."
-        minWidth={980}
+        isLoading={isLoading}
+        caption="Moderator venue catalog"
+        emptyTitle={error ? "Venues are unavailable" : "No venues found"}
+        emptyMessage={
+          error
+            ? "Use the retry action above to load the catalog again."
+            : "Try a different search or source."
+        }
+        minWidth={960}
       />
+
+      {data && (
+        <div className="admin-table-footer">
+          <span className="admin-table-meta">
+            Showing {data.venues.length} of {data.total} venues
+          </span>
+          <div className="admin-table__actions">
+            <button
+              type="button"
+              className="admin-button admin-button--small"
+              disabled={isLoading || page === 1}
+              onClick={() => setPage((value) => value - 1)}
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              className="admin-button admin-button--small"
+              disabled={isLoading || !data.hasMore}
+              onClick={() => setPage((value) => value + 1)}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
+
+      {selected && (
+        <Modal
+          title={selected.name}
+          description={selected.generalArea ?? "Venue details"}
+          onClose={() => setSelected(null)}
+          footer={
+            <button
+              type="button"
+              className="admin-button"
+              onClick={() => setSelected(null)}
+            >
+              Close
+            </button>
+          }
+        >
+          <div className="admin-detail-grid">
+            <div className="admin-detail">
+              <span className="admin-detail__label">General area</span>
+              <span className="admin-detail__value">
+                {selected.generalArea ?? "—"}
+              </span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Source</span>
+              <span className="admin-detail__value">
+                {selected.source === "student"
+                  ? "Student-suggested"
+                  : "Official"}
+              </span>
+            </div>
+            <div className="admin-detail admin-detail--full">
+              <span className="admin-detail__label">Address</span>
+              <span className="admin-detail__value">{selected.address}</span>
+            </div>
+            <div className="admin-detail admin-detail--full">
+              <span className="admin-detail__label">Location link</span>
+              <span className="admin-detail__value">
+                {selected.locationLink ? (
+                  <a
+                    href={selected.locationLink}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open location
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Outings using venue</span>
+              <span className="admin-detail__value">{selected.outingCount}</span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Submitted by</span>
+              <span className="admin-detail__value">
+                {selected.source === "student"
+                  ? `Student #${selected.createdByStudentId}`
+                  : `Admin #${selected.createdByAdminId ?? "—"}`}
+              </span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Submitted</span>
+              <span className="admin-detail__value">
+                {formatAdminDate(selected.createdAt)}
+              </span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Venue ID</span>
+              <span className="admin-detail__value">#{selected.id}</span>
+            </div>
+          </div>
+        </Modal>
+      )}
     </section>
   );
 }

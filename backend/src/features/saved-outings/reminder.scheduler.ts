@@ -39,6 +39,7 @@ export async function processOutingReminders(): Promise<void> {
       outing: {
         status: { not: "cancelled" },
         startAt: { gt: now, lte: windowEnd },
+        host: { user: { deletedAt: null } },
       },
     },
     select: {
@@ -63,7 +64,11 @@ export async function processOutingReminders(): Promise<void> {
         outingId: candidate.outingId,
         reminderEnabled: true,
         reminderSentAt: null,
-        outing: { status: { not: "cancelled" }, startAt: { gt: claimedAt } },
+        outing: {
+          status: { not: "cancelled" },
+          startAt: { gt: claimedAt },
+          host: { user: { deletedAt: null } },
+        },
       },
       data: { reminderSentAt: claimedAt },
     });
