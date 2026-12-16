@@ -75,15 +75,6 @@ export const listModeratorVenues = async (params: {
   return response.data;
 };
 
-export const getModeratorVenue = async (
-  venueId: string
-): Promise<ModeratorVenue> => {
-  const response = await api.get<{ venue: ModeratorVenue }>(
-    `${MODERATION_BASE}/venues/${encodeURIComponent(venueId)}`
-  );
-  return response.data.venue;
-};
-
 /* --------------------------- Announcements --------------------------- */
 
 export type AnnouncementState =

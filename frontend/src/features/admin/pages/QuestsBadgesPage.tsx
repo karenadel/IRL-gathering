@@ -45,8 +45,6 @@ function QuestsBadgesPage() {
   const [busyQuestId, setBusyQuestId] = useState<string | null>(null);
   const [questOpen, setQuestOpen] = useState(false);
   const [badgeOpen, setBadgeOpen] = useState(false);
-  const [editingQuest, setEditingQuest] = useState<AdminQuest | null>(null);
-  const [editingBadge, setEditingBadge] = useState<AdminBadge | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const tab: QuestsTab = location.pathname.endsWith("/badges") ? "badges" : "quests";
@@ -140,13 +138,6 @@ function QuestsBadgesPage() {
           <button
             type="button"
             className="admin-button admin-button--small"
-            onClick={() => setEditingQuest(quest)}
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            className="admin-button admin-button--small"
             disabled={busyQuestId === quest.id}
             onClick={() => void toggleQuest(quest)}
           >
@@ -184,20 +175,6 @@ function QuestsBadgesPage() {
       ),
     },
     { key: "quests", header: "Associated quests", width: "12%", nowrap: true, render: (badge) => badge.questCount },
-    {
-      key: "actions",
-      header: "Actions",
-      nowrap: true,
-      render: (badge) => (
-        <button
-          type="button"
-          className="admin-button admin-button--small"
-          onClick={() => setEditingBadge(badge)}
-        >
-          Edit
-        </button>
-      ),
-    },
   ];
 
   return (
@@ -281,35 +258,12 @@ function QuestsBadgesPage() {
           }}
         />
       )}
-      {editingQuest && (
-        <QuestFormModal
-          badges={badges}
-          quest={editingQuest}
-          onClose={() => setEditingQuest(null)}
-          onCreated={() => {
-            setEditingQuest(null);
-            setNotice("Quest updated.");
-            void load();
-          }}
-        />
-      )}
       {badgeOpen && (
         <BadgeFormModal
           onClose={() => setBadgeOpen(false)}
           onCreated={() => {
             setBadgeOpen(false);
             setNotice("Badge created.");
-            void load();
-          }}
-        />
-      )}
-      {editingBadge && (
-        <BadgeFormModal
-          badge={editingBadge}
-          onClose={() => setEditingBadge(null)}
-          onCreated={() => {
-            setEditingBadge(null);
-            setNotice("Badge updated.");
             void load();
           }}
         />
