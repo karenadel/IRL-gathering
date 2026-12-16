@@ -2,6 +2,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { nextAuthStep } from "../../auth/utils/nextAuthStep";
+import { AuthScene } from "../../../components/auth/AuthLayout";
 import { LoadingState } from "../../../shared/components/PageState";
 
 interface Destination {
@@ -21,7 +22,20 @@ function OnboardingRoute() {
   const from = state?.from;
 
   if (isLoading) {
-    return <LoadingState fullPage message="Loading…" />;
+    return (
+      <>
+        <AuthScene
+          mode="signup"
+          promo={{
+            title: "Almost there.",
+            body: "Checking your account setup so we can take you to the right place.",
+          }}
+        />
+        <div className="auth-loading">
+          <LoadingState message="Loading…" />
+        </div>
+      </>
+    );
   }
 
   if (!isAuthenticated || !user) {
@@ -48,9 +62,18 @@ function OnboardingRoute() {
     }
 
     const pathname = from?.pathname;
+    const isTransientAuthStep =
+      pathname === "/change-password" ||
+      pathname === "/verify-email" ||
+      pathname === "/awaiting-approval" ||
+      pathname === "/moderator-rejected" ||
+      pathname?.startsWith("/onboarding");
 
     const target =
-      pathname && pathname.startsWith("/") && !pathname.startsWith("//")
+      pathname &&
+      pathname.startsWith("/") &&
+      !pathname.startsWith("//") &&
+      !isTransientAuthStep
         ? `${pathname}${from?.search ?? ""}${from?.hash ?? ""}`
         : "/";
 

@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { useNavigate } from "react-router-dom";
 
 import GenericSidebar from "../../../shared/components/Sidebar/GenericSidebar";
 import type { NavItem } from "../../../shared/components/Sidebar/sidebar.types";
@@ -8,7 +10,7 @@ const studentNavItems: NavItem[] = [
   { label: "Discover", path: "/student/discover", icon: "discover" },
   { label: "My Outings", path: "/student/outings", icon: "outings", end: true },
   { label: "Saved", path: "/student/saved", icon: "saved" },
-  { label: "Community", path: "/student/community", icon: "community" },
+  { label: "Memories", path: "/student/memories", icon: "community" },
   { label: "Announcements", path: "/student/announcements", icon: "announcements" },
   { label: "Quests", path: "/student/quests", icon: "quests" },
   { label: "Profile", path: "/profile", icon: "profile" },
@@ -16,12 +18,25 @@ const studentNavItems: NavItem[] = [
 
 function StudentSidebar() {
   const { logout } = useAuth();
+  const navigate = useNavigate();
+  const signingOutRef = useRef(false);
+
+  const handleSignOut = async () => {
+    if (signingOutRef.current) return;
+    signingOutRef.current = true;
+    try {
+      await logout();
+      navigate("/login", { replace: true, state: null });
+    } finally {
+      signingOutRef.current = false;
+    }
+  };
 
   return (
     <GenericSidebar
       navItems={studentNavItems}
       workspaceLabel="STUDENT WORKSPACE"
-      onSignOut={() => void logout()}
+      onSignOut={() => void handleSignOut()}
       resizable
     />
   );

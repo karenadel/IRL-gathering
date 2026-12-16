@@ -1,4 +1,3 @@
-
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import AuthPage from "./features/auth/pages/AuthPage";
@@ -58,6 +57,9 @@ import EditOutingPage from "./features/outings/pages/EditOutingPage";
 import MyOutingsPage from "./features/outings/pages/MyOutingsPage";
 import SavedOutingsPage from "./features/outings/pages/SavedOutingsPage";
 import StudentPublicProfilePage from "./features/outings/pages/StudentPublicProfilePage";
+import AnnouncementsPage from "./features/announcements/pages/AnnouncementsPage";
+import MemoriesPage from "./features/memories/pages/MemoriesPage";
+
 import LandingPage from "./features/landing/pages/LandingPage";
 /**
  * "/" resolves to the signed-in user's home. Onboarding and approval steps win
@@ -118,6 +120,13 @@ function App() {
           <Route path="/change-password" element={<ChangePasswordPage />} />
         </Route>
 
+        <Route element={<OnboardingRoute />}>
+          <Route path="/onboarding/interests" element={<InterestsOnboardingPage />} />
+          <Route path="/onboarding/organization" element={<OrganizationSetupPage />} />
+          <Route path="/awaiting-approval" element={<AwaitingApprovalPage />} />
+          <Route path="/moderator-rejected" element={<ModeratorRejectedPage />} />
+        </Route>
+
         {/* Dev only: preview auth screens without a backend. Delete when the API is live. */}
         {import.meta.env.DEV && (
           <>
@@ -129,24 +138,17 @@ function App() {
               path="/preview/change-password"
               element={<ChangePasswordPage />}
             />
+            <Route path="/preview/interests" element={<InterestsOnboardingPage />} />
+            <Route path="/preview/organization" element={<OrganizationSetupPage />} />
+            <Route path="/preview/awaiting-approval" element={<AwaitingApprovalPage />} />
+            <Route path="/preview/moderator-rejected" element={<ModeratorRejectedPage />} />
           </>
         )}
-      </Route>
-
-      <Route element={<OnboardingRoute />}>
-        <Route path="/onboarding/interests" element={<InterestsOnboardingPage />} />
-        <Route path="/onboarding/organization" element={<OrganizationSetupPage />} />
-        <Route path="/awaiting-approval" element={<AwaitingApprovalPage />} />
-        <Route path="/moderator-rejected" element={<ModeratorRejectedPage />} />
       </Route>
 
       {/* Development previews */}
       {import.meta.env.DEV && (
         <>
-          <Route path="/preview/interests" element={<InterestsOnboardingPage />} />
-          <Route path="/preview/organization" element={<OrganizationSetupPage />} />
-          <Route path="/preview/awaiting-approval" element={<AwaitingApprovalPage />} />
-          <Route path="/preview/moderator-rejected" element={<ModeratorRejectedPage />} />
           <Route path="/preview/profile" element={<ProfilePreviewPage />} />
 
           {/* Student previews */}
@@ -204,6 +206,9 @@ function App() {
           <Route path="/student/outings/:outingId/manage" element={<ManageOutingPage />} />
           <Route path="/student/outings/:outingId/edit" element={<EditOutingPage />} />
           <Route path="/student/saved" element={<SavedOutingsPage />} />
+          <Route path="/student/announcements" element={<AnnouncementsPage />} />
+          <Route path="/student/memories" element={<MemoriesPage />} />
+          <Route path="/student/community" element={<Navigate to="/student/memories" replace />} />
           <Route path="/student/profiles/:studentId" element={<StudentPublicProfilePage />} />
           <Route path="/student/profile" element={<Navigate to="/profile" replace />} />
           <Route path="/student/quests" element={<StudentQuestsPage />} />

@@ -237,7 +237,9 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
             aria-invalid={Boolean(errors.password) || undefined}
             required
           />
-          <p className="auth-hint">Use at least 12 characters.</p>
+          {!errors.password && (
+            <p className="auth-hint">Use at least 12 characters.</p>
+          )}
         </Field>
 
         <Field id="confirmPassword" label="Confirm password" error={errors.confirmPassword}>

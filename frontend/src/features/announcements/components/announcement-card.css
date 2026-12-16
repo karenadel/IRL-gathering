@@ -1,0 +1,438 @@
+.ann-card {
+  --ann-accent: #f6cf72;
+  --ann-soft: #fff3d2;
+  --ann-ink: #6a4700;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(67, 20, 44, 0.09);
+  border-radius: 24px;
+  background: #fffdfa;
+  box-shadow: 0 8px 22px rgba(67, 20, 44, 0.06);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.ann-card::before {
+  content: "";
+  display: block;
+  height: 7px;
+  background: linear-gradient(90deg, var(--ann-accent), var(--ann-soft));
+}
+
+.ann-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 32px rgba(67, 20, 44, 0.1);
+}
+
+.ann-theme-1 {
+  --ann-accent: #f4a9c1;
+  --ann-soft: #fde3ec;
+  --ann-ink: #7c0e44;
+}
+
+.ann-theme-2 {
+  --ann-accent: #c9b5e0;
+  --ann-soft: #efe7f8;
+  --ann-ink: #563b7c;
+}
+
+.ann-theme-3 {
+  --ann-accent: #9fd9bd;
+  --ann-soft: #e3f5ec;
+  --ann-ink: #215c43;
+}
+
+.ann-theme-4 {
+  --ann-accent: #a9c8ff;
+  --ann-soft: #e6efff;
+  --ann-ink: #294b84;
+}
+
+.ann-theme-5 {
+  --ann-accent: #f3b58d;
+  --ann-soft: #fce9db;
+  --ann-ink: #7c421c;
+}
+
+.ann-card__top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 18px 20px 0;
+}
+
+.ann-card__org-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: linear-gradient(140deg, var(--ann-accent), var(--ann-soft));
+  color: var(--ann-ink);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  transform: rotate(-3deg);
+}
+
+.ann-card__org {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ann-card__org strong {
+  overflow: hidden;
+  color: var(--plum-900);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ann-card__org span {
+  color: #8b7a85;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+
+.ann-save {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(67, 20, 44, 0.12);
+  border-radius: 50%;
+  background: #fff;
+  color: #8b6d7c;
+  cursor: pointer;
+  transition:
+    transform 0.16s ease,
+    background 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.ann-save:hover:not(:disabled) {
+  transform: translateY(-2px) rotate(-5deg);
+  border-color: var(--berry-500);
+  color: var(--berry-700);
+}
+
+.ann-save.is-saved {
+  border-color: transparent;
+  background: var(--berry-700);
+  color: #fff4de;
+}
+
+.ann-save:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.ann-card__body {
+  flex: 1;
+  padding: 16px 20px 4px;
+}
+
+.ann-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 11px;
+}
+
+.ann-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 25px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.15px;
+}
+
+.ann-chip--category {
+  background: var(--ann-soft);
+  color: var(--ann-ink);
+}
+
+.ann-chip--deadline {
+  background: rgba(67, 20, 44, 0.06);
+  color: #68535f;
+}
+
+.ann-card__title {
+  margin: 0 0 8px;
+  color: var(--plum-900);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.5px;
+  overflow-wrap: anywhere;
+}
+
+.ann-card__description {
+  margin: 0;
+  color: #685661;
+  font-size: 12.5px;
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ann-card__description--clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.ann-coupon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 15px;
+  padding: 10px 12px;
+  border: 1.5px dashed var(--ann-accent);
+  border-radius: 15px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #fffdfa,
+    #fffdfa 8px,
+    var(--ann-soft) 8px,
+    var(--ann-soft) 16px
+  );
+}
+
+.ann-coupon__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: #fff;
+  color: var(--ann-ink);
+  box-shadow: 0 4px 10px rgba(67, 20, 44, 0.08);
+}
+
+.ann-coupon__copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ann-coupon__copy span {
+  color: #816c78;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.ann-coupon__copy strong {
+  overflow: hidden;
+  color: var(--plum-900);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ann-coupon__copy-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--plum-900);
+  color: var(--cream-50);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.ann-coupon__copy-button:hover {
+  transform: translateY(-1px);
+  background: var(--berry-700);
+}
+
+.ann-card__details {
+  margin: 14px 20px 0;
+  padding: 14px 15px;
+  border-radius: 16px;
+  background: #faf4ec;
+  animation: sp-fade-up 0.22s ease both;
+}
+
+.ann-detail__label {
+  display: block;
+  margin-bottom: 4px;
+  color: #8b7481;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+
+.ann-detail p,
+.ann-detail a {
+  margin: 0;
+  color: #58434f;
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.ann-detail p {
+  white-space: pre-line;
+}
+
+.ann-detail a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--berry-700);
+  font-weight: 600;
+}
+
+.ann-detail p svg {
+  display: inline;
+  vertical-align: -2px;
+}
+
+.ann-detail--offer {
+  padding-bottom: 11px;
+  margin-bottom: 11px;
+  border-bottom: 1px solid rgba(67, 20, 44, 0.08);
+}
+
+.ann-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ann-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding: 14px 20px 17px;
+}
+
+.ann-card__posted {
+  color: #8b7a85;
+  font-size: 10.5px;
+}
+
+.ann-card__register {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--plum-900);
+  color: var(--cream-50);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.ann-card__register:hover {
+  transform: translateY(-2px);
+  background: var(--berry-700);
+}
+
+.ann-card--post {
+  border-radius: 26px;
+}
+
+.ann-card--post:hover {
+  transform: none;
+  box-shadow: 0 12px 28px rgba(67, 20, 44, 0.09);
+}
+
+.ann-card--post .ann-card__top {
+  padding: 20px 24px 0;
+}
+
+.ann-card--post .ann-card__body {
+  padding: 16px 24px 6px;
+}
+
+.ann-card--post .ann-card__title {
+  font-size: 27px;
+  line-height: 1.12;
+}
+
+.ann-card--post .ann-card__description {
+  font-size: 13.5px;
+  line-height: 1.72;
+}
+
+.ann-card--post .ann-card__details {
+  margin: 14px 24px 0;
+}
+
+.ann-card--post .ann-card__footer {
+  margin-top: 14px;
+  padding: 14px 24px 18px;
+  border-top: 1px solid rgba(67, 20, 44, 0.075);
+}
+
+@media (max-width: 480px) {
+  .ann-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ann-card__footer {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ann-card,
+  .ann-save,
+  .ann-coupon__copy-button,
+  .ann-card__register {
+    transition: none;
+  }
+
+  .ann-card:hover,
+  .ann-save:hover:not(:disabled),
+  .ann-card__register:hover,
+  .ann-coupon__copy-button:hover {
+    transform: none;
+  }
+
+  .ann-card__details {
+    animation: none;
+  }
+}

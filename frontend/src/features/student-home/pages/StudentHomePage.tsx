@@ -6,6 +6,11 @@ import "../styles/student-home.css";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getHostedOutings, getOutingHistory, getParticipatingOutings, getRecommendedOutings } from "../../outings/services/outingService";
+import {
+  getStudentQuests,
+  type QuestSummary,
+  type StudentQuest,
+} from "../../quests/api/quests.api";
 import type {
   HistoryOutingItem,
   HostedOutingItem,
@@ -164,18 +169,23 @@ function StudentHomePage() {
     SectionStatus<HistorySummary>
   >({ loading: true, error: null, data: null });
 
+  const [questsState, setQuestsState] = useState<
+    SectionStatus<{ quests: StudentQuest[]; summary: QuestSummary }>
+  >({ loading: true, error: null, data: null });
+
   useEffect(() => {
     if (authLoading || !canLoadStudentData) return;
 
     let cancelled = false;
 
     async function loadDashboard() {
-      const [recResult, hostedAllResult, participatingResult, historyResult] =
+      const [recResult, hostedAllResult, participatingResult, historyResult, questsResult] =
         await Promise.allSettled([
           getRecommendedOutings(1),
           getHostedOutings("all", 1),
           getParticipatingOutings("accepted", 1),
           getOutingHistory(1),
+          getStudentQuests(),
         ]);
 
       if (cancelled) return;
@@ -325,6 +335,20 @@ function StudentHomePage() {
           data: null,
         });
       }
+
+      if (questsResult.status === "fulfilled") {
+        setQuestsState({
+          loading: false,
+          error: null,
+          data: questsResult.value,
+        });
+      } else {
+        setQuestsState({
+          loading: false,
+          error: getApiError(questsResult.reason).message,
+          data: null,
+        });
+      }
     }
 
     void loadDashboard();
@@ -339,6 +363,7 @@ function StudentHomePage() {
     setHostedState((prev) => ({ ...prev, loading: true, error: null }));
     setParticipatingState((prev) => ({ ...prev, loading: true, error: null }));
     setHistoryState((prev) => ({ ...prev, loading: true, error: null }));
+    setQuestsState((prev) => ({ ...prev, loading: true, error: null }));
     setRetryCount((count) => count + 1);
   };
 
@@ -346,6 +371,7 @@ function StudentHomePage() {
   const isHostedLoading = authLoading || (canLoadStudentData && hostedState.loading);
   const isParticipatingLoading = authLoading || (canLoadStudentData && participatingState.loading);
   const isHistoryLoading = authLoading || (canLoadStudentData && historyState.loading);
+  const isQuestsLoading = authLoading || (canLoadStudentData && questsState.loading);
 
   const hostedValue = isHostedLoading
     ? "..."
@@ -416,9 +442,33 @@ function StudentHomePage() {
     },
     {
       label: "Quest points",
-      value: "—",
-      period: "COMING SOON",
-      note: "Quests are not active yet",
+      value: isQuestsLoading
+        ? "..."
+        : questsState.data
+          ? questsState.data.summary.totalPoints < 10
+            ? formatStatCount(questsState.data.summary.totalPoints)
+            : questsState.data.summary.totalPoints.toLocaleString("en-US")
+          : canLoadStudentData
+            ? "—"
+            : "00",
+      period: isQuestsLoading
+        ? "LOADING"
+        : questsState.data
+          ? `LEVEL ${questsState.data.summary.level}`
+          : canLoadStudentData
+            ? "UNAVAILABLE"
+            : "LEVEL 1",
+      note: isQuestsLoading
+        ? "Checking your progress"
+        : questsState.data
+          ? `${questsState.data.summary.completedQuests} ${
+              questsState.data.summary.completedQuests === 1 ? "quest" : "quests"
+            } · ${questsState.data.summary.badges} ${
+              questsState.data.summary.badges === 1 ? "badge" : "badges"
+            }`
+          : questsState.error
+            ? "Couldn't load quest points"
+            : "Complete quests to earn points",
       icon: "♛",
       color: "plum",
     },
@@ -608,39 +658,112 @@ function StudentHomePage() {
               </Link>
             </article>
 
-            <article className="dashboard-quest">
-              <div className="quest-topline">
-                <span className="quest-badge-icon">♛</span>
-                <span className="quest-status">COMING SOON</span>
-              </div>
+            {(() => {
+              const questSummary = questsState.data?.summary ?? null;
+              const questList = questsState.data?.quests ?? [];
+              const claimableCount = questList.filter((q) => q.canComplete).length;
+              const nextActiveQuest =
+                questList.find((q) => q.canComplete) ??
+                questList.find((q) => q.state === "active" && !q.completed) ??
+                null;
+              const levelPercent = questSummary
+                ? Math.max(
+                    0,
+                    Math.min(
+                      100,
+                      (questSummary.pointsIntoLevel /
+                        Math.max(1, questSummary.levelSpan)) *
+                        100,
+                    ),
+                  )
+                : 0;
 
-              <span className="quest-overline">QUESTS & BADGES</span>
-              <h2>Quests are on the way.</h2>
-              <p className="quest-description">
-                Quest progress and badges will appear here once quests are active on the server.
-              </p>
+              return (
+                <article className="dashboard-quest">
+                  <div className="quest-topline">
+                    <span className="quest-badge-icon">♛</span>
+                    <span className="quest-status">
+                      {isQuestsLoading
+                        ? "LOADING QUESTS"
+                        : questSummary
+                          ? questSummary.rank !== null
+                            ? `RANK #${questSummary.rank}`
+                            : questSummary.levelTitle.toUpperCase()
+                          : "QUESTS"}
+                    </span>
+                  </div>
 
-              <div className="quest-progress-heading">
-                <span>Quest progress</span>
-                <strong>Not active yet</strong>
-              </div>
+                  <span className="quest-overline">
+                    {questSummary
+                      ? `LEVEL ${questSummary.level} · ${questSummary.levelTitle.toUpperCase()}`
+                      : "QUESTS & BADGES"}
+                  </span>
+                  <h2>
+                    {isQuestsLoading
+                      ? "Loading your quests…"
+                      : questsState.error
+                        ? "Couldn't load quest progress"
+                        : claimableCount > 0
+                          ? `${claimableCount} ${
+                              claimableCount === 1 ? "quest" : "quests"
+                            } ready to claim!`
+                          : nextActiveQuest
+                            ? nextActiveQuest.name
+                            : `Level ${questSummary?.level ?? 1} · ${
+                                questSummary?.levelTitle ?? "Newcomer"
+                              }`}
+                  </h2>
+                  <p className="quest-description">
+                    {isQuestsLoading
+                      ? "Checking your active quests, points, and badge shelf."
+                      : questsState.error
+                        ? questsState.error
+                        : nextActiveQuest && !nextActiveQuest.canComplete
+                          ? `Progress: ${nextActiveQuest.progress} / ${nextActiveQuest.targetValue} (+${nextActiveQuest.rewardPoints} pts)`
+                          : questSummary
+                            ? `${questSummary.totalPoints.toLocaleString("en-US")} pts earned · ${questSummary.badges} ${
+                                questSummary.badges === 1 ? "badge" : "badges"
+                              } collected.`
+                            : "Join outings, host plans, and share memories to level up."}
+                  </p>
 
-              <div
-                className="quest-progress-track"
-                role="progressbar"
-                aria-label="Quest progress"
-                aria-valuenow={0}
-                aria-valuemin={0}
-                aria-valuemax={100}
-              >
-                <span style={{ width: "0%" }} />
-              </div>
+                  <div className="quest-progress-heading">
+                    <span>
+                      {questSummary
+                        ? `Progress to level ${questSummary.level + 1}`
+                        : "Level progress"}
+                    </span>
+                    <strong>
+                      {questSummary ? `${Math.round(levelPercent)}%` : "—"}
+                    </strong>
+                  </div>
 
-              <div className="quest-footer">
-                <span>Points not tracked yet</span>
-                <span>Unavailable</span>
-              </div>
-            </article>
+                  <div
+                    className="quest-progress-track"
+                    role="progressbar"
+                    aria-label="Quest level progress"
+                    aria-valuenow={Math.round(levelPercent)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <span style={{ width: `${levelPercent}%` }} />
+                  </div>
+
+                  <div className="quest-footer">
+                    <span>
+                      {questSummary
+                        ? `${questSummary.pointsToNextLevel} pts to level ${
+                            questSummary.level + 1
+                          }`
+                        : "Earn points from quests"}
+                    </span>
+                    <Link to="/student/quests" className="quest-link">
+                      {claimableCount > 0 ? "Claim reward →" : "Open quests →"}
+                    </Link>
+                  </div>
+                </article>
+              );
+            })()}
           </section>
 
           {/* UPCOMING */}
