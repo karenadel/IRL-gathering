@@ -1,3 +1,4 @@
+
 import type {
   AccountState,
   ModeratorApprovalStatus,
@@ -11,9 +12,9 @@ export type DirectoryRole = Extract<
   "student" | "organizer" | "moderator"
 >;
 
-export type AccountRoleFilter = "all" | "student" | "organizer";
+export type AccountRoleFilter = "all" | "student" | "organizer" | "moderator";
 
-export type AccountStateFilter = "all" | AccountState;
+export type AccountStateFilter = "all" | AccountState | "deleted";
 
 export type ModeratorStatusFilter = ModeratorApprovalStatus | "all";
 
@@ -24,13 +25,19 @@ export interface AccountDirectoryEntry {
   role: DirectoryRole;
   accountState: AccountState;
   moderatorApprovalStatus: ModeratorApprovalStatus | null;
+  deletedAt: string | null;
 }
 
-export interface AccountDetail extends AccountDirectoryEntry {
+/** The admin detail endpoint returns the same fields except the directory-only
+ * moderator approval status, and it can also describe an administrator. */
+export interface AccountDetail
+  extends Omit<AccountDirectoryEntry, "moderatorApprovalStatus" | "role"> {
+  role: UserRole;
   contact: string;
   gender: string;
   createdAt: string;
   emailVerifiedAt: string | null;
+  deletedByAdminId: string | null;
   student: {
     academicYear: number;
     budgetPreference: string | null;
@@ -46,7 +53,7 @@ export interface AccountDetail extends AccountDirectoryEntry {
     decisionReason: string | null;
     createdByAdminId: string | null;
   } | null;
-  administrator: { createdByAdminId: string | null } | null;
+  administrator: { createdByAdminId: string | null; isAbsolute: boolean } | null;
   counts: {
     reportsAgainst: number;
     activeSanctions: number;
@@ -59,6 +66,8 @@ export interface AdministratorEntry {
   fullName: string;
   email: string;
   accountState: AccountState;
+  deletedAt: string | null;
+  isAbsolute: boolean;
   createdAt: string;
   createdByAdminId: string | null;
 }
@@ -97,10 +106,11 @@ export interface ModeratorRequest {
   decisionReason: string | null;
 }
 
-/** Account state comes directly from the administrator application queue. */
-export interface ModeratorStaff extends Omit<ModeratorRequest, "accountState"> {
-  accountState: AccountState | null;
-}
+/**
+ * Account state is returned with every application by the backend, so this is
+ * the same shape as `ModeratorRequest`.
+ */
+export type ModeratorStaff = ModeratorRequest;
 
 export interface AccountListResponse {
   users: AccountDirectoryEntry[];

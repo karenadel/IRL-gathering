@@ -18,21 +18,24 @@ datasource db {
 // -------------------- Accounts and roles --------------------
 
 model User {
-  userId          Int       @id @default(autoincrement())
-  fullName        String    @db.VarChar(150)
-  email           String    @unique @db.VarChar(254)
-  passwordHash    String    @db.VarChar(255)
-  contact         String    @db.VarChar(40)
-  gender          String    @db.VarChar(20)
-  role            String    @db.VarChar(20)
-  accountState    String    @default("active") @db.VarChar(20)
-  emailVerifiedAt DateTime? @db.Timestamptz(6)
-  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+  userId           Int       @id @default(autoincrement())
+  fullName         String    @db.VarChar(150)
+  email            String    @unique @db.VarChar(254)
+  passwordHash     String    @db.VarChar(255)
+  contact          String    @db.VarChar(40)
+  gender           String    @db.VarChar(20)
+  role             String    @db.VarChar(20)
+  accountState     String    @default("active") @db.VarChar(20)
+  deletedAt        DateTime? @db.Timestamptz(6)
+  deletedByAdminId Int?
+  emailVerifiedAt  DateTime? @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
 
-  student       Student?
-  organizer     Organizer?
-  moderator     Moderator?
-  administrator Administrator?
+  student        Student?
+  organizer      Organizer?
+  moderator      Moderator?
+  administrator  Administrator?
+  deletedByAdmin Administrator? @relation("DeletedAccounts", fields: [deletedByAdminId], references: [userId], onDelete: Restrict)
 
   sessions          Session[]
   emailVerification EmailVerification?
@@ -46,6 +49,8 @@ model User {
   receivedSanctions    AccountSanction[] @relation("ReceivedSanctions")
   issuedSanctions      AccountSanction[] @relation("IssuedSanctions")
   revokedSanctions     AccountSanction[] @relation("RevokedSanctions")
+
+  @@index([deletedByAdminId])
 }
 
 model Student {
@@ -105,6 +110,7 @@ model Moderator {
 model Administrator {
   userId           Int  @id
   createdByAdminId Int?
+  isAbsolute       Boolean @default(false)
 
   user User @relation(fields: [userId], references: [userId])
 
@@ -113,12 +119,14 @@ model Administrator {
   createdAdministrators    Administrator[] @relation("AdministratorCreator")
   createdModerators        Moderator[]     @relation("CreatedModerators")
   decidedModeratorRequests Moderator[]     @relation("DecidedModeratorRequests")
+  deletedAccounts          User[]          @relation("DeletedAccounts")
   createdInterests         Interest[]
   createdVenues            Venue[]
   createdBadges            Badge[]
   createdQuests            Quest[]
 
   @@index([createdByAdminId])
+  // The partial unique index enforcing at most one absolute admin lives in SQL.
 }
 
 // -------------------- Authentication persistence --------------------
@@ -229,7 +237,7 @@ model Venue {
 
   createdByStudentId Int?
   createdByAdminId   Int?
-  // Student Creates Venue relationship timestamp, stored beside the child FK.
+  // Venue creation time for either creator; old admin rows may lack a date.
   createdAt          DateTime? @db.Timestamptz(6)
 
   createdByStudent Student?       @relation(fields: [createdByStudentId], references: [userId])

@@ -1,0 +1,605 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Calendar, MapPin, PlusCircle, Settings, UsersRound } from "lucide-react";
+
+import StudentSidebar from "../../student-home/components/StudentSidebar";
+import "../../student-home/styles/student-home.css";
+import "../styles/discover-outings.css";
+import "../styles/student-outings.css";
+import { useAuth } from "../../auth/hooks/useAuth";
+import { getApiError, type ApiError } from "../../../shared/utils/getErrorMessage";
+import {
+  getHostedOutings,
+  getOutingHistory,
+  getParticipatingOutings,
+} from "../services/outingService";
+import type {
+  HistoryOutingItem,
+  HostedOutingItem,
+  ParticipatingOutingItem,
+} from "../types/outing.types";
+import {
+  formatOutingBudget,
+  formatOutingDateTime,
+} from "../utils/outingFormatters";
+import { getOutingCoverSrc, handleOutingImageError } from "../utils/outingMedia";
+
+type OutingsTab = "hosting" | "participating" | "history";
+type HostScope = "all" | "upcoming" | "completed" | "cancelled";
+type ParticipatingScope = "all" | "accepted" | "pending";
+
+function parseTab(value: string | null): OutingsTab {
+  if (value === "participating" || value === "history") return value;
+  return "hosting";
+}
+
+function MyOutingsPage() {
+  const { user, isLoading: authLoading } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const canLoad =
+    !authLoading && Boolean(user && user.role === "student" && user.emailVerified);
+
+  const tab = parseTab(searchParams.get("tab"));
+  const [hostScope, setHostScope] = useState<HostScope>("all");
+  const [participatingScope, setParticipatingScope] =
+    useState<ParticipatingScope>("all");
+  const [page, setPage] = useState(1);
+  const [retryCount, setRetryCount] = useState(0);
+
+  const fetchKey = `${tab}|h=${hostScope}|p=${participatingScope}|page=${page}|retry=${retryCount}`;
+
+  const [listState, setListState] = useState<{
+    key: string;
+    hosted: HostedOutingItem[];
+    participating: ParticipatingOutingItem[];
+    history: HistoryOutingItem[];
+    totalPages: number;
+    currentPage: number;
+    error: ApiError | null;
+  }>({
+    key: "",
+    hosted: [],
+    participating: [],
+    history: [],
+    totalPages: 1,
+    currentPage: 1,
+    error: null,
+  });
+
+  useEffect(() => {
+    if (!canLoad) return;
+    let cancelled = false;
+
+    const load = async () => {
+      if (tab === "hosting") {
+        const res = await getHostedOutings(hostScope, page);
+        if (cancelled) return;
+        setListState({
+          key: fetchKey,
+          hosted: res.outings,
+          participating: [],
+          history: [],
+          totalPages: res.pagination.totalPages,
+          currentPage: res.pagination.page,
+          error: null,
+        });
+      } else if (tab === "participating") {
+        const res = await getParticipatingOutings(participatingScope, page);
+        if (cancelled) return;
+        setListState({
+          key: fetchKey,
+          hosted: [],
+          participating: res.outings,
+          history: [],
+          totalPages: res.pagination.totalPages,
+          currentPage: res.pagination.page,
+          error: null,
+        });
+      } else {
+        const res = await getOutingHistory(page);
+        if (cancelled) return;
+        setListState({
+          key: fetchKey,
+          hosted: [],
+          participating: [],
+          history: res.outings,
+          totalPages: res.pagination.totalPages,
+          currentPage: res.pagination.page,
+          error: null,
+        });
+      }
+    };
+
+    load().catch((error) => {
+      if (cancelled) return;
+      setListState({
+        key: fetchKey,
+        hosted: [],
+        participating: [],
+        history: [],
+        totalPages: 1,
+        currentPage: 1,
+        error: getApiError(error),
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canLoad, tab, hostScope, participatingScope, page, fetchKey]);
+
+  const isLoading = authLoading || (canLoad && listState.key !== fetchKey);
+
+  const handleSelectTab = (nextTab: OutingsTab) => {
+    setPage(1);
+    setSearchParams(nextTab === "hosting" ? {} : { tab: nextTab });
+  };
+
+  const statusPillClass = (status: string) => {
+    if (status === "cancelled" || status === "rejected") {
+      return "student-status-pill is-danger";
+    }
+    if (status === "completed" || status === "closed") {
+      return "student-status-pill is-muted";
+    }
+    return "student-status-pill";
+  };
+
+  return (
+    <div className="student-home-layout">
+      <StudentSidebar />
+
+      <main className="student-home-main">
+        <div className="student-outings-page">
+          <header className="student-outings-header">
+            <div>
+              <span className="dashboard-eyebrow">Your Outings</span>
+              <h1>My Outings</h1>
+              <p>
+                Track gatherings you host, outings you&apos;ve requested or
+                joined, and your past outing history.
+              </p>
+            </div>
+
+            <Link to="/student/outings/create" className="discover-host-button">
+              <PlusCircle size={17} aria-hidden="true" />
+              <span>Host an Outing</span>
+            </Link>
+          </header>
+
+          <div className="student-outings-tabs">
+            <div className="student-tab-group" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "hosting"}
+                className={`student-tab-btn ${tab === "hosting" ? "is-active" : ""}`}
+                onClick={() => handleSelectTab("hosting")}
+              >
+                Hosting
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "participating"}
+                className={`student-tab-btn ${tab === "participating" ? "is-active" : ""}`}
+                onClick={() => handleSelectTab("participating")}
+              >
+                Joined &amp; Requested
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "history"}
+                className={`student-tab-btn ${tab === "history" ? "is-active" : ""}`}
+                onClick={() => handleSelectTab("history")}
+              >
+                History
+              </button>
+            </div>
+
+            {tab === "hosting" && (
+              <div className="student-outings-subfilter">
+                <label htmlFor="host-scope-select">Filter</label>
+                <select
+                  id="host-scope-select"
+                  className="discover-select"
+                  value={hostScope}
+                  onChange={(event) => {
+                    setHostScope(event.target.value as HostScope);
+                    setPage(1);
+                  }}
+                >
+                  <option value="all">All hosted</option>
+                  <option value="upcoming">Upcoming</option>
+                  <option value="completed">Completed</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+            )}
+
+            {tab === "participating" && (
+              <div className="student-outings-subfilter">
+                <label htmlFor="part-scope-select">Status</label>
+                <select
+                  id="part-scope-select"
+                  className="discover-select"
+                  value={participatingScope}
+                  onChange={(event) => {
+                    setParticipatingScope(
+                      event.target.value as ParticipatingScope,
+                    );
+                    setPage(1);
+                  }}
+                >
+                  <option value="all">Accepted &amp; Pending</option>
+                  <option value="accepted">Accepted only</option>
+                  <option value="pending">Pending only</option>
+                </select>
+              </div>
+            )}
+          </div>
+
+          {isLoading ? (
+            <div className="dashboard-state-box" role="status">
+              <span>Loading your outings...</span>
+            </div>
+          ) : listState.error ? (
+            <div
+              className="dashboard-state-box dashboard-state-box--error"
+              role="alert"
+            >
+              <span>{listState.error.message}</span>
+              <button
+                type="button"
+                className="dashboard-retry-button"
+                onClick={() => setRetryCount((count) => count + 1)}
+              >
+                Retry
+              </button>
+            </div>
+          ) : tab === "hosting" ? (
+            listState.hosted.length === 0 ? (
+              <div className="discover-empty">
+                <h2>No hosted outings here yet</h2>
+                <p>
+                  Create your first student outing to gather people around an
+                  interest.
+                </p>
+                <Link
+                  to="/student/outings/create"
+                  className="discover-host-button"
+                >
+                  Host an Outing
+                </Link>
+              </div>
+            ) : (
+              <div className="discover-grid">
+                {listState.hosted.map((outing) => {
+                  const detailPath = `/student/outings/${outing.id}`;
+                  const managePath = `/student/outings/${outing.id}/manage`;
+
+                  return (
+                    <article
+                      className="discover-card discover-card--clickable"
+                      key={outing.id}
+                      onClick={(event) => {
+                        if ((event.target as HTMLElement).closest("a, button")) {
+                          return;
+                        }
+                        navigate(detailPath);
+                      }}
+                    >
+                      <div className="discover-card__cover">
+                        <Link
+                          to={detailPath}
+                          className="discover-card__cover-link"
+                          aria-label={`View ${outing.title}`}
+                        >
+                          <img
+                            src={getOutingCoverSrc(outing.imageUrl)}
+                            alt={outing.title}
+                            className="discover-card__cover-img"
+                            onError={handleOutingImageError}
+                          />
+                        </Link>
+                        <span className="discover-card__interest">
+                          {outing.interest.name}
+                        </span>
+                      </div>
+
+                      <div className="discover-card__body">
+                        <div className="discover-card__badges">
+                          <span className={statusPillClass(outing.status)}>
+                            {outing.status}
+                          </span>
+                          {outing.pendingRequests > 0 && (
+                            <span className="student-pending-pill">
+                              {outing.pendingRequests} pending{" "}
+                              {outing.pendingRequests === 1
+                                ? "request"
+                                : "requests"}
+                            </span>
+                          )}
+                        </div>
+
+                        <h2 className="discover-card__title">
+                          <Link
+                            to={detailPath}
+                            className="discover-card__title-link"
+                          >
+                            {outing.title}
+                          </Link>
+                        </h2>
+
+                        <div className="discover-card__meta">
+                          <div className="discover-card__meta-row">
+                            <Calendar size={14} aria-hidden="true" />
+                            <span>{formatOutingDateTime(outing.startAt)}</span>
+                          </div>
+                          <div className="discover-card__meta-row">
+                            <MapPin size={14} aria-hidden="true" />
+                            <span>{outing.venue.name}</span>
+                          </div>
+                          <div className="discover-card__meta-row">
+                            <UsersRound size={14} aria-hidden="true" />
+                            <span>
+                              {outing.approvedParticipants} / {outing.capacity}{" "}
+                              joined · {formatOutingBudget(outing.budgetPerPerson)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="discover-card__footer">
+                          <div className="student-outings-card-actions">
+                            <Link
+                              to={managePath}
+                              className="discover-details-link"
+                            >
+                              <Settings size={13} aria-hidden="true" />
+                              Manage
+                            </Link>
+                            <Link
+                              to={detailPath}
+                              className="discover-details-link"
+                            >
+                              View Outing →
+                            </Link>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )
+          ) : tab === "participating" ? (
+            listState.participating.length === 0 ? (
+              <div className="discover-empty">
+                <h2>No joined or requested outings</h2>
+                <p>
+                  Explore upcoming outings on Discover and request to join one.
+                </p>
+                <Link to="/student/discover" className="discover-host-button">
+                  Explore Discover
+                </Link>
+              </div>
+            ) : (
+              <div className="discover-grid">
+                {listState.participating.map((outing) => {
+                  const detailPath = `/student/outings/${outing.id}`;
+                  return (
+                    <article
+                      className="discover-card discover-card--clickable"
+                      key={outing.id}
+                      onClick={(event) => {
+                        if ((event.target as HTMLElement).closest("a, button")) {
+                          return;
+                        }
+                        navigate(detailPath);
+                      }}
+                    >
+                      <div className="discover-card__cover">
+                        <Link
+                          to={detailPath}
+                          className="discover-card__cover-link"
+                          aria-label={`View ${outing.title}`}
+                        >
+                          <img
+                            src={getOutingCoverSrc(outing.imageUrl)}
+                            alt={outing.title}
+                            className="discover-card__cover-img"
+                            onError={handleOutingImageError}
+                          />
+                        </Link>
+                        <span className="discover-card__interest">
+                          {outing.interest.name}
+                        </span>
+                      </div>
+
+                      <div className="discover-card__body">
+                        <div className="discover-card__badges">
+                          <span className={statusPillClass(outing.joinStatus)}>
+                            Request: {outing.joinStatus}
+                          </span>
+                          <span className={statusPillClass(outing.status)}>
+                            {outing.status}
+                          </span>
+                        </div>
+
+                        <h2 className="discover-card__title">
+                          <Link
+                            to={detailPath}
+                            className="discover-card__title-link"
+                          >
+                            {outing.title}
+                          </Link>
+                        </h2>
+
+                        <div className="discover-card__meta">
+                          <div className="discover-card__meta-row">
+                            <Calendar size={14} aria-hidden="true" />
+                            <span>{formatOutingDateTime(outing.startAt)}</span>
+                          </div>
+                          <div className="discover-card__meta-row">
+                            <MapPin size={14} aria-hidden="true" />
+                            <span>{outing.venue.name}</span>
+                          </div>
+                          <div className="discover-card__meta-row">
+                            <UsersRound size={14} aria-hidden="true" />
+                            <span>
+                              Hosted by {outing.host.name} ·{" "}
+                              {formatOutingBudget(outing.budgetPerPerson)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="discover-card__footer">
+                          <div className="discover-card__pricing">
+                            <strong>
+                              {outing.approvedParticipants} / {outing.capacity}
+                            </strong>
+                            <span>participants</span>
+                          </div>
+                          <Link
+                            to={detailPath}
+                            className="discover-details-link"
+                          >
+                            View Outing →
+                          </Link>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )
+          ) : listState.history.length === 0 ? (
+            <div className="discover-empty">
+              <h2>No outing history yet</h2>
+              <p>
+                Past outings you hosted or attended will appear here once they
+                have finished or been completed.
+              </p>
+            </div>
+          ) : (
+            <div className="discover-grid">
+              {listState.history.map((outing) => {
+                const detailPath = `/student/outings/${outing.id}`;
+                return (
+                  <article
+                    className="discover-card discover-card--clickable"
+                    key={outing.id}
+                    onClick={(event) => {
+                      if ((event.target as HTMLElement).closest("a, button")) {
+                        return;
+                      }
+                      navigate(detailPath);
+                    }}
+                  >
+                    <div className="discover-card__cover">
+                      <Link
+                        to={detailPath}
+                        className="discover-card__cover-link"
+                        aria-label={`View ${outing.title}`}
+                      >
+                        <img
+                          src={getOutingCoverSrc(outing.imageUrl)}
+                          alt={outing.title}
+                          className="discover-card__cover-img"
+                          onError={handleOutingImageError}
+                        />
+                      </Link>
+                      <span className="discover-card__interest">
+                        {outing.interest.name}
+                      </span>
+                    </div>
+
+                    <div className="discover-card__body">
+                      <div className="discover-card__badges">
+                        <span className="discover-card__pill">
+                          {outing.myRole === "host" ? "Hosted" : "Joined"}
+                        </span>
+                        <span className={statusPillClass(outing.status)}>
+                          {outing.status}
+                        </span>
+                      </div>
+
+                      <h2 className="discover-card__title">
+                        <Link
+                          to={detailPath}
+                          className="discover-card__title-link"
+                        >
+                          {outing.title}
+                        </Link>
+                      </h2>
+
+                      <div className="discover-card__meta">
+                        <div className="discover-card__meta-row">
+                          <Calendar size={14} aria-hidden="true" />
+                          <span>{formatOutingDateTime(outing.startAt)}</span>
+                        </div>
+                        <div className="discover-card__meta-row">
+                          <MapPin size={14} aria-hidden="true" />
+                          <span>{outing.venue.name}</span>
+                        </div>
+                      </div>
+
+                      <div className="discover-card__footer">
+                        <div className="discover-card__pricing">
+                          <strong>
+                            {outing.approvedParticipants} / {outing.capacity}
+                          </strong>
+                          <span>
+                            {outing.attendanceStatus &&
+                            outing.attendanceStatus !== "not_recorded"
+                              ? `Attendance: ${outing.attendanceStatus}`
+                              : "Past outing"}
+                          </span>
+                        </div>
+                        <Link to={detailPath} className="discover-details-link">
+                          View Outing →
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          {!isLoading && !listState.error && listState.totalPages > 1 && (
+            <nav
+              className="discover-pagination"
+              aria-label="My outings pagination"
+            >
+              <button
+                type="button"
+                className="discover-page-button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                ← Previous
+              </button>
+              <span className="discover-page-info">
+                Page {listState.currentPage} of {listState.totalPages}
+              </span>
+              <button
+                type="button"
+                className="discover-page-button"
+                disabled={page >= listState.totalPages}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next →
+              </button>
+            </nav>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default MyOutingsPage;

@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { requestPasswordReset } from "../../auth/api/auth.api";
+import { getAccountDetail } from "../api/admin.api";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getInitials } from "../../../shared/utils/initials";
 import type {
+  AccountDetail,
   AccountSanction,
   ModeratorDecision,
   ModeratorStaff,
@@ -11,6 +13,7 @@ import type {
 import { formatAdminDate } from "../utils/formatAdminDate";
 import { SANCTION_REVOKE_LABELS } from "../config/adminPresentation";
 import useAccountSanctions from "../hooks/useAccountSanctions";
+import CollapsibleSection from "./CollapsibleSection";
 import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
 import Notice from "./Notice";
@@ -38,6 +41,7 @@ function ModeratorDetailsModal({
     error,
     actionError,
     pendingRevokeId,
+    fetchedAt,
     revoke,
     refetch,
     clearActionError,
@@ -49,6 +53,23 @@ function ModeratorDetailsModal({
   const [isSendingReset, setIsSendingReset] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [detail, setDetail] = useState<AccountDetail | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getAccountDetail(request.userId).then(
+      (result) => {
+        if (active) setDetail(result);
+      },
+      (error: unknown) => {
+        if (active) setDetailError(getApiError(error).message);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [request.userId]);
 
   async function confirmRevoke() {
     if (!sanctionToRevoke) return;
@@ -57,7 +78,7 @@ function ModeratorDetailsModal({
 
     if (revoked) {
       setSanctionToRevoke(null);
-      setNotice("Sanction revoked. The account state was recalculated.");
+      setNotice("Sanction revoked and account state recalculated.");
       onChanged();
     }
   }
@@ -86,7 +107,7 @@ function ModeratorDetailsModal({
     <>
       <Modal
         title={request.fullName}
-        description={`Moderator · ${request.email}`}
+        description={`Moderator · #${request.userId}`}
         onClose={onClose}
         size="lg"
         footer={
@@ -120,11 +141,14 @@ function ModeratorDetailsModal({
           <span className="admin-detail-head__avatar" aria-hidden="true">
             {getInitials(request.fullName)}
           </span>
-          <div>
+          <div className="admin-detail-head__meta">
             <strong>{request.fullName}</strong>
             <span>{request.email}</span>
           </div>
-          <ApprovalBadge status={request.status} />
+          <div className="admin-badge-row">
+            <StatusBadge tone="info">Moderator</StatusBadge>
+            <ApprovalBadge status={request.status} />
+          </div>
         </div>
 
         {notice && (
@@ -133,89 +157,81 @@ function ModeratorDetailsModal({
           </Notice>
         )}
 
-        <div className="admin-detail-grid">
-          <div className="admin-detail">
-            <span className="admin-detail__label">Full name</span>
-            <span className="admin-detail__value">{request.fullName}</span>
-          </div>
+        <CollapsibleSection title="Application information" defaultOpen>
+          {detailError && (
+            <Notice tone="error" title="Couldn't load account details">
+              {detailError}
+            </Notice>
+          )}
 
-          <div className="admin-detail">
-            <span className="admin-detail__label">Email</span>
-            <span className="admin-detail__value">{request.email}</span>
-          </div>
+          <div className="admin-detail-grid">
+            <div className="admin-detail">
+              <span className="admin-detail__label">User ID</span>
+              <span className="admin-detail__value">#{request.userId}</span>
+            </div>
 
-          <div className="admin-detail">
-            <span className="admin-detail__label">Role</span>
-            <span className="admin-detail__value">Moderator</span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">Account state</span>
-            <span className="admin-detail__value">
-              {request.accountState ? (
-                <AccountStateBadge state={request.accountState} />
-              ) : (
-                <StatusBadge
-                  tone="neutral"
-                   title="Account state is unavailable."
-                >
-                  Not listed
-                </StatusBadge>
-              )}
-            </span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">Application status</span>
-            <span className="admin-detail__value">
-              <ApprovalBadge status={request.status} />
-            </span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">User ID</span>
-            <span className="admin-detail__value">#{request.userId}</span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">Requested</span>
-            <span className="admin-detail__value">
-              {formatAdminDate(request.requestedAt)}
-            </span>
-          </div>
-
-          <div className="admin-detail">
-            <span className="admin-detail__label">Decided</span>
-            <span className="admin-detail__value">
-              {formatAdminDate(request.decidedAt)}
-            </span>
-          </div>
-
-          {request.decisionReason && (
-            <div className="admin-detail admin-detail--full">
-              <span className="admin-detail__label">Decision reason</span>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Account state</span>
               <span className="admin-detail__value">
-                {request.decisionReason}
+                <AccountStateBadge state={request.accountState} />
               </span>
             </div>
-          )}
-        </div>
 
-        <Notice tone="info" title="Limited staff metadata">
-          Contact details, gender, and the creating administrator ID are not
-          returned by the current moderator API, so they are not shown here.
-        </Notice>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Application status</span>
+              <span className="admin-detail__value">
+                <ApprovalBadge status={request.status} />
+              </span>
+            </div>
 
-        <section className="admin-section">
-          <div className="admin-section__head">
-            <h3>Sanctions &amp; history</h3>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Requested</span>
+              <span className="admin-detail__value">
+                {formatAdminDate(request.requestedAt)}
+              </span>
+            </div>
+
+            <div className="admin-detail">
+              <span className="admin-detail__label">Decided</span>
+              <span className="admin-detail__value">
+                {formatAdminDate(request.decidedAt)}
+              </span>
+            </div>
+
+            {detail && (
+              <>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Contact</span>
+                  <span className="admin-detail__value">{detail.contact}</span>
+                </div>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Gender</span>
+                  <span className="admin-detail__value">{detail.gender}</span>
+                </div>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Account created</span>
+                  <span className="admin-detail__value">
+                    {formatAdminDate(detail.createdAt)}
+                  </span>
+                </div>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Email verified</span>
+                  <span className="admin-detail__value">
+                    {detail.emailVerifiedAt ? "Yes" : "No"}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
+        </CollapsibleSection>
 
+        <CollapsibleSection title="Sanctions & history" defaultOpen>
           <SanctionList
             sanctions={sanctions}
             isLoading={isLoading}
             error={error}
             pendingRevokeId={pendingRevokeId}
+            now={fetchedAt}
             emptyMessage="No sanctions have been recorded for this moderator."
             onRetry={() => void refetch()}
             onRevoke={(sanction) => {
@@ -223,36 +239,26 @@ function ModeratorDetailsModal({
               setSanctionToRevoke(sanction);
             }}
           />
-        </section>
+        </CollapsibleSection>
 
-        <section className="admin-section">
-          <h3>Password reset</h3>
-          <p className="admin-muted">
-            Send a reset code to this moderator&apos;s email using the existing
-            forgot-password flow. Stored passwords are never displayed or
-            handled by the admin interface.
-          </p>
+        <CollapsibleSection title="Password reset">
+          <div className="admin-modal-form__actions">
+            <span className="admin-muted">
+              Send a reset code to this moderator&apos;s email via the forgot-password flow.
+            </span>
 
-          <button
-            type="button"
-            className="admin-button"
-            onClick={() => {
-              setResetError(null);
-              setResetConfirmOpen(true);
-            }}
-          >
-            Send password reset code
-          </button>
-        </section>
-
-        <section className="admin-section">
-          <h3>Other staff operations</h3>
-          <p className="admin-muted">
-            Editing moderator details and directly activating or deactivating
-            an account require backend support. Account restrictions can still
-            be revoked from the sanctions section above.
-          </p>
-        </section>
+            <button
+              type="button"
+              className="admin-button"
+              onClick={() => {
+                setResetError(null);
+                setResetConfirmOpen(true);
+              }}
+            >
+              Send password reset code
+            </button>
+          </div>
+        </CollapsibleSection>
       </Modal>
 
       {sanctionToRevoke && (
@@ -266,9 +272,9 @@ function ModeratorDetailsModal({
           onClose={closeRevokeConfirm}
         >
           <p>
-            This revokes the {sanctionToRevoke.type} for{" "}
-            <strong>{request.fullName}</strong>. The sanction record is kept
-            with its revocation history; it is not deleted.
+            Revoke the {sanctionToRevoke.type} for{" "}
+            <strong>{request.fullName}</strong>? The record remains in sanction
+            history.
           </p>
         </ConfirmDialog>
       )}
@@ -286,9 +292,7 @@ function ModeratorDetailsModal({
           }}
         >
           <p>
-            This sends a reset code to <strong>{request.email}</strong> through
-            the existing forgot-password flow. You will not see or set their
-            password.
+            Send a password reset code to <strong>{request.email}</strong>?
           </p>
         </ConfirmDialog>
       )}

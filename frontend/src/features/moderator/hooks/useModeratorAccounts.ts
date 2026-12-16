@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { listAccounts } from "../../admin/api/admin.api";
+import { listAccountsPage } from "../../admin/api/admin.api";
 import type {
   AccountDirectoryEntry,
   AccountStateFilter,
@@ -18,8 +18,9 @@ interface UseModeratorAccountsOptions {
 }
 
 /**
- * Account search for the moderator sanctions workspace. The backend endpoint
- * returns at most 50 accounts and excludes administrators.
+ * Paginated account search for the moderator sanctions workspace.
+ * `GET /api/moderation/users` returns at most 50 accounts per page and excludes
+ * administrators.
  */
 function useModeratorAccounts({
   search,
@@ -31,6 +32,9 @@ function useModeratorAccounts({
   const [accounts, setAccounts] = useState<AccountDirectoryEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -47,9 +51,10 @@ function useModeratorAccounts({
         setIsRefreshing(true);
       }
       setError(null);
+      setIsLoadingMore(false);
 
       try {
-        const data = await listAccounts({
+        const result = await listAccountsPage({
           search: debouncedSearch,
           role,
           state,
@@ -57,7 +62,9 @@ function useModeratorAccounts({
 
         if (requestIdRef.current !== requestId) return;
 
-        setAccounts(data);
+        setAccounts(result.users);
+        setPage(1);
+        setHasMore(result.hasMore);
         hasLoadedRef.current = true;
       } catch (err) {
         if (requestIdRef.current !== requestId) return;
@@ -84,10 +91,42 @@ function useModeratorAccounts({
     setRefreshKey((key) => key + 1);
   }, []);
 
+  const loadMore = useCallback(async () => {
+    if (!hasMore || isLoadingMore) return;
+
+    const requestId = requestIdRef.current;
+    const nextPage = page + 1;
+    setIsLoadingMore(true);
+
+    try {
+      const result = await listAccountsPage({
+        search: debouncedSearch,
+        role,
+        state,
+        page: nextPage,
+      });
+
+      if (requestIdRef.current !== requestId) return;
+
+      setAccounts((current) => [...current, ...result.users]);
+      setPage(nextPage);
+      setHasMore(result.hasMore);
+    } catch (err) {
+      if (requestIdRef.current === requestId) {
+        setError(getApiError(err).message);
+      }
+    } finally {
+      if (requestIdRef.current === requestId) setIsLoadingMore(false);
+    }
+  }, [debouncedSearch, hasMore, isLoadingMore, page, role, state]);
+
   return {
     accounts,
     isLoading,
     isRefreshing,
+    isLoadingMore,
+    hasMore,
+    loadMore,
     error,
     refetch,
     appliedSearch: debouncedSearch.trim(),

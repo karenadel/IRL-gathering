@@ -96,12 +96,15 @@ accountRestrictionsRouter.get(
 
     const state =
       typeof request.query.state === "string" ? request.query.state : "all";
-    if (!["active", "suspended", "banned", "deactivated", "all"].includes(state)) {
+    if (!["active", "suspended", "banned", "deactivated", "deleted", "all"].includes(state)) {
       throw new AppError(
         400,
         "VALIDATION_ERROR",
-        "state must be active, suspended, banned, deactivated or all",
+        "state must be active, suspended, banned, deactivated, deleted or all",
       );
+    }
+    if (state === "deleted" && request.auth?.user.role !== "administrator") {
+      throw new AppError(403, "ROLE_FORBIDDEN", "Deleted accounts are visible to administrators only");
     }
 
     const pageFrom = (value: unknown, name: string, fallback: number) => {
@@ -122,7 +125,9 @@ accountRestrictionsRouter.get(
     }
     const where = {
       role: role === "all" ? { not: "administrator" } : role,
-      ...(state === "all" ? {} : { accountState: state }),
+      ...(state === "deleted"
+        ? { deletedAt: { not: null } }
+        : { deletedAt: null, ...(state === "all" ? {} : { accountState: state }) }),
       ...(search
         ? {
             OR: [
@@ -154,6 +159,7 @@ accountRestrictionsRouter.get(
         email: user.email,
         role: user.role,
         accountState: user.accountState,
+        deletedAt: user.deletedAt,
         moderatorApprovalStatus: user.moderator?.approvalStatus ?? null,
       })),
       page,
@@ -183,9 +189,14 @@ accountRestrictionsRouter.get(
       );
     }
 
+    // Deleted targets are filtered out below for non-admins. Return the same
+    // empty list for missing and deleted IDs so moderators cannot probe them.
     const sanctions = await prisma.accountSanction.findMany({
       where: {
         ...(userId === undefined ? {} : { receivedByUserId: userId }),
+        ...(request.auth?.user.role === "administrator"
+          ? {}
+          : { receivedBy: { deletedAt: null } }),
         ...(status === "all"
           ? {}
           : { revokedAt: status === "active" ? null : { not: null } }),
@@ -224,6 +235,12 @@ accountRestrictionsRouter.post(
       );
     }
     const reason = requiredString(data.reason, "reason", 2000);
+    const reportId = data.reportId;
+    if (reportId !== undefined && (
+      typeof reportId !== "number" || !Number.isSafeInteger(reportId) || reportId < 1
+    )) {
+      throw new AppError(400, "VALIDATION_ERROR", "reportId must be a positive integer");
+    }
 
     const sanction = await prisma.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<{ userId: number }[]>`
@@ -238,7 +255,7 @@ accountRestrictionsRouter.post(
 
       const target = await tx.user.findUnique({
         where: { userId: receivedByUserId },
-        select: { userId: true, role: true, accountState: true },
+        select: { userId: true, role: true, accountState: true, deletedAt: true },
       });
       if (!target) {
         throw new AppError(404, "USER_NOT_FOUND", "User does not exist");
@@ -250,12 +267,44 @@ accountRestrictionsRouter.post(
           "Administrator accounts cannot be sanctioned through this endpoint",
         );
       }
-      if (target.accountState === "deactivated") {
+      if (target.deletedAt || target.accountState === "deactivated") {
         throw new AppError(
           409,
           "ACCOUNT_DEACTIVATED",
           "A deactivated account cannot receive a new sanction",
         );
+      }
+
+      if (reportId !== undefined) {
+        const report = await tx.report.findUnique({
+          where: { reportId: reportId as number },
+          select: {
+            decisionType: true,
+            targetUserId: true,
+            targetOuting: { select: { hostStudentId: true } },
+            targetAnnouncement: { select: { createdByOrganizerId: true } },
+          },
+        });
+        if (!report) {
+          throw new AppError(404, "REPORT_NOT_FOUND", "Report does not exist");
+        }
+        if (report.decisionType !== "resolved") {
+          throw new AppError(409, "REPORT_NOT_RESOLVED", "Resolve the report before linking a sanction");
+        }
+        const reportedOwnerId =
+          report.targetUserId ??
+          report.targetOuting?.hostStudentId ??
+          report.targetAnnouncement?.createdByOrganizerId;
+        if (reportedOwnerId !== receivedByUserId) {
+          throw new AppError(409, "REPORT_TARGET_MISMATCH", "Report is not about this account");
+        }
+        const alreadyLinked = await tx.accountSanction.findFirst({
+          where: { reportId: reportId as number },
+          select: { sanctionId: true },
+        });
+        if (alreadyLinked) {
+          throw new AppError(409, "REPORT_ALREADY_SANCTIONED", "Report already has a sanction");
+        }
       }
 
       if (type !== "warning") {
@@ -282,6 +331,7 @@ accountRestrictionsRouter.post(
           issuedByUserId: auth.user.userId,
           sanctionType: type,
           reason,
+          reportId: reportId as number | undefined,
         },
       });
 
@@ -333,6 +383,13 @@ accountRestrictionsRouter.post(
         WHERE "userId" = ${current.receivedByUserId}
         FOR UPDATE
       `;
+      const target = await tx.user.findUniqueOrThrow({
+        where: { userId: current.receivedByUserId },
+        select: { deletedAt: true },
+      });
+      if (target.deletedAt) {
+        throw new AppError(409, "ACCOUNT_DELETED", "Deleted accounts cannot change sanction state");
+      }
 
       const revokedAt = new Date();
       const changed = await tx.accountSanction.updateMany({

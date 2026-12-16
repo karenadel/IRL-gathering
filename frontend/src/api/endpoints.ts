@@ -21,6 +21,7 @@ const ENDPOINTS = {
   PROFILE: {
     ME: "/profile/me",
     INTERESTS: "/profile/me/interests",
+    STUDENT: "/profile/students",
   },
 
   ORGANIZATION: {
@@ -36,6 +37,26 @@ const ENDPOINTS = {
     LIST: "/interests",
   },
 
+  VENUES: {
+    LIST: "/venues",
+    CREATE: "/venues",
+  },
+
+  OUTINGS: {
+    LIST: "/outings",
+    CREATE: "/outings",
+    MINE: "/outings/mine",
+    RECOMMENDED: "/outings/recommended",
+    PARTICIPATING: "/outings/participating",
+    SAVED: "/outings/saved",
+    HISTORY: "/outings/history",
+    IMAGE: "/outings/image",
+  },
+
+  REPORTS: {
+    SUBMIT: "/reports",
+  },
+
   MODERATION: {
     USERS: "/moderation/users",
     ACCOUNT_SANCTIONS: "/moderation/account-sanctions",
@@ -44,6 +65,7 @@ const ENDPOINTS = {
   ADMIN: {
     MODERATOR_REQUESTS: "/admin/moderator-requests",
     VENUES: "/admin/venues",
+    ACCOUNTS: "/admin/accounts",
   },
 
   STUDENT_VERIFICATION: {

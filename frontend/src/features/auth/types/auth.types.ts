@@ -23,6 +23,7 @@ export interface CurrentUser {
   academicYear: number | null;
   onboardingComplete: boolean;
   moderatorApprovalStatus: ModeratorApprovalStatus | null;
+  isAbsolute: boolean;
 }
 
 export interface IdentityResponse {

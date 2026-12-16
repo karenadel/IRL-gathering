@@ -67,7 +67,12 @@ outingsRouter.post(
       const imageUrl = await uploadOutingImage(request.file.buffer);
 
       response.status(201).json({ imageUrl });
-    } catch {
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error;
+      }
+
+      console.error("Outing image upload failed", error);
       throw new AppError(
         502,
         "IMAGE_UPLOAD_FAILED",

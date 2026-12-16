@@ -100,9 +100,9 @@ export const env = {
     mailjetSecretKey: process.env.AUTH_MAILJET_SECRET_KEY ?? "",
   },
   cloudinary: {
-    cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
-    apiKey: process.env.CLOUDINARY_API_KEY ?? "",
-    apiSecret: process.env.CLOUDINARY_API_SECRET ?? "",
+    cloudName: (process.env.CLOUDINARY_CLOUD_NAME ?? "").trim(),
+    apiKey: (process.env.CLOUDINARY_API_KEY ?? "").trim(),
+    apiSecret: (process.env.CLOUDINARY_API_SECRET ?? "").trim(),
   },
   allowedOrigins,
   password: {
@@ -110,4 +110,6 @@ export const env = {
     maxBytes: 72,
     bcryptRounds: 12,
   },
+  // Optional until the delete endpoint is enabled; absence must fail closed.
+  accountDeletionPasswordHash: process.env.ACCOUNT_DELETION_PASSWORD_HASH,
 } as const;

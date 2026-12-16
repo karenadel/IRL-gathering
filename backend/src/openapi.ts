@@ -19,6 +19,7 @@ import {
   catalogOpenApiSchemas,
 } from "./features/catalog/openapi";
 import { administrationOpenApiPaths } from "./features/administration/openapi";
+import { outingOpenApiPaths } from "./features/outings/openapi";
 import {
   moderationOpenApiPaths,
   moderationOpenApiSchemas,
@@ -62,6 +63,7 @@ export const openApiDocument = {
     ...organizationOpenApiPaths,
     ...announcementOpenApiPaths,
     ...catalogOpenApiPaths,
+    ...outingOpenApiPaths,
     ...administrationOpenApiPaths,
     ...moderationOpenApiPaths,
     ...carpoolOpenApiPaths,

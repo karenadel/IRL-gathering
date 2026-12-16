@@ -76,7 +76,7 @@ type AccountInput = {
     decidedAt?: Date | null;
     decisionReason?: string | null;
   };
-  administrator?: { createdByAdminId?: number | null };
+  administrator?: { createdByAdminId?: number | null; isAbsolute?: boolean };
 };
 
 /** Upsert User + exactly one subtype in one transaction (deferred role check). */
@@ -141,6 +141,7 @@ async function ensureAccount(input: AccountInput) {
           create: {
             userId: user.userId,
             createdByAdminId: input.administrator?.createdByAdminId ?? null,
+            isAbsolute: input.administrator?.isAbsolute ?? false,
           },
         });
         break;
@@ -272,6 +273,9 @@ async function ensureAdministrator() {
       return existing;
     }
 
+    // Only an empty installation gets its first absolute admin from this seed.
+    // Existing administrators require an explicit, reviewed designation.
+    const firstAdmin = (await prisma.administrator.count()) === 0;
     return ensureAccount({
       email,
       fullName,
@@ -280,11 +284,13 @@ async function ensureAdministrator() {
       gender,
       contact,
       emailVerified: true,
-      administrator: {},
+      administrator: { isAbsolute: firstAdmin },
     });
   }
 
   if (mode === "demo") {
+    const existing = await prisma.user.findUnique({ where: { email: "admin@irlg.test" } });
+    const firstAdmin = !existing && (await prisma.administrator.count()) === 0;
     return ensureAccount({
       email: "admin@irlg.test",
       fullName,
@@ -293,7 +299,7 @@ async function ensureAdministrator() {
       gender: "prefer_not_to_say",
       contact: "+201000000001",
       emailVerified: true,
-      administrator: {},
+      administrator: { isAbsolute: firstAdmin },
     });
   }
 

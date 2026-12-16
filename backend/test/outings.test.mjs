@@ -537,7 +537,7 @@ test("Pair A outing endpoints", async (t) => {
           outingId: outing.outingId,
         },
       },
-      data: { joinStatus: "approved" },
+      data: { joinStatus: "accepted" },
     });
     const approved = await call(`/api/outings/${outing.outingId}`, {
       cookie: cookies.viewer,
@@ -705,12 +705,12 @@ test("Pair A outing endpoints", async (t) => {
         {
           studentId: students.viewer.userId,
           outingId: capacityFixture.outingId,
-          joinStatus: "approved",
+          joinStatus: "accepted",
         },
         {
           studentId: students.other.userId,
           outingId: capacityFixture.outingId,
-          joinStatus: "approved",
+          joinStatus: "accepted",
         },
       ],
     });
@@ -855,7 +855,7 @@ test("Pair A outing endpoints", async (t) => {
         {
           studentId: students.other.userId,
           outingId: near.outingId,
-          joinStatus: "approved",
+          joinStatus: "accepted",
         },
         {
           studentId: students.viewer.userId,

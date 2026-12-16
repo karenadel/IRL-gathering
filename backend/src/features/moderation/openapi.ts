@@ -8,6 +8,23 @@ const errorResponse = (description: string) => ({
 });
 
 export const moderationOpenApiSchemas = {
+  Report: {
+    type: "object",
+    required: ["id", "submittedByStudentId", "targetType", "targetId", "severity", "reason", "submittedAt", "decisionType", "decisionReason", "decidedByModeratorId", "decidedAt"],
+    properties: {
+      id: { type: "string" },
+      submittedByStudentId: { type: "string" },
+      targetType: { type: "string", enum: ["user", "outing", "announcement"] },
+      targetId: { type: "string" },
+      severity: { type: "string", enum: ["low", "medium", "high"] },
+      reason: { type: "string" },
+      submittedAt: { type: "string", format: "date-time" },
+      decisionType: { type: "string", enum: ["dismissed", "resolved"], nullable: true },
+      decisionReason: { type: "string", nullable: true },
+      decidedByModeratorId: { type: "string", nullable: true },
+      decidedAt: { type: "string", format: "date-time", nullable: true },
+    },
+  },
   AccountSanction: {
     type: "object",
     required: [
@@ -38,16 +55,165 @@ export const moderationOpenApiSchemas = {
       revokedAt: { type: "string", format: "date-time", nullable: true },
     },
   },
+  BlockList: {
+    type: "object",
+    required: ["blocks"],
+    properties: {
+      blocks: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["user", "blockedAt"],
+          properties: {
+            user: {
+              type: "object",
+              required: ["id", "fullName", "role"],
+              properties: {
+                id: { type: "string" },
+                fullName: { type: "string", description: "'Deleted account' for a deleted user" },
+                role: { type: "string", nullable: true, enum: ["student", "organizer", "moderator", "administrator", null] },
+              },
+            },
+            blockedAt: { type: "string", format: "date-time" },
+          },
+        },
+      },
+    },
+  },
 } as const;
 
 export const moderationOpenApiPaths = {
+  "/api/moderation/reports": {
+    get: {
+      tags: ["Moderation"],
+      summary: "List reports for approved moderators or administrators",
+      description: "Defaults to pending, 20 per page. Administrators see retained history; moderators cannot list reports from deleted submitters or about deleted targets/hidden posts. No report target names or contacts are returned.",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        { in: "query", name: "status", schema: { type: "string", enum: ["pending", "decided", "all"], default: "pending" } },
+        { in: "query", name: "page", schema: { type: "integer", minimum: 1, default: 1 } },
+      ],
+      responses: {
+        "200": {
+          description: "Paginated report queue",
+          ...jsonContent({
+            type: "object", required: ["reports", "page", "total", "hasMore"],
+            properties: {
+              reports: { type: "array", items: { $ref: "#/components/schemas/Report" } },
+              page: { type: "integer" }, total: { type: "integer" }, hasMore: { type: "boolean" },
+            },
+          }),
+        },
+        "400": errorResponse("Invalid filter"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Approved moderator or administrator required"),
+      },
+    },
+  },
+  "/api/moderation/reports/{reportId}/decision": {
+    patch: {
+      tags: ["Moderation"],
+      summary: "Record one moderator decision",
+      description: "Approved, verified moderators may dismiss or resolve an undecided, visible report once. This records the decision only; it does not remove content or issue a sanction (those are separate slices). Administrators may read the queue but cannot write this moderator FK decision.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "reportId", required: true, schema: { type: "integer", minimum: 1 } }],
+      requestBody: {
+        required: true,
+        ...jsonContent({
+          type: "object", additionalProperties: false, required: ["decisionType"],
+          properties: {
+            decisionType: { type: "string", enum: ["dismissed", "resolved"] },
+            reason: { type: "string", maxLength: 1000 },
+          },
+        }),
+      },
+      responses: {
+        "200": {
+          description: "Decision recorded and report returned",
+          ...jsonContent({
+            type: "object", required: ["report"],
+            properties: { report: { $ref: "#/components/schemas/Report" } },
+          }),
+        },
+        "400": errorResponse("Invalid report ID or decision"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Approved verified moderator required"),
+        "404": errorResponse("Report not found or deleted target is hidden"),
+        "409": errorResponse("Report already decided"),
+      },
+    },
+  },
+  "/api/moderation/reports/{reportId}/remove-announcement": {
+    patch: {
+      tags: ["Moderation"],
+      summary: "Remove an announcement after resolving its report",
+      description: "An approved verified moderator may remove an announcement only through a resolved report about that announcement. The announcement, report and saved rows stay stored for audit; student browse, detail and saved views no longer show it. Repeated removal returns 409. Outing removal is a separate feature.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "reportId", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: {
+        "204": { description: "Announcement hidden; history retained" },
+        "400": errorResponse("Invalid report ID"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Approved verified moderator required"),
+        "404": errorResponse("Report not found or unavailable"),
+        "409": errorResponse("Report is unresolved, wrong target or announcement already removed"),
+      },
+    },
+  },
+  "/api/reports": {
+    post: {
+      tags: ["Moderation"],
+      summary: "Submit a student report about one visible target",
+      description: "A verified student may report a non-deleted user, an outing they may view, or a currently published announcement from a non-deleted organizer. A PostgreSQL stored procedure creates one pending report for exactly one target; triage and decisions use separate endpoints.",
+      security: [{ cookieAuth: [] }],
+      requestBody: {
+        required: true,
+        ...jsonContent({
+          type: "object",
+          additionalProperties: false,
+          required: ["targetType", "targetId", "severity", "reason"],
+          properties: {
+            targetType: { type: "string", enum: ["user", "outing", "announcement"] },
+            targetId: { type: "integer", minimum: 1 },
+            severity: { type: "string", enum: ["low", "medium", "high"] },
+            reason: { type: "string", minLength: 10, maxLength: 2000 },
+          },
+        }),
+      },
+      responses: {
+        "201": {
+          description: "Pending report created",
+          ...jsonContent({
+            type: "object",
+            required: ["id", "targetType", "targetId", "severity", "reason", "submittedAt"],
+            properties: {
+              id: { type: "string" },
+              targetType: { type: "string", enum: ["user", "outing", "announcement"] },
+              targetId: { type: "string" },
+              severity: { type: "string", enum: ["low", "medium", "high"] },
+              reason: { type: "string" },
+              submittedAt: { type: "string", format: "date-time" },
+            },
+          }),
+        },
+        "400": errorResponse("Invalid report or self-report"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified student required"),
+        "404": errorResponse("Target not found or unavailable"),
+      },
+    },
+  },
   "/api/blocks": {
     get: {
       tags: ["Blocks"],
       summary: "List users blocked by the signed-in user",
+      description: "A deleted blocked user is shown as 'Deleted account' with no role; the record stays unblockable by ID.",
       security: [{ cookieAuth: [] }],
       responses: {
-        "200": { description: "Current block list" },
+        "200": {
+          description: "Current block list; deleted users keep an id for unblocking but expose no role",
+          ...jsonContent({ $ref: "#/components/schemas/BlockList" }),
+        },
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Verified email required"),
       },
@@ -57,7 +223,7 @@ export const moderationOpenApiPaths = {
     put: {
       tags: ["Blocks"],
       summary: "Block a user",
-      description: "Idempotent: blocking an already blocked user remains successful.",
+      description: "Idempotent for non-deleted users. Deleted accounts cannot be newly blocked.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -100,7 +266,7 @@ export const moderationOpenApiPaths = {
     get: {
       tags: ["Moderation"],
       summary: "List account sanctions",
-      description: "Available to approved moderators and administrators.",
+      description: "Deleted targets' sanctions are visible only to administrators; approved moderators see non-deleted targets.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -143,7 +309,7 @@ export const moderationOpenApiPaths = {
       tags: ["Moderation"],
       summary: "Search non-administrator users for moderation",
       description:
-        "Paginated, at most 50 users per page. Available only to approved moderators and administrators.",
+        "Paginated, at most 50 users per page. Deleted accounts are excluded by default; only administrators may use state=deleted for history. Available to approved moderators and administrators.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -166,7 +332,7 @@ export const moderationOpenApiPaths = {
           name: "state",
           schema: {
             type: "string",
-            enum: ["active", "suspended", "banned", "deactivated", "all"],
+            enum: ["active", "suspended", "banned", "deactivated", "deleted", "all"],
             default: "all",
           },
         },
@@ -199,6 +365,7 @@ export const moderationOpenApiPaths = {
                     email: { type: "string" },
                     role: { type: "string", enum: ["student", "organizer", "moderator"] },
                     accountState: { type: "string" },
+                    deletedAt: { type: "string", format: "date-time", nullable: true },
                     moderatorApprovalStatus: {
                       type: "string",
                       enum: ["pending", "approved", "rejected"],
@@ -225,7 +392,7 @@ export const moderationOpenApiPaths = {
       tags: ["Moderation"],
       summary: "Issue a warning, suspension, or ban",
       description:
-        "Approved moderators and administrators may issue sanctions. Suspensions and bans revoke all target sessions immediately and remain active until an administrator revokes them.",
+        "Approved moderators and administrators may issue standalone sanctions to non-deleted targets. Optionally link one resolved report whose target is this account, its hosted outing or its organizer announcement; a report may be linked to one sanction. Suspensions and bans revoke target sessions immediately and remain active until an administrator revokes them.",
       security: [{ cookieAuth: [] }],
       parameters: [
         {
@@ -246,6 +413,7 @@ export const moderationOpenApiPaths = {
               enum: ["warning", "suspension", "ban"],
             },
             reason: { type: "string", maxLength: 2000 },
+            reportId: { type: "integer", minimum: 1, description: "Optional resolved report to link" },
           },
         }),
       },
@@ -263,8 +431,8 @@ export const moderationOpenApiPaths = {
         "400": errorResponse("Sanction is invalid or targets the caller"),
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Issuer is not allowed or target is an administrator"),
-        "404": errorResponse("Target user not found"),
-        "409": errorResponse("Conflicting account state or duplicate active sanction"),
+        "404": errorResponse("Target user or report not found"),
+        "409": errorResponse("Conflicting account state, duplicate sanction, unresolved or mismatched report"),
       },
     },
   },
@@ -298,7 +466,7 @@ export const moderationOpenApiPaths = {
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Administrator role required"),
         "404": errorResponse("Sanction not found"),
-        "409": errorResponse("Sanction is already revoked"),
+        "409": errorResponse("Sanction is already revoked or its target account was deleted"),
       },
     },
   },

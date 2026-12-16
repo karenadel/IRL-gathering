@@ -2,7 +2,6 @@ import api from "../../../api/client";
 import ENDPOINTS from "../../../api/endpoints";
 
 import type {
-  AccountDirectoryEntry,
   AccountDetail,
   AccountListResponse,
   AdministratorListResponse,
@@ -23,6 +22,7 @@ import type {
 
 const USERS_BASE = ENDPOINTS.MODERATION.USERS;
 const SANCTIONS_BASE = ENDPOINTS.MODERATION.ACCOUNT_SANCTIONS;
+const ACCOUNTS_BASE = ENDPOINTS.ADMIN.ACCOUNTS;
 const MODERATOR_REQUESTS_BASE = ENDPOINTS.ADMIN.MODERATOR_REQUESTS;
 const VENUES_BASE = ENDPOINTS.ADMIN.VENUES;
 
@@ -51,9 +51,19 @@ export const issueAccountSanction = async (
 
 export const getAccountDetail = async (userId: string): Promise<AccountDetail> => {
   const response = await api.get<{ account: AccountDetail }>(
-    `/admin/accounts/${encodeURIComponent(userId)}`
+    `${ACCOUNTS_BASE}/${encodeURIComponent(userId)}`
   );
   return response.data.account;
+};
+
+/** Soft deletion; the server verifies the owner password and actor eligibility. */
+export const deleteAccount = async (
+  userId: string,
+  deletionPassword: string
+): Promise<void> => {
+  await api.delete(`${ACCOUNTS_BASE}/${encodeURIComponent(userId)}`, {
+    data: { deletionPassword },
+  });
 };
 
 interface ListAccountsParams {
@@ -80,9 +90,6 @@ export const listAccountsPage = async (
   return response.data;
 };
 
-export const listAccounts = async (
-  params: ListAccountsParams = {}
-): Promise<AccountDirectoryEntry[]> => (await listAccountsPage(params)).users;
 export const listAccountSanctions = async (
   userId: string,
   status: "active" | "revoked" | "all" = "all"
@@ -117,15 +124,11 @@ export const listModeratorRequests = async (
 
 export const decideModeratorRequest = async (
   userId: string,
-  decision: ModeratorDecision,
-  reason?: string
+  decision: ModeratorDecision
 ): Promise<ModeratorDecisionResponse["request"]> => {
   const response = await api.post<ModeratorDecisionResponse>(
     `${MODERATOR_REQUESTS_BASE}/${encodeURIComponent(userId)}/decision`,
-    {
-      decision,
-      ...(reason?.trim() ? { reason: reason.trim() } : {}),
-    }
+    { decision }
   );
 
   return response.data.request;

@@ -4,7 +4,6 @@ import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
 import BackendSupportNotice from "../components/BackendSupportNotice";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
-import Notice from "../components/Notice";
 
 import "./admin-pages.css";
 
@@ -153,11 +152,6 @@ function QuestsBadgesPage() {
             </>
           )
         }
-        description={
-          tab === "badges"
-            ? "Create the badges that quests can award and review which quests reference them."
-            : "Create quests, assign optional badges, and control when students can participate."
-        }
       />
 
       <AdminTabs
@@ -185,8 +179,7 @@ function QuestsBadgesPage() {
             <p>
               The database has <code>Quest</code> and{" "}
               <code>QuestCompletion</code> models, but the backend exposes no
-              quest endpoints. No quest rows are shown because the frontend
-              cannot retrieve them.
+              quest endpoints yet.
             </p>
           </BackendSupportNotice>
 
@@ -196,19 +189,9 @@ function QuestsBadgesPage() {
             getRowKey={(quest) => quest.id}
             caption="Quests"
             emptyTitle="Quest data is unavailable"
-            emptyMessage="The backend does not expose a quests endpoint yet, so no quests can be displayed."
+            emptyMessage="The backend does not expose a quests endpoint yet."
             minWidth={1000}
           />
-
-          <Notice tone="info" title="Planned lifecycle derivation">
-            <p>
-              Once quest data is available, the UI will derive the lifecycle
-              from existing fields: scheduled when the start date is in the
-              future, active when enabled and within its window, paused when
-              disabled, and closed after the end date. No separate status field
-              is required.
-            </p>
-          </Notice>
         </>
       ) : (
         <>
@@ -223,8 +206,7 @@ function QuestsBadgesPage() {
           >
             <p>
               The database has a <code>Badge</code> model, but the backend
-              exposes no badge endpoints. No badge rows are shown because the
-              frontend cannot retrieve them.
+              exposes no badge endpoints yet.
             </p>
           </BackendSupportNotice>
 
@@ -234,7 +216,7 @@ function QuestsBadgesPage() {
             getRowKey={(badge) => badge.id}
             caption="Badges"
             emptyTitle="Badge data is unavailable"
-            emptyMessage="The backend does not expose a badges endpoint yet, so no badges can be displayed."
+            emptyMessage="The backend does not expose a badges endpoint yet."
             minWidth={820}
           />
         </>

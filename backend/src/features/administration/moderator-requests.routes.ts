@@ -22,7 +22,7 @@ administrationRouter.get(
     const moderators = await prisma.moderator.findMany({
       where: {
         ...(statusRaw === "all" ? {} : { approvalStatus: statusRaw }),
-        user: { emailVerifiedAt: { not: null } },
+        user: { emailVerifiedAt: { not: null }, deletedAt: null },
       },
       orderBy: { requestedAt: "asc" },
       include: {
@@ -78,7 +78,7 @@ administrationRouter.post(
 
     const applicant = await prisma.moderator.findUnique({
       where: { userId },
-      include: { user: { select: { emailVerifiedAt: true } } },
+      include: { user: { select: { emailVerifiedAt: true, deletedAt: true } } },
     });
 
     if (!applicant) {
@@ -87,10 +87,13 @@ administrationRouter.post(
     if (!applicant.user.emailVerifiedAt) {
       throw new AppError(409, "EMAIL_UNVERIFIED", "The applicant has not verified their email");
     }
+    if (applicant.user.deletedAt) {
+      throw new AppError(409, "ACCOUNT_DELETED", "Deleted accounts cannot be approved");
+    }
 
     const now = new Date();
     const updated = await prisma.moderator.updateMany({
-      where: { userId, approvalStatus: "pending" },
+      where: { userId, approvalStatus: "pending", user: { deletedAt: null } },
       data: {
         approvalStatus: decision,
         decidedAt: now,

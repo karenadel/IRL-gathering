@@ -20,11 +20,20 @@ export type CreateOutingInput = {
   maxAcademicYear: number | null;
 };
 
+export type DiscoverySort = "soonest" | "latest" | "budget_asc" | "budget_desc";
+
 export type DiscoveryQuery = {
   search?: string;
   interestId?: number;
+  category?: string;
+  venueId?: number;
   area?: string;
+  minBudget?: number;
   maxBudget?: number;
+  freeOnly?: boolean;
+  audience?: "all" | "female" | "male";
+  availableOnly?: boolean;
+  sort: DiscoverySort;
   startDate?: Date;
   endDate?: Date;
   page: number;
@@ -124,27 +133,66 @@ export function outingIdFrom(value: unknown): number {
   return positiveIntegerFrom(value, "outingId");
 }
 
+function optionalQueryBoolean(
+  value: unknown,
+  field: string,
+): boolean | undefined {
+  if (value === undefined || value === "") {
+    return undefined;
+  }
+
+  if (value === "true" || value === true) {
+    return true;
+  }
+
+  if (value === "false" || value === false) {
+    return false;
+  }
+
+  throw new AppError(
+    400,
+    "VALIDATION_ERROR",
+    `${field} must be true or false`,
+  );
+}
+
 export function discoveryQueryFrom(
   query: Record<string, unknown>,
 ): DiscoveryQuery {
   const search = optionalQueryString(query.search, "search", 200);
+  const category = optionalQueryString(query.category, "category", 100);
   const area = optionalQueryString(query.area, "area", 150);
+
   const interestId =
-    query.interestId === undefined ? undefined : Number(query.interestId);
+    query.interestId === undefined || query.interestId === ""
+      ? undefined
+      : positiveIntegerFrom(query.interestId, "interestId");
+
+  const venueId =
+    query.venueId === undefined || query.venueId === ""
+      ? undefined
+      : positiveIntegerFrom(query.venueId, "venueId");
+
+  const minBudget =
+    query.minBudget === undefined || query.minBudget === ""
+      ? undefined
+      : Number(query.minBudget);
 
   if (
-    interestId !== undefined &&
-    (!Number.isInteger(interestId) || interestId <= 0)
+    minBudget !== undefined &&
+    (!Number.isFinite(minBudget) || minBudget < 0)
   ) {
     throw new AppError(
       400,
       "VALIDATION_ERROR",
-      "interestId must be a positive integer",
+      "minBudget must be zero or a positive number",
     );
   }
 
   const maxBudget =
-    query.maxBudget === undefined ? undefined : Number(query.maxBudget);
+    query.maxBudget === undefined || query.maxBudget === ""
+      ? undefined
+      : Number(query.maxBudget);
 
   if (
     maxBudget !== undefined &&
@@ -156,6 +204,46 @@ export function discoveryQueryFrom(
       "maxBudget must be zero or a positive number",
     );
   }
+
+  if (
+    minBudget !== undefined &&
+    maxBudget !== undefined &&
+    minBudget > maxBudget
+  ) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "minBudget cannot exceed maxBudget",
+    );
+  }
+
+  const freeOnly = optionalQueryBoolean(query.freeOnly, "freeOnly");
+  const availableOnly = optionalQueryBoolean(query.availableOnly, "availableOnly");
+
+  const rawAudience = optionalQueryString(query.audience, "audience", 20);
+  if (
+    rawAudience !== undefined &&
+    !["all", "female", "male"].includes(rawAudience)
+  ) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "audience must be all, female or male",
+    );
+  }
+  const audience = rawAudience as DiscoveryQuery["audience"];
+
+  const rawSort = optionalQueryString(query.sort, "sort", 30) ?? "soonest";
+  if (
+    !["soonest", "latest", "budget_asc", "budget_desc"].includes(rawSort)
+  ) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "sort must be soonest, latest, budget_asc or budget_desc",
+    );
+  }
+  const sort = rawSort as DiscoverySort;
 
   const startDateText = optionalQueryString(query.startDate, "startDate", 50);
   const endDateText = optionalQueryString(query.endDate, "endDate", 50);
@@ -194,8 +282,15 @@ export function discoveryQueryFrom(
   return {
     search,
     interestId,
+    category,
+    venueId,
     area,
+    minBudget,
     maxBudget,
+    freeOnly,
+    audience,
+    availableOnly,
+    sort,
     startDate,
     endDate,
     page,
