@@ -6,7 +6,6 @@ import {
   type ClipboardEvent,
   type KeyboardEvent,
 } from "react";
-import "./OtpInput.css";
 
 interface Props {
   /** Digit boxes get the ids `${id}-1` … `${id}-N` (point a <label> at the first). */
@@ -108,7 +107,7 @@ function OtpInput({
   return (
     <div
       ref={groupRef}
-      className={`otp ${invalid ? "is-invalid" : ""}`}
+      className="auth-code"
       role="group"
       aria-labelledby={`${id}-label`}
       aria-describedby={describedBy}
@@ -120,7 +119,7 @@ function OtpInput({
             boxes.current[i] = el;
           }}
           id={`${id}-${i + 1}`}
-          className={`otp__digit ${digit ? "is-filled" : ""}`}
+          className="auth-input"
           value={digit}
           inputMode="numeric"
           pattern="[0-9]*"
