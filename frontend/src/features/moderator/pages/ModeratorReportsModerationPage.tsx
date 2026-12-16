@@ -61,7 +61,6 @@ function ModeratorReportsModerationPage() {
           error={error}
           onRetry={() => void refetch()}
           currentUserId={user?.id}
-          previewLabel="Live moderator feed"
         />
       )}
     </section>

@@ -6,6 +6,12 @@ export interface DataTableColumn<T> {
   key: string;
   header: string;
   className?: string;
+  /** Optional CSS width for the column, for example "26%" or "180px". */
+  width?: string;
+  /** Optional minimum width in pixels so short columns stay readable. */
+  minWidth?: number;
+  /** Keep cell content on one line (dates, badges, actions, numbers). */
+  nowrap?: boolean;
   render: (row: T) => ReactNode;
 }
 
@@ -48,7 +54,15 @@ function DataTable<T>({
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column.key} scope="col" className={column.className}>
+              <th
+                key={column.key}
+                scope="col"
+                className={column.className}
+                style={{
+                  width: column.width,
+                  minWidth: column.minWidth,
+                }}
+              >
                 {column.header}
               </th>
             ))}
@@ -78,7 +92,16 @@ function DataTable<T>({
             rows.map((row) => (
               <tr key={getRowKey(row)}>
                 {columns.map((column) => (
-                  <td key={column.key} className={column.className}>
+                  <td
+                    key={column.key}
+                    className={[
+                      column.className,
+                      column.nowrap ? "admin-table__cell--nowrap" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    style={{ minWidth: column.minWidth }}
+                  >
                     {column.render(row)}
                   </td>
                 ))}

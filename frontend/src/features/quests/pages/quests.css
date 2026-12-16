@@ -196,14 +196,19 @@
 .quest-leaderboard {
   width: 100%;
   border-collapse: collapse;
+  table-layout: auto;
   font-size: 0.95rem;
 }
 
 .quest-leaderboard th,
 .quest-leaderboard td {
   text-align: left;
-  padding: 0.55rem 0.65rem;
+  padding: 0.6rem 0.7rem;
   border-bottom: 1px solid rgba(49, 35, 62, 0.12);
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .quest-leaderboard th {
@@ -211,4 +216,18 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--muted, #6b6472);
+  white-space: nowrap;
+}
+
+.quest-leaderboard th:first-child,
+.quest-leaderboard td:first-child,
+.quest-leaderboard th:nth-child(4),
+.quest-leaderboard td:nth-child(4),
+.quest-leaderboard th:nth-child(5),
+.quest-leaderboard td:nth-child(5) {
+  white-space: nowrap;
+}
+
+.quest-leaderboard td:nth-child(2) {
+  min-width: 11rem;
 }

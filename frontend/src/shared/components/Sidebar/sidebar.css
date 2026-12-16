@@ -7,8 +7,14 @@
   min-width: var(--sidebar-width);
   max-width: var(--sidebar-width);
   min-height: 100vh;
-  background:linear-gradient(180deg,#fff 0%,var(--pink-25) 100%);background:linear-gradient(180deg,#fff 0%,var(--pink-25) 100%);
-  border-right: 1px solid #eaeaea;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 192, 222, 0.32), transparent 42%),
+    radial-gradient(circle at 0% 100%, rgba(201, 181, 224, 0.26), transparent 44%),
+    linear-gradient(180deg, #fffdfa 0%, #fbf7ef 48%, #f8ebf1 100%);
+  border-right: 1px solid rgba(124, 14, 68, 0.1);
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.75),
+    6px 0 28px rgba(67, 20, 44, 0.05);
   transition:
     width 0.25s ease,
     min-width 0.25s ease,
@@ -60,7 +66,7 @@
 .sidebar-brand-tagline {
   font-size: 9px;
   letter-spacing: 2px;
-  color: #777;
+  color: var(--text-muted, #655a61);
   white-space: nowrap;
   min-width: 0;
   max-width: 160px;
@@ -86,7 +92,8 @@
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 1px;
-  color: #888;
+  color: var(--berry-700, #7c0e44);
+  opacity: 0.78;
   white-space: nowrap;
   transition:
     opacity 0.18s ease,
@@ -127,11 +134,11 @@
   gap: 13px;
   min-height: 44px;
   padding: 0 12px;
-  border: none;
+  border: 1px solid transparent;
   border-left: 3px solid transparent;
-  border-radius: 9px;
+  border-radius: 12px;
   background: transparent;
-  color: #777;
+  color: var(--plum-700, #43142c);
   text-decoration: none;
   font-size: 13px;
   font-weight: 500;
@@ -142,25 +149,33 @@
     background 0.2s ease,
     color 0.2s ease,
     border-color 0.2s ease,
+    box-shadow 0.2s ease,
     gap 0.25s ease;
 }
 
 /* HOVER */
 
 .sidebar-nav-link:hover {
-  background: #fff0f6 !important;
-  color: #a92768 !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  border-color: rgba(124, 14, 68, 0.12);
+  color: var(--berry-700, #7c0e44) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 /* SELECTED / ACTIVE */
 
 .sidebar-nav-link.active,
 .sidebar-nav-link[aria-current="page"] {
-  background: #fff0f6 !important;
-  color: #610c37 !important;
+  background:
+    linear-gradient(135deg, rgba(255, 240, 246, 0.96), rgba(238, 231, 242, 0.92)) !important;
+  color: var(--berry-700, #7c0e44) !important;
   font-weight: 600;
-  border-left: 3px solid #610c37 !important;
-  border-radius: 0 9px 9px 0;
+  border-color: rgba(124, 14, 68, 0.14);
+  border-left: 3px solid var(--berry-700, #7c0e44) !important;
+  border-radius: 0 12px 12px 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 4px 12px rgba(124, 14, 68, 0.1);
 }
 
 /* ICONS */
@@ -182,7 +197,7 @@
 .sidebar-nav-link:hover .sidebar-nav-icon,
 .sidebar-nav-link.active .sidebar-nav-icon,
 .sidebar-nav-link[aria-current="page"] .sidebar-nav-icon {
-  color: #610c37 !important;
+  color: var(--berry-700, #7c0e44) !important;
 }
 
 /* LABEL */
@@ -356,7 +371,7 @@
 
 .sidebar-footer-divider {
   height: 1px;
-  background: #eaeaea;
+  background: rgba(124, 14, 68, 0.12);
   margin-bottom: 10px;
 }
 
@@ -367,10 +382,10 @@
   width: 100%;
   min-height: 42px;
   padding: 0 12px;
-  border: none;
-  border-radius: 9px;
+  border: 1px solid transparent;
+  border-radius: 12px;
   background: transparent;
-  color: #777;
+  color: var(--plum-700, #43142c);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -383,8 +398,10 @@
 }
 
 .sidebar-bottom-button:hover {
-  background: #f7f5f2;
-  color: #333;
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(124, 14, 68, 0.12);
+  color: var(--berry-700, #7c0e44);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .sidebar-bottom-button svg {
@@ -392,7 +409,9 @@
 }
 
 .sidebar-signout:hover {
-  color: #c34c4c;
+  background: rgba(179, 38, 30, 0.08);
+  border-color: rgba(179, 38, 30, 0.16);
+  color: #a3241b;
 }
 
 .sidebar-button-label {
@@ -440,11 +459,11 @@
 
 .sidebar-resize-handle:hover,
 .student-sidebar--resizing .sidebar-resize-handle {
-  background: rgba(139, 112, 184, 0.35);
+  background: rgba(124, 14, 68, 0.32);
 }
 
 .sidebar-resize-handle:focus-visible {
-  background: rgba(139, 112, 184, 0.5);
+  background: rgba(124, 14, 68, 0.5);
 }
 
 /* RESPONSIVE ICON RAIL */

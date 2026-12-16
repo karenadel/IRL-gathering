@@ -1,5 +1,4 @@
 import Modal from "./Modal";
-import Notice from "./Notice";
 
 import "./admin-workflows.css";
 
@@ -45,12 +44,6 @@ function HideCatalogItemModal({
         <span className="admin-preview-badge">Hide flow preview</span>
       </div>
 
-      <Notice tone="warning" title="Hide is not delete">
-        Hiding removes the {label} from new selections but keeps every existing
-        reference. Historical outings, interests and selections still display
-        the stored name. There is no undo action in this preview.
-      </Notice>
-
       <section className="admin-preview-card">
         <span className="admin-preview-card__eyebrow">Catalog record</span>
         <h3>{name}</h3>
@@ -75,11 +68,6 @@ function HideCatalogItemModal({
           </div>
         </dl>
       </section>
-
-      <Notice tone="info" title="Backend support required">
-        The backend does not expose a hide or availability endpoint yet. The
-        confirmation is a layout preview and will not change any record.
-      </Notice>
     </Modal>
   );
 }

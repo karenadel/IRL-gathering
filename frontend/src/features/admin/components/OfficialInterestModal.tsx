@@ -1,7 +1,6 @@
 import { useState } from "react";
 
 import Modal from "./Modal";
-import Notice from "./Notice";
 
 import "./admin-workflows.css";
 
@@ -37,12 +36,6 @@ function OfficialInterestModal({ onClose }: OfficialInterestModalProps) {
       <div className="admin-preview-ribbon">
         <span className="admin-preview-badge">Create flow preview</span>
       </div>
-
-      <Notice tone="info" title="Create endpoint is not implemented">
-        The proposed contract is <code>POST /api/admin/interests</code> with a
-        name and optional category. The submit button stays disabled until that
-        route, its Swagger entry and duplicate handling are verified.
-      </Notice>
 
       <div className="admin-modal-form">
         <label className="admin-field" htmlFor="official-interest-name">
@@ -94,12 +87,6 @@ function OfficialInterestModal({ onClose }: OfficialInterestModalProps) {
           </div>
         </dl>
       </section>
-
-      <Notice tone="warning" title="Duplicate rule">
-        The backend must return <code>409 INTEREST_ALREADY_EXISTS</code> when the
-        same name already exists as either an official or custom interest. A
-        student&apos;s custom interest must never be silently converted.
-      </Notice>
     </Modal>
   );
 }

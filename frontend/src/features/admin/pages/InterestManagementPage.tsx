@@ -141,6 +141,8 @@ function InterestManagementPage() {
     {
       key: "name",
       header: "Interest name",
+      width: "36%",
+      minWidth: 190,
       render: (interest) => (
         <span className="admin-table__primary" title={interest.name}>
           {interest.name}
@@ -150,6 +152,8 @@ function InterestManagementPage() {
     {
       key: "category",
       header: "Category",
+      width: "22%",
+      minWidth: 130,
       render: (interest) => (
         <span className="admin-table__secondary">
           {interest.category ?? "Uncategorized"}
@@ -159,6 +163,8 @@ function InterestManagementPage() {
     {
       key: "source",
       header: "Source",
+      width: "20%",
+      minWidth: 130,
       render: (interest) => (
         <StatusBadge tone={interest.isCustom ? "info" : "neutral"}>
           {interest.isCustom ? "Custom" : "Official"}
@@ -168,6 +174,7 @@ function InterestManagementPage() {
     {
       key: "actions",
       header: "Actions",
+      nowrap: true,
       render: (interest) => (
         <div className="admin-table__actions">
           <button

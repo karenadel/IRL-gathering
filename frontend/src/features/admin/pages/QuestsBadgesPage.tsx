@@ -101,6 +101,8 @@ function QuestsBadgesPage() {
     {
       key: "name",
       header: "Quest name",
+      width: "24%",
+      minWidth: 180,
       render: (quest) => (
         <span className="admin-table__primary" title={quest.description ?? undefined}>
           {quest.name}
@@ -110,15 +112,19 @@ function QuestsBadgesPage() {
     {
       key: "type",
       header: "Quest type",
+      width: "15%",
+      minWidth: 120,
       render: (quest) => <span className="admin-table__secondary">{TYPE_LABELS[quest.questType] ?? `Legacy: ${quest.questType}`}</span>,
     },
-    { key: "target", header: "Target", render: (quest) => quest.targetValue },
-    { key: "reward", header: "Reward points", render: (quest) => quest.rewardPoints },
-    { key: "badge", header: "Badge", render: (quest) => quest.badge?.name ?? "—" },
-    { key: "window", header: "Availability window", render: formatWindow },
+    { key: "target", header: "Target", width: "8%", nowrap: true, render: (quest) => quest.targetValue },
+    { key: "reward", header: "Reward points", width: "10%", nowrap: true, render: (quest) => quest.rewardPoints },
+    { key: "badge", header: "Badge", width: "14%", minWidth: 120, render: (quest) => quest.badge?.name ?? "—" },
+    { key: "window", header: "Availability window", width: "19%", minWidth: 170, render: formatWindow },
     {
       key: "state",
       header: "Lifecycle",
+      width: "10%",
+      nowrap: true,
       render: (quest) => (
         <span className="admin-table__secondary">
           {quest.state} · {quest.completionCount} completed
@@ -128,6 +134,7 @@ function QuestsBadgesPage() {
     {
       key: "actions",
       header: "Actions",
+      nowrap: true,
       render: (quest) => (
         <div className="admin-table__actions">
           <button
@@ -154,26 +161,33 @@ function QuestsBadgesPage() {
     {
       key: "name",
       header: "Badge name",
+      width: "19%",
+      minWidth: 150,
       render: (badge) => <span className="admin-table__primary">{badge.name}</span>,
     },
     {
       key: "description",
       header: "Description",
+      width: "27%",
+      minWidth: 190,
       render: (badge) => <span className="admin-table__secondary">{badge.description ?? "—"}</span>,
     },
     {
       key: "image",
       header: "Image URL",
+      width: "26%",
+      minWidth: 190,
       render: (badge) => (
         <span className="admin-table__secondary" title={badge.imageUrl ?? undefined}>
           {badge.imageUrl ?? "—"}
         </span>
       ),
     },
-    { key: "quests", header: "Associated quests", render: (badge) => badge.questCount },
+    { key: "quests", header: "Associated quests", width: "12%", nowrap: true, render: (badge) => badge.questCount },
     {
       key: "actions",
       header: "Actions",
+      nowrap: true,
       render: (badge) => (
         <button
           type="button"

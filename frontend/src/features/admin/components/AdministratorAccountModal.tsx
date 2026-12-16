@@ -135,6 +135,10 @@ function AdministratorAccountModal({
               <span className="admin-detail__label">Contact</span>
               <span className="admin-detail__value">{detail.contact}</span>
             </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Gender</span>
+              <span className="admin-detail__value">{detail.gender}</span>
+            </div>
             {detail.deletedAt && (
               <>
                 <div className="admin-detail">

@@ -43,6 +43,8 @@ function AccountManagementPage() {
     {
       key: "name",
       header: "Name",
+      width: "22%",
+      minWidth: 170,
       render: (account) => (
         <span className="admin-table__primary" title={account.fullName}>
           {account.fullName}
@@ -52,6 +54,8 @@ function AccountManagementPage() {
     {
       key: "email",
       header: "Email",
+      width: "28%",
+      minWidth: 220,
       render: (account) => (
         <span className="admin-table__secondary" title={account.email}>
           {account.email}
@@ -61,6 +65,8 @@ function AccountManagementPage() {
     {
       key: "role",
       header: "Role",
+      width: "13%",
+      nowrap: true,
       render: (account) => (
         <span className="admin-table__role">
           {ROLE_LABELS[account.role]}
@@ -70,6 +76,8 @@ function AccountManagementPage() {
     {
       key: "status",
       header: "Status",
+      width: "19%",
+      minWidth: 150,
       render: (account) => (
         <div className="admin-badge-row">
           <AccountStateBadge state={account.accountState} />
@@ -82,6 +90,7 @@ function AccountManagementPage() {
     {
       key: "actions",
       header: "Actions",
+      nowrap: true,
       render: (account) => (
         <div className="admin-table__actions">
           <button
@@ -210,7 +219,10 @@ function AccountManagementPage() {
         <AccountDetailsModal
           account={selectedAccount}
           onClose={() => setSelectedId(null)}
-          onAccountChanged={() => void refetch()}
+          onAccountChanged={(message) => {
+            if (message) setNotice(message);
+            void refetch();
+          }}
           onDeleted={() => {
             setSelectedId(null);
             setNotice(
