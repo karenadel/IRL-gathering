@@ -26,6 +26,84 @@ const invitation = {
 };
 
 export const staffInvitationOpenApiPaths = {
+  "/api/admin/staff": {
+    get: {
+      tags: ["Admin staff invitations"], summary: "List new-account signup invitations",
+      security: [{ cookieAuth: [] }],
+      responses: { "200": { description: "Most recent 100 invitations (id, email, proposedRole, status, createdAt, claimedAt)" },
+        "401": { description: "Authentication required" }, "403": { description: "Verified administrator required" } },
+    },
+    post: {
+      tags: ["Admin staff invitations"],
+      summary: "Email a signup invitation to a new staff member",
+      description: "Creates a pending email invitation, not a staff account. The recipient chooses a password, verifies their email with OTP, then accepts a regular staff invitation. Never grants absolute status. Email delivery must be configured.",
+      security: [{ cookieAuth: [] }],
+      requestBody: { required: true, content: { "application/json": { schema: {
+        type: "object", additionalProperties: false, required: ["email", "proposedRole"],
+        properties: { email: { type: "string", format: "email" },
+          proposedRole: { type: "string", enum: ["moderator", "administrator"] } },
+      } } } },
+      responses: {
+        "201": { description: "Signup invitation emailed (id, email, proposedRole, status); token is never returned" },
+        "400": { description: "Invalid input" }, "401": { description: "Authentication required" },
+        "403": { description: "Verified administrator required" },
+        "409": { description: "Account or pending invitation already exists" },
+        "503": { description: "Mail or signup URL unavailable" },
+      },
+    },
+  },
+  "/api/admin/staff/{invitationId}": {
+    delete: {
+      tags: ["Admin staff invitations"], summary: "Revoke a pending new-account signup link",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ name: "invitationId", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: { "200": { description: "Invitation revoked" }, "400": { description: "Invalid ID" },
+        "401": { description: "Authentication required" }, "403": { description: "Verified administrator required" },
+        "409": { description: "Not pending or unavailable" } },
+    },
+  },
+  "/api/staff-signup/{token}": {
+    get: {
+      tags: ["Staff invitations"], summary: "Read signup invitation from email link",
+      parameters: [{ name: "token", in: "path", required: true, schema: { type: "string" } }],
+      responses: { "200": { description: "Pending recipient email and proposedRole" },
+        "404": { description: "Link not found or already claimed" }, "429": { description: "Rate limited" } },
+    },
+    post: {
+      tags: ["Staff invitations"], summary: "Create an account from an emailed staff signup link",
+      description: "Creates an unverified ordinary organizer account and a pending staff invitation atomically. No staff access until OTP verification and separate acceptance. Recipient sets their own password; the URL token is single-use.",
+      parameters: [{ name: "token", in: "path", required: true, schema: { type: "string" } }],
+      requestBody: { required: true, content: { "application/json": { schema: {
+        type: "object", additionalProperties: false, required: ["fullName", "contact", "gender", "password"],
+        properties: { fullName: { type: "string" }, contact: { type: "string" },
+          gender: { type: "string", enum: ["female", "male"] }, password: { type: "string", format: "password" } },
+      } } } },
+      responses: { "201": { description: "Account created; emailVerification sent/failed and next /verify-email; session cookie set" },
+        "400": { description: "Invalid signup details" }, "404": { description: "Invalid link" },
+        "409": { description: "Link already claimed or email already registered" }, "429": { description: "Rate limited" } },
+    },
+  },
+  "/api/admin/staff/{userId}": {
+    patch: {
+      tags: ["Administration"],
+      summary: "Edit staff name, contact or gender",
+      description: "Email, role and absolute status cannot be changed. Only the absolute administrator may edit another regular administrator; pending applicants and deleted staff cannot be edited.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ name: "userId", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
+      requestBody: { required: true, content: { "application/json": { schema: {
+        type: "object", additionalProperties: false, minProperties: 1,
+        properties: { fullName: { type: "string", minLength: 2, maxLength: 150 },
+          contact: { type: "string" }, gender: { type: "string", enum: ["female", "male"] } },
+      } } } },
+      responses: {
+        "200": { description: "Updated staff profile (id, fullName, email, contact, gender, role)" },
+        "400": { description: "Invalid fields or ID" },
+        "401": { description: "Authentication required" },
+        "403": { description: "Insufficient permission or ineligible target" },
+        "404": { description: "Staff member not found" },
+      },
+    },
+  },
   "/api/admin/staff-invitations": {
     get: {
       tags: ["Admin staff invitations"],

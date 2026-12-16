@@ -7,6 +7,7 @@ import {
   SANCTION_TYPE_LABELS,
 } from "../config/adminPresentation";
 import {
+  changeAccountState,
   getAccountDetail,
   issueAccountSanction,
 } from "../api/admin.api";
@@ -25,6 +26,7 @@ import DeleteAccountDialog from "./DeleteAccountDialog";
 import Modal from "./Modal";
 import Notice from "./Notice";
 import SanctionList from "./SanctionList";
+import StaffEditDialog from "./StaffEditDialog";
 import { AccountStateBadge, ApprovalBadge, StatusBadge } from "./StatusBadge";
 
 import "./admin-modal.css";
@@ -67,6 +69,10 @@ function AccountDetailsModal({
   const [issuing, setIssuing] = useState(false);
   const [issueError, setIssueError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [stateAction, setStateAction] = useState<"deactivate" | "activate" | null>(null);
+  const [stateBusy, setStateBusy] = useState(false);
+  const [stateError, setStateError] = useState<string | null>(null);
   const logoUrl = detail?.organizer?.organization?.logoUrl;
 
   useEffect(() => {
@@ -132,6 +138,23 @@ function AccountDetailsModal({
     }
   }
 
+  async function confirmStateChange() {
+    if (!stateAction || stateBusy) return;
+    setStateBusy(true);
+    setStateError(null);
+    try {
+      await changeAccountState(account.id, stateAction);
+      setNotice(stateAction === "deactivate" ? "Account deactivated; sessions ended." : "Account activated.");
+      setStateAction(null);
+      setDetail(await getAccountDetail(account.id));
+      onAccountChanged();
+    } catch (error) {
+      setStateError(getApiError(error).message);
+    } finally {
+      setStateBusy(false);
+    }
+  }
+
   return (
     <>
       <Modal
@@ -163,7 +186,7 @@ function AccountDetailsModal({
           </div>
           <div className="admin-badge-row">
             <StatusBadge tone="info">{ROLE_LABELS[account.role]}</StatusBadge>
-            <AccountStateBadge state={account.accountState} />
+            <AccountStateBadge state={detail?.accountState ?? account.accountState} />
             {account.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
           </div>
         </div>
@@ -365,7 +388,23 @@ function AccountDetailsModal({
         </CollapsibleSection>
 
         <CollapsibleSection title="Account actions" defaultOpen>
-          {!account.deletedAt && account.accountState !== "deactivated" && (
+          {!account.deletedAt && account.role === "moderator" &&
+            detail?.moderator?.approvalStatus === "approved" && (
+            <div className="admin-modal-form__actions">
+              <span className="admin-muted">Edit moderator name, contact and gender. Email and role stay unchanged.</span>
+              <button type="button" className="admin-button" onClick={() => setEditOpen(true)}>Edit staff details</button>
+            </div>
+          )}
+          {!account.deletedAt && (detail?.accountState === "active" || detail?.accountState === "deactivated") && (
+            <div className="admin-modal-form__actions">
+              <span className="admin-muted">Deactivation pauses access without deleting the account.</span>
+              <button type="button" className="admin-button"
+                onClick={() => setStateAction(detail.accountState === "active" ? "deactivate" : "activate")}>
+                {detail.accountState === "active" ? "Deactivate account" : "Activate account"}
+              </button>
+            </div>
+          )}
+          {!account.deletedAt && (detail?.accountState ?? account.accountState) !== "deactivated" && (
             <form
               className="admin-modal-form"
               onSubmit={(event) => {
@@ -420,18 +459,18 @@ function AccountDetailsModal({
             </form>
           )}
 
-          {(account.accountState === "suspended" ||
-            account.accountState === "banned") && (
+          {((detail?.accountState ?? account.accountState) === "suspended" ||
+            (detail?.accountState ?? account.accountState) === "banned") && (
             <p className="admin-muted">
               Revoke the active suspension or ban above to restore access.
             </p>
           )}
 
-          {account.accountState === "deactivated" && (
+          {detail?.accountState === "deactivated" && (
             <p className="admin-muted">
               {account.deletedAt
                 ? "This account was soft-deleted. Its sessions were revoked, its public posts are hidden, and its history is retained for audit. There is no restore action."
-                : "Reactivation requires backend support. The current API cannot change a deactivated account back to active."}
+                : "This account is paused. Activate it to restore access; active sanctions must be revoked first."}
             </p>
           )}
         </CollapsibleSection>
@@ -476,6 +515,20 @@ function AccountDetailsModal({
           </div>
         </ConfirmDialog>
       )}
+      {stateAction && (
+        <ConfirmDialog
+          title={stateAction === "deactivate" ? "Deactivate account" : "Activate account"}
+          confirmLabel={stateAction === "deactivate" ? "Deactivate" : "Activate"}
+          isBusy={stateBusy}
+          error={stateError}
+          onConfirm={() => void confirmStateChange()}
+          onClose={() => { if (!stateBusy) { setStateAction(null); setStateError(null); } }}
+        >
+          {stateAction === "deactivate"
+            ? "This ends current sessions. The account and its history remain; an admin can activate it later."
+            : "Restore access to this account? Active suspensions and bans must be revoked first."}
+        </ConfirmDialog>
+      )}
       {confirmIssueOpen && (
         <ConfirmDialog
           title={`Issue ${SANCTION_TYPE_LABELS[sanctionType].toLowerCase()}`}
@@ -509,6 +562,17 @@ function AccountDetailsModal({
             onDeleted?.();
           }}
         />
+      )}
+      {editOpen && detail && (
+        <StaffEditDialog staff={{ id: detail.id, fullName: detail.fullName,
+          contact: detail.contact, gender: detail.gender }}
+          onClose={() => setEditOpen(false)}
+          onSaved={() => {
+            setEditOpen(false);
+            setNotice("Staff details saved.");
+            void getAccountDetail(account.id).then(setDetail);
+            onAccountChanged();
+          }} />
       )}
     </>
   );

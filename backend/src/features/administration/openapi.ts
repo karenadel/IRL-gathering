@@ -8,6 +8,26 @@ const errorResponse = (description: string) => ({
 });
 
 export const administrationOpenApiPaths = {
+  ...Object.fromEntries((["deactivate", "activate"] as const).map((action) => [
+    `/api/admin/accounts/{userId}/${action}`,
+    { post: {
+      tags: ["Administration"],
+      summary: `${action === "deactivate" ? "Pause" : "Restore"} a non-deleted account`,
+      description: "Separate from irreversible deletion and disciplinary sanctions. Only the absolute administrator may change another regular administrator; nobody may change themselves or the absolute administrator. Deactivation revokes sessions. Activation refuses accounts with active suspension/ban.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "userId", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: {
+        "200": { description: "New account state", ...jsonContent({ type: "object", properties: {
+          id: { type: "string" }, accountState: { type: "string", enum: ["active", "deactivated"] },
+        } }) },
+        "400": errorResponse("Invalid account ID"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Actor or target forbidden"),
+        "404": errorResponse("Account not found"),
+        "409": errorResponse("Deleted, wrong state or active sanction"),
+      },
+    } },
+  ])),
   "/api/admin/administrators": {
     get: {
       tags: ["Administration"],

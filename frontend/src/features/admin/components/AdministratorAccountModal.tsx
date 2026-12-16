@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { useAuth } from "../../auth/hooks/useAuth";
-import { getAccountDetail } from "../api/admin.api";
+import { changeAccountState, getAccountDetail } from "../api/admin.api";
 import type { AccountDetail, AdministratorEntry } from "../types/admin.types";
 import { formatAdminDate } from "../utils/formatAdminDate";
 import DeleteAccountDialog from "./DeleteAccountDialog";
+import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
 import Notice from "./Notice";
+import StaffEditDialog from "./StaffEditDialog";
 import { AccountStateBadge, StatusBadge } from "./StatusBadge";
 
 import "./admin-modal.css";
@@ -16,6 +18,7 @@ interface AdministratorAccountModalProps {
   administrator: AdministratorEntry;
   onClose: () => void;
   onDeleted: () => void;
+  onChanged: () => void;
 }
 
 /**
@@ -26,11 +29,16 @@ function AdministratorAccountModal({
   administrator,
   onClose,
   onDeleted,
+  onChanged,
 }: AdministratorAccountModalProps) {
   const { user } = useAuth();
   const [detail, setDetail] = useState<AccountDetail | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [stateAction, setStateAction] = useState<"activate" | "deactivate" | null>(null);
+  const [stateError, setStateError] = useState<string | null>(null);
+  const [stateBusy, setStateBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -53,6 +61,24 @@ function AdministratorAccountModal({
     !isSelf &&
     !administrator.isAbsolute &&
     !administrator.deletedAt;
+  const canChangeState = canDelete &&
+    (detail?.accountState === "active" || detail?.accountState === "deactivated");
+
+  async function confirmStateChange() {
+    if (!stateAction || stateBusy) return;
+    setStateBusy(true);
+    setStateError(null);
+    try {
+      await changeAccountState(administrator.id, stateAction);
+      setDetail(await getAccountDetail(administrator.id));
+      setStateAction(null);
+      onChanged();
+    } catch (error) {
+      setStateError(getApiError(error).message);
+    } finally {
+      setStateBusy(false);
+    }
+  }
 
   let deletionNote: string | null = null;
   if (administrator.deletedAt) {
@@ -89,7 +115,7 @@ function AdministratorAccountModal({
             <span className="admin-detail__label">Account state</span>
             <span className="admin-detail__value">
               <div className="admin-badge-row">
-                <AccountStateBadge state={administrator.accountState} />
+                <AccountStateBadge state={detail?.accountState ?? administrator.accountState} />
                 {administrator.isAbsolute && (
                   <StatusBadge tone="info">Absolute</StatusBadge>
                 )}
@@ -174,6 +200,25 @@ function AdministratorAccountModal({
           </section>
         )}
 
+        {canChangeState && (
+          <section className="admin-section">
+            <h3>Account access</h3>
+            <p className="admin-muted">Deactivation ends sessions but can be reversed. It does not delete this administrator.</p>
+            <button type="button" className="admin-button"
+              onClick={() => setStateAction(detail?.accountState === "active" ? "deactivate" : "activate")}>
+              {detail?.accountState === "active" ? "Deactivate administrator" : "Activate administrator"}
+            </button>
+          </section>
+        )}
+        {canDelete && detail && (
+          <section className="admin-section">
+            <h3>Staff details</h3>
+            <button type="button" className="admin-button" onClick={() => setEditOpen(true)}>
+              Edit staff details
+            </button>
+          </section>
+        )}
+
         {deletionNote && <p className="admin-muted">{deletionNote}</p>}
       </Modal>
 
@@ -188,6 +233,26 @@ function AdministratorAccountModal({
             onDeleted();
           }}
         />
+      )}
+      {stateAction && (
+        <ConfirmDialog title={`${stateAction === "deactivate" ? "Deactivate" : "Activate"} administrator`}
+          confirmLabel={stateAction === "deactivate" ? "Deactivate" : "Activate"}
+          isBusy={stateBusy} error={stateError} onConfirm={() => void confirmStateChange()}
+          onClose={() => { if (!stateBusy) setStateAction(null); }}>
+          {stateAction === "deactivate"
+            ? "End this administrator's sessions without deleting their account?"
+            : "Restore this administrator's access? Active sanctions must be revoked first."}
+        </ConfirmDialog>
+      )}
+      {editOpen && detail && (
+        <StaffEditDialog staff={{ id: detail.id, fullName: detail.fullName,
+          contact: detail.contact, gender: detail.gender }}
+          onClose={() => setEditOpen(false)}
+          onSaved={() => {
+            setEditOpen(false);
+            void getAccountDetail(administrator.id).then(setDetail);
+            onChanged();
+          }} />
       )}
     </>
   );

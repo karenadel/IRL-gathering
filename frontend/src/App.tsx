@@ -7,6 +7,7 @@ import RestrictedAccountPage from "./features/auth/pages/RestrictedAccountPage";
 import StudentHomePage from "./features/home/pages/StudentHomePage";
 import StudentQuestsPage from "./features/quests/pages/StudentQuestsPage";
 import InvitationsPage from "./features/invitations/pages/InvitationsPage";
+import StaffSignupPage from "./features/auth/pages/StaffSignupPage";
 import { LoadingState } from "./shared/components/PageState";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RoleRoute from "./features/auth/components/RoleRoute";
@@ -93,6 +94,7 @@ function App() {
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<AuthPage />} />
         <Route path="/signup" element={<AuthPage />} />
+        <Route path="/staff-signup" element={<StaffSignupPage />} />
         <Route path="/forgot-password" element={<PasswordResetPage />} />
       </Route>
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
+import api from "../../../api/client";
 
 import Toast from "../../../shared/components/Toast";
 import { useAuth } from "../../auth/hooks/useAuth";
@@ -68,12 +69,17 @@ function StaffManagementPage() {
   const [invitationsLoading, setInvitationsLoading] = useState(false);
   const [invitationsError, setInvitationsError] = useState<string | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [newStaffInvitations, setNewStaffInvitations] = useState<Array<{
+    id: string; email: string; proposedRole: string; status: string;
+  }>>([]);
 
   const loadInvitations = useCallback(async () => {
     setInvitationsLoading(true);
     setInvitationsError(null);
     try {
       setInvitations(await listStaffInvitations("all"));
+      const response = await api.get<{ invitations: typeof newStaffInvitations }>("/admin/staff");
+      setNewStaffInvitations(response.data.invitations);
     } catch (caught) {
       setInvitationsError(getApiError(caught).message);
     } finally {
@@ -91,6 +97,20 @@ function StaffManagementPage() {
     try {
       await revokeStaffInvitation(invitation.id);
       setNotice(`Invitation for ${invitation.invitedUser.email} was revoked.`);
+      await loadInvitations();
+    } catch (caught) {
+      setInvitationsError(getApiError(caught).message);
+    } finally {
+      setRevokingId(null);
+    }
+  }
+
+  async function revokeNewInvitation(id: string) {
+    setRevokingId(id);
+    setInvitationsError(null);
+    try {
+      await api.delete(`/admin/staff/${encodeURIComponent(id)}`);
+      setNotice("Signup invitation revoked.");
       await loadInvitations();
     } catch (caught) {
       setInvitationsError(getApiError(caught).message);
@@ -481,10 +501,7 @@ function StaffManagementPage() {
               </button>
             </div>
           )}
-          <BackendSupportNotice title="Staff creation and editing require backend support"
-            items={["Create a new moderator or administrator account.", "Edit another staff member."]}>
-            <p>The directory above is live. The absolute administrator can pause or restore a regular administrator with Manage, or separately soft-delete one using the owner deletion password.</p>
-          </BackendSupportNotice>
+          <p className="admin-muted">Manage lets the absolute administrator edit another regular administrator’s name, contact and gender, pause or restore access, or separately soft-delete with the owner password. Staff email addresses cannot be edited.</p>
         </div>
       ) : (
         <div className="admin-staff-admin">
@@ -548,6 +565,19 @@ function StaffManagementPage() {
             emptyMessage="Use “Invite staff member” to invite an existing account."
             minWidth={940}
           />
+          <h2>New-account signup invitations</h2>
+          <p className="admin-muted">New people receive an email link, verify their address, then accept the staff role.</p>
+          <div className="admin-modal-form">
+            {newStaffInvitations.map((invitation) => (
+              <div key={invitation.id} className="admin-modal-form__actions">
+                <span>{invitation.email} · {invitation.proposedRole} · {invitation.status}</span>
+                {invitation.status === "pending" &&
+                  <button type="button" className="admin-button" disabled={revokingId === invitation.id}
+                    onClick={() => void revokeNewInvitation(invitation.id)}>Revoke</button>}
+              </div>
+            ))}
+            {!invitationsLoading && newStaffInvitations.length === 0 && <p>No signup invitations yet.</p>}
+          </div>
         </div>
       )}
 

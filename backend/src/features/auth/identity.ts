@@ -3,6 +3,8 @@ import type { Prisma } from "../../../generated/prisma/client";
 export const identityInclude = {
   student: true,
   organizer: { include: { organization: true } },
+  claimedSignupInvitation: { select: { status: true } },
+  receivedStaffInvitations: { where: { status: "pending" }, select: { invitationId: true } },
   moderator: true,
   // The signed-in user may learn whether they are the one absolute admin;
   // this flag is never included in other users' public identity payloads.
@@ -29,7 +31,8 @@ export function toIdentity(user: UserWithIdentity): PublicIdentity {
     user.role === "student"
       ? Boolean(user.student?.onboardingCompletedAt)  //give rule only when he finishes onboarding
       : user.role === "organizer"
-        ? Boolean(user.organizer?.organization)
+        ? Boolean(user.organizer?.organization ||
+          (user.claimedSignupInvitation?.status === "claimed" && user.receivedStaffInvitations.length > 0))
         : false;
 
   return {

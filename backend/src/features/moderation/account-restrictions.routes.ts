@@ -385,7 +385,7 @@ accountRestrictionsRouter.post(
       `;
       const target = await tx.user.findUniqueOrThrow({
         where: { userId: current.receivedByUserId },
-        select: { deletedAt: true },
+        select: { deletedAt: true, accountState: true },
       });
       if (target.deletedAt) {
         throw new AppError(409, "ACCOUNT_DELETED", "Deleted accounts cannot change sanction state");
@@ -406,7 +406,7 @@ accountRestrictionsRouter.post(
         where: { sanctionId },
       });
 
-      if (RESTRICTING_TYPES.includes(current.sanctionType)) {
+      if (RESTRICTING_TYPES.includes(current.sanctionType) && target.accountState !== "deactivated") {
         const remaining = await tx.accountSanction.findMany({
           where: {
             receivedByUserId: current.receivedByUserId,

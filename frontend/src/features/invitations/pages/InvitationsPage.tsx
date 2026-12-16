@@ -76,7 +76,7 @@ function InvitationsPage() {
   return (
     <OnboardingLayout
       title="Staff invitations."
-      intro="An administrator can invite your existing account to switch into a staff role. Nothing changes until you accept."
+      intro="An administrator can invite you to a staff role. After verifying your email, accept here to gain access."
     >
       {error && (
         <div className="quests-alert quests-alert--error" role="alert">
@@ -119,8 +119,7 @@ function InvitationsPage() {
               </div>
               <p className="quests-muted">
                 Accepting switches your active role and signs out your current session.
-                If your account has historical activity tied to its current role, the
-                server refuses the switch so no records are lost.
+                Earlier activity stays recorded; only the new role grants access.
               </p>
               <div className="quest-card__actions">
                 <button

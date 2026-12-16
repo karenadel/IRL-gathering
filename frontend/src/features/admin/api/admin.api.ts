@@ -102,6 +102,23 @@ export const deleteAccount = async (
   });
 };
 
+export const changeAccountState = async (
+  userId: string,
+  action: "deactivate" | "activate"
+): Promise<{ id: string; accountState: "deactivated" | "active" }> => {
+  const response = await api.post<{ id: string; accountState: "deactivated" | "active" }>(
+    `${ACCOUNTS_BASE}/${encodeURIComponent(userId)}/${action}`
+  );
+  return response.data;
+};
+
+export const editStaffProfile = async (
+  userId: string,
+  input: { fullName: string; contact: string; gender: string }
+): Promise<void> => {
+  await api.patch(`/admin/staff/${encodeURIComponent(userId)}`, input);
+};
+
 interface ListAccountsParams {
   search?: string;
   role?: "student" | "organizer" | "moderator" | "all";

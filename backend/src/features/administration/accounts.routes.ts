@@ -3,11 +3,34 @@ import { rateLimit } from "express-rate-limit";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
-import { requireAuth, requireRole } from "../auth/middleware";
+import { requireAuth, requireRole, requireVerifiedEmail } from "../auth/middleware";
 import { deleteAccount } from "./account-deletion.service";
+import { changeAccountState } from "./account-state.service";
 import { requireOwnerDeletionPassword } from "./deletion-password";
 
 export const adminAccountsRouter = Router();
+
+function accountIdFrom(rawId: unknown): number {
+  const id = typeof rawId === "string" && /^[1-9]\d*$/.test(rawId) ? Number(rawId) : NaN;
+  if (!Number.isSafeInteger(id)) throw new AppError(400, "VALIDATION_ERROR", "userId must be a positive integer");
+  return id;
+}
+
+for (const action of ["deactivate", "activate"] as const) {
+  adminAccountsRouter.post(
+    `/accounts/:userId/${action}`,
+    requireAuth,
+    requireRole("administrator"),
+    requireVerifiedEmail,
+    async (request, response) => {
+      response.json(await changeAccountState(
+        (request.auth as AuthContext).user.userId,
+        accountIdFrom(request.params.userId),
+        action,
+      ));
+    },
+  );
+}
 
 const deleteRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
