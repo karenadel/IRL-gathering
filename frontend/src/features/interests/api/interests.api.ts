@@ -7,6 +7,7 @@ interface InterestResponse {
   name: string;
   category: string | null;
   isCustom: boolean;
+  isActive: boolean;
   canDelete: boolean;
 }
 

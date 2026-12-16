@@ -10,15 +10,16 @@ const errorResponse = (description: string) => ({
 export const profileOpenApiSchemas = {
   OwnProfile: {
     type: "object",
-    required: ["id", "fullName", "email", "role", "gender", "contact", "academicYear"],
+    required: ["id", "fullName", "profilePhotoUrl", "email", "role", "gender", "contact", "academicYear"],
     properties: {
       id: { type: "string" },
       fullName: { type: "string" },
+      profilePhotoUrl: { type: "string", format: "uri", nullable: true, readOnly: true },
       email: { type: "string", format: "email", readOnly: true },
       role: { type: "string", readOnly: true },
       gender: {
         type: "string",
-        enum: ["female", "male", "prefer_not_to_say"],
+        enum: ["female", "male"],
       },
       contact: { type: "string" },
       academicYear: {
@@ -37,7 +38,7 @@ export const profileOpenApiSchemas = {
       fullName: { type: "string", minLength: 2, maxLength: 150 },
       gender: {
         type: "string",
-        enum: ["female", "male", "prefer_not_to_say"],
+        enum: ["female", "male"],
       },
       contact: { type: "string" },
       academicYear: {
@@ -51,6 +52,36 @@ export const profileOpenApiSchemas = {
 } as const;
 
 export const profileOpenApiPaths = {
+  "/api/profile/me/photo": {
+    put: {
+      tags: ["Profile"], summary: "Upload or replace my optional profile photo",
+      description: "Authenticated verified user; JPEG, PNG or WebP, maximum 2 MB. The server stores the photo in Cloudinary and saves only its URL.",
+      security: [{ cookieAuth: [] }],
+      requestBody: { required: true, content: { "multipart/form-data": { schema: {
+        type: "object", required: ["photo"], properties: { photo: { type: "string", format: "binary" } },
+      } } } },
+      responses: {
+        "200": { description: "Saved photo URL", ...jsonContent({ type: "object", required: ["profilePhotoUrl"], properties: {
+          profilePhotoUrl: { type: "string", format: "uri" },
+        } }) },
+        "400": errorResponse("Missing or invalid image"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified account required"),
+        "503": errorResponse("Photo storage unavailable or upload failed"),
+      },
+    },
+    delete: {
+      tags: ["Profile"], summary: "Remove my profile photo",
+      description: "Idempotent. Initials are shown after removal; this does not affect organization logos or outing images.",
+      security: [{ cookieAuth: [] }],
+      responses: {
+        "204": { description: "Photo removed or already absent" },
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified account required"),
+        "503": errorResponse("Photo storage unavailable or removal failed"),
+      },
+    },
+  },
   "/api/profile/me": {
     get: {
       tags: ["Profile"],
@@ -123,6 +154,7 @@ export const profileOpenApiPaths = {
     put: {
       tags: ["Profile"],
       summary: "Replace the signed-in student's selected interests",
+      description: "Inactive interests cannot be newly selected; previously selected inactive IDs may be kept while editing other selections.",
       security: [{ cookieAuth: [] }],
       requestBody: {
         required: true,
@@ -144,6 +176,7 @@ export const profileOpenApiPaths = {
         "400": errorResponse("Interest selection is invalid"),
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Verified student account required"),
+        "409": errorResponse("New interest is inactive"),
       },
     },
   },

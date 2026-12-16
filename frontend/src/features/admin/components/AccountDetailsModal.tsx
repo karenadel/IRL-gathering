@@ -75,7 +75,6 @@ function AccountDetailsModal({
   const [deactivateReason, setDeactivateReason] = useState("");
   const [stateBusy, setStateBusy] = useState(false);
   const [stateError, setStateError] = useState<string | null>(null);
-
   const logoUrl = detail?.organizer?.organization?.logoUrl;
 
   useEffect(() => {
@@ -190,11 +189,8 @@ function AccountDetailsModal({
     setStateBusy(true);
     setStateError(null);
     try {
-      const result = await activateAdminAccount(account.id);
-      const message =
-        result.accountState === "active"
-          ? `${account.fullName}'s account was reactivated.`
-          : `${account.fullName}'s account was restored to ${result.accountState} because an active sanction remains.`;
+      await activateAdminAccount(account.id);
+      const message = `${account.fullName}'s account was reactivated.`;
       setNotice(message);
       onAccountChanged(message);
       void getAccountDetail(account.id)
@@ -242,14 +238,9 @@ function AccountDetailsModal({
             <span>{account.email}</span>
           </div>
           <div className="admin-badge-row">
-            <StatusBadge tone="info">
-              {ROLE_LABELS[account.role]}
-            </StatusBadge>
-
-            <AccountStateBadge state={account.accountState} />
-            {account.deletedAt && (
-              <StatusBadge tone="danger">Deleted</StatusBadge>
-            )}
+            <StatusBadge tone="info">{ROLE_LABELS[account.role]}</StatusBadge>
+            <AccountStateBadge state={detail?.accountState ?? account.accountState} />
+            {account.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
           </div>
         </div>
 
@@ -507,7 +498,10 @@ function AccountDetailsModal({
         </CollapsibleSection>
 
         <CollapsibleSection title="Account actions" defaultOpen>
-          {!account.deletedAt && account.accountState !== "deactivated" && (
+          {detail?.deactivationReason && <p className="admin-muted">
+            Last manual deactivation: {detail.deactivationReason}
+          </p>}
+          {!account.deletedAt && (detail?.accountState ?? account.accountState) !== "deactivated" && (
             <form
               className="admin-modal-form"
               onSubmit={(event) => {
@@ -579,7 +573,7 @@ function AccountDetailsModal({
             </form>
           )}
 
-          {!account.deletedAt && account.accountState !== "deactivated" && (
+          {!account.deletedAt && (detail?.accountState ?? account.accountState) === "active" && (
             <div className="admin-modal-form__actions">
               <span className="admin-muted">
                 Direct deactivation signs this account out everywhere and blocks
@@ -605,8 +599,8 @@ function AccountDetailsModal({
             <Notice tone="error">{stateError}</Notice>
           )}
 
-          {(account.accountState === "suspended" ||
-            account.accountState === "banned") && !account.deletedAt && (
+          {((detail?.accountState ?? account.accountState) === "suspended" ||
+            (detail?.accountState ?? account.accountState) === "banned") && !account.deletedAt && (
             <p className="admin-muted">
               Revoke the active suspension or ban above to restore access.
               The backend recalculates the account state from any remaining
@@ -614,12 +608,12 @@ function AccountDetailsModal({
             </p>
           )}
 
-          {account.accountState === "deactivated" && (
+          {(detail?.accountState ?? account.accountState) === "deactivated" && (
             <div className="admin-modal-form__actions">
               <span className="admin-muted">
                 {account.deletedAt
                   ? "This account was soft-deleted. Its sessions were revoked, its public posts are hidden, and its history is retained for audit. There is no restore action."
-                  : "Reactivation restores the account to active, or back to suspended or banned when an active sanction remains. Revoked sessions stay revoked, so the person must sign in again."}
+                  : "Reactivation is blocked while a suspension or ban is active. Revoked sessions stay revoked, so the person must sign in again."}
               </span>
               {!account.deletedAt && (
                 <button
@@ -676,7 +670,6 @@ function AccountDetailsModal({
           </div>
         </ConfirmDialog>
       )}
-
       {confirmIssueOpen && (
         <ConfirmDialog
           title={`Issue ${SANCTION_TYPE_LABELS[sanctionType].toLowerCase()}`}

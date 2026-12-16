@@ -306,7 +306,7 @@ async function ensureAdministrator() {
       fullName,
       role: "administrator",
       passwordHash: await bcrypt.hash(demoPassword!, 12),
-      gender: "prefer_not_to_say",
+      gender: "female",
       contact: "+201000000001",
       emailVerified: true,
       administrator: { isAbsolute: firstAdmin },
@@ -352,7 +352,7 @@ async function seedDemo(adminUserId: number) {
     fullName: "IRL Demo Administrator",
     role: "administrator",
     passwordHash,
-    gender: "prefer_not_to_say",
+    gender: "female",
     contact: "+201000009901",
     emailVerified: true,
     administrator: { createdByAdminId: adminUserId, isAbsolute: false },
@@ -362,7 +362,7 @@ async function seedDemo(adminUserId: number) {
     fullName: "IRL Demo Explorer",
     role: "student",
     passwordHash,
-    gender: "prefer_not_to_say",
+    gender: "female",
     contact: "+201000009902",
     emailVerified: true,
     student: { academicYear: 2, onboardingCompletedAt: referenceNow },
@@ -437,7 +437,7 @@ async function seedDemo(adminUserId: number) {
       fullName: spec.fullName,
       role: "organizer",
       passwordHash,
-      gender: "prefer_not_to_say",
+      gender: "female",
       contact: `+2010000${String(2000 + organizations.length + 1).slice(-4)}`,
       emailVerified: true,
     });
@@ -497,6 +497,24 @@ async function seedDemo(adminUserId: number) {
     contact: "+201000000005",
     emailVerified: true,
     moderator: { approvalStatus: "pending" },
+  });
+  // A fresh approved moderator for browser demos; existing moderators keep
+  // their own passwords and approval history on repeated seed runs.
+  await ensureAccount({
+    email: "demo.moderator@irlg.test",
+    fullName: "IRL Demo Moderator",
+    role: "moderator",
+    passwordHash,
+    gender: "female",
+    contact: "+201000009903",
+    emailVerified: true,
+    moderator: {
+      approvalStatus: "approved",
+      createdByAdminId: adminUserId,
+      decidedByAdminId: adminUserId,
+      decidedAt: at(-20),
+      decisionReason: "Approved for isolated demo moderation.",
+    },
   });
 
   // --- Outings ----------------------------------------------------------

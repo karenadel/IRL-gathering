@@ -14,7 +14,12 @@ const defaultDatabaseUrl = process.env.DATABASE_URL;
 
 function databaseIdentity(connectionString) {
   const url = new URL(connectionString);
-  return `${url.hostname}:${url.port || "5432"}${url.pathname}`;
+  if (!["postgres:", "postgresql:"].includes(url.protocol)) {
+    throw new Error("Development requires PostgreSQL database URLs.");
+  }
+  // Neon pooled and direct URLs can identify the same database.
+  const host = url.hostname.toLowerCase().replace(/-pooler(?=\.)/, "");
+  return [host, url.port || "5432", url.pathname, url.searchParams.get("schema") ?? "public"].join(":");
 }
 
 if (
@@ -24,15 +29,21 @@ if (
   databaseIdentity(testDatabaseUrl) === databaseIdentity(defaultDatabaseUrl)
 ) {
   throw new Error(
-    "Development requires a distinct TEST_DATABASE_URL and TEST_DATABASE_ISOLATED=yes in backend/.env.",
+    "Development requires a distinct TEST_DATABASE_URL and TEST_DATABASE_ISOLATED=yes in backend/.env; refusing to start against the default database.",
   );
+}
+
+if (process.argv.includes("--check")) {
+  console.log("Isolated test database configuration verified. No services started.");
+  process.exit(0);
 }
 
 // Keep local development and Prisma Studio on the same isolated database.
 const backendEnv = {
   ...process.env,
   DATABASE_URL: testDatabaseUrl,
-  NEON_BRANCH: "auth-test",
+  TEST_DATABASE_ISOLATED: "yes",
+  NEON_BRANCH: "isolated-test",
 };
 
 const services = [

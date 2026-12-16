@@ -23,6 +23,8 @@ test("Memory eligibility, comments/reactions, parent visibility and deleted iden
   assert.ok(paths["/api/outings/{outingId}/memories"].get && paths["/api/outings/{outingId}/memories"].post);
   assert.ok(paths["/api/outings/{outingId}/memories/{memoryId}/comments"].post);
   assert.ok(paths["/api/outings/{outingId}/memories/{memoryId}/reaction"].put);
+  assert.ok(paths["/api/outings/{outingId}/memories/{memoryId}"].delete);
+  assert.ok(paths["/api/outings/{outingId}/memories/{memoryId}/comments/{commentId}"].delete);
   const suffix = `${Date.now()}-${process.pid}`;
   const password = "Test-only passphrase!42";
   const hash = await bcrypt.hash(password, 4);
@@ -98,6 +100,11 @@ test("Memory eligibility, comments/reactions, parent visibility and deleted iden
     assert.equal(row.note, "Good day");
     assert.equal((await send(hostCookie, undefined, "POST", { photoUrl: "https://example.com/one.jpg" })).status, 201);
     const nested = `/${outingId}/memories/${row.id}`;
+    const ownComment = await (await send(hostCookie, `${nested}/comments`, "POST", { content: "Mine" })).json();
+    assert.equal((await send(outsiderCookie, `${nested}/comments/${ownComment.id}`, "DELETE")).status, 403);
+    assert.equal((await send(hostCookie, `/${secondOutingId}/memories/${row.id}/comments/${ownComment.id}`, "DELETE")).status, 404);
+    assert.equal((await send(hostCookie, `${nested}/comments/${ownComment.id}`, "DELETE")).status, 204);
+    assert.equal((await send(hostCookie, `${nested}/comments/${ownComment.id}`, "DELETE")).status, 404);
     assert.equal((await send(outsiderCookie, `${nested}/comments`, "POST", { content: "  Nice!  " })).status, 201);
     assert.equal((await send(outsiderCookie, `${nested}/comments`, "POST", { content: "  " })).status, 400);
     assert.equal((await send(outsiderCookie, `/${secondOutingId}/memories/${row.id}/comments`, "POST", { content: "Wrong" })).status, 404);
@@ -107,6 +114,16 @@ test("Memory eligibility, comments/reactions, parent visibility and deleted iden
     assert.equal((await prisma.memoryReaction.count({ where: { memoryId: Number(row.id) } })), 1);
     assert.equal((await send(hostCookie, `${nested}/reaction`, "PUT")).status, 200);
     assert.equal((await send(hostCookie, `${nested}/reaction`, "DELETE")).status, 200);
+    const disposable = await (await send(hostCookie, undefined, "POST", { note: "To be removed" })).json();
+    const disposablePath = `/${outingId}/memories/${disposable.id}`;
+    assert.equal((await send(outsiderCookie, `${disposablePath}/comments`, "POST", { content: "Dependent" })).status, 201);
+    assert.equal((await send(outsiderCookie, `${disposablePath}/reaction`, "PUT")).status, 200);
+    assert.equal((await send(outsiderCookie, disposablePath, "DELETE")).status, 403);
+    assert.equal((await send(hostCookie, `/${secondOutingId}/memories/${disposable.id}`, "DELETE")).status, 404);
+    assert.equal((await send(hostCookie, disposablePath, "DELETE")).status, 204);
+    assert.equal((await send(hostCookie, disposablePath, "DELETE")).status, 404);
+    assert.equal((await prisma.memoryComment.count({ where: { memoryId: Number(disposable.id) } })), 0);
+    assert.equal((await prisma.memoryReaction.count({ where: { memoryId: Number(disposable.id) } })), 0);
     const admin = await prisma.administrator.findFirst({ where: { isAbsolute: true }, select: { userId: true } });
     assert.ok(admin, "isolated DB needs absolute admin to mark deleted accounts");
     await prisma.user.update({ where: { userId: attended.userId }, data: {

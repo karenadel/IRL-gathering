@@ -53,7 +53,9 @@ test("numeric year and interest IDs reject invalid input", () => {
 
 test("signup requires valid gender and contact values", () => {
   assert.equal(genderFrom("female"), "female");
+  assert.equal(genderFrom("male"), "male");
   assert.throws(() => genderFrom(undefined));
+  assert.throws(() => genderFrom("prefer_not_to_say"));
   assert.equal(contactFrom("+201000000099"), "+201000000099");
   assert.throws(() => contactFrom(""));
 });

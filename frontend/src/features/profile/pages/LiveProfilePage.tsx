@@ -12,7 +12,7 @@ import {
   LoadingState,
 } from "../../../shared/components/PageState";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
-import { getOwnProfile, updateOwnProfile } from "../api/profile.api";
+import { deleteOwnPhoto, getOwnProfile, updateOwnProfile, uploadOwnPhoto } from "../api/profile.api";
 import type {
   OwnProfile,
   OwnProfileUpdate,
@@ -145,6 +145,28 @@ function LiveProfilePage() {
     }
   }
 
+  async function handleUploadPhoto(file: File) {
+    try {
+      const profilePhotoUrl = await uploadOwnPhoto(file);
+      setProfile((current) => current && { ...current, profilePhotoUrl });
+      await refreshUser();
+      setNotice("Your photo has been updated.");
+    } catch (error) {
+      throw new Error(getApiError(error).message, { cause: error });
+    }
+  }
+
+  async function handleRemovePhoto() {
+    try {
+      await deleteOwnPhoto();
+      setProfile((current) => current && { ...current, profilePhotoUrl: null });
+      await refreshUser();
+      setNotice("Your photo has been removed.");
+    } catch (error) {
+      throw new Error(getApiError(error).message, { cause: error });
+    }
+  }
+
   async function handleSignOut() {
     if (isSigningOut) return;
     setIsSigningOut(true);
@@ -215,6 +237,8 @@ function LiveProfilePage() {
       </>}
       onDismissNotice={() => setNotice(null)}
       onSave={handleSave}
+      onUploadPhoto={handleUploadPhoto}
+      onRemovePhoto={handleRemovePhoto}
       onSignOut={() => void handleSignOut()}
       isSigningOut={isSigningOut}
     />

@@ -95,19 +95,9 @@ function InterestsOnboardingPage() {
     if (load.status !== "ready") return;
 
     setError(null);
-
-    const pool = load.list.filter(
-      (interest) => !selected.includes(interest.id)
-    );
-
-    const picks = [...pool]
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 3);
-
-    setSelected((prev) => [
-      ...prev,
-      ...picks.map((pick) => pick.id),
-    ]);
+    const pool = load.list.filter((i) => i.isActive && !selected.includes(i.id));
+    const picks = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+    setSelected((prev) => [...prev, ...picks.map((p) => p.id)]);
   }
 
   async function handleContinue() {
@@ -265,7 +255,7 @@ function InterestsOnboardingPage() {
                                 onClick={() =>
                                   toggle(interest.id)
                                 }
-                                disabled={busy}
+                                disabled={busy || (!interest.isActive && !on)}
                               >
                                 <span
                                   className="fun-chip__emoji"
@@ -275,6 +265,7 @@ function InterestsOnboardingPage() {
                                 </span>
 
                                 {interest.name}
+                                {!interest.isActive && " (inactive)"}
 
                                 {on && (
                                   <span

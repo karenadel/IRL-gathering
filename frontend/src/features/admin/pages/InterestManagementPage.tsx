@@ -6,10 +6,7 @@ import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Modal from "../components/Modal";
 import Notice from "../components/Notice";
 import { StatusBadge } from "../components/StatusBadge";
-import {
-  createAdminInterest,
-  deleteAdminInterest,
-} from "../api/admin.api";
+import { createAdminInterest, setAdminInterestAvailability } from "../api/admin.api";
 import useInterests from "../hooks/useInterests";
 import type { AdminInterest } from "../types/admin.types";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
@@ -39,8 +36,8 @@ function InterestManagementPage() {
     setDeleting(true);
     setDeleteError(null);
     try {
-      await deleteAdminInterest(deleteTarget.id);
-      setNotice(`${deleteTarget.name} was deleted.`);
+      await setAdminInterestAvailability(deleteTarget.id, !deleteTarget.isActive);
+      setNotice(`${deleteTarget.name} is now ${deleteTarget.isActive ? "inactive" : "active"}.`);
       setDeleteTarget(null);
       setSelectedId(null);
       refetch();
@@ -112,7 +109,7 @@ function InterestManagementPage() {
       minWidth: 190,
       render: (interest) => (
         <span className="admin-table__primary" title={interest.name}>
-          {interest.name}
+          {interest.name}{!interest.isActive && " · Inactive"}
         </span>
       ),
     },
@@ -151,12 +148,10 @@ function InterestManagementPage() {
           >
             View
           </button>
-          {!interest.isCustom && (
-            <button type="button" className="admin-button admin-button--small admin-button--danger"
-              onClick={() => { setDeleteError(null); setDeleteTarget(interest); }}>
-              Delete
+          <button type="button" className="admin-button admin-button--small"
+               onClick={() => { setDeleteError(null); setDeleteTarget(interest); }}>
+               {interest.isActive ? "Deactivate" : "Activate"}
             </button>
-          )}
         </div>
       ),
     },
@@ -299,15 +294,16 @@ function InterestManagementPage() {
 
       {deleteTarget && (
         <ConfirmDialog
-          title={`Delete ${deleteTarget.name}?`}
-          confirmLabel="Delete interest"
-          tone="danger"
+           title={`${deleteTarget.isActive ? "Deactivate" : "Activate"} ${deleteTarget.name}?`}
+           confirmLabel={`${deleteTarget.isActive ? "Deactivate" : "Activate"} interest`}
           isBusy={deleting}
           error={deleteError}
           onClose={() => { if (!deleting) setDeleteTarget(null); }}
           onConfirm={() => void confirmDelete()}
         >
-          <p>Only official interests with no student selections or outing history can be deleted. This cannot be undone.</p>
+           <p>{deleteTarget.isActive
+             ? "New selections and outings cannot use this interest; existing history stays. You can reactivate it later."
+             : "This interest will be available for new selections and outings again."}</p>
         </ConfirmDialog>
       )}
 

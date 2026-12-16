@@ -61,6 +61,12 @@ export function requireRole(...roles: string[]): RequestHandler {
       return;
     }
 
+    if (request.auth.user.role === "organizer" &&
+      request.auth.user.claimedSignupInvitation?.status === "claimed" &&
+      request.auth.user.receivedStaffInvitations.length > 0) {
+      next(new AppError(403, "STAFF_INVITATION_PENDING", "Accept the staff invitation before using role features"));
+      return;
+    }
     if (!roles.includes(request.auth.user.role)) {
       next(new AppError(403, "ROLE_FORBIDDEN", "This action is not allowed for your role"));
       return;

@@ -13,6 +13,7 @@ adminVenuesRouter.get(
   async (request, response) => {
     const venues = await getVenues(request.query.search, {
       searchExactAddress: true,
+      includeInactive: true,
     });
 
     response.status(200).json({
@@ -22,6 +23,7 @@ adminVenuesRouter.get(
         generalArea: venue.generalArea,
         address: venue.address,
         locationLink: venue.locationLink,
+        isActive: venue.isActive,
       })),
     });
   },
@@ -52,12 +54,13 @@ adminVenuesRouter.post(
       generalArea: venue.generalArea,
       address: venue.address,
       locationLink: venue.locationLink,
+      isActive: venue.isActive,
     });
   },
 );
 
-adminVenuesRouter.delete(
-  "/:id",
+adminVenuesRouter.patch(
+  "/:id/availability",
   requireAuth,
   requireRole("administrator"),
   async (request, response) => {
@@ -66,21 +69,21 @@ adminVenuesRouter.delete(
       throw new AppError(400, "VALIDATION_ERROR", "Venue ID must be a positive integer");
     }
     const venueId = Number(id);
-    // Atomic condition prevents deleting a venue already referenced by an outing.
-    // The database FK protects against a concurrent outing insert after the check.
-    const deleted = await prisma.venue.deleteMany({
-      where: { venueId, outings: { none: {} } },
+    const body = request.body as Record<string, unknown> | undefined;
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).length !== 1 || typeof body.isActive !== "boolean") {
+      throw new AppError(400, "VALIDATION_ERROR", "Provide only isActive as a boolean");
+    }
+    const venue = await prisma.venue.update({
+      where: { venueId }, data: { isActive: body.isActive },
     }).catch((error: unknown) => {
-      if (typeof error === "object" && error !== null && "code" in error && error.code === "P2003") {
-        throw new AppError(409, "VENUE_IN_USE", "Venue is used by an outing");
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
+        throw new AppError(404, "VENUE_NOT_FOUND", "Venue not found");
       }
       throw error;
     });
-    if (deleted.count === 0) {
-      const exists = await prisma.venue.findUnique({ where: { venueId }, select: { venueId: true } });
-      if (!exists) throw new AppError(404, "VENUE_NOT_FOUND", "Venue not found");
-      throw new AppError(409, "VENUE_IN_USE", "Venue is used by an outing");
-    }
-    response.status(204).send();
+    response.json({ id: String(venue.venueId), name: venue.venueName, generalArea: venue.generalArea,
+      address: venue.address, locationLink: venue.locationLink, createdAt: venue.createdAt,
+      isActive: venue.isActive });
   },
 );

@@ -728,7 +728,7 @@ export async function createOuting(
 ) {
   const interest = await prisma.interest.findUnique({
     where: { interestId: input.interestId },
-    select: { interestId: true },
+    select: { interestId: true, isActive: true },
   });
 
   if (!interest) {
@@ -738,10 +738,11 @@ export async function createOuting(
       "The selected interest does not exist",
     );
   }
+  if (!interest.isActive) throw new AppError(409, "INTEREST_UNAVAILABLE", "Interest is inactive");
 
   const venue = await prisma.venue.findUnique({
     where: { venueId: input.venueId },
-    select: { venueId: true },
+    select: { venueId: true, isActive: true },
   });
 
   if (!venue) {
@@ -751,6 +752,7 @@ export async function createOuting(
       "The selected venue does not exist",
     );
   }
+  if (!venue.isActive) throw new AppError(409, "VENUE_UNAVAILABLE", "Venue is inactive");
 
   const outing = await prisma.outing.create({
     data: {
@@ -955,6 +957,8 @@ async function managedOutingFrom(outingId: number, hostStudentId: number) {
     select: {
       outingId: true,
       hostStudentId: true,
+      interestId: true,
+      venueId: true,
       status: true,
       startAt: true,
       endAt: true,
@@ -1069,7 +1073,7 @@ export async function updateOuting(
   if (input.interestId !== undefined) {
     const interest = await prisma.interest.findUnique({
       where: { interestId: input.interestId },
-      select: { interestId: true },
+      select: { interestId: true, isActive: true },
     });
     if (!interest) {
       throw new AppError(
@@ -1078,12 +1082,15 @@ export async function updateOuting(
         "The selected interest does not exist",
       );
     }
+    if (!interest.isActive && input.interestId !== outing.interestId) {
+      throw new AppError(409, "INTEREST_UNAVAILABLE", "Interest is inactive");
+    }
   }
 
   if (input.venueId !== undefined) {
     const venue = await prisma.venue.findUnique({
       where: { venueId: input.venueId },
-      select: { venueId: true },
+      select: { venueId: true, isActive: true },
     });
     if (!venue) {
       throw new AppError(
@@ -1091,6 +1098,9 @@ export async function updateOuting(
         "UNKNOWN_VENUE",
         "The selected venue does not exist",
       );
+    }
+    if (!venue.isActive && input.venueId !== outing.venueId) {
+      throw new AppError(409, "VENUE_UNAVAILABLE", "Venue is inactive");
     }
   }
 

@@ -42,6 +42,9 @@ export interface AccountDetail {
   gender: StaffGender;
   role: UserRole;
   accountState: AccountState;
+  deactivationReason: string | null;
+  deactivatedAt: string | null;
+  deactivatedByAdminId: string | null;
   createdAt: string;
   emailVerifiedAt: string | null;
   deletedByAdminId: string | null;
@@ -227,6 +230,7 @@ export interface AdminInterest {
   category: string | null;
   isCustom: boolean;
   canDelete: boolean;
+  isActive: boolean;
 }
 
 /** Venue as returned by the administrator venue endpoints. */
@@ -236,6 +240,7 @@ export interface AdminVenue {
   generalArea: string | null;
   address: string;
   locationLink: string | null;
+  isActive: boolean;
   createdByStudentId?: string | null;
   createdByAdminId?: string | null;
   createdAt?: string | null;

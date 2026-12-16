@@ -76,6 +76,10 @@ function EditProfileModal({
         "Enter a valid phone number, for example +201012345678.";
     }
 
+    if (values.gender !== "male" && values.gender !== "female") {
+      problems.gender = "Select a gender.";
+    }
+
     setErrors(problems);
 
     return Object.keys(problems).length === 0;
@@ -189,6 +193,11 @@ function EditProfileModal({
               aria-invalid={Boolean(errors.gender)}
               disabled={isSaving}
             >
+              {values.gender !== "male" && values.gender !== "female" && (
+                <option value={values.gender} disabled>
+                  Select a gender
+                </option>
+              )}
               {GENDER_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}

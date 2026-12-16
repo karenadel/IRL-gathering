@@ -5,7 +5,7 @@ import type { Interest } from "../types/outing.types";
 export const getInterests = async (): Promise<Interest[]> => {
   const interests = await getSharedInterests();
 
-  return interests.map((interest) => ({
+  return interests.filter((interest) => interest.isActive).map((interest) => ({
     id: String(interest.id),
     name: interest.name,
     category: interest.category,

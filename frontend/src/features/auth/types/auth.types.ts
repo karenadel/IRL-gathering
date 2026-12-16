@@ -16,6 +16,7 @@ export type ModeratorApprovalStatus = "pending" | "approved" | "rejected";
 export interface CurrentUser {
   id: string;
   fullName: string;
+  profilePhotoUrl: string | null;
   email: string;
   role: UserRole;
   accountState: AccountState;

@@ -10,24 +10,26 @@ const errorResponse = (description: string) => ({
 export const catalogOpenApiSchemas = {
   Interest: {
     type: "object",
-    required: ["id", "name", "category", "isCustom", "canDelete"],
+    required: ["id", "name", "category", "isCustom", "canDelete", "isActive"],
     properties: {
       id: { type: "string" },
       name: { type: "string" },
       category: { type: "string", nullable: true },
       isCustom: { type: "boolean" },
       canDelete: { type: "boolean" },
+      isActive: { type: "boolean", description: "False entries are kept for history, but unavailable for new selections" },
     },
   },
   Venue: {
     type: "object",
-    required: ["id", "name", "generalArea", "address", "locationLink"],
+    required: ["id", "name", "generalArea", "address", "locationLink", "isActive"],
     properties: {
       id: { type: "string" },
       name: { type: "string" },
       generalArea: { type: "string", nullable: true },
       address: { type: "string" },
       locationLink: { type: "string", nullable: true },
+      isActive: { type: "boolean" },
     },
   },
   VenueSummary: {
@@ -109,9 +111,8 @@ export const catalogOpenApiPaths = {
   "/api/interests": {
     get: {
       tags: ["Catalog"],
-      summary: "List selectable interests",
-      description:
-        "Returns an object containing the interests array. There is no interest approval status.",
+      summary: "List active interests plus a student's previously selected inactive interests",
+      description: "Returns an object containing the interests array; no approval status. Administrators see all, while students see active and previously selected inactive entries. Inactive entries cannot be newly selected.",
       security: [{ cookieAuth: [] }],
       responses: {
         "200": {
@@ -184,20 +185,21 @@ export const catalogOpenApiPaths = {
       },
     },
   },
-  "/api/admin/interests/{id}": {
-    delete: {
+  "/api/admin/interests/{id}/availability": {
+    patch: {
       tags: ["Catalog"],
-      summary: "Delete an unused official interest",
-      description: "Verified administrator only. Student-created custom interests remain under their creator's control. An interest selected by any student or referenced by any outing cannot be deleted; history is preserved.",
+      summary: "Activate or deactivate any interest",
+      description: "Verified administrator only. Official and student-created custom interests can be hidden from new selections without deleting existing student selections or outings.",
       security: [{ cookieAuth: [] }],
       parameters: [{ in: "path", name: "id", required: true, schema: { type: "integer", minimum: 1 } }],
+      requestBody: { required: true, ...jsonContent({ type: "object", additionalProperties: false,
+        required: ["isActive"], properties: { isActive: { type: "boolean" } } }) },
       responses: {
-        "204": { description: "Official interest deleted" },
-        "400": errorResponse("Invalid interest ID"),
+        "200": { description: "Updated interest", ...jsonContent({ $ref: "#/components/schemas/Interest" }) },
+        "400": errorResponse("Invalid interest ID or body"),
         "401": errorResponse("Authentication required"),
-        "403": errorResponse("Verified administrator required or interest is student-created"),
+        "403": errorResponse("Verified administrator required"),
         "404": errorResponse("Interest not found"),
-        "409": errorResponse("Interest is in use"),
       },
     },
   },
@@ -231,20 +233,21 @@ export const catalogOpenApiPaths = {
     "administrator",
     "#/components/schemas/Venue",
   ),
-  "/api/admin/venues/{id}": {
-    delete: {
+  "/api/admin/venues/{id}/availability": {
+    patch: {
       tags: ["Catalog"],
-      summary: "Delete a venue not used by any outing",
-      description: "Administrator only. Outing history is preserved: a referenced venue cannot be deleted, even if the outing is cancelled or completed.",
+      summary: "Activate or deactivate a venue",
+      description: "Administrator only. Existing outings retain the venue, but new outings cannot use an inactive venue.",
       security: [{ cookieAuth: [] }],
       parameters: [{ in: "path", name: "id", required: true, schema: { type: "integer", minimum: 1 } }],
+      requestBody: { required: true, ...jsonContent({ type: "object", additionalProperties: false,
+        required: ["isActive"], properties: { isActive: { type: "boolean" } } }) },
       responses: {
-        "204": { description: "Venue deleted" },
-        "400": errorResponse("Invalid venue ID"),
+        "200": { description: "Updated venue", ...jsonContent({ $ref: "#/components/schemas/Venue" }) },
+        "400": errorResponse("Invalid venue ID or body"),
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Administrator required"),
         "404": errorResponse("Venue not found"),
-        "409": errorResponse("Venue is used by an outing"),
       },
     },
   },

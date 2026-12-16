@@ -10,6 +10,7 @@ import type { Organization } from "../../organizer/types/organization.types";
 export interface OwnProfile {
   id: string;
   fullName: string;
+  profilePhotoUrl: string | null;
   email: string;
   role: UserRole;
   gender: Gender;

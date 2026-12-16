@@ -37,7 +37,7 @@ function OrganizerLayout() {
             aria-label="Go to your profile"
             title="Your profile"
           >
-            <ProfileAvatar name={user?.fullName} />
+            <ProfileAvatar name={user?.fullName} imageUrl={user?.profilePhotoUrl} />
           </Link>
         </header>
 

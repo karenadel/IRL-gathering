@@ -23,9 +23,13 @@ model User {
   email            String    @unique @db.VarChar(254)
   passwordHash     String    @db.VarChar(255)
   contact          String    @db.VarChar(40)
+  profilePhotoUrl  String?   @db.Text
   gender           String    @db.VarChar(20)
   role             String    @db.VarChar(20)
   accountState     String    @default("active") @db.VarChar(20)
+  deactivationReason String? @db.VarChar(1000)
+  deactivatedAt      DateTime? @db.Timestamptz(6)
+  deactivatedByAdminId Int?
   deletedAt        DateTime? @db.Timestamptz(6)
   deletedByAdminId Int?
   emailVerifiedAt  DateTime? @db.Timestamptz(6)
@@ -43,6 +47,8 @@ model User {
 
   receivedStaffInvitations StaffInvitation[] @relation("ReceivedStaffInvitations")
   sentStaffInvitations     StaffInvitation[] @relation("SentStaffInvitations")
+  sentSignupInvitations    StaffSignupInvitation[] @relation("StaffSignupInviter")
+  claimedSignupInvitation StaffSignupInvitation? @relation("StaffSignupClaim")
 
   managedInterests     Interest[]        @relation("ManagedInterests")
   blocksMade           UserBlock[]       @relation("Blocker")
@@ -153,6 +159,25 @@ model StaffInvitation {
   @@index([invitedByAdminId])
 }
 
+// Signup links create a normal account first; verified recipients explicitly
+// accept the existing-user staff invitation before gaining staff access.
+model StaffSignupInvitation {
+  invitationId     Int       @id @default(autoincrement())
+  email            String    @db.VarChar(254)
+  proposedRole     String    @db.VarChar(20)
+  invitedByAdminId Int
+  tokenHash        String    @unique @db.Char(64)
+  status           String    @default("pending") @db.VarChar(20)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+  claimedAt        DateTime? @db.Timestamptz(6)
+  claimedUserId    Int?      @unique
+
+  invitedByAdmin User  @relation("StaffSignupInviter", fields: [invitedByAdminId], references: [userId])
+  claimedUser    User? @relation("StaffSignupClaim", fields: [claimedUserId], references: [userId])
+
+  @@index([email, status])
+}
+
 // -------------------- Authentication persistence --------------------
 
 model Session {
@@ -201,12 +226,13 @@ model PasswordReset {
 
 // -------------------- Interests --------------------
 
-// No interest-approval state (D-004): every interest in this table is selectable.
+// No interest-approval queue (D-004); inactive entries remain for historical references.
 model Interest {
   interestId       Int     @id @default(autoincrement())
   interestName     String  @db.VarChar(100)
   interestCategory String? @db.VarChar(100)
   isCustom         Boolean @default(false)
+  isActive         Boolean @default(true)
 
   createdByStudentId Int?
   createdByAdminId   Int?
@@ -258,6 +284,7 @@ model Venue {
   generalArea  String? @db.VarChar(150)
   address      String  @db.Text
   locationLink String? @db.Text
+  isActive     Boolean @default(true)
 
   createdByStudentId Int?
   createdByAdminId   Int?

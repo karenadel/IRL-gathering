@@ -45,6 +45,7 @@ export const authOpenApiSchemas = {
     required: [
       "id",
       "fullName",
+      "profilePhotoUrl",
       "email",
       "role",
       "accountState",
@@ -57,6 +58,7 @@ export const authOpenApiSchemas = {
     properties: {
       id: { type: "string", example: "45" },
       fullName: { type: "string", example: "Test Student" },
+      profilePhotoUrl: { type: "string", format: "uri", nullable: true, readOnly: true },
       email: { type: "string", format: "email", example: "student@eng-st.cu.edu.eg" },
       role: {
         type: "string",
@@ -111,7 +113,7 @@ export const authOpenApiSchemas = {
       },
       gender: {
         type: "string",
-        enum: ["female", "male", "prefer_not_to_say"],
+        enum: ["female", "male"],
       },
       contact: { type: "string", example: "+201001234567" },
     },

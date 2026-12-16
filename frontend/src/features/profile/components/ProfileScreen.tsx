@@ -31,6 +31,8 @@ interface ProfileScreenProps {
   banner?: ReactNode;
   toolbar?: ReactNode;
   onSave: (update: OwnProfileUpdate) => Promise<ProfileSaveResult>;
+  onUploadPhoto?: (file: File) => Promise<void>;
+  onRemovePhoto?: () => Promise<void>;
   onSignOut?: () => void;
   isSigningOut?: boolean;
 }
@@ -46,6 +48,8 @@ function ProfileScreen({
   banner,
   toolbar,
   onSave,
+  onUploadPhoto,
+  onRemovePhoto,
   onSignOut,
   isSigningOut = false,
 }: ProfileScreenProps) {
@@ -123,6 +127,8 @@ function ProfileScreen({
           role={role}
           preview={preview}
           onEdit={() => setIsEditing(true)}
+          onUploadPhoto={onUploadPhoto}
+          onRemovePhoto={onRemovePhoto}
         />
 
         <div className="profile-grid">

@@ -19,12 +19,18 @@ interestsRouter.get(
     const auth = request.auth as AuthContext;
 
     const interests = await prisma.interest.findMany({
+      // A student can still see names of interests already selected before an
+      // admin deactivated them, without being allowed to select them anew.
+      where: auth.user.role === "administrator" ? {} : {
+        OR: [{ isActive: true }, { studentSelections: { some: { studentId: auth.user.userId } } }],
+      },
       orderBy: { interestName: "asc" },
       select: {
         interestId: true,
         interestName: true,
         interestCategory: true,
         isCustom: true,
+        isActive: true,
         createdByStudentId: true,
       },
     });
@@ -35,6 +41,7 @@ interestsRouter.get(
         name: interest.interestName,
         category: interest.interestCategory,
         isCustom: interest.isCustom,
+        isActive: interest.isActive,
         canDelete:
           interest.isCustom && interest.createdByStudentId === auth.user.userId,
       })),
@@ -109,7 +116,7 @@ interestsRouter.post(
 
 /**
  * Flow:
- * 1. The student selects the custom interest they want to delete.
+  * 1. The student selects the unused custom interest they want to remove.
  * 2. Verify that it is a custom interest created by that student.
  * 3. Check whether it is used by any student or outing.
  * 4. If it is in use, prevent deletion; otherwise, delete it.

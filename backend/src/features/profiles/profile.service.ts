@@ -13,11 +13,12 @@ export function toProfile(user: UserWithIdentity) {
   return {
     id: String(user.userId),
     fullName: user.fullName,
+    profilePhotoUrl: user.profilePhotoUrl,
     email: user.email,
     role: user.role,
     gender: user.gender,
     contact: user.contact,
-    academicYear: user.student?.academicYear ?? null,
+    academicYear: user.role === "student" ? user.student?.academicYear ?? null : null,
   };
 }
 

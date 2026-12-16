@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import ProfileAvatar from "../../../shared/components/ProfileAvatar";
@@ -19,6 +20,8 @@ interface ProfileHeaderProps {
   role: RolePresentation;
   preview: boolean;
   onEdit: () => void;
+  onUploadPhoto?: (file: File) => Promise<void>;
+  onRemovePhoto?: () => Promise<void>;
 }
 
 function ProfileHeader({
@@ -27,7 +30,42 @@ function ProfileHeader({
   role,
   preview,
   onEdit,
+  onUploadPhoto,
+  onRemovePhoto,
 }: ProfileHeaderProps) {
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+
+  async function changePhoto(file: File) {
+    if (!onUploadPhoto) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      setPhotoError("Choose a JPEG, PNG or WebP image under 2 MB.");
+      return;
+    }
+    setPhotoBusy(true);
+    setPhotoError(null);
+    try {
+      await onUploadPhoto(file);
+    } catch (error) {
+      setPhotoError(error instanceof Error ? error.message : "Could not upload photo.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  async function removePhoto() {
+    if (!onRemovePhoto) return;
+    setPhotoBusy(true);
+    setPhotoError(null);
+    try {
+      await onRemovePhoto();
+    } catch (error) {
+      setPhotoError(error instanceof Error ? error.message : "Could not remove photo.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
   return (
     <section className="profile-hero" aria-labelledby="profile-name">
       <div className="profile-hero__aurora" aria-hidden="true">
@@ -41,6 +79,7 @@ function ProfileHeader({
           <div className="profile-portrait__ring">
             <ProfileAvatar
               name={profile.fullName}
+              imageUrl={profile.profilePhotoUrl}
               className="profile-portrait__avatar"
             />
             <span className="profile-portrait__camera" aria-hidden="true">
@@ -48,10 +87,22 @@ function ProfileHeader({
             </span>
           </div>
 
-          <span className="profile-portrait__note">
-            Photo placeholder
-            <small>Uploads are coming soon</small>
-          </span>
+          {onUploadPhoto && <>
+            <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp"
+              aria-label="Choose profile photo" style={{ display: "none" }}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void changePhoto(file);
+                event.target.value = "";
+              }} />
+            <button type="button" className="profile-portrait__photo-action" disabled={photoBusy}
+              onClick={() => photoInput.current?.click()}>
+              {photoBusy ? "Saving…" : profile.profilePhotoUrl ? "Change photo" : "Add photo"}
+            </button>
+            {profile.profilePhotoUrl && <button type="button" className="profile-portrait__photo-action" disabled={photoBusy}
+              onClick={() => void removePhoto()}>Remove photo</button>}
+            {photoError && <span className="profile-portrait__error" role="alert">{photoError}</span>}
+          </>}
         </div>
 
         <div className="profile-hero__identity">
