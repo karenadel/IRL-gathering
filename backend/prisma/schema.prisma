@@ -172,8 +172,8 @@ model StaffSignupInvitation {
   claimedAt        DateTime? @db.Timestamptz(6)
   claimedUserId    Int?      @unique
 
-  invitedByAdmin User  @relation("StaffSignupInviter", fields: [invitedByAdminId], references: [userId])
-  claimedUser    User? @relation("StaffSignupClaim", fields: [claimedUserId], references: [userId])
+  invitedByAdmin User  @relation("StaffSignupInviter", fields: [invitedByAdminId], references: [userId], onDelete: Restrict, onUpdate: NoAction)
+  claimedUser    User? @relation("StaffSignupClaim", fields: [claimedUserId], references: [userId], onDelete: Restrict, onUpdate: NoAction)
 
   @@index([email, status])
 }
