@@ -19,7 +19,7 @@ function positiveIntegerFrom(value: unknown, field: string): number {
     throw new AppError(400, "VALIDATION_ERROR", `${field} must be a positive integer`);
   }
   const number = Number(value);
-  if (!Number.isInteger(number) || number <= 0) {
+  if (!Number.isSafeInteger(number) || number <= 0) {
     throw new AppError(400, "VALIDATION_ERROR", `${field} must be a positive integer`);
   }
   return number;
@@ -102,6 +102,18 @@ export function updateRideInputFrom(value: unknown): UpdateRideInput {
 
 function pageFrom(value: unknown): number {
   return value === undefined ? 1 : positiveIntegerFrom(value, "page");
+}
+
+export function myCarpoolsQueryFrom(query: Record<string, unknown>) {
+  const tab = query.tab ?? "all";
+  if (tab !== "all" && tab !== "offered" && tab !== "joined") {
+    throw new AppError(400, "VALIDATION_ERROR", "tab must be all, offered or joined");
+  }
+  return {
+    tab: tab as "all" | "offered" | "joined",
+    outingId: query.outingId === undefined ? undefined : outingIdFrom(query.outingId),
+    page: pageFrom(query.page),
+  };
 }
 
 export function rideListQueryFrom(query: Record<string, unknown>) {
