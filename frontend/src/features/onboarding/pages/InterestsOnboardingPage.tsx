@@ -4,6 +4,7 @@ import {
   getMyInterestIds,
 } from "../../interests/api/interests.api";
 import type { Interest } from "../../interests/types/interests.types";
+import { interestCategoryEmoji } from "../../interests/utils/interestCategoryEmoji";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { LoadingState } from "../../../shared/components/PageState";
@@ -163,7 +164,7 @@ function InterestsOnboardingPage() {
             <fieldset className="interest-group" key={category}>
               <legend>
                 <span className="fun-cat-emoji" aria-hidden="true">
-                  ✨
+                  {interestCategoryEmoji(category)}
                 </span>
                 {category}
               </legend>
@@ -181,7 +182,7 @@ function InterestsOnboardingPage() {
                       disabled={busy}
                     >
                       <span className="fun-chip__emoji" aria-hidden="true">
-                        {i.isCustom ? "⭐" : "✨"}
+                        {interestCategoryEmoji(i.category)}
                       </span>
                       {i.name}
                       {on && (
