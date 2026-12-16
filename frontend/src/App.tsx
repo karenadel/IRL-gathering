@@ -2,6 +2,7 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import AuthPage from "./features/auth/pages/AuthPage";
+import AuthLayout from "./components/auth/AuthLayout";
 import { useAuth } from "./features/auth/hooks/useAuth";
 import { nextAuthStep } from "./features/auth/utils/nextAuthStep";
 import { accountRestrictionInfo } from "./features/auth/utils/accountRestriction";
@@ -114,6 +115,37 @@ function App() {
       <Route path="/verify-email" element={<VerifyEmailRoute />} />
 
       {/* Onboarding */}
+      <Route element={<AuthLayout />}>
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<AuthPage />} />
+          <Route path="/signup" element={<AuthPage />} />
+          <Route path="/forgot-password" element={<PasswordResetPage />} />
+        </Route>
+
+        {/* Email verification */}
+        <Route
+          path="/verify-email"
+          element={<VerifyEmailRoute />}
+        />
+
+        {/* Dev only: preview auth screens without a backend. Delete when the API is live. */}
+        {import.meta.env.DEV && (
+          <>
+            <Route
+              path="/preview/verify-email"
+              element={<AuthPage previewEmail="you@eng-st.cu.edu.eg" />}
+            />
+            <Route
+              path="/preview/change-password"
+              element={<ChangePasswordPage />}
+            />
+          </>
+        )}
+
+        <Route element={<ProtectedRoute />}>
+          </Route>
+      </Route>
+
       <Route element={<OnboardingRoute />}>
         <Route path="/onboarding/interests" element={<InterestsOnboardingPage />} />
         <Route path="/onboarding/organization" element={<OrganizationSetupPage />} />
@@ -138,6 +170,15 @@ function App() {
           {/* Student previews */}
           <Route path="/student/home" element={<StudentHomePage />} />
           <Route path="/student/outings/create" element={<CreateOutingPage />} />
+      {/* Dev only, delete when the API is live */}
+      {/* Dev only: preview pages without going through authentication/role guards */}
+{import.meta.env.DEV && (
+  <>
+    {/* Onboarding previews */}
+    <Route
+      path="/preview/interests"
+      element={<InterestsOnboardingPage />}
+    />
 
           {/* Organizer preview */}
           <Route path="/preview/organizer" element={<OrganizerLayout />}>
@@ -175,6 +216,77 @@ function App() {
           </Route>
         </>
       )}
+    <Route
+      path="/preview/moderator-rejected"
+      element={<ModeratorRejectedPage />}
+    />
+
+    {/* Profile previews */}
+    <Route
+      path="/preview/profile"
+      element={<ProfilePreviewPage />}
+    />
+
+    {/* Organizer dashboard preview */}
+    <Route path="/preview/organizer" element={<OrganizerLayout />}>
+      <Route
+        index
+        element={<Navigate to="announcements" replace />}
+      />
+
+      <Route
+        path="announcements"
+        element={<MyAnnouncementsPage />}
+      />
+
+      <Route
+        path="announcements/new"
+        element={<AddAnnouncementPage />}
+      />
+
+      <Route
+        path="announcements/:id/edit"
+        element={<EditAnnouncementPage />}
+      />
+
+      <Route
+        path="organization"
+        element={<OrganizationProfilePage />}
+      />
+
+      <Route
+        path="account"
+        element={<Navigate to="/preview/profile" replace />}
+      />
+    </Route>
+
+    {/* Admin dashboard preview */}
+    <Route path="/preview/admin" element={<AdminLayout />}>
+      <Route index element={<Navigate to="overview" replace />} />
+      <Route path="overview" element={<AdminOverviewPage />} />
+      <Route path="accounts" element={<AccountManagementPage />} />
+      <Route path="staff" element={<StaffManagementPage />} />
+      <Route path="reports" element={<ReportsModerationPage />} />
+      <Route path="interests" element={<InterestManagementPage />} />
+      <Route path="venues" element={<VenueManagementPage />} />
+      <Route path="quests" element={<QuestsBadgesPage />} />
+      <Route path="quests/badges" element={<QuestsBadgesPage />} />
+      <Route path="statistics" element={<StatisticsPage />} />
+    </Route>
+
+    {/* Moderator dashboard preview */}
+    <Route path="/preview/moderator" element={<ModeratorLayout />}>
+      <Route index element={<Navigate to="overview" replace />} />
+      <Route path="overview" element={<ModeratorOverviewPage />} />
+      <Route path="venues" element={<ModeratorVenueManagementPage />} />
+      <Route path="announcements" element={<ModeratorAnnouncementReviewPage />}/>
+      <Route path="outings" element={<ModeratorOutingModerationPage />} />
+      <Route path="reports" element={<ModeratorReportsModerationPage />} />
+      <Route path="sanctions" element={<ModeratorAccountSanctionsPage />} />
+    </Route>
+  </>
+)}
+      {/* Pages available only to authenticated, verified users */}
 
       {/* Authenticated routes */}
       <Route element={<ProtectedRoute />}>
