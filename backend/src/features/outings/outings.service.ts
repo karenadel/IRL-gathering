@@ -1,3 +1,4 @@
+
 import type { Prisma } from "../../../generated/prisma/client";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
@@ -114,9 +115,9 @@ function outingDetailsDto(
     status: outing.status,
     ...(viewerContext
       ? {
-          isHost: viewerContext.isHost,
-          myJoinStatus: viewerContext.myJoinStatus,
-        }
+        isHost: viewerContext.isHost,
+        myJoinStatus: viewerContext.myJoinStatus,
+      }
       : {}),
     host: {
       id: String(outing.host.user.userId),
@@ -164,6 +165,88 @@ function discoveryOrderBy(
     default:
       return [{ startAt: "asc" }, { outingId: "asc" }];
   }
+}
+
+export async function listPublicOutings() {
+  const outings = await prisma.outing.findMany({
+    where: {
+      status: "open",
+      removedAt: null,
+      startAt: { gt: new Date() },
+      audienceGender: "all",
+      minAcademicYear: null,
+      maxAcademicYear: null,
+      host: {
+        user: {
+          deletedAt: null,
+          accountState: "active",
+        },
+      },
+    },
+    orderBy: [{ startAt: "asc" }, { outingId: "asc" }],
+    take: 6,
+    select: {
+      title: true,
+      imageUrl: true,
+      startAt: true,
+      budgetPerPerson: true,
+      capacity: true,
+      host: {
+        select: {
+          user: {
+            select: {
+              fullName: true,
+            },
+          },
+        },
+      },
+      interest: {
+        select: {
+          interestName: true,
+          interestCategory: true,
+        },
+      },
+      venue: {
+        select: {
+          venueName: true,
+          generalArea: true,
+        },
+      },
+      _count: {
+        select: {
+          participations: {
+            where: {
+              joinStatus: "accepted",
+            },
+          },
+        },
+      },
+    },
+  });
+
+  return {
+    outings: outings.map((outing) => ({
+      title: outing.title,
+      imageUrl: outing.imageUrl,
+      startAt: outing.startAt,
+      budgetPerPerson: outing.budgetPerPerson?.toString() ?? null,
+      availablePlaces: Math.max(
+        0,
+        outing.capacity - outing._count.participations,
+      ),
+      host: {
+        name: outing.host.user.fullName,
+      },
+      interest: {
+        name: outing.interest.interestName,
+        category: outing.interest.interestCategory,
+      },
+      venue: {
+        name: outing.venue.venueName,
+        generalArea: outing.venue.generalArea,
+      },
+    })),
+  };
 }
 
 export async function discoverOutings(
@@ -246,66 +329,66 @@ export async function discoverOutings(
     ...(query.interestId !== undefined ? { interestId: query.interestId } : {}),
     ...(query.category
       ? {
-          interest: {
-            interestCategory: {
-              equals: query.category,
-              mode: "insensitive",
-            },
+        interest: {
+          interestCategory: {
+            equals: query.category,
+            mode: "insensitive",
           },
-        }
+        },
+      }
       : {}),
     ...(query.venueId !== undefined ? { venueId: query.venueId } : {}),
     ...(query.area
       ? {
-          venue: {
-            generalArea: {
-              contains: query.area,
-              mode: "insensitive",
-            },
+        venue: {
+          generalArea: {
+            contains: query.area,
+            mode: "insensitive",
           },
-        }
+        },
+      }
       : {}),
     ...(query.search
       ? {
-          OR: [
-            {
-              title: {
+        OR: [
+          {
+            title: {
+              contains: query.search,
+              mode: "insensitive",
+            },
+          },
+          {
+            description: {
+              contains: query.search,
+              mode: "insensitive",
+            },
+          },
+          {
+            interest: {
+              interestName: {
                 contains: query.search,
                 mode: "insensitive",
               },
             },
-            {
-              description: {
+          },
+          {
+            interest: {
+              interestCategory: {
                 contains: query.search,
                 mode: "insensitive",
               },
             },
-            {
-              interest: {
-                interestName: {
-                  contains: query.search,
-                  mode: "insensitive",
-                },
+          },
+          {
+            venue: {
+              venueName: {
+                contains: query.search,
+                mode: "insensitive",
               },
             },
-            {
-              interest: {
-                interestCategory: {
-                  contains: query.search,
-                  mode: "insensitive",
-                },
-              },
-            },
-            {
-              venue: {
-                venueName: {
-                  contains: query.search,
-                  mode: "insensitive",
-                },
-              },
-            },
-          ],
-        }
+          },
+        ],
+      }
       : {}),
     host: {
       user: {
@@ -495,11 +578,11 @@ export async function recommendOutings(
     },
     ...(student.budgetPreference !== null
       ? {
-          OR: [
-            { budgetPerPerson: null },
-            { budgetPerPerson: { lte: student.budgetPreference } },
-          ],
-        }
+        OR: [
+          { budgetPerPerson: null },
+          { budgetPerPerson: { lte: student.budgetPreference } },
+        ],
+      }
       : {}),
     host: {
       user: {
@@ -711,47 +794,47 @@ export function visibleOutingWhere(auth: AuthContext): Prisma.OutingWhereInput {
   }
 
   return {
-      host: { user: { deletedAt: null } },
-      OR: [
-        { hostStudentId: auth.user.userId },
-        {
-          hostStudentId: { not: auth.user.userId },
-          host: {
-            user: {
-              blocksMade: {
-                none: {
-                  blockedUserId: auth.user.userId,
-                },
+    host: { user: { deletedAt: null } },
+    OR: [
+      { hostStudentId: auth.user.userId },
+      {
+        hostStudentId: { not: auth.user.userId },
+        host: {
+          user: {
+            blocksMade: {
+              none: {
+                blockedUserId: auth.user.userId,
               },
-              blocksReceived: {
-                none: {
-                  blockingUserId: auth.user.userId,
-                },
+            },
+            blocksReceived: {
+              none: {
+                blockingUserId: auth.user.userId,
               },
             },
           },
-          AND: [
-            {
-              OR: [
-                { audienceGender: "all" },
-                { audienceGender: auth.user.gender },
-              ],
-            },
-            {
-              OR: [
-                { minAcademicYear: null },
-                { minAcademicYear: { lte: student.academicYear } },
-              ],
-            },
-            {
-              OR: [
-                { maxAcademicYear: null },
-                { maxAcademicYear: { gte: student.academicYear } },
-              ],
-            },
-          ],
         },
-      ],
+        AND: [
+          {
+            OR: [
+              { audienceGender: "all" },
+              { audienceGender: auth.user.gender },
+            ],
+          },
+          {
+            OR: [
+              { minAcademicYear: null },
+              { minAcademicYear: { lte: student.academicYear } },
+            ],
+          },
+          {
+            OR: [
+              { maxAcademicYear: null },
+              { maxAcademicYear: { gte: student.academicYear } },
+            ],
+          },
+        ],
+      },
+    ],
   };
 }
 
@@ -938,8 +1021,8 @@ export async function updateOuting(
   }
   if (endAt <= startAt) {
     throw new AppError(
-      409,
-      "OUTING_TIME_CONFLICT",
+      400,
+      "VALIDATION_ERROR",
       "End time must be after start time",
     );
   }
@@ -1044,11 +1127,11 @@ export async function updateOuting(
     }),
     ...(startTimeChanged
       ? [
-          prisma.savedOuting.updateMany({
-            where: { outingId },
-            data: { reminderSentAt: null },
-          }),
-        ]
+        prisma.savedOuting.updateMany({
+          where: { outingId },
+          data: { reminderSentAt: null },
+        }),
+      ]
       : []),
   ]);
 
