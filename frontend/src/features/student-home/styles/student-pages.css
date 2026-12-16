@@ -1,0 +1,497 @@
+/* =========================================================
+   SHARED STUDENT WORKSPACE PAGES
+   Used by announcements, saved hub, memories and quests.
+   Keeps the playful "campus scrapbook" look in one place.
+========================================================= */
+
+.student-shell-layout {
+  --sp-ink: #2b1524;
+  --sp-muted: #76636f;
+  --sp-cream: #fbf7ef;
+  --sp-line: rgba(67, 20, 44, 0.1);
+  --sp-sun: #f6cf72;
+  --sp-sun-soft: #fff2cc;
+  --sp-mint: #bfe3d0;
+  --sp-mint-soft: #e8f6ee;
+  --sp-sky: #cfe0ff;
+  --sp-sky-soft: #edf3ff;
+  --sp-peach: #f7d8bf;
+  --sp-peach-soft: #fcefe3;
+  --sp-lilac: #d9c8ee;
+  --sp-lilac-soft: #f2ebfa;
+  --sp-pink-soft: #fbe6ef;
+  background: var(--sp-cream);
+}
+
+.student-shell-main {
+  padding: 30px 32px 56px;
+  background:
+    radial-gradient(circle at 92% 2%, rgba(246, 207, 114, 0.18), transparent 28%),
+    radial-gradient(circle at 8% 42%, rgba(255, 192, 222, 0.16), transparent 30%),
+    radial-gradient(circle at 70% 100%, rgba(191, 227, 208, 0.16), transparent 30%),
+    var(--sp-cream, #fbf7ef);
+}
+
+.student-shell-page {
+  width: min(100%, 1240px);
+  margin: 0 auto;
+  color: var(--sp-ink, #2b1524);
+}
+
+.sp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--berry-700);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.sp-title {
+  margin: 10px 0 12px;
+  color: var(--plum-900);
+  font-family: var(--font-display);
+  font-size: clamp(36px, 4.2vw, 56px);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -1.8px;
+}
+
+.sp-title em {
+  color: var(--berry-700);
+  font-weight: 400;
+}
+
+.sp-subtitle {
+  max-width: 620px;
+  margin: 0;
+  color: var(--sp-muted, #76636f);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.sp-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 34px 36px;
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at 88% 14%, rgba(255, 255, 255, 0.5), transparent 23%),
+    linear-gradient(120deg, #fff3d2 0%, #ffe5ef 48%, #e9e0fa 100%);
+  border: 1px solid rgba(67, 20, 44, 0.08);
+  box-shadow: 0 16px 38px rgba(67, 20, 44, 0.08);
+}
+
+.sp-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgba(67, 20, 44, 0.14) 1px, transparent 1px);
+  background-size: 16px 16px;
+  opacity: 0.35;
+  mask-image: linear-gradient(110deg, transparent 35%, black 100%);
+}
+
+.sp-hero__sun {
+  position: absolute;
+  top: -74px;
+  right: -54px;
+  z-index: -1;
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #ffd978, #ffb0c9);
+  opacity: 0.55;
+  filter: blur(2px);
+}
+
+.sp-hero--dark {
+  color: var(--cream-50);
+  background:
+    radial-gradient(circle at 86% 12%, rgba(216, 101, 150, 0.42), transparent 34%),
+    radial-gradient(circle at 100% 100%, rgba(201, 181, 224, 0.24), transparent 36%),
+    linear-gradient(118deg, var(--plum-950), var(--plum-700) 72%, var(--berry-700));
+  border-color: transparent;
+  box-shadow: 0 18px 42px rgba(37, 17, 30, 0.16);
+}
+
+.sp-hero--dark::after {
+  background-image: radial-gradient(rgba(255, 244, 222, 0.3) 1px, transparent 1px);
+  opacity: 0.28;
+}
+
+.sp-hero--dark .sp-eyebrow {
+  color: var(--pink-300);
+}
+
+.sp-hero--dark .sp-title {
+  color: var(--cream-50);
+}
+
+.sp-hero--dark .sp-title em {
+  color: var(--pink-300);
+}
+
+.sp-hero--dark .sp-subtitle {
+  color: rgba(255, 244, 222, 0.76);
+}
+
+.sp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.sp-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.sp-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.sp-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sp-button--primary {
+  background: var(--berry-700);
+  color: var(--cream-50);
+  box-shadow: 0 8px 18px rgba(124, 14, 68, 0.22);
+}
+
+.sp-button--primary:hover:not(:disabled) {
+  background: var(--plum-700);
+}
+
+.sp-button--sun {
+  background: var(--sp-sun, #f6cf72);
+  color: #4a2c08;
+  box-shadow: 0 8px 18px rgba(246, 207, 114, 0.34);
+}
+
+.sp-button--sun:hover:not(:disabled) {
+  background: #ffdc8b;
+}
+
+.sp-button--ghost {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(67, 20, 44, 0.14);
+  color: var(--plum-800);
+}
+
+.sp-button--ghost:hover:not(:disabled) {
+  background: #fff;
+  border-color: rgba(124, 14, 68, 0.3);
+  color: var(--berry-700);
+}
+
+.sp-button--ghost-on-dark {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 244, 222, 0.3);
+  color: var(--cream-50);
+}
+
+.sp-button--ghost-on-dark:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.sp-text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--berry-700);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sp-text-button svg {
+  transition: transform 0.2s ease;
+}
+
+.sp-text-button svg.is-rotated {
+  transform: rotate(180deg);
+}
+
+.sp-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid rgba(67, 20, 44, 0.09);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 6px 16px rgba(67, 20, 44, 0.05);
+}
+
+.sp-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sp-muted, #76636f);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.sp-tab:hover {
+  background: var(--sp-pink-soft, #fbe6ef);
+  color: var(--berry-700);
+}
+
+.sp-tab.is-active {
+  background: var(--plum-900);
+  color: var(--cream-50);
+  box-shadow: 0 6px 14px rgba(40, 20, 33, 0.2);
+}
+
+.sp-tab__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(124, 14, 68, 0.09);
+  color: var(--berry-700);
+  font-size: 10px;
+}
+
+.sp-tab.is-active .sp-tab__count {
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--cream-50);
+}
+
+.sp-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 44px 24px;
+  border: 1px dashed rgba(67, 20, 44, 0.18);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--sp-muted, #76636f);
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.sp-state strong {
+  color: var(--plum-900);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.sp-state__emoji {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 20px;
+  background: linear-gradient(140deg, var(--sp-sun-soft, #fff2cc), var(--sp-pink-soft, #fbe6ef));
+  font-size: 28px;
+  transform: rotate(-4deg);
+}
+
+.sp-state--error {
+  border-style: solid;
+  border-color: #efc4c4;
+  background: #fff6f6;
+  color: #8e3434;
+}
+
+.sp-state--compact {
+  padding: 26px 20px;
+}
+
+.sp-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 18px;
+}
+
+.sp-skeleton {
+  min-height: 250px;
+  border-radius: 24px;
+  background:
+    linear-gradient(
+      100deg,
+      rgba(255, 255, 255, 0) 20%,
+      rgba(255, 255, 255, 0.72) 40%,
+      rgba(255, 255, 255, 0) 60%
+    ),
+    #f2e9e8;
+  background-size: 220% 100%;
+  animation: sp-shimmer 1.3s linear infinite;
+}
+
+.sp-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: sp-spin 0.7s linear infinite;
+}
+
+.sp-section {
+  margin-top: 34px;
+}
+
+.sp-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.sp-section__title {
+  margin: 4px 0 0;
+  color: var(--plum-900);
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.6vw, 32px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.6px;
+}
+
+.sp-section__hint {
+  color: var(--sp-muted, #76636f);
+  font-size: 12px;
+}
+
+.sp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(67, 20, 44, 0.09);
+  color: var(--plum-800);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.sp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--berry-500);
+}
+
+.sp-fade-up {
+  animation: sp-fade-up 0.35s ease both;
+}
+
+@keyframes sp-shimmer {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+@keyframes sp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sp-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sp-pop {
+  0% {
+    transform: scale(0.8);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 760px) {
+  .student-shell-main {
+    padding: 22px 18px 44px;
+  }
+
+  .sp-hero {
+    padding: 26px 22px;
+    border-radius: 24px;
+  }
+
+  .student-shell-page {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-button,
+  .sp-tab,
+  .sp-text-button svg {
+    transition: none;
+  }
+
+  .sp-skeleton,
+  .sp-spinner,
+  .sp-fade-up {
+    animation: none;
+  }
+
+  .sp-button:hover:not(:disabled) {
+    transform: none;
+  }
+}

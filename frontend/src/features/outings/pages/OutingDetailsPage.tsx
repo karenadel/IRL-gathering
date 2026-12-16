@@ -41,6 +41,7 @@ import {
   formatOutingDateRange,
 } from "../utils/outingFormatters";
 import { getOutingCoverSrc, handleOutingImageError } from "../utils/outingMedia";
+import OutingMemoriesSection from "../../memories/components/OutingMemoriesSection";
 
 interface DetailsLocationState {
   fromDiscover?: string;
@@ -744,6 +745,16 @@ function OutingDetailsPage() {
 
                 {/* F. Join Outing / Host Action */}
                 {renderActionSection(outing)}
+
+                {/* F2. Outing Memories (Completed outings) */}
+                {outing.status === "completed" && (
+                  <OutingMemoriesSection
+                    outingId={outing.id}
+                    outingTitle={outing.title}
+                    canAttemptPost={isHost || outing.myJoinStatus === "accepted"}
+                    onToast={setToast}
+                  />
+                )}
 
                 {/* G. Outing Carpool */}
                 <section className="outing-details-section">
