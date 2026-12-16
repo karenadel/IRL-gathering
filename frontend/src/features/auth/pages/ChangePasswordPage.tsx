@@ -116,10 +116,11 @@ function ChangePasswordPage() {
             aria-invalid={Boolean(errors.newPassword) || undefined}
             required
           />
-          {errors.newPassword && (
+          {errors.newPassword ? (
             <p className="auth-error" role="alert">{errors.newPassword}</p>
+          ) : (
+            <p className="auth-hint">Use at least 12 characters.</p>
           )}
-          <p className="auth-hint">Use at least 12 characters.</p>
         </div>
 
         <div className="auth-field">

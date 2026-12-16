@@ -37,9 +37,18 @@ function GuestRoute() {
     }
 
     const pathname = from?.pathname;
+    const isTransientAuthStep =
+      pathname === "/change-password" ||
+      pathname === "/verify-email" ||
+      pathname === "/awaiting-approval" ||
+      pathname === "/moderator-rejected" ||
+      pathname?.startsWith("/onboarding");
 
     const target =
-      pathname && pathname.startsWith("/") && !pathname.startsWith("//")
+      pathname &&
+      pathname.startsWith("/") &&
+      !pathname.startsWith("//") &&
+      !isTransientAuthStep
         ? `${pathname}${from?.search ?? ""}${from?.hash ?? ""}`
         : "/";
 

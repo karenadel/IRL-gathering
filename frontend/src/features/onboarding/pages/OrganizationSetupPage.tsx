@@ -3,12 +3,10 @@ import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { createOrganizationProfile } from "../api/onboarding.api";
 import { uploadOrganizationLogo } from "../../organizer/api/organization.api";
-import FormField from "../components/FormField";
-import OnboardingLayout from "../components/OnboardingLayout";
+import { AuthScene } from "../../../components/auth/AuthLayout";
 import { ORGANIZATION_TYPES } from "../config/organizationTypes";
 import { useFinishStep } from "../hooks/useFinishStep";
 import type { OrganizationType } from "../types/onboarding.types";
-import "../../auth/components/AuthForm.css";
 import "./OnboardingPages.css";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -147,36 +145,50 @@ function OrganizationSetupPage() {
   }
 
   return (
-    <OnboardingLayout
-      title="Set up your organization."
-      intro="This is what students see on your events and offers. You can edit it later."
-    >
+    <>
+      <AuthScene
+        mode="signup"
+        promo={{
+          title: "Set up your organization.",
+          body: "This is what students see on your events and offers. You can edit it later.",
+        }}
+      />
+
+      <h1 className="auth-title">Your organization.</h1>
+      <p className="auth-lead">
+        Add your public details so students know who’s hosting.
+      </p>
+
       <form onSubmit={handleSubmit} noValidate>
         <div className="logo-picker">
           <div className="logo-picker__preview" aria-hidden="true">
             {logo ? <img src={logo.url} alt="" /> : (name.trim()[0] ?? "?").toUpperCase()}
           </div>
-          <div>
+          <div className="logo-picker__meta">
             <div className="logo-picker__actions">
               <button
                 type="button"
-                className="form-secondary"
+                className="auth-btn auth-btn--ghost logo-picker__btn"
                 onClick={() => fileRef.current?.click()}
               >
                 {logo ? "Change logo" : "Upload logo"}
               </button>
               {logo && (
-                <button type="button" className="link" onClick={() => replaceLogo(null)}>
+                <button
+                  type="button"
+                  className="auth-link"
+                  onClick={() => replaceLogo(null)}
+                >
                   Remove
                 </button>
               )}
             </div>
             {errors.logo ? (
-              <p className="form-field__error" role="alert">
+              <p className="auth-error" role="alert">
                 {errors.logo}
               </p>
             ) : (
-              <p className="form-field__hint">
+              <p className="auth-hint">
                 Optional. PNG, JPG or WebP, up to {LOGO_MAX_MB} MB. Square works best.
               </p>
             )}
@@ -191,18 +203,40 @@ function OrganizationSetupPage() {
           />
         </div>
 
-        <fieldset disabled={profileCreated} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-          <FormField id="organizationName" label="Organization name" error={errors.organizationName}>
+        <fieldset
+          disabled={profileCreated}
+          style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+        >
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="organizationName">
+              Organization name
+            </label>
             <input
+              className="auth-input"
               id="organizationName"
               name="organizationName"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              aria-invalid={Boolean(errors.organizationName) || undefined}
             />
-          </FormField>
+            {errors.organizationName && (
+              <p className="auth-error" role="alert">
+                {errors.organizationName}
+              </p>
+            )}
+          </div>
 
-          <FormField id="organizationType" label="Organization type" error={errors.organizationType}>
-            <select id="organizationType" name="organizationType" defaultValue="">
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="organizationType">
+              Organization type
+            </label>
+            <select
+              className="auth-input"
+              id="organizationType"
+              name="organizationType"
+              defaultValue=""
+              aria-invalid={Boolean(errors.organizationType) || undefined}
+            >
               <option value="" disabled>
                 Select
               </option>
@@ -212,16 +246,39 @@ function OrganizationSetupPage() {
                 </option>
               ))}
             </select>
-          </FormField>
+            {errors.organizationType && (
+              <p className="auth-error" role="alert">
+                {errors.organizationType}
+              </p>
+            )}
+          </div>
 
-          <FormField id="description" label="Description" error={errors.description}>
-            <textarea id="description" name="description" rows={4} />
-          </FormField>
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="description">
+              Description
+            </label>
+            <textarea
+              className="auth-input"
+              id="description"
+              name="description"
+              rows={3}
+              aria-invalid={Boolean(errors.description) || undefined}
+            />
+            {errors.description && (
+              <p className="auth-error" role="alert">
+                {errors.description}
+              </p>
+            )}
+          </div>
 
-          <FormField id="contactPhone" label="Contact phone" error={errors.contactPhone}>
-            <div className="phone-input">
-              <span className="phone-input__prefix">+20</span>
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="contactPhone">
+              Contact phone
+            </label>
+            <div className="auth-phone">
+              <span className="auth-phone__prefix">+20</span>
               <input
+                className="auth-input"
                 id="contactPhone"
                 name="contactPhone"
                 type="tel"
@@ -229,42 +286,68 @@ function OrganizationSetupPage() {
                 autoComplete="tel-national"
                 placeholder="1012345678"
                 maxLength={11}
+                aria-invalid={Boolean(errors.contactPhone) || undefined}
               />
             </div>
-          </FormField>
+            {errors.contactPhone && (
+              <p className="auth-error" role="alert">
+                {errors.contactPhone}
+              </p>
+            )}
+          </div>
 
-          <FormField
-            id="contactEmail"
-            label="Contact email"
-            error={errors.contactEmail}
-            hint="Where students and admins can reach you."
-          >
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="contactEmail">
+              Contact email
+            </label>
             <input
+              className="auth-input"
               id="contactEmail"
               name="contactEmail"
               type="email"
               autoComplete="email"
               defaultValue={user?.email ?? ""}
+              aria-invalid={Boolean(errors.contactEmail) || undefined}
             />
-          </FormField>
+            {errors.contactEmail ? (
+              <p className="auth-error" role="alert">
+                {errors.contactEmail}
+              </p>
+            ) : (
+              <p className="auth-hint">Where students and admins can reach you.</p>
+            )}
+          </div>
         </fieldset>
 
-        <button className="form-submit" type="submit" disabled={busy}>
-          {busy ? "Please wait…" : profileCreated ? (logo ? "Retry logo upload" : "Continue") : "Create organization"}
-        </button>
-        {profileCreated && (
-          <button type="button" className="form-secondary" disabled={busy} onClick={() => void finishStep()}>
-            Continue without logo
+        <div className="auth-stack-actions">
+          <button className="auth-btn" type="submit" disabled={busy}>
+            {busy
+              ? "Please wait…"
+              : profileCreated
+                ? logo
+                  ? "Retry logo upload"
+                  : "Continue"
+                : "Create organization"}
           </button>
-        )}
+          {profileCreated && (
+            <button
+              type="button"
+              className="auth-btn auth-btn--ghost"
+              disabled={busy}
+              onClick={() => void finishStep()}
+            >
+              Continue without logo
+            </button>
+          )}
+        </div>
 
         {message && (
-          <p className="form-message form-message--err" role="alert">
+          <p className="auth-alert" role="alert">
             {message}
           </p>
         )}
       </form>
-    </OnboardingLayout>
+    </>
   );
 }
 

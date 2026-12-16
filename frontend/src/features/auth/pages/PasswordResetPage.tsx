@@ -106,7 +106,21 @@ function PasswordResetPage() {
         );
       }
 
-      setError(apiError.message);
+      const fields = authFieldErrors(apiError);
+      if (Object.keys(fields).length > 0) {
+        setFieldErrors(fields);
+      } else if (
+        apiError.status === 404 ||
+        apiError.code === "NOT_FOUND" ||
+        apiError.code === "EMAIL_NOT_FOUND" ||
+        apiError.code === "ACCOUNT_NOT_FOUND"
+      ) {
+        setFieldErrors({
+          email: apiError.message || "No account exists with this email.",
+        });
+      } else {
+        setError(apiError.message);
+      }
     } finally {
       setBusy(null);
     }
@@ -388,12 +402,13 @@ function PasswordResetPage() {
               aria-invalid={Boolean(fieldErrors.password) || undefined}
               required
             />
-            {fieldErrors.password && (
+            {fieldErrors.password ? (
               <p className="auth-error" role="alert">
                 {fieldErrors.password}
               </p>
+            ) : (
+              <p className="auth-hint">Use at least 12 characters.</p>
             )}
-            <p className="auth-hint">Use at least 12 characters.</p>
           </div>
           <div className="auth-field">
             <label className="auth-label" htmlFor="reset-confirm-password">Confirm new password</label>

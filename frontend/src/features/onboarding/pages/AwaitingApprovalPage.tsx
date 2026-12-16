@@ -4,8 +4,7 @@ import { getCurrentUser } from "../../auth/api/auth.api";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { nextAuthStep } from "../../auth/utils/nextAuthStep";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
-import OnboardingLayout from "../components/OnboardingLayout";
-import "../../auth/components/AuthForm.css";
+import { AuthScene } from "../../../components/auth/AuthLayout";
 import "./OnboardingPages.css";
 
 function AwaitingApprovalPage() {
@@ -40,15 +39,27 @@ function AwaitingApprovalPage() {
   }
 
   return (
-    <OnboardingLayout
-      centered
-      title="Waiting for admin approval."
-      intro="Moderator access is granted by an administrator, so this takes a little longer than other accounts."
-    >
+    <>
+      <AuthScene
+        mode="signup"
+        promo={{
+          title: "Waiting for admin approval.",
+          body: "Moderator access is granted by an administrator, so this takes a little longer than other accounts.",
+        }}
+      />
+
       <div className="await">
-        <div className="await__badge" aria-hidden="true">
-          <span className="await__badge-ring" />
-          <span className="await__badge-icon">⏳</span>
+        <div className="await__header">
+          <div className="await__badge" aria-hidden="true">
+            <span className="await__badge-ring" />
+            <span className="await__badge-icon">⏳</span>
+          </div>
+          <div>
+            <h1 className="auth-title">Application in review.</h1>
+            <p className="auth-lead">
+              We’ll unlock moderator tools as soon as an admin approves your request.
+            </p>
+          </div>
         </div>
 
         <ol className="steps">
@@ -72,32 +83,44 @@ function AwaitingApprovalPage() {
             <span className="steps__marker" aria-hidden="true">3</span>
             <div>
               <strong>Start moderating</strong>
-              <p>Come back and press “Check status” later, or log in again once an administrator has reviewed your request.</p>
+              <p>
+                Come back and press “Check status” later, or log in again once an
+                administrator has reviewed your request.
+              </p>
             </div>
           </li>
         </ol>
 
-        <div className="onb-actions">
-          <button type="button" className="form-secondary" onClick={handleCheck} disabled={checking}>
+        <div className="auth-stack-actions">
+          <button
+            type="button"
+            className="auth-btn"
+            onClick={handleCheck}
+            disabled={checking}
+          >
             {checking ? "Checking…" : "Check status"}
           </button>
-          <button type="button" className="link" onClick={handleLogout}>
+          <button
+            type="button"
+            className="auth-btn auth-btn--ghost"
+            onClick={handleLogout}
+          >
             Log out
           </button>
         </div>
 
         {notice && (
-          <p className="form-message form-message--ok" role="status">
+          <p className="auth-alert auth-alert--ok" role="status">
             {notice}
           </p>
         )}
         {error && (
-          <p className="form-message form-message--err" role="alert">
+          <p className="auth-alert" role="alert">
             {error}
           </p>
         )}
       </div>
-    </OnboardingLayout>
+    </>
   );
 }
 

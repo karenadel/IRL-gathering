@@ -120,6 +120,13 @@ function App() {
           <Route path="/change-password" element={<ChangePasswordPage />} />
         </Route>
 
+        <Route element={<OnboardingRoute />}>
+          <Route path="/onboarding/interests" element={<InterestsOnboardingPage />} />
+          <Route path="/onboarding/organization" element={<OrganizationSetupPage />} />
+          <Route path="/awaiting-approval" element={<AwaitingApprovalPage />} />
+          <Route path="/moderator-rejected" element={<ModeratorRejectedPage />} />
+        </Route>
+
         {/* Dev only: preview auth screens without a backend. Delete when the API is live. */}
         {import.meta.env.DEV && (
           <>
@@ -131,24 +138,17 @@ function App() {
               path="/preview/change-password"
               element={<ChangePasswordPage />}
             />
+            <Route path="/preview/interests" element={<InterestsOnboardingPage />} />
+            <Route path="/preview/organization" element={<OrganizationSetupPage />} />
+            <Route path="/preview/awaiting-approval" element={<AwaitingApprovalPage />} />
+            <Route path="/preview/moderator-rejected" element={<ModeratorRejectedPage />} />
           </>
         )}
-      </Route>
-
-      <Route element={<OnboardingRoute />}>
-        <Route path="/onboarding/interests" element={<InterestsOnboardingPage />} />
-        <Route path="/onboarding/organization" element={<OrganizationSetupPage />} />
-        <Route path="/awaiting-approval" element={<AwaitingApprovalPage />} />
-        <Route path="/moderator-rejected" element={<ModeratorRejectedPage />} />
       </Route>
 
       {/* Development previews */}
       {import.meta.env.DEV && (
         <>
-          <Route path="/preview/interests" element={<InterestsOnboardingPage />} />
-          <Route path="/preview/organization" element={<OrganizationSetupPage />} />
-          <Route path="/preview/awaiting-approval" element={<AwaitingApprovalPage />} />
-          <Route path="/preview/moderator-rejected" element={<ModeratorRejectedPage />} />
           <Route path="/preview/profile" element={<ProfilePreviewPage />} />
 
           {/* Student previews */}
