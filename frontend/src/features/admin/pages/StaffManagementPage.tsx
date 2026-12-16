@@ -24,6 +24,7 @@ import useAdministrators from "../hooks/useAdministrators";
 import {
   activateAdminAccount,
   deactivateAdminAccount,
+  resendStaffInvite,
 } from "../api/admin.api";
 import {
   listStaffInvitations,
@@ -35,7 +36,7 @@ import type {
   ModeratorDecision,
   ModeratorStaff,
   ModeratorStatusFilter,
-  StaffAccount,
+  StaffEditTarget,
 } from "../types/admin.types";
 import { formatAdminDate } from "../utils/formatAdminDate";
 
@@ -75,12 +76,13 @@ function StaffManagementPage() {
   const [invitationsError, setInvitationsError] = useState<string | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [staffFormOpen, setStaffFormOpen] = useState(false);
-  const [editingStaff, setEditingStaff] = useState<StaffAccount | null>(null);
+  const [editingStaff, setEditingStaff] = useState<StaffEditTarget | null>(null);
   const [deactivateTarget, setDeactivateTarget] =
-    useState<AdministratorEntry | null>(null);
+    useState<{ id: string; fullName: string } | null>(null);
   const [deactivateReason, setDeactivateReason] = useState("");
   const [stateBusy, setStateBusy] = useState(false);
   const [stateError, setStateError] = useState<string | null>(null);
+  const [resendingId, setResendingId] = useState<string | null>(null);
 
   const loadInvitations = useCallback(async () => {
     setInvitationsLoading(true);
@@ -117,8 +119,8 @@ function StaffManagementPage() {
     setStaffFormOpen(true);
   }
 
-  function openEditStaff(admin: AdministratorEntry) {
-    setEditingStaff({ ...admin, role: "administrator" });
+  function openEditStaff(target: StaffEditTarget) {
+    setEditingStaff(target);
     setStaffFormOpen(true);
   }
 
@@ -136,6 +138,7 @@ function StaffManagementPage() {
       setDeactivateTarget(null);
       setDeactivateReason("");
       adminDirectory.refetch();
+      refetch();
     } catch (caught) {
       setStateError(getApiError(caught).message);
     } finally {
@@ -143,18 +146,40 @@ function StaffManagementPage() {
     }
   }
 
-  async function activate(admin: AdministratorEntry) {
+  async function activate(target: { id: string; fullName: string }) {
     if (stateBusy) return;
     setStateBusy(true);
     setStateError(null);
     try {
-      await activateAdminAccount(admin.id);
-      setNotice(`${admin.fullName}'s account was reactivated.`);
+      const result = await activateAdminAccount(target.id);
+      setNotice(
+        result.accountState === "active"
+          ? `${target.fullName}'s account was reactivated.`
+          : `${target.fullName}'s account was restored to ${result.accountState} because an active sanction remains.`
+      );
       adminDirectory.refetch();
+      refetch();
     } catch (caught) {
       setNotice(`Couldn't reactivate account: ${getApiError(caught).message}`);
     } finally {
       setStateBusy(false);
+    }
+  }
+
+  async function resendSetupEmail(target: { id: string; fullName: string }) {
+    if (resendingId) return;
+    setResendingId(target.id);
+    try {
+      const result = await resendStaffInvite(target.id);
+      setNotice(
+        result.invitation.status === "sent"
+          ? `Password-setup email sent to ${target.fullName}.`
+          : `The password-setup email to ${target.fullName} could not be delivered. The account is unchanged; try again later.`
+      );
+    } catch (caught) {
+      setNotice(`Couldn't resend setup email: ${getApiError(caught).message}`);
+    } finally {
+      setResendingId(null);
     }
   }
 
@@ -181,6 +206,8 @@ function StaffManagementPage() {
     {
       key: "name",
       header: "Name",
+      width: "20%",
+      minWidth: 160,
       render: (admin) => (
         <span className="admin-table__primary">{admin.fullName}</span>
       ),
@@ -188,6 +215,8 @@ function StaffManagementPage() {
     {
       key: "email",
       header: "Email",
+      width: "24%",
+      minWidth: 200,
       render: (admin) => (
         <span className="admin-table__secondary">{admin.email}</span>
       ),
@@ -195,6 +224,8 @@ function StaffManagementPage() {
     {
       key: "state",
       header: "State",
+      width: "18%",
+      minWidth: 140,
       render: (admin) => (
         <div className="admin-badge-row">
           <AccountStateBadge state={admin.accountState} />
@@ -210,6 +241,8 @@ function StaffManagementPage() {
     {
       key: "created",
       header: "Created",
+      width: "14%",
+      nowrap: true,
       render: (admin) => (
         <span className="admin-table__secondary">
           {formatAdminDate(admin.createdAt)}
@@ -219,6 +252,7 @@ function StaffManagementPage() {
     {
       key: "actions",
       header: "Actions",
+      nowrap: true,
       render: (admin) => {
         const isSelf = admin.id === user?.id;
         const isDeactivated = admin.accountState === "deactivated";
@@ -235,16 +269,40 @@ function StaffManagementPage() {
               type="button"
               className="admin-button admin-button--small"
               disabled={Boolean(admin.deletedAt)}
-              onClick={() => openEditStaff(admin)}
+              onClick={() =>
+                openEditStaff({
+                  id: admin.id,
+                  fullName: admin.fullName,
+                  email: admin.email,
+                  role: "administrator",
+                })
+              }
             >
               Edit
             </button>
+            {!isDeactivated && !admin.deletedAt && (
+              <button
+                type="button"
+                className="admin-button admin-button--small"
+                disabled={stateBusy || resendingId === admin.id}
+                onClick={() =>
+                  void resendSetupEmail({
+                    id: admin.id,
+                    fullName: admin.fullName,
+                  })
+                }
+              >
+                {resendingId === admin.id ? "Sending…" : "Resend email"}
+              </button>
+            )}
             {isDeactivated ? (
               <button
                 type="button"
                 className="admin-button admin-button--small"
                 disabled={stateBusy || Boolean(admin.deletedAt)}
-                onClick={() => void activate(admin)}
+                onClick={() =>
+                  void activate({ id: admin.id, fullName: admin.fullName })
+                }
               >
                 Activate
               </button>
@@ -296,6 +354,8 @@ function StaffManagementPage() {
     {
       key: "email",
       header: "Invitee",
+      width: "25%",
+      minWidth: 190,
       render: (invitation) => (
         <div>
           <span className="admin-table__primary">{invitation.invitedUser.fullName}</span>
@@ -306,6 +366,8 @@ function StaffManagementPage() {
     {
       key: "role",
       header: "Proposed role",
+      width: "18%",
+      minWidth: 140,
       render: (invitation) => (
         <span className="admin-table__secondary">
           {invitation.proposedRole === "administrator" ? "Administrator" : "Moderator"}
@@ -316,6 +378,8 @@ function StaffManagementPage() {
     {
       key: "invitedBy",
       header: "Invited by",
+      width: "15%",
+      minWidth: 130,
       render: (invitation) => (
         <span className="admin-table__secondary">{invitation.invitedBy.fullName}</span>
       ),
@@ -323,6 +387,8 @@ function StaffManagementPage() {
     {
       key: "invitedAt",
       header: "Invited",
+      width: "14%",
+      nowrap: true,
       render: (invitation) => (
         <span className="admin-table__secondary">
           {formatAdminDate(invitation.createdAt)}
@@ -332,6 +398,8 @@ function StaffManagementPage() {
     {
       key: "status",
       header: "Status",
+      width: "10%",
+      nowrap: true,
       render: (invitation) => (
         <span className="admin-table__secondary">{invitation.status}</span>
       ),
@@ -339,6 +407,7 @@ function StaffManagementPage() {
     {
       key: "actions",
       header: "Actions",
+      nowrap: true,
       render: (invitation) => (
         <button
           type="button"
@@ -364,6 +433,8 @@ function StaffManagementPage() {
     {
       key: "name",
       header: "Name",
+      width: "19%",
+      minWidth: 160,
       render: (request) => (
         <span className="admin-table__primary" title={request.fullName}>
           {request.fullName}
@@ -373,6 +444,8 @@ function StaffManagementPage() {
     {
       key: "email",
       header: "Email",
+      width: "22%",
+      minWidth: 200,
       render: (request) => (
         <span className="admin-table__secondary" title={request.email}>
           {request.email}
@@ -382,11 +455,15 @@ function StaffManagementPage() {
     {
       key: "role",
       header: "Role",
+      width: "10%",
+      nowrap: true,
       render: () => <span className="admin-table__role">Moderator</span>,
     },
     {
       key: "status",
       header: "Status",
+      width: "15%",
+      minWidth: 130,
       render: (request) => (
         <div className="admin-badge-row">
           <ApprovalBadge status={request.status} />
@@ -397,6 +474,8 @@ function StaffManagementPage() {
     {
       key: "requested",
       header: "Requested",
+      width: "13%",
+      nowrap: true,
       render: (request) => (
         <span className="admin-table__secondary">
           {formatAdminDate(request.requestedAt)}
@@ -406,17 +485,89 @@ function StaffManagementPage() {
     {
       key: "actions",
       header: "Actions",
-      render: (request) => (
-        <div className="admin-table__actions">
-          <button
-            type="button"
-            className="admin-button admin-button--small"
-            onClick={() => setSelectedId(request.userId)}
-          >
-            Review
-          </button>
-        </div>
-      ),
+      nowrap: true,
+      render: (request) => {
+        const isApproved = request.status === "approved";
+        const isDeactivated = request.accountState === "deactivated";
+        return (
+          <div className="admin-table__actions">
+            <button
+              type="button"
+              className="admin-button admin-button--small"
+              onClick={() => setSelectedId(request.userId)}
+            >
+              Review
+            </button>
+            {isApproved && (
+              <>
+                <button
+                  type="button"
+                  className="admin-button admin-button--small"
+                  disabled={stateBusy}
+                  onClick={() =>
+                    openEditStaff({
+                      id: request.userId,
+                      fullName: request.fullName,
+                      email: request.email,
+                      role: "moderator",
+                    })
+                  }
+                >
+                  Edit
+                </button>
+                {!isDeactivated && (
+                  <button
+                    type="button"
+                    className="admin-button admin-button--small"
+                    disabled={stateBusy || resendingId === request.userId}
+                    onClick={() =>
+                      void resendSetupEmail({
+                        id: request.userId,
+                        fullName: request.fullName,
+                      })
+                    }
+                  >
+                    {resendingId === request.userId
+                      ? "Sending…"
+                      : "Resend email"}
+                  </button>
+                )}
+                {isDeactivated ? (
+                  <button
+                    type="button"
+                    className="admin-button admin-button--small"
+                    disabled={stateBusy}
+                    onClick={() =>
+                      void activate({
+                        id: request.userId,
+                        fullName: request.fullName,
+                      })
+                    }
+                  >
+                    Activate
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="admin-button admin-button--small admin-button--danger"
+                    disabled={stateBusy}
+                    onClick={() => {
+                      setStateError(null);
+                      setDeactivateReason("");
+                      setDeactivateTarget({
+                        id: request.userId,
+                        fullName: request.fullName,
+                      });
+                    }}
+                  >
+                    Deactivate
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
@@ -454,8 +605,8 @@ function StaffManagementPage() {
         }
         description={
           <p>
-            Review moderator applications, inspect administrators and prepare
-            staff invitations.
+            Review moderator applications, manage moderators and administrators,
+            and create in-app staff invitations.
           </p>
         }
         actions={
@@ -545,13 +696,6 @@ function StaffManagementPage() {
                   : "There are no applications with this status."
             }
           />
-
-          <div className="admin-table-footer" />
-
-          <Notice tone="info" title="Approve applications, then manage the account">
-            Approved moderators and administrators can be edited or deactivated
-            on the Administrators tab. Deactivation revokes active sessions.
-          </Notice>
         </>
       ) : tab === "administrators" ? (
         <div className="admin-staff-admin">
@@ -629,54 +773,9 @@ function StaffManagementPage() {
               </button>
             </div>
           )}
-          <Notice tone="info" title="Account lifecycle">
-            Create staff with the button above. Edit a moderator or administrator
-            here, or deactivate an account to revoke its active sessions. The
-            absolute administrator is protected from deactivation.
-          </Notice>
-        </div>      ) : (
+        </div>
+      ) : (
         <div className="admin-staff-admin">
-          <div className="admin-invite-card">
-            <span className="admin-invite-card__eyebrow">
-              Invitation workflow
-            </span>
-            <h2>Move an existing account into a staff role</h2>
-            <p>
-              Invitations keep the person&apos;s current role until they accept.
-              Acceptance switches their active role and requires a fresh login.
-              Pending invitations stay visible here for administrators.
-            </p>
-            <ul className="admin-invite-card__steps">
-              <li>
-                <span>1</span>
-                Invite by email
-              </li>
-              <li>
-                <span>2</span>
-                They accept or decline
-              </li>
-              <li>
-                <span>3</span>
-                Role switches on next login
-              </li>
-            </ul>
-            <div className="admin-preview-actions">
-              <button
-                type="button"
-                className="admin-button admin-button--primary"
-                onClick={() => setInviteOpen(true)}
-              >
-                Invite staff member
-              </button>
-            </div>
-          </div>
-
-          <Notice tone="info" title="Role history is checked on acceptance">
-            Invitations never change a role by themselves. A recipient with
-            historical activity tied to their current role is refused until an
-            administrator reviews it; their account and invitation stay intact.
-          </Notice>
-
           {invitationsError && (
             <Notice tone="error" title="Couldn't load invitations">
               {invitationsError}{" "}
@@ -746,7 +845,7 @@ function StaffManagementPage() {
           onClose={() => setInviteOpen(false)}
           onInvited={() => {
             setInviteOpen(false);
-            setNotice("Invitation sent. It appears in the Invitations tab.");
+            setNotice("Invitation created in-app. It appears in the Invitations tab.");
             void loadInvitations();
           }}
         />
@@ -759,15 +858,22 @@ function StaffManagementPage() {
             setStaffFormOpen(false);
             setEditingStaff(null);
           }}
-          onSaved={(saved, created) => {
+          onSaved={(saved, created, invitationStatus) => {
             setStaffFormOpen(false);
             setEditingStaff(null);
-            setNotice(
-              created
-                ? `${saved.fullName}'s staff account was created and a password-reset email was sent.`
-                : `${saved.fullName}'s staff record was updated.`
-            );
+            if (!created) {
+              setNotice(`${saved.fullName}'s staff record was updated.`);
+            } else if (invitationStatus === "sent") {
+              setNotice(
+                `${saved.fullName}'s staff account was created and a password-setup email was sent.`
+              );
+            } else {
+              setNotice(
+                `${saved.fullName}'s staff account was created, but the password-setup email failed. Use Resend email to try again.`
+              );
+            }
             adminDirectory.refetch();
+            refetch();
           }}
         />
       )}

@@ -63,36 +63,12 @@ function StaffInviteModal({ onClose, onInvited }: StaffInviteModalProps) {
           </button>
           <button type="button" className="admin-button admin-button--primary"
             onClick={() => void submit()} disabled={sending}>
-            {sending ? "Sending…" : "Send invitation"}
+            {sending ? "Creating…" : "Create invitation"}
           </button>
         </>
       }
     >
-      <div className="admin-workflow-ribbon">
-        <span className="admin-workflow-ribbon__step">
-          <span className="admin-workflow-ribbon__dot">1</span>
-          Find an existing account
-        </span>
-        <span className="admin-workflow-ribbon__arrow" aria-hidden="true">→</span>
-        <span className="admin-workflow-ribbon__step">
-          <span className="admin-workflow-ribbon__dot">2</span>
-          Choose the staff role
-        </span>
-        <span className="admin-workflow-ribbon__arrow" aria-hidden="true">→</span>
-        <span className="admin-workflow-ribbon__step">
-          <span className="admin-workflow-ribbon__dot">3</span>
-          They accept and sign in again
-        </span>
-      </div>
-
-      {error && <Notice tone="error" title="Couldn't send invitation">{error}</Notice>}
-
-      <Notice tone="info" title="The current role stays active until acceptance">
-        The recipient sees the invitation on their profile or at{" "}
-        <code>/invitations</code>. Acceptance switches the active role and
-        requires a fresh login. Accounts with historical activity tied to their
-        current role must be reviewed by an administrator before switching.
-      </Notice>
+      {error && <Notice tone="error" title="Couldn't create invitation">{error}</Notice>}
 
       <div className="admin-modal-form">
         <label className="admin-field" htmlFor="staff-invite-email">
@@ -101,7 +77,8 @@ function StaffInviteModal({ onClose, onInvited }: StaffInviteModalProps) {
             onChange={(event) => setEmail(event.target.value)}
             placeholder="name@example.com" autoComplete="off" maxLength={254} />
           <span className="admin-field__hint">
-            The account must already exist. New staff are not created directly.
+            The account must already exist. Use “Create staff” to add a new
+            account instead.
           </span>
         </label>
 

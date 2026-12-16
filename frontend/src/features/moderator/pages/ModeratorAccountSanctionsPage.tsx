@@ -53,6 +53,8 @@ function ModeratorAccountSanctionsPage() {
     {
       key: "name",
       header: "Name",
+      width: "21%",
+      minWidth: 160,
       render: (account) => (
         <span className="admin-table__primary" title={account.fullName}>
           {account.fullName}
@@ -62,6 +64,8 @@ function ModeratorAccountSanctionsPage() {
     {
       key: "email",
       header: "Email",
+      width: "24%",
+      minWidth: 200,
       render: (account) => (
         <span className="admin-table__secondary" title={account.email}>
           {account.email}
@@ -71,6 +75,8 @@ function ModeratorAccountSanctionsPage() {
     {
       key: "role",
       header: "Role",
+      width: "12%",
+      nowrap: true,
       render: (account) => (
         <span className="admin-table__role">{ROLE_LABELS[account.role]}</span>
       ),
@@ -78,11 +84,15 @@ function ModeratorAccountSanctionsPage() {
     {
       key: "status",
       header: "Status",
+      width: "12%",
+      nowrap: true,
       render: (account) => <AccountStateBadge state={account.accountState} />,
     },
     {
       key: "moderator",
       header: "Moderator approval",
+      width: "14%",
+      minWidth: 120,
       render: (account) =>
         account.moderatorApprovalStatus ? (
           <ApprovalBadge status={account.moderatorApprovalStatus} />
@@ -93,6 +103,7 @@ function ModeratorAccountSanctionsPage() {
     {
       key: "actions",
       header: "Actions",
+      nowrap: true,
       render: (account) => (
         <div className="admin-table__actions">
           <button

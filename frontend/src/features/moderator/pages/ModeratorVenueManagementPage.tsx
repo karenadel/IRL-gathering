@@ -64,6 +64,8 @@ function ModeratorVenueManagementPage() {
     {
       key: "name",
       header: "Venue name",
+      width: "21%",
+      minWidth: 160,
       render: (venue) => (
         <span className="admin-table__primary">{venue.name}</span>
       ),
@@ -71,6 +73,8 @@ function ModeratorVenueManagementPage() {
     {
       key: "area",
       header: "General area",
+      width: "14%",
+      minWidth: 120,
       render: (venue) => (
         <span className="admin-table__secondary">
           {venue.generalArea ?? "—"}
@@ -80,6 +84,8 @@ function ModeratorVenueManagementPage() {
     {
       key: "address",
       header: "Address",
+      width: "29%",
+      minWidth: 200,
       render: (venue) => (
         <span className="admin-table__secondary">{venue.address}</span>
       ),
@@ -87,6 +93,8 @@ function ModeratorVenueManagementPage() {
     {
       key: "source",
       header: "Source",
+      width: "14%",
+      nowrap: true,
       render: (venue) => (
         <StatusBadge tone={venue.source === "student" ? "info" : "neutral"}>
           {venue.source === "student" ? "Student-suggested" : "Official"}
@@ -96,11 +104,15 @@ function ModeratorVenueManagementPage() {
     {
       key: "outings",
       header: "Outings",
+      width: "7%",
+      nowrap: true,
       render: (venue) => venue.outingCount,
     },
     {
       key: "created",
       header: "Submitted",
+      width: "13%",
+      nowrap: true,
       render: (venue) => (
         <span className="admin-table__secondary">
           {formatAdminDate(venue.createdAt)}
@@ -110,6 +122,7 @@ function ModeratorVenueManagementPage() {
     {
       key: "actions",
       header: "Actions",
+      nowrap: true,
       render: (venue) => (
         <button
           type="button"

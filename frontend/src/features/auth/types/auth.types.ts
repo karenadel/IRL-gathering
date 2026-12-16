@@ -10,7 +10,7 @@ export type AccountState =
   | "banned"
   | "deactivated";
 
-export type Gender = "male" | "female" | "prefer_not_to_say";
+export type Gender = "male" | "female";
 export type ModeratorApprovalStatus = "pending" | "approved" | "rejected";
 
 export interface CurrentUser {

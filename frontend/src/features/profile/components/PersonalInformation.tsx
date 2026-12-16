@@ -24,7 +24,7 @@ function PersonalInformation({ profile }: PersonalInformationProps) {
 
         <div className="profile-fact">
           <dt>Gender</dt>
-          <dd>{GENDER_LABELS[profile.gender]}</dd>
+          <dd>{GENDER_LABELS[profile.gender] ?? "Not specified"}</dd>
         </div>
 
         <div className="profile-fact">

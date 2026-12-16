@@ -28,6 +28,7 @@ import type {
   ModeratorRequest,
   ModeratorRequestListResponse,
   ModeratorStatusFilter,
+  ResendStaffInviteResponse,
   ReportDecisionFilter,
   ReportSanctionFilter,
   ReportSort,
@@ -276,6 +277,15 @@ export const updateStaff = async (
   return response.data;
 };
 
+export const resendStaffInvite = async (
+  userId: string
+): Promise<ResendStaffInviteResponse> => {
+  const response = await api.post<ResendStaffInviteResponse>(
+    `/admin/staff/${encodeURIComponent(userId)}/resend-invite`
+  );
+  return response.data;
+};
+
 export const deactivateAdminAccount = async (
   userId: string,
   reason: string
@@ -288,10 +298,12 @@ export const deactivateAdminAccount = async (
 };
 
 export const activateAdminAccount = async (
-  userId: string
+  userId: string,
+  reason?: string
 ): Promise<AccountStateResponse> => {
   const response = await api.post<AccountStateResponse>(
-    `${ACCOUNTS_BASE}/${encodeURIComponent(userId)}/activate`
+    `${ACCOUNTS_BASE}/${encodeURIComponent(userId)}/activate`,
+    reason ? { reason } : undefined
   );
   return response.data;
 };

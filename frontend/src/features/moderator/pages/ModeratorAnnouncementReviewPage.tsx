@@ -81,6 +81,8 @@ function ModeratorAnnouncementReviewPage() {
     {
       key: "title",
       header: "Title",
+      width: "21%",
+      minWidth: 170,
       render: (announcement) => (
         <span className="admin-table__primary">{announcement.title}</span>
       ),
@@ -88,6 +90,8 @@ function ModeratorAnnouncementReviewPage() {
     {
       key: "organization",
       header: "Organization",
+      width: "16%",
+      minWidth: 130,
       render: (announcement) => (
         <span className="admin-table__secondary">
           {announcement.organizationName}
@@ -97,6 +101,8 @@ function ModeratorAnnouncementReviewPage() {
     {
       key: "category",
       header: "Category",
+      width: "11%",
+      minWidth: 100,
       render: (announcement) => (
         <span className="admin-table__secondary">{announcement.category}</span>
       ),
@@ -104,6 +110,8 @@ function ModeratorAnnouncementReviewPage() {
     {
       key: "state",
       header: "State",
+      width: "10%",
+      nowrap: true,
       render: (announcement) => (
         <StatusBadge tone={announcement.removed ? "danger" : "neutral"}>
           {announcement.state}
@@ -113,6 +121,8 @@ function ModeratorAnnouncementReviewPage() {
     {
       key: "window",
       header: "Publish window",
+      width: "20%",
+      minWidth: 190,
       render: (announcement) => (
         <span className="admin-table__secondary">
           {formatAdminDate(announcement.publishStartAt)} →{" "}
@@ -123,6 +133,8 @@ function ModeratorAnnouncementReviewPage() {
     {
       key: "created",
       header: "Created",
+      width: "12%",
+      nowrap: true,
       render: (announcement) => (
         <span className="admin-table__secondary">
           {formatAdminDate(announcement.createdAt)}
@@ -132,6 +144,7 @@ function ModeratorAnnouncementReviewPage() {
     {
       key: "actions",
       header: "Actions",
+      nowrap: true,
       render: (announcement) => (
         <button
           type="button"
