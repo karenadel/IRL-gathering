@@ -220,6 +220,14 @@ function ModeratorDetailsModal({
                     {detail.emailVerifiedAt ? "Yes" : "No"}
                   </span>
                 </div>
+                {detail.deactivationReason && (
+                  <div className="admin-detail">
+                    <span className="admin-detail__label">Last manual deactivation</span>
+                    <span className="admin-detail__value">
+                      {detail.deactivationReason}
+                    </span>
+                  </div>
+                )}
               </>
             )}
           </div>

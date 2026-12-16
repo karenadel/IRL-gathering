@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
+import CollapsibleSection from "../../admin/components/CollapsibleSection";
 import DataTable, {
   type DataTableColumn,
 } from "../../admin/components/DataTable";
@@ -9,6 +10,7 @@ import Notice from "../../admin/components/Notice";
 import { StatusBadge } from "../../admin/components/StatusBadge";
 import { formatAdminDate } from "../../admin/utils/formatAdminDate";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
+import { getInitials } from "../../../shared/utils/initials";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
 import {
   getModeratorOuting,
@@ -384,72 +386,98 @@ function ModeratorOutingModerationPage() {
               {actionError}
             </Notice>
           )}
-          <div className="admin-detail-grid">
-            <div className="admin-detail">
-              <span className="admin-detail__label">Host</span>
-              <span className="admin-detail__value">
-                {selected.host.fullName} ({selected.host.email})
-              </span>
+
+          <div className="admin-detail-head">
+            <span className="admin-detail-head__avatar admin-detail-head__avatar--rounded" aria-hidden="true">
+              {getInitials(selected.title, "OT")}
+            </span>
+            <div className="admin-detail-head__meta">
+              <strong>{selected.title}</strong>
+              <span>{selected.venue.name} · {selected.interest.name}</span>
             </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Host account state</span>
-              <span className="admin-detail__value">{selected.host.accountState}</span>
+            <div className="admin-badge-row">
+              <StatusBadge tone={selected.removed ? "danger" : "info"}>
+                {selected.state}
+              </StatusBadge>
             </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">State</span>
-              <span className="admin-detail__value">
-                <StatusBadge tone={selected.removed ? "danger" : "neutral"}>
-                  {selected.state}
-                </StatusBadge>
-              </span>
+          </div>
+
+          <CollapsibleSection title="Activity snapshot" defaultOpen>
+            <div className="admin-mini-stats">
+              <div className="admin-mini-stat">
+                <strong className="admin-mini-stat__value">
+                  {selected.participantCount}/{selected.capacity}
+                </strong>
+                <span className="admin-mini-stat__label">Participants</span>
+              </div>
+              <div className="admin-mini-stat">
+                <strong className="admin-mini-stat__value">{selected.reportCount}</strong>
+                <span className="admin-mini-stat__label">Reports filed</span>
+              </div>
+              <div className="admin-mini-stat">
+                <strong className="admin-mini-stat__value">
+                  {selected.budgetPerPerson ?? "Free"}
+                </strong>
+                <span className="admin-mini-stat__label">Budget per person</span>
+              </div>
             </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Participants</span>
-              <span className="admin-detail__value">
-                {selected.participantCount}/{selected.capacity}
-              </span>
+          </CollapsibleSection>
+
+          <CollapsibleSection title="Host, venue & schedule" defaultOpen>
+            <div className="admin-detail-grid">
+              <div className="admin-detail">
+                <span className="admin-detail__label">Host</span>
+                <span className="admin-detail__value">
+                  {selected.host.fullName} ({selected.host.email})
+                </span>
+              </div>
+              <div className="admin-detail admin-detail--lavender">
+                <span className="admin-detail__label">Host account state</span>
+                <span className="admin-detail__value">{selected.host.accountState}</span>
+              </div>
+              <div className="admin-detail">
+                <span className="admin-detail__label">Starts</span>
+                <span className="admin-detail__value">
+                  {formatAdminDate(selected.startAt)}
+                </span>
+              </div>
+              <div className="admin-detail admin-detail--cream">
+                <span className="admin-detail__label">Ends</span>
+                <span className="admin-detail__value">
+                  {formatAdminDate(selected.endAt)}
+                </span>
+              </div>
+              <div className="admin-detail">
+                <span className="admin-detail__label">Audience</span>
+                <span className="admin-detail__value">
+                  {selected.audienceGender} · years {selected.minAcademicYear ?? "any"}–
+                  {selected.maxAcademicYear ?? "any"}
+                </span>
+              </div>
+              <div className="admin-detail">
+                <span className="admin-detail__label">State</span>
+                <span className="admin-detail__value">
+                  <StatusBadge tone={selected.removed ? "danger" : "neutral"}>
+                    {selected.state}
+                  </StatusBadge>
+                </span>
+              </div>
+              <div className="admin-detail admin-detail--full">
+                <span className="admin-detail__label">Venue</span>
+                <span className="admin-detail__value">
+                  {selected.venue.name} · {selected.venue.address}
+                </span>
+              </div>
+              <div className="admin-detail admin-detail--full">
+                <span className="admin-detail__label">Description</span>
+                <span className="admin-detail__value">{selected.description}</span>
+              </div>
             </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Starts</span>
-              <span className="admin-detail__value">
-                {formatAdminDate(selected.startAt)}
-              </span>
-            </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Ends</span>
-              <span className="admin-detail__value">
-                {formatAdminDate(selected.endAt)}
-              </span>
-            </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Budget per person</span>
-              <span className="admin-detail__value">
-                {selected.budgetPerPerson ?? "—"}
-              </span>
-            </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Audience</span>
-              <span className="admin-detail__value">
-                {selected.audienceGender} · years {selected.minAcademicYear ?? "any"}–
-                {selected.maxAcademicYear ?? "any"}
-              </span>
-            </div>
-            <div className="admin-detail admin-detail--full">
-              <span className="admin-detail__label">Venue</span>
-              <span className="admin-detail__value">
-                {selected.venue.name} · {selected.venue.address}
-              </span>
-            </div>
-            <div className="admin-detail admin-detail--full">
-              <span className="admin-detail__label">Description</span>
-              <span className="admin-detail__value">{selected.description}</span>
-            </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Reports</span>
-              <span className="admin-detail__value">{selected.reportCount}</span>
-            </div>
-            {selected.removed && (
-              <>
+          </CollapsibleSection>
+
+          {selected.removed && (
+            <CollapsibleSection title="Removal record" defaultOpen>
+              <div className="admin-detail-grid">
                 <div className="admin-detail">
                   <span className="admin-detail__label">Removed by</span>
                   <span className="admin-detail__value">
@@ -470,9 +498,9 @@ function ModeratorOutingModerationPage() {
                     {selected.removalReason ?? "—"}
                   </span>
                 </div>
-              </>
-            )}
-          </div>
+              </div>
+            </CollapsibleSection>
+          )}
         </Modal>
       )}
 
@@ -480,6 +508,7 @@ function ModeratorOutingModerationPage() {
         <Modal
           title={`Remove “${removeTarget.title}”?`}
           description="The outing is hidden from discovery and new joins are rejected. Its history is kept."
+          tone="danger"
           onClose={() => {
             if (!actionBusy) setRemoveTarget(null);
           }}
@@ -504,6 +533,10 @@ function ModeratorOutingModerationPage() {
             </>
           }
         >
+          <Notice tone="warning" title="Reversible moderation action">
+            Students will no longer find this outing in discovery, and pending join requests cannot proceed.
+          </Notice>
+
           <form
             id="moderator-outing-remove-form"
             className="admin-modal-form"
@@ -512,18 +545,21 @@ function ModeratorOutingModerationPage() {
               void confirmRemove();
             }}
           >
-            <label className="admin-field" htmlFor="outing-remove-reason">
-              <span>Reason (required)</span>
-              <textarea
-                id="outing-remove-reason"
-                value={reason}
-                rows={4}
-                maxLength={2000}
-                required
-                disabled={actionBusy}
-                onChange={(event) => setReason(event.target.value)}
-              />
-            </label>
+            <div className="admin-modal-card">
+              <label className="admin-field" htmlFor="outing-remove-reason">
+                <span>Reason (required)</span>
+                <textarea
+                  id="outing-remove-reason"
+                  value={reason}
+                  rows={4}
+                  maxLength={2000}
+                  required
+                  disabled={actionBusy}
+                  placeholder="Document why this outing is being removed for the moderation log."
+                  onChange={(event) => setReason(event.target.value)}
+                />
+              </label>
+            </div>
             {actionError && (
               <Notice tone="error" title="Couldn't remove outing">
                 {actionError}

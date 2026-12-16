@@ -95,7 +95,7 @@ function PasswordResetPage() {
         RESET_REQUEST_COOLDOWN_SECONDS
       );
       setStep("code");
-      setNotice("If that account exists, a reset code has been sent.");
+      setNotice("A reset code has been sent to your email.");
     } catch (err) {
       const apiError = getApiError(err);
 

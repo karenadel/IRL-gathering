@@ -7,15 +7,19 @@ import {
   Plus,
   Send,
   Sparkles,
+  Trash2,
   X,
 } from "lucide-react";
 
+import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getInitials } from "../../../shared/utils/initials";
 import { uploadOutingImage } from "../../outings/services/outingService";
 import {
   addMemoryComment,
   createMemory,
+  deleteMemory,
+  deleteMemoryComment,
   getOutingMemories,
   setMemoryReaction,
   type MemoryItem,
@@ -38,6 +42,7 @@ function OutingMemoriesSection({
   canAttemptPost,
   onToast,
 }: OutingMemoriesSectionProps) {
+  const { user } = useAuth();
   const [retryCount, setRetryCount] = useState(0);
   const fetchKey = `${outingId}|${retryCount}`;
 
@@ -51,6 +56,10 @@ function OutingMemoriesSection({
   const [busyLikes, setBusyLikes] = useState<Record<string, boolean>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [busyComments, setBusyComments] = useState<Record<string, boolean>>({});
+  const [confirmMemoryId, setConfirmMemoryId] = useState<string | null>(null);
+  const [deletingMemoryId, setDeletingMemoryId] = useState<string | null>(null);
+  const [confirmCommentKey, setConfirmCommentKey] = useState<string | null>(null);
+  const [deletingCommentKey, setDeletingCommentKey] = useState<string | null>(null);
 
   const [composerOpen, setComposerOpen] = useState(false);
   const [note, setNote] = useState("");
@@ -136,6 +145,57 @@ function OutingMemoriesSection({
       });
     } finally {
       setBusyComments((prev) => ({ ...prev, [memoryId]: false }));
+    }
+  };
+
+  const handleDeleteMemory = async (memoryId: string) => {
+    if (deletingMemoryId) return;
+    setDeletingMemoryId(memoryId);
+    try {
+      await deleteMemory(outingId, memoryId);
+      setState((prev) => ({
+        ...prev,
+        items: prev.items.filter((item) => item.id !== memoryId),
+      }));
+      setConfirmMemoryId((current) => (current === memoryId ? null : current));
+      onToast({
+        label: "Memory deleted",
+        message: "Your memory was removed.",
+      });
+    } catch (error) {
+      onToast({
+        label: "Couldn't delete memory",
+        message: getApiError(error).message,
+      });
+    } finally {
+      setDeletingMemoryId(null);
+    }
+  };
+
+  const handleDeleteComment = async (memoryId: string, commentId: string) => {
+    const commentKey = `${memoryId}:${commentId}`;
+    if (deletingCommentKey) return;
+    setDeletingCommentKey(commentKey);
+    try {
+      await deleteMemoryComment(outingId, memoryId, commentId);
+      updateMemory(memoryId, (current) => ({
+        ...current,
+        comments: current.comments.filter((comment) => comment.id !== commentId),
+      }));
+      setConfirmCommentKey((current) =>
+        current === commentKey ? null : current,
+      );
+      onToast({
+        label: "Comment deleted",
+        message: "Your comment was removed.",
+      });
+    } catch (error) {
+      onToast({
+        label: "Couldn't delete comment",
+        message: getApiError(error).message,
+      });
+    } finally {
+      setDeletingCommentKey(null);
     }
   };
 
@@ -319,6 +379,10 @@ function OutingMemoriesSection({
             const liked = likedIds.has(memory.id);
             const draft = commentDrafts[memory.id] ?? "";
             const commentBusy = Boolean(busyComments[memory.id]);
+            const isOwnMemory =
+              memory.author.id !== null && memory.author.id === user?.id;
+            const isConfirmingMemory = confirmMemoryId === memory.id;
+            const isDeletingMemory = deletingMemoryId === memory.id;
 
             return (
               <article
@@ -351,7 +415,47 @@ function OutingMemoriesSection({
                         </span>
                       </div>
                     </div>
+                    {isOwnMemory && (
+                      <button
+                        type="button"
+                        className="mem-icon-delete"
+                        onClick={() =>
+                          setConfirmMemoryId(
+                            isConfirmingMemory ? null : memory.id,
+                          )
+                        }
+                        disabled={isDeletingMemory}
+                        aria-label="Delete memory"
+                        aria-expanded={isConfirmingMemory}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                      </button>
+                    )}
                   </header>
+
+                  {isOwnMemory && isConfirmingMemory && (
+                    <div className="mem-delete-confirm" role="alert">
+                      <span>Delete this memory permanently?</span>
+                      <div className="mem-delete-confirm__actions">
+                        <button
+                          type="button"
+                          className="mem-delete-confirm__btn mem-delete-confirm__btn--danger"
+                          disabled={isDeletingMemory}
+                          onClick={() => void handleDeleteMemory(memory.id)}
+                        >
+                          {isDeletingMemory ? "Deleting…" : "Delete"}
+                        </button>
+                        <button
+                          type="button"
+                          className="mem-delete-confirm__btn"
+                          disabled={isDeletingMemory}
+                          onClick={() => setConfirmMemoryId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {memory.note && <p className="mem-card__note">{memory.note}</p>}
 
@@ -380,19 +484,73 @@ function OutingMemoriesSection({
 
                   {memory.comments.length > 0 && (
                     <ul className="mem-comments" aria-label="Comments">
-                      {memory.comments.map((comment) => (
-                        <li key={comment.id} className="mem-comment">
-                          <span className="mem-avatar mem-avatar--sm mem-avatar--2" aria-hidden="true">
-                            {getInitials(comment.author.fullName, "?")}
-                          </span>
-                          <div className="mem-comment__bubble">
-                            <div className="mem-comment__meta">
-                              <strong>{comment.author.fullName}</strong>
+                      {memory.comments.map((comment) => {
+                        const commentKey = `${memory.id}:${comment.id}`;
+                        const isOwnComment =
+                          comment.author.id !== null &&
+                          comment.author.id === user?.id;
+                        const isConfirmingComment =
+                          confirmCommentKey === commentKey;
+                        const isDeletingComment =
+                          deletingCommentKey === commentKey;
+
+                        return (
+                          <li key={comment.id} className="mem-comment">
+                            <span className="mem-avatar mem-avatar--sm mem-avatar--2" aria-hidden="true">
+                              {getInitials(comment.author.fullName, "?")}
+                            </span>
+                            <div className="mem-comment__bubble">
+                              <div className="mem-comment__meta">
+                                <strong>{comment.author.fullName}</strong>
+                                {isOwnComment && (
+                                  <div className="mem-comment__right">
+                                    {isConfirmingComment ? (
+                                      <span className="mem-comment__confirm">
+                                        <button
+                                          type="button"
+                                          className="mem-comment__confirm-btn mem-comment__confirm-btn--danger"
+                                          disabled={isDeletingComment}
+                                          onClick={() =>
+                                            void handleDeleteComment(
+                                              memory.id,
+                                              comment.id,
+                                            )
+                                          }
+                                        >
+                                          {isDeletingComment ? "…" : "Delete"}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="mem-comment__confirm-btn"
+                                          disabled={isDeletingComment}
+                                          onClick={() =>
+                                            setConfirmCommentKey(null)
+                                          }
+                                        >
+                                          Cancel
+                                        </button>
+                                      </span>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        className="mem-comment__delete"
+                                        disabled={Boolean(deletingCommentKey)}
+                                        onClick={() =>
+                                          setConfirmCommentKey(commentKey)
+                                        }
+                                        aria-label="Delete comment"
+                                      >
+                                        <Trash2 size={12} aria-hidden="true" />
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                              <p>{comment.content}</p>
                             </div>
-                            <p>{comment.content}</p>
-                          </div>
-                        </li>
-                      ))}
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
 

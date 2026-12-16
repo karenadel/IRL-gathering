@@ -10,6 +10,7 @@ interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   size?: "md" | "lg";
+  tone?: "default" | "danger";
 }
 
 const FOCUSABLE_SELECTOR = [
@@ -33,6 +34,7 @@ function Modal({
   children,
   footer,
   size = "md",
+  tone = "default",
 }: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -123,7 +125,7 @@ function Modal({
         ref={dialogRef}
         className={`admin-modal ${
           size === "lg" ? "admin-modal--lg" : ""
-        }`}
+        } ${tone === "danger" ? "admin-modal--danger" : ""}`.trim()}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

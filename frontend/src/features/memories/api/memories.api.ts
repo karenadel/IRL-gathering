@@ -59,6 +59,25 @@ export const addMemoryComment = async (
   return response.data;
 };
 
+export const deleteMemory = async (
+  outingId: string,
+  memoryId: string,
+): Promise<void> => {
+  await api.delete(
+    `${memoriesPath(outingId)}/${encodeURIComponent(memoryId)}`,
+  );
+};
+
+export const deleteMemoryComment = async (
+  outingId: string,
+  memoryId: string,
+  commentId: string,
+): Promise<void> => {
+  await api.delete(
+    `${memoriesPath(outingId)}/${encodeURIComponent(memoryId)}/comments/${encodeURIComponent(commentId)}`,
+  );
+};
+
 export const setMemoryReaction = async (
   outingId: string,
   memoryId: string,

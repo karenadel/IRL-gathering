@@ -630,7 +630,8 @@ function AccountDetailsModal({
         </CollapsibleSection>
 
         {!account.deletedAt && (
-          <section className="admin-section">
+          <section className="admin-section admin-section--danger">
+            <span className="admin-section__eyebrow">Irreversible</span>
             <h3>Danger zone</h3>
             <p className="admin-muted">
               Soft-deleting hides this account and its public posts while keeping

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Compass } from "lucide-react";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import {
@@ -145,76 +146,92 @@ function QuestFormModal({ badges, quest, onClose, onCreated }: QuestFormModalPro
         </Notice>
       )}
 
-      <div className="admin-modal-form">
-        <label className="admin-field" htmlFor="quest-name">
-          <span>Quest name</span>
-          <input id="quest-name" value={name} onChange={(event) => setName(event.target.value)}
-            placeholder="Weekend explorer" maxLength={150} />
-          <span className="admin-field__hint">{name.length}/150 characters</span>
-        </label>
-
-        <label className="admin-field" htmlFor="quest-description">
-          <span>Description (optional)</span>
-          <textarea id="quest-description" rows={3} value={description}
-            onChange={(event) => setDescription(event.target.value)} maxLength={4000}
-            placeholder="What should the student do?" />
-        </label>
-
-        <label className="admin-field" htmlFor="quest-type">
-          <span>Quest type</span>
-          <select id="quest-type" value={type} disabled={rewardsLocked}
-            onChange={(event) => setType(event.target.value as QuestType)}>
-            {QUEST_TYPES.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </label>
-
-        <label className="admin-field" htmlFor="quest-target">
-          <span>Target value</span>
-          <input id="quest-target" type="number" min={1} max={1000} value={targetValue} disabled={rewardsLocked}
-            onChange={(event) => setTargetValue(event.target.value)} />
-          <span className="admin-field__hint">How many eligible activities inside this quest's dates; exploration counts distinct interests.</span>
-        </label>
-
-        <label className="admin-field" htmlFor="quest-reward">
-          <span>Reward points</span>
-          <input id="quest-reward" type="number" min={0} max={10000} value={rewardPoints} disabled={rewardsLocked}
-            onChange={(event) => setRewardPoints(event.target.value)} />
-        </label>
-
-        <label className="admin-field" htmlFor="quest-start">
-          <span>Starts</span>
-          <input id="quest-start" type="datetime-local" value={startAt}
-            onChange={(event) => setStartAt(event.target.value)} />
-        </label>
-
-        <label className="admin-field" htmlFor="quest-end">
-          <span>Ends</span>
-          <input id="quest-end" type="datetime-local" value={endAt}
-            onChange={(event) => setEndAt(event.target.value)} />
-        </label>
-
-        <label className="admin-field" htmlFor="quest-badge">
-          <span>Badge (optional)</span>
-          <select id="quest-badge" value={badgeId} disabled={rewardsLocked} onChange={(event) => setBadgeId(event.target.value)}>
-            <option value="">No badge</option>
-            {badges.map((badge) => (
-              <option key={badge.id} value={badge.id}>{badge.name}</option>
-            ))}
-          </select>
-          <span className="admin-field__hint">
-            {rewardsLocked
-              ? "Locked because at least one student has completed this quest."
-              : "The badge is earned when the quest is completed."}
+      <div className="admin-modal-card">
+        <div className="admin-modal-card__head">
+          <span className="admin-modal-card__icon" aria-hidden="true">
+            <Compass size={18} />
           </span>
-        </label>
+          <div>
+            <h3>Quest setup</h3>
+            <p>Configure the challenge activity, targets, and active dates.</p>
+          </div>
+        </div>
 
-        <label className="admin-field admin-field--check">
-          <input type="checkbox" checked={enabled}
-            onChange={(event) => setEnabled(event.target.checked)} />
-          Quest is enabled
-        </label>
+        <div className="admin-modal-form">
+          <label className="admin-field" htmlFor="quest-name">
+            <span>Quest name</span>
+            <input id="quest-name" value={name} onChange={(event) => setName(event.target.value)}
+              placeholder="Weekend explorer" maxLength={150} />
+            <span className="admin-field__hint">{name.length}/150 characters</span>
+          </label>
+
+          <label className="admin-field" htmlFor="quest-description">
+            <span>Description (optional)</span>
+            <textarea id="quest-description" rows={3} value={description}
+              onChange={(event) => setDescription(event.target.value)} maxLength={4000}
+              placeholder="What should the student do?" />
+          </label>
+
+          <label className="admin-field" htmlFor="quest-type">
+            <span>Quest type</span>
+            <select id="quest-type" value={type} disabled={rewardsLocked}
+              onChange={(event) => setType(event.target.value as QuestType)}>
+              {QUEST_TYPES.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          </label>
+
+          <div className="admin-modal-form__grid">
+            <label className="admin-field" htmlFor="quest-target">
+              <span>Target value</span>
+              <input id="quest-target" type="number" min={1} max={1000} value={targetValue} disabled={rewardsLocked}
+                onChange={(event) => setTargetValue(event.target.value)} />
+              <span className="admin-field__hint">Activities inside the quest dates; exploration counts distinct interests.</span>
+            </label>
+
+            <label className="admin-field" htmlFor="quest-reward">
+              <span>Reward points</span>
+              <input id="quest-reward" type="number" min={0} max={10000} value={rewardPoints} disabled={rewardsLocked}
+                onChange={(event) => setRewardPoints(event.target.value)} />
+            </label>
+          </div>
+
+          <div className="admin-modal-form__grid">
+            <label className="admin-field" htmlFor="quest-start">
+              <span>Starts</span>
+              <input id="quest-start" type="datetime-local" value={startAt}
+                onChange={(event) => setStartAt(event.target.value)} />
+            </label>
+
+            <label className="admin-field" htmlFor="quest-end">
+              <span>Ends</span>
+              <input id="quest-end" type="datetime-local" value={endAt}
+                onChange={(event) => setEndAt(event.target.value)} />
+            </label>
+          </div>
+
+          <label className="admin-field" htmlFor="quest-badge">
+            <span>Badge (optional)</span>
+            <select id="quest-badge" value={badgeId} disabled={rewardsLocked} onChange={(event) => setBadgeId(event.target.value)}>
+              <option value="">No badge</option>
+              {badges.map((badge) => (
+                <option key={badge.id} value={badge.id}>{badge.name}</option>
+              ))}
+            </select>
+            <span className="admin-field__hint">
+              {rewardsLocked
+                ? "Locked because at least one student has completed this quest."
+                : "The badge is earned when the quest is completed."}
+            </span>
+          </label>
+
+          <label className="admin-field admin-field--check">
+            <input type="checkbox" checked={enabled}
+              onChange={(event) => setEnabled(event.target.checked)} />
+            Quest is enabled
+          </label>
+        </div>
       </div>
 
       <section className="admin-preview-card admin-preview-card--cream">

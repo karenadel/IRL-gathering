@@ -21,8 +21,12 @@ export async function requestPasswordReset(email: string): Promise<void> {
     select: { userId: true, email: true, deletedAt: true },
   });
 
-  // The public response stays identical when the account does not exist.
-  if (!user || user.deletedAt) return;
+  if (!user) {
+    throw new AppError(404, "EMAIL_NOT_FOUND", "This email is not registered.");
+  }
+
+  // Keep deleted accounts silent so deletion privacy is preserved.
+  if (user.deletedAt) return;
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const expiresAt = new Date(Date.now() + env.otp.ttlMinutes * 60 * 1000);

@@ -32,6 +32,7 @@ function ConfirmDialog({
     <Modal
       title={title}
       onClose={onClose}
+      tone={tone === "danger" ? "danger" : "default"}
       footer={
         <>
           <button

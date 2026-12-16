@@ -368,7 +368,7 @@ export const authOpenApiPaths = {
     post: {
       tags: ["Auth"],
       summary: "Request a password-reset OTP",
-      description: "Returns the same response whether or not the email is registered or the account was deleted; deleted accounts receive no reset code.",
+      description: "Sends a reset code when the account is active, returns 404 when no account exists for that email, and keeps deleted accounts silent.",
       requestBody: {
         required: true,
         ...jsonContent({ $ref: "#/components/schemas/PasswordResetRequest" }),
@@ -388,6 +388,7 @@ export const authOpenApiPaths = {
           }),
         },
         "400": errorResponse("Email is malformed"),
+        "404": errorResponse("No account is registered with that email"),
         "429": errorResponse("Password-reset request limit reached"),
       },
     },

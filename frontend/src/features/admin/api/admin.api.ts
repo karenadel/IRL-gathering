@@ -13,22 +13,16 @@ import type {
   ReviewReportRow,
   AdminInterest,
   AdminVenue,
-  CreateStaffInput,
-  CreateStaffResponse,
   CreateVenueInput,
   AccountStateResponse,
   OutingActivityPage,
   ParticipationReportPage,
-  StaffAccountResponse,
-  UpdateStaffInput,
-  UpdateVenueInput,
   ModerationArchive,
   ModeratorDecision,
   ModeratorDecisionResponse,
   ModeratorRequest,
   ModeratorRequestListResponse,
   ModeratorStatusFilter,
-  ResendStaffInviteResponse,
   ReportDecisionFilter,
   ReportSanctionFilter,
   ReportSort,
@@ -251,17 +245,6 @@ export const setAdminInterestAvailability = async (id: string, isActive: boolean
   await api.patch(`/admin/interests/${encodeURIComponent(id)}/availability`, { isActive });
 };
 
-export const updateAdminInterest = async (
-  id: string,
-  input: { name?: string; category?: string | null }
-): Promise<AdminInterest> => {
-  const response = await api.patch<AdminInterest>(
-    `/admin/interests/${encodeURIComponent(id)}`,
-    input
-  );
-  return response.data;
-};
-
 export const listAdminVenues = async (): Promise<AdminVenue[]> => {
   const response = await api.get<{ venues: AdminVenue[] }>(VENUES_BASE);
 
@@ -281,44 +264,6 @@ export const setAdminVenueAvailability = async (id: string, isActive: boolean): 
   await api.patch(`${VENUES_BASE}/${encodeURIComponent(id)}/availability`, { isActive });
 };
 
-export const updateAdminVenue = async (
-  id: string,
-  input: UpdateVenueInput
-): Promise<AdminVenue> => {
-  const response = await api.patch<AdminVenue>(
-    `${VENUES_BASE}/${encodeURIComponent(id)}`,
-    input
-  );
-  return response.data;
-};
-
-export const createStaff = async (
-  input: CreateStaffInput
-): Promise<CreateStaffResponse> => {
-  const response = await api.post<CreateStaffResponse>("/admin/staff", input);
-  return response.data;
-};
-
-export const updateStaff = async (
-  userId: string,
-  input: UpdateStaffInput
-): Promise<StaffAccountResponse> => {
-  const response = await api.patch<StaffAccountResponse>(
-    `/admin/staff/${encodeURIComponent(userId)}`,
-    input
-  );
-  return response.data;
-};
-
-export const resendStaffInvite = async (
-  userId: string
-): Promise<ResendStaffInviteResponse> => {
-  const response = await api.post<ResendStaffInviteResponse>(
-    `/admin/staff/${encodeURIComponent(userId)}/resend-invite`
-  );
-  return response.data;
-};
-
 export const deactivateAdminAccount = async (
   userId: string,
   reason: string
@@ -331,12 +276,10 @@ export const deactivateAdminAccount = async (
 };
 
 export const activateAdminAccount = async (
-  userId: string,
-  reason?: string
+  userId: string
 ): Promise<AccountStateResponse> => {
   const response = await api.post<AccountStateResponse>(
-    `${ACCOUNTS_BASE}/${encodeURIComponent(userId)}/activate`,
-    reason ? { reason } : undefined
+    `${ACCOUNTS_BASE}/${encodeURIComponent(userId)}/activate`
   );
   return response.data;
 };

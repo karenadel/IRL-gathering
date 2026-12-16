@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
+import CollapsibleSection from "../../admin/components/CollapsibleSection";
 import DataTable, {
   type DataTableColumn,
 } from "../../admin/components/DataTable";
@@ -9,6 +10,7 @@ import Notice from "../../admin/components/Notice";
 import { StatusBadge } from "../../admin/components/StatusBadge";
 import { formatAdminDate } from "../../admin/utils/formatAdminDate";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
+import { getInitials } from "../../../shared/utils/initials";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
 import {
   getModeratorAnnouncement,
@@ -294,77 +296,97 @@ function ModeratorAnnouncementReviewPage() {
             </button>
           }
         >
-          <div className="admin-detail-grid">
-            <div className="admin-detail">
-              <span className="admin-detail__label">Organizer</span>
-              <span className="admin-detail__value">
-                {selected.organizer.fullName} ({selected.organizer.email})
-              </span>
+          <div className="admin-detail-head">
+            <span className="admin-detail-head__avatar admin-detail-head__avatar--rounded" aria-hidden="true">
+              {getInitials(selected.organization.name, "OR")}
+            </span>
+            <div className="admin-detail-head__meta">
+              <strong>{selected.title}</strong>
+              <span>{selected.organization.name} · {selected.category}</span>
             </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Organization</span>
-              <span className="admin-detail__value">
-                {selected.organization.name} · {selected.organization.type}
-              </span>
+            <div className="admin-badge-row">
+              <StatusBadge tone={selected.removed ? "danger" : "info"}>
+                {selected.state}
+              </StatusBadge>
             </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">State</span>
-              <span className="admin-detail__value">
-                <StatusBadge tone={selected.removed ? "danger" : "neutral"}>
-                  {selected.state}
-                </StatusBadge>
-              </span>
-            </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Publish window</span>
-              <span className="admin-detail__value">
-                {formatAdminDate(selected.publishStartAt)} →{" "}
-                {formatAdminDate(selected.publishEndAt)}
-              </span>
-            </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Reports</span>
-              <span className="admin-detail__value">{selected.reportCount}</span>
-            </div>
-            <div className="admin-detail">
-              <span className="admin-detail__label">Saved by students</span>
-              <span className="admin-detail__value">{selected.savedCount}</span>
-            </div>
-            <div className="admin-detail admin-detail--full">
-              <span className="admin-detail__label">Description</span>
-              <span className="admin-detail__value">{selected.description}</span>
-            </div>
-            {selected.locationOrLink && (
-              <div className="admin-detail admin-detail--full">
-                <span className="admin-detail__label">Location or link</span>
-                <span className="admin-detail__value">{selected.locationOrLink}</span>
-              </div>
-            )}
-            {selected.offerDetails && (
-              <div className="admin-detail admin-detail--full">
-                <span className="admin-detail__label">Offer details</span>
-                <span className="admin-detail__value">{selected.offerDetails}</span>
-              </div>
-            )}
-            {selected.removed && (
-              <>
-                <div className="admin-detail">
-                  <span className="admin-detail__label">Removed by</span>
-                  <span className="admin-detail__value">
-                    {selected.removedBy
-                      ? `${selected.removedBy.fullName} (#${selected.removedBy.id})`
-                      : "—"}
-                  </span>
-                </div>
-                <div className="admin-detail">
-                  <span className="admin-detail__label">Removed at</span>
-                  <span className="admin-detail__value">
-                    {formatAdminDate(selected.removedAt)}
-                  </span>
-                </div>
-              </>
-            )}
           </div>
+
+          <CollapsibleSection title="Engagement summary" defaultOpen>
+            <div className="admin-mini-stats">
+              <div className="admin-mini-stat">
+                <strong className="admin-mini-stat__value">{selected.savedCount}</strong>
+                <span className="admin-mini-stat__label">Saved by students</span>
+              </div>
+              <div className="admin-mini-stat">
+                <strong className="admin-mini-stat__value">{selected.reportCount}</strong>
+                <span className="admin-mini-stat__label">Reports filed</span>
+              </div>
+              <div className="admin-mini-stat">
+                <strong className="admin-mini-stat__value" style={{ fontSize: 20, paddingTop: 6 }}>
+                  {selected.state}
+                </strong>
+                <span className="admin-mini-stat__label">Current state</span>
+              </div>
+            </div>
+          </CollapsibleSection>
+
+          <CollapsibleSection title="Announcement details" defaultOpen>
+            <div className="admin-detail-grid">
+              <div className="admin-detail">
+                <span className="admin-detail__label">Organizer</span>
+                <span className="admin-detail__value">
+                  {selected.organizer.fullName} ({selected.organizer.email})
+                </span>
+              </div>
+              <div className="admin-detail admin-detail--lavender">
+                <span className="admin-detail__label">Organization</span>
+                <span className="admin-detail__value">
+                  {selected.organization.name} · {selected.organization.type}
+                </span>
+              </div>
+              <div className="admin-detail admin-detail--full admin-detail--cream">
+                <span className="admin-detail__label">Publish window</span>
+                <span className="admin-detail__value">
+                  {formatAdminDate(selected.publishStartAt)} →{" "}
+                  {formatAdminDate(selected.publishEndAt)}
+                </span>
+              </div>
+              <div className="admin-detail admin-detail--full">
+                <span className="admin-detail__label">Description</span>
+                <span className="admin-detail__value">{selected.description}</span>
+              </div>
+              {selected.locationOrLink && (
+                <div className="admin-detail admin-detail--full">
+                  <span className="admin-detail__label">Location or link</span>
+                  <span className="admin-detail__value">{selected.locationOrLink}</span>
+                </div>
+              )}
+              {selected.offerDetails && (
+                <div className="admin-detail admin-detail--full">
+                  <span className="admin-detail__label">Offer details</span>
+                  <span className="admin-detail__value">{selected.offerDetails}</span>
+                </div>
+              )}
+              {selected.removed && (
+                <>
+                  <div className="admin-detail">
+                    <span className="admin-detail__label">Removed by</span>
+                    <span className="admin-detail__value">
+                      {selected.removedBy
+                        ? `${selected.removedBy.fullName} (#${selected.removedBy.id})`
+                        : "—"}
+                    </span>
+                  </div>
+                  <div className="admin-detail">
+                    <span className="admin-detail__label">Removed at</span>
+                    <span className="admin-detail__value">
+                      {formatAdminDate(selected.removedAt)}
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+          </CollapsibleSection>
         </Modal>
       )}
     </section>

@@ -253,75 +253,8 @@ export interface CreateVenueInput {
   locationLink?: string;
 }
 
-export interface UpdateVenueInput {
-  name?: string;
-  generalArea?: string | null;
-  address?: string;
-  locationLink?: string | null;
-}
-
 export type StaffRole = "moderator" | "administrator";
 export type StaffGender = "female" | "male";
-
-export interface CreateStaffInput {
-  fullName: string;
-  email: string;
-  role: StaffRole;
-  contact: string;
-  gender: StaffGender;
-}
-
-export interface UpdateStaffInput {
-  fullName?: string;
-  email?: string;
-  contact?: string;
-  gender?: StaffGender;
-}
-
-export interface StaffEditTarget {
-  id: string;
-  fullName: string;
-  email: string;
-  role: StaffRole;
-}
-
-export interface StaffAccount {
-  id: string;
-  fullName: string;
-  email: string;
-  contact: string;
-  gender: StaffGender;
-  role: StaffRole;
-  accountState: AccountState;
-  emailVerifiedAt: string | null;
-  createdAt: string;
-  deletedAt: string | null;
-  moderator: {
-    approvalStatus: ModeratorApprovalStatus;
-    requestedAt: string;
-    decidedAt: string | null;
-    decisionReason: string | null;
-    createdByAdminId: string | null;
-    decidedByAdminId?: string | null;
-  } | null;
-  administrator: {
-    isAbsolute: boolean;
-    createdByAdminId: string | null;
-  } | null;
-}
-
-export interface CreateStaffResponse {
-  user: StaffAccount;
-  invitation: { status: "sent" | "failed" };
-}
-
-export interface StaffAccountResponse {
-  user: StaffAccount;
-}
-
-export interface ResendStaffInviteResponse {
-  invitation: { status: "sent" | "failed" };
-}
 
 export interface AccountStateResponse {
   id: string;
