@@ -234,6 +234,7 @@ export async function discoverOutings(
 
   const where = {
     status: "open",
+    removedAt: null,
     ...(availableOutingIds !== undefined
       ? { outingId: { in: availableOutingIds } }
       : {}),
@@ -482,6 +483,7 @@ export async function recommendOutings(
 
   const where = {
     status: "open",
+    removedAt: null,
     startAt: {
       gt: new Date(),
     },

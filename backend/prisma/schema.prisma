@@ -48,6 +48,7 @@ model User {
   blocksMade           UserBlock[]       @relation("Blocker")
   blocksReceived       UserBlock[]       @relation("BlockedUser")
   deletedAnnouncements Announcement[]
+  removedOutings       Outing[]          @relation("RemovedOutings")
   reportsAgainstUser   Report[]          @relation("TargetUser")
   receivedSanctions    AccountSanction[] @relation("ReceivedSanctions")
   issuedSanctions      AccountSanction[] @relation("IssuedSanctions")
@@ -64,21 +65,21 @@ model Student {
 
   user User @relation(fields: [userId], references: [userId])
 
-  createdInterests  Interest[]
-  selectedInterests StudentInterest[]
-  createdVenues     Venue[]
-  hostedOutings     Outing[]
-  participations    Participation[]
-  savedOutings      SavedOuting[]
+  createdInterests   Interest[]
+  selectedInterests  StudentInterest[]
+  createdVenues      Venue[]
+  hostedOutings      Outing[]
+  participations     Participation[]
+  savedOutings       SavedOuting[]
   savedAnnouncements SavedAnnouncement[]
-  reviews           Review[]
-  offeredRides      CarpoolRide[]
-  carpoolRequests   CarpoolRequest[]
-  submittedReports  Report[]
-  questCompletions  QuestCompletion[]
-  memories          Memory[]
-  memoryComments    MemoryComment[]
-  memoryReactions   MemoryReaction[]
+  reviews            Review[]
+  offeredRides       CarpoolRide[]
+  carpoolRequests    CarpoolRequest[]
+  submittedReports   Report[]
+  questCompletions   QuestCompletion[]
+  memories           Memory[]
+  memoryComments     MemoryComment[]
+  memoryReactions    MemoryReaction[]
 }
 
 model Organizer {
@@ -111,7 +112,7 @@ model Moderator {
 }
 
 model Administrator {
-  userId           Int  @id
+  userId           Int     @id
   createdByAdminId Int?
   isAbsolute       Boolean @default(false)
 
@@ -127,9 +128,9 @@ model Administrator {
   createdVenues            Venue[]
   createdBadges            Badge[]
   createdQuests            Quest[]
+  // The partial unique index enforcing at most one absolute admin lives in SQL.
 
   @@index([createdByAdminId])
-  // The partial unique index enforcing at most one absolute admin lives in SQL.
 }
 
 // D-029/D-033: an invited existing user keeps their current role until they
@@ -146,10 +147,10 @@ model StaffInvitation {
 
   invitedUser    User @relation("ReceivedStaffInvitations", fields: [invitedUserId], references: [userId])
   invitedByAdmin User @relation("SentStaffInvitations", fields: [invitedByAdminId], references: [userId])
+  // At most one pending invitation per target is enforced by a SQL partial index.
 
   @@index([invitedUserId, status])
   @@index([invitedByAdminId])
-  // At most one pending invitation per target is enforced by a SQL partial index.
 }
 
 // -------------------- Authentication persistence --------------------
@@ -295,9 +296,14 @@ model Outing {
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
-  host     Student  @relation(fields: [hostStudentId], references: [userId])
-  venue    Venue    @relation(fields: [venueId], references: [venueId])
-  interest Interest @relation(fields: [interestId], references: [interestId])
+  removedByUserId Int?
+  removedAt       DateTime? @db.Timestamptz(6)
+  removalReason   String?   @db.Text
+
+  host      Student  @relation(fields: [hostStudentId], references: [userId])
+  venue     Venue    @relation(fields: [venueId], references: [venueId])
+  interest  Interest @relation(fields: [interestId], references: [interestId])
+  removedBy User?    @relation("RemovedOutings", fields: [removedByUserId], references: [userId], onDelete: Restrict)
 
   participations Participation[]
   saves          SavedOuting[]
@@ -309,6 +315,8 @@ model Outing {
   @@index([hostStudentId])
   @@index([venueId])
   @@index([interestId])
+  @@index([removedByUserId])
+  @@index([removedAt])
 }
 
 model Participation {
@@ -332,8 +340,8 @@ model SavedOuting {
   studentId Int
   outingId  Int
 
-  savedAt         DateTime @default(now()) @db.Timestamptz(6)
-  reminderEnabled Boolean  @default(false)
+  savedAt         DateTime  @default(now()) @db.Timestamptz(6)
+  reminderEnabled Boolean   @default(false)
   reminderSentAt  DateTime? @db.Timestamptz(6)
 
   student Student @relation(fields: [studentId], references: [userId])
@@ -387,10 +395,10 @@ model CarpoolRequest {
   studentId Int
   rideId    Int
 
-  requestedAt   DateTime @default(now()) @db.Timestamptz(6)
-  requestStatus String   @default("pending") @db.VarChar(20)
-  passengerContactConsent Boolean @default(false)
-  driverContactConsent    Boolean @default(false)
+  requestedAt             DateTime @default(now()) @db.Timestamptz(6)
+  requestStatus           String   @default("pending") @db.VarChar(20)
+  passengerContactConsent Boolean  @default(false)
+  driverContactConsent    Boolean  @default(false)
 
   student Student     @relation(fields: [studentId], references: [userId])
   ride    CarpoolRide @relation(fields: [rideId], references: [rideId])
@@ -443,7 +451,7 @@ model Announcement {
   createdByOrganizer Organizer    @relation(fields: [createdByOrganizerId], references: [userId])
   deletedBy          User?        @relation(fields: [deletedByUserId], references: [userId])
 
-  reports Report[]
+  reports         Report[]
   savedByStudents SavedAnnouncement[]
 
   @@index([organizationId])
@@ -452,9 +460,9 @@ model Announcement {
 }
 
 model SavedAnnouncement {
-  studentId     Int
+  studentId      Int
   announcementId Int
-  savedAt       DateTime @default(now()) @db.Timestamptz(6)
+  savedAt        DateTime @default(now()) @db.Timestamptz(6)
 
   student      Student      @relation(fields: [studentId], references: [userId], onDelete: Restrict)
   announcement Announcement @relation(fields: [announcementId], references: [announcementId], onDelete: Restrict)

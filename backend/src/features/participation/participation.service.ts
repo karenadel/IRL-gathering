@@ -64,7 +64,11 @@ export async function requestParticipation(
   // A direct join must not reopen an outing hidden by its host's deletion.
   // Match the outing detail endpoint's 404 instead of revealing the record.
   const outing = await prisma.outing.findFirst({
-    where: { outingId, host: { user: { deletedAt: null } } },
+    where: {
+      outingId,
+      removedAt: null,
+      host: { user: { deletedAt: null } },
+    },
     select: {
       outingId: true,
       hostStudentId: true,
@@ -374,12 +378,24 @@ export async function approveParticipation(
 ) {
   const outing = await prisma.outing.findUnique({
     where: { outingId },
-    select: { hostStudentId: true, status: true, startAt: true },
+    select: {
+      hostStudentId: true,
+      status: true,
+      startAt: true,
+      removedAt: true,
+    },
   });
   if (!outing) {
     throw new AppError(404, "OUTING_NOT_FOUND", "Outing does not exist");
   }
   requireHost(outing.hostStudentId, hostStudentId);
+  if (outing.removedAt) {
+    throw new AppError(
+      409,
+      "OUTING_STATE_CONFLICT",
+      "Removed outings cannot accept participants",
+    );
+  }
   requireOpenFutureOuting(outing.status, outing.startAt);
 
   const participation = await prisma.participation.findUnique({
