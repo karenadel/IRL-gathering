@@ -3,6 +3,8 @@ import type { OutingFormData } from "../types/outing.types";
 
 interface ReviewStepProps {
   formData: OutingFormData;
+  interestName?: string;
+  venueName?: string;
 }
 
 const audienceLabels: Record<string, string> = {
@@ -20,10 +22,25 @@ const yearLabels: Record<string, string> = {
   "year-4": "Year 4",
 };
 
-function formatDate(dateTime: string) {
-  if (!dateTime) return "Not selected";
+const ALL_YEAR_KEYS = ["foundation", "year-1", "year-2", "year-3", "year-4"];
 
-  const date = new Date(dateTime);
+function parseLocalDateTime(dateTime: string): Date | null {
+  const [datePart, timePart] = dateTime.split("T");
+  if (!datePart || !timePart) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart) || !/^\d{2}:\d{2}$/.test(timePart)) {
+    return null;
+  }
+
+  const [year, month, day] = datePart.split("-").map(Number);
+  const [hours, minutes] = timePart.split(":").map(Number);
+  const parsed = new Date(year, month - 1, day, hours, minutes, 0, 0);
+
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function formatDate(dateTime: string) {
+  const date = parseLocalDateTime(dateTime);
+  if (!date) return "Not selected";
 
   return date.toLocaleDateString("en-GB", {
     day: "numeric",
@@ -33,16 +50,17 @@ function formatDate(dateTime: string) {
 }
 
 function formatTime(dateTime: string) {
-  if (!dateTime) return "Not selected";
+  const date = parseLocalDateTime(dateTime);
+  if (!date) return "Not selected";
 
-  return new Date(dateTime).toLocaleTimeString("en-GB", {
+  return date.toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
   });
 }
 
-function ReviewStep({ formData }: ReviewStepProps) {
+function ReviewStep({ formData, interestName, venueName }: ReviewStepProps) {
   const budgetText =
     formData.budget === 0
       ? "Free"
@@ -57,12 +75,18 @@ function ReviewStep({ formData }: ReviewStepProps) {
 
   const audienceText = audienceLabels[formData.audience] ?? "Not selected";
 
+  const isAllYearsSelected = ALL_YEAR_KEYS.every((year) =>
+    formData.academicYears.includes(year),
+  );
+
   const yearsText =
     formData.academicYears.length === 0
       ? "Not selected"
-      : formData.academicYears
-          .map((year) => yearLabels[year] ?? year)
-          .join(", ");
+      : isAllYearsSelected
+        ? "All years"
+        : formData.academicYears
+            .map((year) => yearLabels[year] ?? year)
+            .join(", ");
 
   return (
     <section className="outing-step-content">
@@ -90,13 +114,13 @@ function ReviewStep({ formData }: ReviewStepProps) {
             <div className="outing-review-detail">
               <span className="outing-review-detail-label">Interest</span>
               <strong>
-                {formData.interestId || "Not selected"}
+                {interestName || formData.interestId || "Not selected"}
               </strong>
             </div>
 
             <div className="outing-review-detail">
               <span className="outing-review-detail-label">Venue</span>
-              <strong>{formData.venueId || "Not selected"}</strong>
+              <strong>{venueName || formData.venueId || "Not selected"}</strong>
             </div>
 
             <div className="outing-review-detail">

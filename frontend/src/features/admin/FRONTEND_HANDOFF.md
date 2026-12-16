@@ -1,3 +1,5 @@
+> **Historical handoff:** Earlier status notes below predate the staff/account/catalog contract linked next. The current branch does not support administrator editing of another person's details or direct staff account creation.
+
 # Admin/moderator frontend handoff
 
 > Current staff/account/catalog/Memory contract: [STAFF_CATALOG_MEMORY_CONTRACT.md](./STAFF_CATALOG_MEMORY_CONTRACT.md). Earlier dated proposals below do not override implemented routes.

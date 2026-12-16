@@ -4,12 +4,11 @@ import { Link } from "react-router-dom";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import SidebarIcon from "../../../shared/components/Sidebar/SidebarIcon";
 import {
-  getAdminStatistics, getModerationArchive, getQuestPerformanceReport,
-  getReviewActivityReport,
+  getAdminStatistics, getModerationArchive, getOutingActivityReport,
+  getParticipationReport, getQuestPerformanceReport, getReviewActivityReport,
 } from "../api/admin.api";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
-import BackendSupportNotice from "../components/BackendSupportNotice";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Notice from "../components/Notice";
 import { StatusBadge } from "../components/StatusBadge";
@@ -21,6 +20,10 @@ import type {
   ModerationArchive,
   ModerationDecisionRecord,
   ModerationSanctionRecord,
+  OutingActivityPage,
+  OutingActivityRow,
+  ParticipationReportPage,
+  ParticipationReportRow,
   ReportDecisionFilter,
   ReportSanctionFilter,
   ReportSort,
@@ -32,70 +35,60 @@ import "./admin-pages.css";
 
 type StatisticsTab = "participation" | "outings" | "moderation" | "quests" | "community";
 
-interface ParticipationRow {
-  outing: string;
-  date: string;
-  student: string;
-  joinStatus: string;
-  attendance: string;
-}
-
-interface OutingActivityRow {
-  host: string;
-  interest: string;
-  venue: string;
-  budget: string;
-  capacity: string;
-  participants: string;
-}
-
-const PARTICIPATION_COLUMNS: DataTableColumn<ParticipationRow>[] = [
-  { key: "outing", header: "Outing", render: (row) => row.outing },
-  { key: "date", header: "Date", render: (row) => row.date },
-  { key: "student", header: "Student", render: (row) => row.student },
-  { key: "join", header: "Join status", render: (row) => row.joinStatus },
-  { key: "attendance", header: "Attendance", render: (row) => row.attendance },
-];
-
 const OUTING_COLUMNS: DataTableColumn<OutingActivityRow>[] = [
-  { key: "host", header: "Host", render: (row) => row.host },
-  { key: "interest", header: "Interest", render: (row) => row.interest },
-  { key: "venue", header: "Venue", render: (row) => row.venue },
-  { key: "budget", header: "Budget", render: (row) => row.budget },
-  { key: "capacity", header: "Capacity", render: (row) => row.capacity },
-  { key: "participants", header: "Participants", render: (row) => row.participants },
+  { key: "title", header: "Outing", width: "24%", minWidth: 190, render: (row) => row.outingTitle },
+  { key: "host", header: "Host", width: "15%", minWidth: 130, render: (row) => row.hostName },
+  { key: "interest", header: "Interest", width: "13%", minWidth: 110, render: (row) => row.interestName },
+  { key: "venue", header: "Venue", width: "16%", minWidth: 140, render: (row) => row.venueName },
+  { key: "state", header: "State", width: "9%", nowrap: true, render: (row) => row.status },
+  { key: "start", header: "Starts", width: "10%", nowrap: true, render: (row) => formatAdminDate(row.outingDate) },
+  {
+    key: "participants",
+    header: "Accepted",
+    width: "8%",
+    nowrap: true,
+    render: (row) => `${row.acceptedParticipants}/${row.capacity}`,
+  },
+  {
+    key: "attended",
+    header: "Attended",
+    width: "8%",
+    nowrap: true,
+    render: (row) => row.confirmedAttendances,
+  },
 ];
 
 const DECISION_COLUMNS: DataTableColumn<ModerationDecisionRecord>[] = [
-  { key: "report", header: "Report", render: (row) => `#${row.id}` },
-  { key: "target", header: "Target", render: (row) => `${row.targetType} #${row.targetId}` },
-  { key: "reporter", header: "Reporter ID", render: (row) => row.submittedByStudentId },
-  { key: "submitted", header: "Submitted", render: (row) => formatAdminDate(row.submittedAt) },
-  { key: "severity", header: "Severity", render: (row) => row.severity },
-  { key: "reason", header: "Report reason", render: (row) => row.reason },
-  { key: "decision", header: "Decision", render: (row) => row.decisionType },
-  { key: "decisionReason", header: "Decision reason", render: (row) => row.decisionReason ?? "—" },
-  { key: "reviewer", header: "Moderator ID", render: (row) => row.decidedByModeratorId ?? "—" },
-  { key: "decided", header: "Decided", render: (row) => formatAdminDate(row.decidedAt) },
+  { key: "report", header: "Report", width: "7%", nowrap: true, render: (row) => `#${row.id}` },
+  { key: "target", header: "Target", width: "10%", minWidth: 110, render: (row) => `${row.targetType} #${row.targetId}` },
+  { key: "reporter", header: "Reporter ID", width: "11%", minWidth: 120, render: (row) => row.submittedByStudentId },
+  { key: "submitted", header: "Submitted", width: "10%", nowrap: true, render: (row) => formatAdminDate(row.submittedAt) },
+  { key: "severity", header: "Severity", width: "8%", nowrap: true, render: (row) => row.severity },
+  { key: "reason", header: "Report reason", width: "15%", minWidth: 150, render: (row) => row.reason },
+  { key: "decision", header: "Decision", width: "9%", nowrap: true, render: (row) => row.decisionType },
+  { key: "decisionReason", header: "Decision reason", width: "14%", minWidth: 140, render: (row) => row.decisionReason ?? "—" },
+  { key: "reviewer", header: "Moderator ID", width: "10%", minWidth: 110, render: (row) => row.decidedByModeratorId ?? "—" },
+  { key: "decided", header: "Decided", width: "9%", nowrap: true, render: (row) => formatAdminDate(row.decidedAt) },
 ];
 
 const SANCTION_COLUMNS: DataTableColumn<ModerationSanctionRecord>[] = [
-  { key: "id", header: "Sanction", render: (row) => `#${row.id}` },
-  { key: "report", header: "Linked report", render: (row) => row.reportId ? `#${row.reportId}` : "Standalone" },
-  { key: "recipient", header: "Recipient ID", render: (row) => row.receivedByUserId },
-  { key: "issuer", header: "Issuer ID", render: (row) => row.issuedByUserId },
-  { key: "type", header: "Type", render: (row) => row.sanctionType },
-  { key: "reason", header: "Reason", render: (row) => row.reason },
-  { key: "issued", header: "Issued", render: (row) => formatAdminDate(row.issuedAt) },
-  { key: "expires", header: "Expires", render: (row) => formatAdminDate(row.expiresAt) },
-  { key: "revoked", header: "Revoked", render: (row) => formatAdminDate(row.revokedAt) },
-  { key: "revoker", header: "Revoked by ID", render: (row) => row.revokedByUserId ?? "—" },
+  { key: "id", header: "Sanction", width: "7%", nowrap: true, render: (row) => `#${row.id}` },
+  { key: "report", header: "Linked report", width: "9%", nowrap: true, render: (row) => row.reportId ? `#${row.reportId}` : "Standalone" },
+  { key: "recipient", header: "Recipient ID", width: "11%", minWidth: 120, render: (row) => row.receivedByUserId },
+  { key: "issuer", header: "Issuer ID", width: "11%", minWidth: 120, render: (row) => row.issuedByUserId },
+  { key: "type", header: "Type", width: "9%", nowrap: true, render: (row) => row.sanctionType },
+  { key: "reason", header: "Reason", width: "17%", minWidth: 150, render: (row) => row.reason },
+  { key: "issued", header: "Issued", width: "9%", nowrap: true, render: (row) => formatAdminDate(row.issuedAt) },
+  { key: "expires", header: "Expires", width: "9%", nowrap: true, render: (row) => formatAdminDate(row.expiresAt) },
+  { key: "revoked", header: "Revoked", width: "9%", nowrap: true, render: (row) => formatAdminDate(row.revokedAt) },
+  { key: "revoker", header: "Revoked by ID", width: "9%", minWidth: 110, render: (row) => row.revokedByUserId ?? "—" },
 ];
 
 const STATISTICS = [
   { label: "Email-confirmed students", icon: "users", key: "verifiedStudents" },
   { label: "Average outing rating", icon: "star", key: "averageOutingRating" },
   { label: "Unresolved reports", icon: "flag", key: "unresolvedReports" },
+  { label: "Completed outings", icon: "check", key: "completedOutings" },
   { label: "Email-confirmed organizers", icon: "users", key: "verifiedOrganizers" },
   { label: "Published announcements (current)", icon: "flag", key: "publishedAnnouncements" },
   { label: "Reviews written", icon: "star", key: "reviewsWritten" },
@@ -104,19 +97,19 @@ const STATISTICS = [
 ] as const;
 
 const QUEST_COLUMNS: DataTableColumn<QuestReportRow>[] = [
-  { key: "name", header: "Quest", render: (row) => row.name },
-  { key: "type", header: "Action", render: (row) => row.type.replaceAll("_", " ") },
-  { key: "state", header: "State", render: (row) => row.state },
-  { key: "badge", header: "Badge", render: (row) => row.badge ?? "—" },
-  { key: "completions", header: "Completions", render: (row) => row.completions },
-  { key: "points", header: "Total points awarded", render: (row) => row.pointsAwarded },
+  { key: "name", header: "Quest", width: "26%", minWidth: 180, render: (row) => row.name },
+  { key: "type", header: "Action", width: "17%", minWidth: 120, render: (row) => row.type.replaceAll("_", " ") },
+  { key: "state", header: "State", width: "11%", nowrap: true, render: (row) => row.state },
+  { key: "badge", header: "Badge", width: "16%", minWidth: 120, render: (row) => row.badge ?? "—" },
+  { key: "completions", header: "Completions", width: "12%", nowrap: true, render: (row) => row.completions },
+  { key: "points", header: "Total points awarded", width: "18%", minWidth: 130, render: (row) => row.pointsAwarded },
 ];
 
 const REVIEW_COLUMNS: DataTableColumn<ReviewReportRow>[] = [
-  { key: "outing", header: "Outing", render: (row) => row.outing },
-  { key: "reviews", header: "Reviews", render: (row) => row.reviewCount },
-  { key: "rating", header: "Average rating", render: (row) => row.averageRating?.toFixed(2) ?? "—" },
-  { key: "memories", header: "Memories", render: (row) => row.memoryCount },
+  { key: "outing", header: "Outing", width: "40%", minWidth: 200, render: (row) => row.outing },
+  { key: "reviews", header: "Reviews", width: "16%", nowrap: true, render: (row) => row.reviewCount },
+  { key: "rating", header: "Average rating", width: "20%", nowrap: true, render: (row) => row.averageRating?.toFixed(2) ?? "—" },
+  { key: "memories", header: "Memories", width: "16%", nowrap: true, render: (row) => row.memoryCount },
 ];
 
 function StatIcon({ kind }: { kind: (typeof STATISTICS)[number]["icon"] }) {
@@ -187,6 +180,29 @@ function StatisticsPage() {
   const [reportLoading, setReportLoading] = useState(false);
   const [reportRefresh, setReportRefresh] = useState(0);
 
+  const [participation, setParticipation] =
+    useState<ParticipationReportPage | null>(null);
+  const [participationPage, setParticipationPage] = useState(1);
+  const [participationJoin, setParticipationJoin] = useState<
+    "pending" | "accepted" | "rejected" | "all"
+  >("all");
+  const [participationAttendance, setParticipationAttendanceFilter] = useState<
+    "not_recorded" | "attended" | "no_show" | "all"
+  >("all");
+  const [participationLoading, setParticipationLoading] = useState(false);
+  const [participationError, setParticipationError] = useState<string | null>(null);
+  const [participationRefresh, setParticipationRefresh] = useState(0);
+
+  const [outingActivity, setOutingActivity] =
+    useState<OutingActivityPage | null>(null);
+  const [outingPage, setOutingPage] = useState(1);
+  const [outingStatus, setOutingStatus] = useState<
+    "open" | "cancelled" | "completed" | "all"
+  >("all");
+  const [outingLoading, setOutingLoading] = useState(false);
+  const [outingError, setOutingError] = useState<string | null>(null);
+  const [outingRefresh, setOutingRefresh] = useState(0);
+
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
@@ -254,6 +270,107 @@ function StatisticsPage() {
     return () => { active = false; };
   }, [tab, questSort, reviewSort, reportRefresh]);
 
+  useEffect(() => {
+    if (tab !== "participation") return;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setParticipationLoading(true);
+      setParticipationError(null);
+      void getParticipationReport({
+        page: participationPage,
+        joinStatus: participationJoin,
+        attendanceStatus: participationAttendance,
+      })
+        .then((result) => {
+          if (active) setParticipation(result);
+        })
+        .catch((caught: unknown) => {
+          if (active) {
+            setParticipation(null);
+            setParticipationError(getApiError(caught).message);
+          }
+        })
+        .finally(() => {
+          if (active) setParticipationLoading(false);
+        });
+    });
+    return () => { active = false; };
+  }, [
+    tab,
+    participationPage,
+    participationJoin,
+    participationAttendance,
+    participationRefresh,
+  ]);
+
+  useEffect(() => {
+    if (tab !== "outings") return;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setOutingLoading(true);
+      setOutingError(null);
+      void getOutingActivityReport({ page: outingPage, status: outingStatus })
+        .then((result) => {
+          if (active) setOutingActivity(result);
+        })
+        .catch((caught: unknown) => {
+          if (active) {
+            setOutingActivity(null);
+            setOutingError(getApiError(caught).message);
+          }
+        })
+        .finally(() => {
+          if (active) setOutingLoading(false);
+        });
+    });
+    return () => { active = false; };
+  }, [tab, outingPage, outingStatus, outingRefresh]);
+
+  const participationColumns: DataTableColumn<ParticipationReportRow>[] = [
+    { key: "outing", header: "Outing", width: "22%", minWidth: 170, render: (row) => row.outingTitle },
+    {
+      key: "date",
+      header: "Outing date",
+      width: "13%",
+      nowrap: true,
+      render: (row) => formatAdminDate(row.outingStartAt),
+    },
+    { key: "student", header: "Student", width: "16%", minWidth: 130, render: (row) => row.studentName },
+    { key: "join", header: "Join status", width: "11%", nowrap: true, render: (row) => row.joinStatus },
+    {
+      key: "requested",
+      header: "Requested",
+      width: "13%",
+      nowrap: true,
+      render: (row) => formatAdminDate(row.requestedAt),
+    },
+    {
+      key: "attendance",
+      header: "Attendance",
+      width: "12%",
+      nowrap: true,
+      render: (row) => (
+        <StatusBadge
+          tone={
+            row.attendanceStatus === "attended"
+              ? "success"
+              : row.attendanceStatus === "no_show"
+                ? "danger"
+                : "neutral"
+          }
+        >
+          {row.attendanceStatus === "no_show"
+            ? "No-show"
+            : row.attendanceStatus === "attended"
+              ? "Attended"
+              : "Not recorded"}
+        </StatusBadge>
+      ),
+    },
+  ];
+
   const statValue = (key: (typeof STATISTICS)[number]["key"]) => {
     if (statisticsLoading || !statistics) return "—";
     if (key === "averageOutingRating") {
@@ -261,14 +378,14 @@ function StatisticsPage() {
         ? "No reviews yet"
         : statistics.averageOutingRating.toFixed(2);
     }
-    return statistics[key];
+    return statistics[key] ?? "—";
   };
 
   const value = (next: number | undefined) =>
     isLoading || next === undefined ? "—" : next;
 
   return (
-    <section className="admin-page">
+    <section className="admin-page stats-page">
       <AdminPageHeader
         title={
           <>
@@ -277,8 +394,8 @@ function StatisticsPage() {
         }
         description={
           <p>
-            Eight live B-owned managerial statistics and three detailed report
-            tables are available. Pair A outing/participation reports remain separate.
+            Live platform statistics with participation, attendance and outing
+            activity reports, plus moderation, quest and community detail.
           </p>
         }
       />
@@ -304,8 +421,19 @@ function StatisticsPage() {
         </Notice>
       )}
 
-      <div className="admin-overview__stats" aria-label="Live platform statistics">
-        <div className="admin-stat admin-stat--live">
+      <section className="stats-section">
+        <div className="stats-section__head">
+          <div>
+            <span className="stats-section__eyebrow">Live overview</span>
+            <h2 className="stats-section__title">Platform snapshot</h2>
+          </div>
+        </div>
+
+        <div
+          className="stats-grid"
+          aria-label="Live platform and moderation statistics"
+        >
+          <div className="admin-stat admin-stat--live">
           <div className="admin-stat__top">
             <span className="admin-stat__label">Community accounts</span>
             <span className="admin-stat__icon" aria-hidden="true">
@@ -386,9 +514,6 @@ function StatisticsPage() {
             </Link>
           </div>
         </div>
-      </div>
-
-      <div className="admin-overview__stats" aria-label="Moderation workload">
         <div className="admin-stat">
           <div className="admin-stat__top">
             <span className="admin-stat__label">Pending applications</span>
@@ -427,23 +552,17 @@ function StatisticsPage() {
             </Link>
           </div>
         </div>
-      </div>
+        </div>
+      </section>
 
-      <BackendSupportNotice
-        title="A-owned outing and participation reporting is not available yet"
-        items={[
-          "Completed outing totals.",
-          "Participation and attendance rows.",
-          "Outing activity rows.",
-        ]}
-      >
-        <p>
-          The B-owned statistics and moderation archive use live admin endpoints.
-          The remaining outing and participation reports need dedicated endpoints.
-        </p>
-      </BackendSupportNotice>
-
-      <div className="admin-overview__stats" aria-label="Managerial statistics">
+      <section className="stats-section">
+        <div className="stats-section__head">
+          <div>
+            <span className="stats-section__eyebrow">Managerial</span>
+            <h2 className="stats-section__title">Platform performance</h2>
+          </div>
+        </div>
+        <div className="stats-grid" aria-label="Managerial statistics">
         {STATISTICS.map((statistic) => (
           <div className="admin-stat" key={statistic.label}>
             <div className="admin-stat__top">
@@ -464,11 +583,16 @@ function StatisticsPage() {
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      </section>
 
-      <div className="admin-overview__heading">
-        <h2>Detailed reports</h2>
-      </div>
+      <section className="stats-section">
+        <div className="stats-section__head">
+          <div>
+            <span className="stats-section__eyebrow">Breakdown</span>
+            <h2 className="stats-section__title">Detailed reports</h2>
+          </div>
+        </div>
 
       <AdminTabs
         tabs={[
@@ -484,31 +608,180 @@ function StatisticsPage() {
       />
 
       {tab === "participation" && (
-        <DataTable
-          columns={PARTICIPATION_COLUMNS}
-          rows={[]}
-          getRowKey={(row) => row.student + row.outing}
-          caption="Participation and attendance report"
-          emptyTitle="Participation data is unavailable"
-          emptyMessage="The backend does not expose a participation report endpoint yet."
-          minWidth={780}
-        />
+        <div className="stats-panel">
+          <div className="admin-toolbar">
+            <label className="admin-field">
+              <span>Join status</span>
+              <select
+                value={participationJoin}
+                onChange={(event) => {
+                  setParticipationJoin(
+                    event.target.value as typeof participationJoin
+                  );
+                  setParticipationPage(1);
+                }}
+              >
+                <option value="all">All</option>
+                <option value="pending">Pending</option>
+                <option value="accepted">Accepted</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </label>
+            <label className="admin-field">
+              <span>Attendance</span>
+              <select
+                value={participationAttendance}
+                onChange={(event) => {
+                  setParticipationAttendanceFilter(
+                    event.target.value as typeof participationAttendance
+                  );
+                  setParticipationPage(1);
+                }}
+              >
+                <option value="all">All</option>
+                <option value="not_recorded">Not recorded</option>
+                <option value="attended">Attended</option>
+                <option value="no_show">No-show</option>
+              </select>
+            </label>
+          </div>
+          {participationError && (
+            <Notice tone="error" title="Participation report unavailable">
+              {participationError}{" "}
+              <button
+                type="button"
+                className="admin-link-button"
+                onClick={() => setParticipationRefresh((value) => value + 1)}
+              >
+                Try again
+              </button>
+            </Notice>
+          )}
+          <DataTable
+            columns={participationColumns}
+            rows={participation?.participations ?? []}
+            getRowKey={(row) => `${row.outingId}:${row.studentId}`}
+            isLoading={participationLoading}
+            caption="Participation and attendance report"
+            emptyTitle={
+              participationError
+                ? "Participation data is unavailable"
+                : "No participations on this page"
+            }
+            emptyMessage={
+              participationError
+                ? "Retry the report or adjust the filters."
+                : "Try a different join status or attendance filter."
+            }
+            minWidth={900}
+          />
+          {participation && (
+            <div className="admin-table-footer">
+              <span className="admin-table-meta">
+                Page {participation.page} · {participation.total} participations
+              </span>
+              <div className="admin-table__actions">
+                <button
+                  type="button"
+                  className="admin-button admin-button--small"
+                  disabled={participationLoading || participation.page <= 1}
+                  onClick={() =>
+                    setParticipationPage((value) => Math.max(1, value - 1))
+                  }
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="admin-button admin-button--small"
+                  disabled={participationLoading || !participation.hasMore}
+                  onClick={() => setParticipationPage((value) => value + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {tab === "outings" && (
-        <DataTable
-          columns={OUTING_COLUMNS}
-          rows={[]}
-          getRowKey={(row) => row.host + row.venue}
-          caption="Outing activity report"
-          emptyTitle="Outing activity data is unavailable"
-          emptyMessage="The backend does not expose an outing activity report endpoint yet."
-          minWidth={820}
-        />
+        <div className="stats-panel">
+          <div className="admin-toolbar">
+            <label className="admin-field">
+              <span>Outing state</span>
+              <select
+                value={outingStatus}
+                onChange={(event) => {
+                  setOutingStatus(event.target.value as typeof outingStatus);
+                  setOutingPage(1);
+                }}
+              >
+                <option value="all">All states</option>
+                <option value="open">Open</option>
+                <option value="cancelled">Cancelled</option>
+                <option value="completed">Completed</option>
+              </select>
+            </label>
+          </div>
+          {outingError && (
+            <Notice tone="error" title="Outing activity report unavailable">
+              {outingError}{" "}
+              <button
+                type="button"
+                className="admin-link-button"
+                onClick={() => setOutingRefresh((value) => value + 1)}
+              >
+                Try again
+              </button>
+            </Notice>
+          )}
+          <DataTable
+            columns={OUTING_COLUMNS}
+            rows={outingActivity?.outings ?? []}
+            getRowKey={(row) => row.outingId}
+            isLoading={outingLoading}
+            caption="Outing activity report"
+            emptyTitle={
+              outingError ? "Outing activity data is unavailable" : "No outings on this page"
+            }
+            emptyMessage={
+              outingError
+                ? "Retry the report or adjust the filters."
+                : "Try a different outing state."
+            }
+            minWidth={900}
+          />
+          {outingActivity && (
+            <div className="admin-table-footer">
+              <span className="admin-table-meta">
+                Page {outingActivity.page} · {outingActivity.total} outings
+              </span>
+              <div className="admin-table__actions">
+                <button
+                  type="button"
+                  className="admin-button admin-button--small"
+                  disabled={outingLoading || outingActivity.page <= 1}
+                  onClick={() => setOutingPage((value) => Math.max(1, value - 1))}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="admin-button admin-button--small"
+                  disabled={outingLoading || !outingActivity.hasMore}
+                  onClick={() => setOutingPage((value) => value + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {tab === "moderation" && (
-        <>
+        <div className="stats-panel">
           <div className="admin-toolbar">
             <label className="admin-field">
               <span>Decision</span>
@@ -544,7 +817,6 @@ function StatisticsPage() {
               </select>
             </label>
           </div>
-          <p>Decision and sanction filters apply to their respective tables. Each table has its own total and shares this page number.</p>
           {archiveError && (
             <Notice tone="error" title="Moderation archive is unavailable">
               {archiveError}{" "}
@@ -553,44 +825,70 @@ function StatisticsPage() {
               </button>
             </Notice>
           )}
-          <h3>Report decisions ({archive?.decisionTotal ?? "—"})</h3>
-          <DataTable
-            columns={DECISION_COLUMNS}
-            rows={archive?.decisions ?? []}
-            getRowKey={(row) => row.id}
-            caption="Decided reports, including deleted-account history"
-            isLoading={archiveLoading}
-            emptyTitle={archiveError ? "Archive unavailable" : "No decisions on this page"}
-            emptyMessage={archiveError ? "Retry to load the archive." : "No decided reports match this filter and page."}
-            minWidth={1200}
-          />
-          <h3>Account sanctions ({archive?.sanctionTotal ?? "—"})</h3>
-          <DataTable
-            columns={SANCTION_COLUMNS}
-            rows={archive?.sanctions ?? []}
-            getRowKey={(row) => row.id}
-            caption="Account sanctions, including standalone sanctions"
-            isLoading={archiveLoading}
-            emptyTitle={archiveError ? "Archive unavailable" : "No sanctions on this page"}
-            emptyMessage={archiveError ? "Retry to load the archive." : "No sanctions match this filter and page."}
-            minWidth={1200}
-          />
+          <div className="stats-table-block">
+            <h3 className="stats-table-title">
+              Report decisions ({archive?.decisionTotal ?? "—"})
+            </h3>
+            <DataTable
+              columns={DECISION_COLUMNS}
+              rows={archive?.decisions ?? []}
+              getRowKey={(row) => row.id}
+              caption="Decided reports, including deleted-account history"
+              isLoading={archiveLoading}
+              emptyTitle={archiveError ? "Archive unavailable" : "No decisions on this page"}
+              emptyMessage={archiveError ? "Retry to load the archive." : "No decided reports match this filter and page."}
+              minWidth={1200}
+            />
+          </div>
+          <div className="stats-table-block">
+            <h3 className="stats-table-title">
+              Account sanctions ({archive?.sanctionTotal ?? "—"})
+            </h3>
+            <DataTable
+              columns={SANCTION_COLUMNS}
+              rows={archive?.sanctions ?? []}
+              getRowKey={(row) => row.id}
+              caption="Account sanctions, including standalone sanctions"
+              isLoading={archiveLoading}
+              emptyTitle={archiveError ? "Archive unavailable" : "No sanctions on this page"}
+              emptyMessage={archiveError ? "Retry to load the archive." : "No sanctions match this filter and page."}
+              minWidth={1200}
+            />
+          </div>
           {!archiveError && archive && (
-            <div className="admin-toolbar" aria-label="Moderation archive pages">
-              <button type="button" className="admin-button admin-button--small" disabled={page <= 1 || archiveLoading} onClick={() => setPage((current) => current - 1)}>
-                Previous
-              </button>
-              <span>Page {archive.page} · {archive.pageSize} per table</span>
-              <button type="button" className="admin-button admin-button--small" disabled={archiveLoading || page * archive.pageSize >= Math.max(archive.decisionTotal, archive.sanctionTotal)} onClick={() => setPage((current) => current + 1)}>
-                Next
-              </button>
+            <div className="admin-table-footer stats-pagination" aria-label="Moderation archive pages">
+              <span className="admin-table-meta">
+                Page {archive.page} · {archive.pageSize} per table
+              </span>
+              <div className="admin-table__actions">
+                <button
+                  type="button"
+                  className="admin-button admin-button--small"
+                  disabled={page <= 1 || archiveLoading}
+                  onClick={() => setPage((current) => current - 1)}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="admin-button admin-button--small"
+                  disabled={
+                    archiveLoading ||
+                    page * archive.pageSize >=
+                      Math.max(archive.decisionTotal, archive.sanctionTotal)
+                  }
+                  onClick={() => setPage((current) => current + 1)}
+                >
+                  Next
+                </button>
+              </div>
             </div>
           )}
-        </>
+        </div>
       )}
 
       {(tab === "quests" || tab === "community") && (
-        <>
+        <div className="stats-panel">
           <div className="admin-toolbar">
             <label className="admin-field">
               <span>Sort report</span>
@@ -629,8 +927,9 @@ function StatisticsPage() {
               isLoading={reportLoading} emptyTitle="No outing reviews yet"
               emptyMessage="Reviewed outings appear here after students submit feedback." minWidth={740} />
           )}
-        </>
+        </div>
       )}
+      </section>
     </section>
   );
 }

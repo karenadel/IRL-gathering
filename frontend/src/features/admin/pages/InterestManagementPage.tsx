@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 
 import AdminPageHeader from "../components/AdminPageHeader";
-import BackendSupportNotice from "../components/BackendSupportNotice";
 import ConfirmDialog from "../components/ConfirmDialog";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Modal from "../components/Modal";
@@ -32,7 +31,6 @@ function InterestManagementPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminInterest | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-
   async function confirmDelete() {
     if (!deleteTarget || deleting) return;
     setDeleting(true);
@@ -107,6 +105,8 @@ function InterestManagementPage() {
     {
       key: "name",
       header: "Interest name",
+      width: "36%",
+      minWidth: 190,
       render: (interest) => (
         <span className="admin-table__primary" title={interest.name}>
           {interest.name}{!interest.isActive && " · Inactive"}
@@ -116,6 +116,8 @@ function InterestManagementPage() {
     {
       key: "category",
       header: "Category",
+      width: "22%",
+      minWidth: 130,
       render: (interest) => (
         <span className="admin-table__secondary">
           {interest.category ?? "Uncategorized"}
@@ -125,6 +127,8 @@ function InterestManagementPage() {
     {
       key: "source",
       header: "Source",
+      width: "20%",
+      minWidth: 130,
       render: (interest) => (
         <StatusBadge tone={interest.isCustom ? "info" : "neutral"}>
           {interest.isCustom ? "Custom" : "Official"}
@@ -134,6 +138,7 @@ function InterestManagementPage() {
     {
       key: "actions",
       header: "Actions",
+      nowrap: true,
       render: (interest) => (
         <div className="admin-table__actions">
           <button
@@ -172,7 +177,7 @@ function InterestManagementPage() {
         }
       />
 
-      {notice && <Notice tone="success" title="Interest updated">{notice}</Notice>}
+      {notice && <Notice tone="success" title="Interest catalog updated">{notice}</Notice>}
       <div className="admin-toolbar">
         <label className="admin-field">
           <span>Search interests</span>
@@ -249,18 +254,6 @@ function InterestManagementPage() {
           Showing {filteredInterests.length} of {interests.length} interests
         </span>
       </div>
-
-      <BackendSupportNotice
-        title="Other catalog changes are not available"
-        items={[
-          "Edit an interest name or category.",
-        ]}
-      >
-        <p>
-           Both official and custom interests may be deactivated or reactivated.
-           Existing selections and outings stay recorded; there is no approval queue.
-        </p>
-      </BackendSupportNotice>
 
       {createOpen && (
         <Modal

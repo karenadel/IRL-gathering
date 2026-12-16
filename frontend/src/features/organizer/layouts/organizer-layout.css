@@ -45,32 +45,8 @@
   background: #ffffff;
 }
 
-/* ORGANIZER SIDEBAR PURPLE THEME (unchanged) */
-/* Scoped here so the student sidebar remains unchanged. */
-
-.organizer-layout .sidebar-nav-link {
-  border-radius: 10px;
-  color: #77717f;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease,
-    gap 0.25s ease;
-}
-
-.organizer-layout .sidebar-nav-link:hover {
-  background: #f6f2fb;
-  color: #684e91;
-}
-
-.organizer-layout .sidebar-nav-link.active {
-  background: #eee7f8;
-  color: #684b91;
-  font-weight: 600;
-}
-
-.organizer-layout .sidebar-nav-link.active .sidebar-nav-icon {
-  color: #684b91;
-}
+/* The sidebar intentionally uses the shared GenericSidebar styling so
+   navigation looks identical across every workspace. */
 
 /* HEADER (dark plum with brand stripe) */
 

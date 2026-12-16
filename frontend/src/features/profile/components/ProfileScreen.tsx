@@ -34,6 +34,7 @@ interface ProfileScreenProps {
   onUploadPhoto?: (file: File) => Promise<void>;
   onRemovePhoto?: () => Promise<void>;
   onSignOut?: () => void;
+  isSigningOut?: boolean;
 }
 
 function ProfileScreen({
@@ -50,6 +51,7 @@ function ProfileScreen({
   onUploadPhoto,
   onRemovePhoto,
   onSignOut,
+  isSigningOut = false,
 }: ProfileScreenProps) {
   const [isEditing, setIsEditing] = useState(false);
   const role = ROLE_PRESENTATION[profile.role];
@@ -157,7 +159,11 @@ function ProfileScreen({
                 preview={preview}
               />
             )}
-            <AccountActions preview={preview} onSignOut={onSignOut} />
+            <AccountActions
+              preview={preview}
+              onSignOut={onSignOut}
+              isSigningOut={isSigningOut}
+            />
 
             <div className="profile-flourish" aria-hidden="true">
               <span className="profile-flourish__orb" />

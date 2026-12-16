@@ -1,10 +1,10 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../hooks/useAuth";
 import { accountRestrictionInfo } from "../utils/accountRestriction";
 import type { ApiError } from "../../../shared/utils/getErrorMessage";
-import OnboardingLayout from "../../onboarding/components/OnboardingLayout";
-import "../components/AuthForm.css";
+import Logo from "../../../shared/components/Logo";
+import "../../../styles/auth.css";
 import "../../onboarding/pages/OnboardingPages.css";
 
 interface RestrictedAccountPageProps {
@@ -35,27 +35,53 @@ function RestrictedAccountPage({ error }: RestrictedAccountPageProps) {
   }
 
   return (
-    <OnboardingLayout centered title={title} intro={intro}>
-      <div className="await">
-        <div className="await__badge" aria-hidden="true">
-          <span className="await__badge-icon">!</span>
-        </div>
-
-        {details.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
-
-        <div className="onb-actions">
-          <button
-            type="button"
-            className="form-secondary"
-            onClick={handleLogout}
-          >
-            Log out
-          </button>
-        </div>
+    <div className="auth-root" data-mode="login">
+      <div className="auth-bg" aria-hidden="true">
+        <div className="auth-bg-img" />
       </div>
-    </OnboardingLayout>
+      <Link className="auth-brand" to="/login" aria-label="irl home">
+        <Logo tone="light" />
+      </Link>
+      <main className="auth-stage">
+        <section className="auth-promo auth-promo--login">
+          <h2>{title}</h2>
+          <p>{intro}</p>
+        </section>
+        <div className="auth-glass">
+          <div className="auth-stack">
+            <div className="auth-content">
+              <div className="await">
+                <div className="await__header">
+                  <div className="await__badge await__badge--warn" aria-hidden="true">
+                    <span className="await__badge-icon">!</span>
+                  </div>
+                  <div>
+                    <h1 className="auth-title">{title}</h1>
+                    <p className="auth-lead">{intro}</p>
+                  </div>
+                </div>
+
+                {details.map((line) => (
+                  <p key={line} className="await__body">
+                    {line}
+                  </p>
+                ))}
+
+                <div className="auth-stack-actions">
+                  <button
+                    type="button"
+                    className="auth-btn auth-btn--ghost"
+                    onClick={handleLogout}
+                  >
+                    Log out
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
   );
 }
 

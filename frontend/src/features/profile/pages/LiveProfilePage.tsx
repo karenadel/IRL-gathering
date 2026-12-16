@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../auth/hooks/useAuth";
 import { listMyStaffInvitations } from "../../admin/api/staff-invitations.api";
@@ -29,8 +29,10 @@ const EMPTY_EXTRAS: ProfileExtras = {
 
 function LiveProfilePage() {
   const { user, refreshUser, logout } = useAuth();
+  const navigate = useNavigate();
 
   const [profile, setProfile] = useState<OwnProfile | null>(null);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const [extras, setExtras] = useState<ProfileExtras>(EMPTY_EXTRAS);
   const [extrasError, setExtrasError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -165,6 +167,17 @@ function LiveProfilePage() {
     }
   }
 
+  async function handleSignOut() {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      await logout();
+      navigate("/login", { replace: true, state: null });
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
+
   if (!user) {
     return <LoadingState fullPage message="Loading your account…" />;
   }
@@ -226,7 +239,8 @@ function LiveProfilePage() {
       onSave={handleSave}
       onUploadPhoto={handleUploadPhoto}
       onRemovePhoto={handleRemovePhoto}
-      onSignOut={() => void logout()}
+      onSignOut={() => void handleSignOut()}
+      isSigningOut={isSigningOut}
     />
   );
 }

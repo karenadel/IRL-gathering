@@ -1,7 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/hooks/useAuth";
-import OnboardingLayout from "../components/OnboardingLayout";
-import "../../auth/components/AuthForm.css";
+import { AuthScene } from "../../../components/auth/AuthLayout";
 import "./OnboardingPages.css";
 
 function ModeratorRejectedPage() {
@@ -14,38 +13,50 @@ function ModeratorRejectedPage() {
   }
 
   return (
-    <OnboardingLayout
-      centered
-      title="Moderator application not approved."
-      intro="Unfortunately, your request for moderator access was not approved."
-    >
+    <>
+      <AuthScene
+        mode="login"
+        promo={{
+          title: "Application not approved.",
+          body: "Unfortunately, your request for moderator access was not approved.",
+        }}
+      />
+
       <div className="await">
-        <div className="await__badge" aria-hidden="true">
-          <span className="await__badge-icon">!</span>
+        <div className="await__header">
+          <div className="await__badge await__badge--warn" aria-hidden="true">
+            <span className="await__badge-icon">!</span>
+          </div>
+          <div>
+            <h1 className="auth-title">Moderator request declined.</h1>
+            <p className="auth-lead">
+              Your request for moderator access was not approved.
+            </p>
+          </div>
         </div>
 
-        <p>
-          You can contact the administration if you believe this decision
-          was made in error.
+        <p className="await__body">
+          You can contact the administration if you believe this decision was
+          made in error.
         </p>
 
         {user && (
-          <p className="await__email">
-            Signed in as {user.email}
+          <p className="await__account">
+            Signed in as <strong>{user.email}</strong>
           </p>
         )}
 
-        <div className="onb-actions">
+        <div className="auth-stack-actions">
           <button
             type="button"
-            className="form-secondary"
+            className="auth-btn auth-btn--ghost"
             onClick={handleLogout}
           >
             Log out
           </button>
         </div>
       </div>
-    </OnboardingLayout>
+    </>
   );
 }
 

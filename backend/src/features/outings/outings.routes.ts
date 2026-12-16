@@ -15,6 +15,7 @@ import {
   discoverOutings,
   getHostedOutings,
   getOutingDetails,
+  listPublicOutings,
   recommendOutings,
   updateOuting,
 } from "./outings.service";
@@ -67,7 +68,12 @@ outingsRouter.post(
       const imageUrl = await uploadOutingImage(request.file.buffer);
 
       response.status(201).json({ imageUrl });
-    } catch {
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error;
+      }
+
+      console.error("Outing image upload failed", error);
       throw new AppError(
         502,
         "IMAGE_UPLOAD_FAILED",
@@ -85,6 +91,12 @@ outingsRouter.post(
  * 4. Hide the exact venue address and location link.
  * 5. Return capacity and available places.
  */
+outingsRouter.get("/public", async (_request, response) => {
+  const result = await listPublicOutings();
+
+  response.status(200).json(result);
+});
+
 outingsRouter.get(
   "/",
   requireAuth,

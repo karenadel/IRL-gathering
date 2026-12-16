@@ -23,6 +23,22 @@ export const moderationOpenApiSchemas = {
       decisionReason: { type: "string", nullable: true },
       decidedByModeratorId: { type: "string", nullable: true },
       decidedAt: { type: "string", format: "date-time", nullable: true },
+      status: { type: "string", enum: ["open", "resolved"] },
+      reporter: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          fullName: { type: "string" },
+          email: { type: "string", format: "email" },
+        },
+      },
+      target: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          label: { type: "string" },
+        },
+      },
     },
   },
   AccountSanction: {
@@ -83,14 +99,132 @@ export const moderationOpenApiSchemas = {
 } as const;
 
 export const moderationOpenApiPaths = {
+  "/api/moderation/venues": {
+    get: {
+      tags: ["Moderation"],
+      summary: "List venues for moderator inspection",
+      description: "Approved moderators may search the read-only catalog and filter student-suggested versus official venues. Exact addresses are included for moderation.",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        { in: "query", name: "source", schema: { type: "string", enum: ["student", "admin", "all"], default: "all" } },
+        { in: "query", name: "search", schema: { type: "string", maxLength: 150 } },
+        { in: "query", name: "page", schema: { type: "integer", minimum: 1, default: 1 } },
+      ],
+      responses: {
+        "200": { description: "Paginated venue catalog" },
+        "400": errorResponse("Invalid filter"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Approved verified moderator required"),
+      },
+    },
+  },
+  "/api/moderation/announcements": {
+    get: {
+      tags: ["Moderation"],
+      summary: "List announcements for moderator inspection",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        { in: "query", name: "state", schema: { type: "string", enum: ["draft", "published", "closed", "withdrawn", "removed", "all"], default: "all" } },
+        { in: "query", name: "search", schema: { type: "string", maxLength: 150 } },
+        { in: "query", name: "category", schema: { type: "string", maxLength: 80 } },
+        { in: "query", name: "organizationId", schema: { type: "integer", minimum: 1 } },
+        { in: "query", name: "page", schema: { type: "integer", minimum: 1, default: 1 } },
+      ],
+      responses: {
+        "200": { description: "Paginated announcement catalog" },
+        "400": errorResponse("Invalid filter"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Approved verified moderator required"),
+      },
+    },
+  },
+  "/api/moderation/announcements/{announcementId}": {
+    get: {
+      tags: ["Moderation"],
+      summary: "Get moderator announcement details",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "announcementId", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: {
+        "200": { description: "Announcement, organizer, organization and moderation counts" },
+        "400": errorResponse("Invalid announcement ID"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Approved verified moderator required"),
+        "404": errorResponse("Announcement not found"),
+      },
+    },
+  },
+  "/api/moderation/outings": {
+    get: {
+      tags: ["Moderation"],
+      summary: "List outings for moderation",
+      security: [{ cookieAuth: [] }],
+      parameters: [
+        { in: "query", name: "status", schema: { type: "string", enum: ["open", "cancelled", "completed", "removed", "all"], default: "all" } },
+        { in: "query", name: "search", schema: { type: "string", maxLength: 150 } },
+        { in: "query", name: "venueId", schema: { type: "integer", minimum: 1 } },
+        { in: "query", name: "interestId", schema: { type: "integer", minimum: 1 } },
+        { in: "query", name: "from", schema: { type: "string", format: "date" } },
+        { in: "query", name: "to", schema: { type: "string", format: "date" } },
+        { in: "query", name: "page", schema: { type: "integer", minimum: 1, default: 1 } },
+      ],
+      responses: {
+        "200": { description: "Paginated outing moderation catalog" },
+        "400": errorResponse("Invalid filter"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Approved verified moderator required"),
+      },
+    },
+  },
+  "/api/moderation/outings/{outingId}": {
+    get: {
+      tags: ["Moderation"],
+      summary: "Get moderator outing details",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "outingId", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: {
+        "200": { description: "Outing details and removal audit" },
+        "404": errorResponse("Outing not found"),
+      },
+    },
+  },
+  "/api/moderation/outings/{outingId}/remove": {
+    post: {
+      tags: ["Moderation"],
+      summary: "Remove an outing before it starts",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "outingId", required: true, schema: { type: "integer", minimum: 1 } }],
+      requestBody: { required: true, ...jsonContent({ type: "object", additionalProperties: false, required: ["reason"], properties: { reason: { type: "string", minLength: 1, maxLength: 2000 } } }) },
+      responses: {
+        "204": { description: "Outing removed from discovery and new joins" },
+        "409": errorResponse("Outing started or is already removed"),
+      },
+    },
+  },
+  "/api/moderation/outings/{outingId}/restore": {
+    post: {
+      tags: ["Moderation"],
+      summary: "Restore a removed outing before it starts",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "outingId", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: {
+        "204": { description: "Outing restored" },
+        "409": errorResponse("Outing started or is not removed"),
+      },
+    },
+  },
   "/api/moderation/reports": {
     get: {
       tags: ["Moderation"],
       summary: "List reports for approved moderators or administrators",
-      description: "Defaults to pending, 20 per page. Administrators see retained history; moderators cannot list reports from deleted submitters or about deleted targets/hidden posts. No report target names or contacts are returned.",
+      description: "Defaults to pending, 20 per page. Administrators see retained history; moderators cannot list reports from deleted submitters or about deleted targets/hidden posts. Rows include reporter identity and a target label.",
       security: [{ cookieAuth: [] }],
       parameters: [
         { in: "query", name: "status", schema: { type: "string", enum: ["pending", "decided", "all"], default: "pending" } },
+        { in: "query", name: "targetType", schema: { type: "string", enum: ["user", "outing", "announcement", "all"], default: "all" } },
+        { in: "query", name: "severity", schema: { type: "string", enum: ["low", "medium", "high", "all"], default: "all" } },
+        { in: "query", name: "from", schema: { type: "string", format: "date" } },
+        { in: "query", name: "to", schema: { type: "string", format: "date" } },
+        { in: "query", name: "search", schema: { type: "string", maxLength: 150 } },
         { in: "query", name: "page", schema: { type: "integer", minimum: 1, default: 1 } },
       ],
       responses: {
@@ -107,6 +241,22 @@ export const moderationOpenApiPaths = {
         "400": errorResponse("Invalid filter"),
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Approved moderator or administrator required"),
+      },
+    },
+  },
+  "/api/moderation/reports/{reportId}": {
+    get: {
+      tags: ["Moderation"],
+      summary: "Get full report details",
+      description: "Returns reporter identity, target-specific details, the deciding moderator and linked sanctions.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "reportId", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: {
+        "200": { description: "Full report details" },
+        "400": errorResponse("Invalid report ID"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Approved moderator or administrator required"),
+        "404": errorResponse("Report not found or hidden from moderator"),
       },
     },
   },

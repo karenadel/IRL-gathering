@@ -1,31 +1,82 @@
 import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import {
-  decideReport, listReports, removeReportedAnnouncement,
-  type Report, type ReportPage, type ReportStatus,
+  decideReport,
+  getReport,
+  listReports,
+  removeReportedAnnouncement,
+  type Report,
+  type ReportDetail,
+  type ReportFilters,
+  type ReportPage,
+  type ReportSeverity,
+  type ReportStatus,
 } from "../api/reports.api";
+import Notice from "../../admin/components/Notice";
+import { StatusBadge } from "../../admin/components/StatusBadge";
 import "../reports.css";
 
-const targetNames = { user: "Account", outing: "Outing", announcement: "Announcement" };
+const targetNames = {
+  user: "Account",
+  outing: "Outing",
+  announcement: "Announcement",
+};
+
+const SEVERITY_TONES: Record<ReportSeverity, "success" | "warning" | "danger"> = {
+  low: "success",
+  medium: "warning",
+  high: "danger",
+};
+
+const EMPTY_FILTERS: ReportFilters = {
+  targetType: "all",
+  severity: "all",
+  from: "",
+  to: "",
+  search: "",
+};
+
+function formatDate(value: string | null | undefined) {
+  return value ? new Date(value).toLocaleString() : "—";
+}
+
+function decisionMeta(report: Pick<Report, "decisionType" | "status">) {
+  if (report.decisionType === "resolved") {
+    return { label: "Resolved", tone: "success" as const };
+  }
+  if (report.decisionType === "dismissed") {
+    return { label: "Dismissed", tone: "neutral" as const };
+  }
+  return { label: "Pending review", tone: "warning" as const };
+}
 
 /** Admins can inspect the audit queue; only approved moderators may decide/remove. */
 export default function ReportQueuePage() {
   const { user } = useAuth();
-  const canDecide = user?.role === "moderator" && user.moderatorApprovalStatus === "approved" && user.emailVerified;
-  const canRead = canDecide || (user?.role === "administrator" && user.emailVerified);
+  const location = useLocation();
+  const canDecide =
+    user?.role === "moderator" &&
+    user.moderatorApprovalStatus === "approved" &&
+    user.emailVerified;
+  const canRead =
+    canDecide || (user?.role === "administrator" && user.emailVerified);
+
   const [status, setStatus] = useState<ReportStatus>("pending");
+  const [filters, setFilters] = useState<ReportFilters>(EMPTY_FILTERS);
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const [data, setData] = useState<ReportPage | null>(null);
-  const [selected, setSelected] = useState<Report | null>(null);
+  const [selected, setSelected] = useState<ReportDetail | null>(null);
   const [decision, setDecision] = useState<"dismissed" | "resolved">("resolved");
   const [reason, setReason] = useState("");
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [removedIds, setRemovedIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -36,41 +87,96 @@ export default function ReportQueuePage() {
       if (!active) return;
       setLoading(true);
       setError(null);
-      void listReports(status, page).then((result) => {
-        if (active) setData(result);
-      }).catch((caught: unknown) => {
-        if (active) { setData(null); setError(getApiError(caught).message); }
-      }).finally(() => {
-        if (active) setLoading(false);
-      });
+      void listReports(status, page, filters)
+        .then((result) => {
+          if (active) setData(result);
+        })
+        .catch((caught: unknown) => {
+          if (active) {
+            setData(null);
+            setError(getApiError(caught).message);
+          }
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
     });
-    return () => { active = false; };
-  }, [canRead, status, page, revision]);
+    return () => {
+      active = false;
+    };
+  }, [canRead, status, page, filters, revision]);
 
-  if (!canRead) return <p>You do not have access to the report queue.</p>;
+  if (!canRead) {
+    return (
+      <section className="report-queue">
+        <Notice tone="warning" title="Report queue unavailable">
+          You do not have access to the report queue.
+        </Notice>
+      </section>
+    );
+  }
 
-  function select(report: Report) {
-    setSelected(report);
+  function updateFilter<K extends keyof ReportFilters>(
+    key: K,
+    value: ReportFilters[K]
+  ) {
+    setFilters((current) => ({ ...current, [key]: value }));
+    setPage(1);
+    setSelected(null);
+  }
+
+  function changeStatus(next: ReportStatus) {
+    setStatus(next);
+    setPage(1);
+    setSelected(null);
+    setNotice(null);
+  }
+
+  async function select(report: Report) {
     setReason("");
     setDecision("resolved");
     setConfirmRemoval(false);
     setError(null);
     setNotice(null);
+    setDetailLoading(true);
+    try {
+      setSelected(await getReport(report.id));
+    } catch (caught) {
+      setError(getApiError(caught).message);
+    } finally {
+      setDetailLoading(false);
+    }
   }
 
   async function recordDecision() {
     if (!selected || busy) return;
-    if (reason.trim().length > 1000) { setError("Decision reason must be at most 1000 characters."); return; }
+    if (reason.trim().length > 1000) {
+      setError("Decision reason must be at most 1000 characters.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const updated = await decideReport(selected.id, decision, reason.trim());
-      setSelected(updated);
-      setNotice(`Report #${updated.id} ${updated.decisionType}. A decision does not remove content or sanction an account.`);
+      setSelected((current) =>
+        current
+          ? {
+              ...current,
+              decisionType: updated.decisionType,
+              decisionReason: updated.decisionReason,
+              decidedAt: updated.decidedAt,
+              decidedByModeratorId: updated.decidedByModeratorId,
+              status: updated.status,
+            }
+          : current
+      );
+      setNotice(
+        `Report #${updated.id} ${updated.decisionType}. A decision does not remove content or sanction an account.`
+      );
       setRevision((value) => value + 1);
     } catch (caught) {
       setError(getApiError(caught).message);
-      setRevision((value) => value + 1); // Another moderator may have decided it first.
+      setRevision((value) => value + 1);
     } finally {
       setBusy(false);
     }
@@ -83,7 +189,9 @@ export default function ReportQueuePage() {
     try {
       await removeReportedAnnouncement(selected.id);
       setRemovedIds((ids) => [...ids, selected.id]);
-      setNotice(`Announcement #${selected.targetId} removed from student views. Its report remains in history.`);
+      setNotice(
+        `Announcement #${selected.target.id} removed from student views. Its report remains in history.`
+      );
       setConfirmRemoval(false);
       setRevision((value) => value + 1);
     } catch (caught) {
@@ -94,80 +202,562 @@ export default function ReportQueuePage() {
     }
   }
 
+  const sanctionsPath = `${
+    location.pathname.startsWith("/preview") ? "/preview/moderator" : "/moderator"
+  }/sanctions`;
+  const sanctionSearch = selected
+    ? selected.target.type === "user"
+      ? selected.target.user?.email ?? selected.target.title
+      : selected.target.type === "outing"
+        ? selected.target.host?.fullName ?? selected.target.title
+        : selected.target.organizer?.email ??
+          selected.target.organizer?.fullName ??
+          selected.target.title
+    : "";
+  const selectedDecision = selected ? decisionMeta(selected) : null;
+  const hasFilters =
+    filters.targetType !== "all" ||
+    filters.severity !== "all" ||
+    Boolean(filters.from) ||
+    Boolean(filters.to) ||
+    Boolean(filters.search?.trim());
+
   return (
     <section className="report-queue">
-      <h2>Report queue</h2>
-      <p>Target and reporter IDs are shown for audit. This API does not provide target names or content previews.</p>
-      {!canDecide && <p>Administrator view is read-only; decisions and removal require an approved moderator.</p>}
-      <label>
-        Status
-        <select value={status} onChange={(event) => { setStatus(event.target.value as ReportStatus); setPage(1); setSelected(null); setNotice(null); }}>
-          <option value="pending">Pending</option>
-          <option value="decided">Decided</option>
-          <option value="all">All</option>
-        </select>
-      </label>
-      <button type="button" onClick={() => setRevision((value) => value + 1)} disabled={loading}>Refresh</button>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p role="status">{notice}</p>}
-      {loading && <p role="status">Loading reports…</p>}
-      {!loading && data && (
-        <>
-          <p>{data.total} reports · page {data.page}</p>
-          {data.reports.length === 0 ? <p>No reports on this page.</p> : (
-            <div className="report-queue__list">
-              {data.reports.map((report) => (
-                <button key={report.id} type="button" onClick={() => select(report)} aria-pressed={selected?.id === report.id}>
-                  #{report.id} · {targetNames[report.targetType]} #{report.targetId} · {report.severity} · {report.decisionType ?? "pending"}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="report-queue__pagination">
-            <button type="button" disabled={loading || page === 1} onClick={() => { setPage((value) => value - 1); setSelected(null); }}>Previous</button>
-            <button type="button" disabled={loading || !data.hasMore} onClick={() => { setPage((value) => value + 1); setSelected(null); }}>Next</button>
-          </div>
-        </>
+      {error && (
+        <Notice tone="error" title="Something went wrong">
+          {error}{" "}
+          <button
+            type="button"
+            className="admin-link-button"
+            onClick={() => setRevision((value) => value + 1)}
+          >
+            Try again
+          </button>
+        </Notice>
       )}
-      {selected && (
-        <section className="report-panel" aria-label={`Report ${selected.id} details`}>
-          <h3>Report #{selected.id}</h3>
-          <p>Reported {targetNames[selected.targetType].toLowerCase()} #{selected.targetId} · submitted by student #{selected.submittedByStudentId}</p>
-          <p>Severity: {selected.severity} · submitted: {new Date(selected.submittedAt).toLocaleString()}</p>
-          <p className="report-panel__reason">{selected.reason}</p>
-          <p>Decision: {selected.decisionType ?? "Pending"}
-            {selected.decidedAt && ` · ${new Date(selected.decidedAt).toLocaleString()} by moderator #${selected.decidedByModeratorId}`}
-          </p>
-          {selected.decisionReason && <p>Decision reason: {selected.decisionReason}</p>}
-          {canDecide && !selected.decisionType && (
-            <div className="report-queue__actions">
-              <label>Decision
-                <select value={decision} onChange={(event) => setDecision(event.target.value as "dismissed" | "resolved")} disabled={busy}>
-                  <option value="resolved">Resolve</option>
-                  <option value="dismissed">Dismiss</option>
-                </select>
-              </label>
-              <label>Decision reason (optional)
-                <textarea value={reason} maxLength={1000} onChange={(event) => setReason(event.target.value)} disabled={busy} rows={3} />
-              </label>
-              <button type="button" disabled={busy} onClick={() => void recordDecision()}>Record decision</button>
+      {notice && (
+        <Notice tone="success" title="Queue updated">
+          {notice}
+        </Notice>
+      )}
+
+      <div className="report-queue__filters">
+        <div className="report-queue__filter-head">
+          <div className="report-status-tabs" role="tablist" aria-label="Report status">
+            {(
+              [
+                ["pending", "Pending"],
+                ["decided", "Decided"],
+                ["all", "All"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={status === value}
+                className={`report-status-tab ${
+                  status === value ? "report-status-tab--active" : ""
+                }`}
+                onClick={() => changeStatus(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="report-queue__filter-actions">
+            <span
+              className={`report-queue__access ${
+                canDecide ? "report-queue__access--decide" : ""
+              }`}
+              title={
+                canDecide
+                  ? "Decisions and removals are available."
+                  : "Decisions and removals require an approved, email-verified moderator."
+              }
+            >
+              {canDecide ? "Decision access" : "Read-only access"}
+            </span>
+            {hasFilters && (
+              <button
+                type="button"
+                className="admin-link-button"
+                onClick={() => {
+                  setFilters(EMPTY_FILTERS);
+                  setPage(1);
+                  setSelected(null);
+                }}
+              >
+                Clear filters
+              </button>
+            )}
+            <button
+              type="button"
+              className="admin-button admin-button--small report-queue__refresh"
+              onClick={() => setRevision((value) => value + 1)}
+              disabled={loading}
+              title="Refresh queue"
+            >
+              {loading ? "Refreshing…" : "Refresh"}
+            </button>
+          </div>
+        </div>
+
+        <div className="report-queue__filter-grid">
+          <label className="admin-field">
+            <span>Search</span>
+            <input
+              type="search"
+              value={filters.search ?? ""}
+              maxLength={150}
+              placeholder="Reporter or target"
+              onChange={(event) => updateFilter("search", event.target.value)}
+            />
+          </label>
+          <label className="admin-field">
+            <span>Target</span>
+            <select
+              value={filters.targetType}
+              onChange={(event) =>
+                updateFilter(
+                  "targetType",
+                  event.target.value as ReportFilters["targetType"]
+                )
+              }
+            >
+              <option value="all">All targets</option>
+              <option value="user">Accounts</option>
+              <option value="outing">Outings</option>
+              <option value="announcement">Announcements</option>
+            </select>
+          </label>
+          <label className="admin-field">
+            <span>Severity</span>
+            <select
+              value={filters.severity}
+              onChange={(event) =>
+                updateFilter(
+                  "severity",
+                  event.target.value as ReportFilters["severity"]
+                )
+              }
+            >
+              <option value="all">All severities</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+          <label className="admin-field">
+            <span>From</span>
+            <input
+              type="date"
+              value={filters.from ?? ""}
+              onChange={(event) => updateFilter("from", event.target.value)}
+            />
+          </label>
+          <label className="admin-field">
+            <span>To</span>
+            <input
+              type="date"
+              value={filters.to ?? ""}
+              onChange={(event) => updateFilter("to", event.target.value)}
+            />
+          </label>
+        </div>
+      </div>
+
+      <div
+        className={`report-queue__workspace ${
+          selected && !detailLoading ? "report-queue__workspace--detail" : ""
+        }`}
+      >
+        <div className="report-queue__results">
+          {loading && (
+            <div className="report-queue__state" role="status">
+              <span className="admin-spinner" aria-hidden="true" />
+              <p>Loading reports…</p>
             </div>
           )}
-          {canDecide && selected.targetType === "announcement" && selected.decisionType === "resolved" && !removedIds.includes(selected.id) && (
-            <div className="report-queue__actions">
-              <p>Removing an announcement is a separate, irreversible moderation action. It hides the post from student views but keeps its history.</p>
-              {confirmRemoval ? (
-                <>
-                  <button type="button" disabled={busy} onClick={() => void removeAnnouncement()}>Confirm removal</button>
-                  <button type="button" disabled={busy} onClick={() => setConfirmRemoval(false)}>Cancel</button>
-                </>
+
+          {!loading && data && (
+            <>
+              <div className="report-queue__summary">
+                <span className="report-chip">
+                  <strong>{data.total}</strong>{" "}
+                  {data.total === 1 ? "report" : "reports"}
+                </span>
+                <span className="report-chip">
+                  Page <strong>{data.page}</strong>
+                </span>
+                <span className="report-chip report-chip--lavender">
+                  {data.reports.length} shown
+                </span>
+              </div>
+
+              {data.reports.length === 0 ? (
+                <div className="report-queue__empty">
+                  <h3>No reports on this page</h3>
+                  <p>
+                    {hasFilters || status !== "all"
+                      ? "Try a different status, filter or search term."
+                      : "New reports submitted by students will appear here."}
+                  </p>
+                </div>
               ) : (
-                <button type="button" disabled={busy} onClick={() => setConfirmRemoval(true)}>Remove reported announcement</button>
+                <div className="report-queue__list">
+                  {data.reports.map((report) => {
+                    const meta = decisionMeta(report);
+                    const isSelected = selected?.id === report.id;
+                    return (
+                      <button
+                        key={report.id}
+                        type="button"
+                        className={`report-card ${
+                          isSelected ? "report-card--selected" : ""
+                        }`}
+                        onClick={() => void select(report)}
+                        aria-pressed={isSelected}
+                      >
+                        <span className="report-card__top">
+                          <span className="report-card__id">#{report.id}</span>
+                          <span className="report-card__badges">
+                            <StatusBadge tone={SEVERITY_TONES[report.severity]}>
+                              {report.severity}
+                            </StatusBadge>
+                            <StatusBadge tone={meta.tone}>
+                              {meta.label}
+                            </StatusBadge>
+                          </span>
+                        </span>
+                        <span className="report-card__title">
+                          {targetNames[report.targetType]}:{" "}
+                          {report.target?.label ?? `#${report.targetId}`}
+                        </span>
+                        <span className="report-card__meta">
+                          <span>
+                            {report.reporter?.fullName ??
+                              `Student #${report.submittedByStudentId}`}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{formatDate(report.submittedAt)}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="report-queue__pagination">
+                <button
+                  type="button"
+                  className="admin-button admin-button--small"
+                  disabled={loading || page === 1}
+                  onClick={() => {
+                    setPage((value) => value - 1);
+                    setSelected(null);
+                  }}
+                >
+                  Previous
+                </button>
+                <span className="report-queue__page-label">
+                  Page {data.page}
+                </span>
+                <button
+                  type="button"
+                  className="admin-button admin-button--small"
+                  disabled={loading || !data.hasMore}
+                  onClick={() => {
+                    setPage((value) => value + 1);
+                    setSelected(null);
+                  }}
+                >
+                  Next
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+
+        {detailLoading && (
+          <div className="report-queue__state report-queue__state--detail" role="status">
+            <span className="admin-spinner" aria-hidden="true" />
+            <p>Loading report details…</p>
+          </div>
+        )}
+
+        {selected && !detailLoading && (
+          <section
+            className="report-detail"
+            aria-label={`Report ${selected.id} details`}
+          >
+            <header className="report-detail__hero">
+              <div className="report-detail__hero-copy">
+                <span className="report-detail__eyebrow">
+                  {targetNames[selected.target.type]} report · #{selected.id}
+                </span>
+                <h3>{selected.target.title}</h3>
+              </div>
+              <div className="admin-badge-row">
+                <StatusBadge tone={SEVERITY_TONES[selected.severity]}>
+                  {selected.severity} severity
+                </StatusBadge>
+                {selectedDecision && (
+                  <StatusBadge tone={selectedDecision.tone}>
+                    {selectedDecision.label}
+                  </StatusBadge>
+                )}
+              </div>
+            </header>
+
+            <div className="report-detail__section">
+              <span className="report-detail__section-title">Report reason</span>
+              <p className="report-detail__reason">{selected.reason}</p>
+            </div>
+
+            <div className="report-detail__section">
+              <span className="report-detail__section-title">Reporter</span>
+              <dl className="report-facts report-facts--compact">
+                <div>
+                  <dt>Student</dt>
+                  <dd>{selected.reporter.fullName}</dd>
+                </div>
+                <div>
+                  <dt>Email</dt>
+                  <dd>{selected.reporter.email}</dd>
+                </div>
+                <div>
+                  <dt>Submitted</dt>
+                  <dd>{formatDate(selected.submittedAt)}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="report-detail__section">
+              <span className="report-detail__section-title">Reported content</span>
+
+              {selected.target.type === "outing" && (
+                <dl className="report-facts">
+                  <div>
+                    <dt>Host</dt>
+                    <dd>{selected.target.host?.fullName ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Venue</dt>
+                    <dd>{selected.target.venue?.name ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Interest</dt>
+                    <dd>{selected.target.interest?.name ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Status</dt>
+                    <dd>{selected.target.status ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Starts</dt>
+                    <dd>{formatDate(selected.target.startAt)}</dd>
+                  </div>
+                  <div>
+                    <dt>Capacity</dt>
+                    <dd>{selected.target.capacity ?? "—"}</dd>
+                  </div>
+                </dl>
+              )}
+
+              {selected.target.type === "announcement" && (
+                <dl className="report-facts">
+                  <div>
+                    <dt>Organization</dt>
+                    <dd>{selected.target.organization?.name ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Organizer</dt>
+                    <dd>{selected.target.organizer?.fullName ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Category</dt>
+                    <dd>{selected.target.category ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Lifecycle</dt>
+                    <dd>{selected.target.lifecycleState ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Removed</dt>
+                    <dd>{selected.target.removed ? "Yes" : "No"}</dd>
+                  </div>
+                </dl>
+              )}
+
+              {selected.target.type === "user" && (
+                <dl className="report-facts">
+                  <div>
+                    <dt>Account</dt>
+                    <dd>{selected.target.user?.fullName ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Email</dt>
+                    <dd>{selected.target.user?.email ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Role</dt>
+                    <dd>{selected.target.user?.role ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>State</dt>
+                    <dd>{selected.target.user?.accountState ?? "—"}</dd>
+                  </div>
+                </dl>
               )}
             </div>
-          )}
-        </section>
-      )}
+
+            <div className="report-detail__section">
+              <span className="report-detail__section-title">Decision</span>
+              <p className="report-detail__decision-line">
+                {selected.decisionType ?? "Pending"}
+                {selected.decidedAt && (
+                  <>
+                    {" "}
+                    · {formatDate(selected.decidedAt)} by{" "}
+                    {selected.decidedBy?.fullName ??
+                      `moderator #${selected.decidedByModeratorId}`}
+                  </>
+                )}
+              </p>
+              {selected.decisionReason && (
+                <p className="report-detail__reason report-detail__reason--muted">
+                  {selected.decisionReason}
+                </p>
+              )}
+              {selected.sanctions.length > 0 && (
+                <ul className="report-detail__sanctions">
+                  {selected.sanctions.map((sanction) => (
+                    <li key={sanction.id}>
+                      <StatusBadge tone="warning">{sanction.type}</StatusBadge>
+                      <span>{sanction.reason}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {canDecide && sanctionSearch && (
+              <p className="report-detail__sanction-link">
+                <Link
+                  to={`${sanctionsPath}?search=${encodeURIComponent(sanctionSearch)}`}
+                >
+                  Sanction{" "}
+                  {selected.target.type === "user"
+                    ? "this account"
+                    : selected.target.type === "outing"
+                      ? "this outing's host"
+                      : "this announcement's organizer"}{" "}
+                  in the sanctions directory →
+                </Link>
+              </p>
+            )}
+
+            {canDecide && !selected.decisionType && (
+              <form
+                className="report-detail__decision-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void recordDecision();
+                }}
+              >
+                <span className="report-detail__section-title">Record a decision</span>
+                <div className="report-detail__decision-fields">
+                  <label className="admin-field">
+                    <span>Decision</span>
+                    <select
+                      value={decision}
+                      onChange={(event) =>
+                        setDecision(
+                          event.target.value as "dismissed" | "resolved"
+                        )
+                      }
+                      disabled={busy}
+                    >
+                      <option value="resolved">Resolve</option>
+                      <option value="dismissed">Dismiss</option>
+                    </select>
+                  </label>
+                  <label className="admin-field report-detail__reason-field">
+                    <span>Decision reason (optional)</span>
+                    <textarea
+                      value={reason}
+                      maxLength={1000}
+                      onChange={(event) => setReason(event.target.value)}
+                      disabled={busy}
+                      rows={3}
+                      placeholder="Explain the reasoning for the audit trail…"
+                    />
+                  </label>
+                </div>
+                <div className="report-detail__actions">
+                  <span className="admin-muted">
+                    Deciding a report does not remove content or sanction an
+                    account.
+                  </span>
+                  <button
+                    type="submit"
+                    className="admin-button admin-button--primary"
+                    disabled={busy}
+                  >
+                    {busy ? "Recording…" : "Record decision"}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {canDecide &&
+              selected.target.type === "announcement" &&
+              selected.decisionType === "resolved" &&
+              !removedIds.includes(selected.id) && (
+                <div className="report-detail__removal">
+                  <p>
+                    Removing an announcement is a separate, irreversible
+                    moderation action. It hides the post from student views but
+                    keeps its history.
+                  </p>
+                  <div className="report-detail__actions">
+                    {confirmRemoval ? (
+                      <>
+                        <button
+                          type="button"
+                          className="admin-button admin-button--danger"
+                          disabled={busy}
+                          onClick={() => void removeAnnouncement()}
+                        >
+                          {busy ? "Removing…" : "Confirm removal"}
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-button"
+                          disabled={busy}
+                          onClick={() => setConfirmRemoval(false)}
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="admin-button admin-button--danger"
+                        disabled={busy}
+                        onClick={() => setConfirmRemoval(true)}
+                      >
+                        Remove reported announcement
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+          </section>
+        )}
+      </div>
     </section>
   );
 }

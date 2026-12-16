@@ -1,5 +1,4 @@
 import Modal from "./Modal";
-import Notice from "./Notice";
 
 import "./admin-workflows.css";
 
@@ -47,12 +46,6 @@ function ModerationActionModal({
       <div className="admin-preview-ribbon">
         <span className="admin-preview-badge">Action flow preview</span>
       </div>
-
-      <Notice tone="info" title="No moderation record is loaded">
-        The list and action endpoints for {label.toLowerCase()}s are not exposed
-        to moderators yet. This panel shows where the selected record, report
-        links and audit reason will go.
-      </Notice>
 
       <div className="admin-preview-grid">
         <section className="admin-preview-card">
@@ -122,11 +115,6 @@ function ModerationActionModal({
             Restore
           </button>
         </div>
-
-        <p className="admin-preview-note">
-          Removal should be reversible or auditable according to the agreed
-          product rule. The frontend does not invent that rule.
-        </p>
       </section>
     </Modal>
   );

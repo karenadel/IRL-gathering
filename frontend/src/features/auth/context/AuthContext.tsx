@@ -87,7 +87,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         replace: true,
         state: {
           sessionExpired: true,
-          from: { pathname, search, hash },
+          ...(pathname === "/change-password"
+            ? {}
+            : { from: { pathname, search, hash } }),
         },
       });
     });

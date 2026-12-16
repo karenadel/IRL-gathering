@@ -21,7 +21,6 @@ import { authFieldErrors } from "../utils/authErrors";
 import { validatePassword } from "../utils/passwordPolicy";
 import { startCooldown, verifySendCooldownKey } from "../utils/cooldownStore";
 import PasswordInput from "./PasswordInput";
-import "./AuthForm.css";
 
 interface Props {
   type: SignupAccountType;
@@ -41,10 +40,10 @@ interface FieldProps {
 
 function Field({ id, label, error, children }: FieldProps) {
   return (
-    <div className="form-field">
-      <label htmlFor={id}>{label}</label>
+    <div className="auth-field">
+      <label className="auth-label" htmlFor={id}>{label}</label>
       {children}
-      {error && <p className="form-field__error">{error}</p>}
+      {error && <p className="auth-error" role="alert">{error}</p>}
     </div>
   );
 }
@@ -164,25 +163,61 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
 
   return (
     <div>
-      <button type="button" className="form-back" onClick={onBack}>
+      <button type="button" className="auth-link auth-back" onClick={onBack}>
         Change account type
       </button>
-      <h1>Create your account</h1>
-      <p className="form-intro">{config.intro}</p>
+      <h1 className="auth-title">Create your account</h1>
+      <p className="auth-lead">{config.intro}</p>
 
       <form onSubmit={handleSubmit} noValidate>
-        <Field id="fullName" label="Full name" error={errors.fullName}>
-          <input
-            id="fullName"
-            name="fullName"
-            autoComplete="name"
-            aria-invalid={Boolean(errors.fullName) || undefined}
-            required
-          />
-        </Field>
+        {type === "student" ? (
+          <div className="auth-row">
+            <Field id="fullName" label="Full name" error={errors.fullName}>
+              <input
+                className="auth-input"
+                id="fullName"
+                name="fullName"
+                autoComplete="name"
+                aria-invalid={Boolean(errors.fullName) || undefined}
+                required
+              />
+            </Field>
+            <Field id="academicYear" label="Academic year" error={errors.academicYear}>
+              <select
+                className="auth-input"
+                id="academicYear"
+                name="academicYear"
+                defaultValue=""
+                aria-invalid={Boolean(errors.academicYear) || undefined}
+                required
+              >
+                <option value="" disabled>
+                  Select
+                </option>
+                {[1, 2, 3, 4, 5].map((y) => (
+                  <option key={y} value={y}>
+                    Year {y}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+        ) : (
+          <Field id="fullName" label="Full name" error={errors.fullName}>
+            <input
+              className="auth-input"
+              id="fullName"
+              name="fullName"
+              autoComplete="name"
+              aria-invalid={Boolean(errors.fullName) || undefined}
+              required
+            />
+          </Field>
+        )}
 
         <Field id="email" label="Email" error={errors.email}>
           <input
+            className="auth-input"
             id="email"
             name="email"
             type="email"
@@ -202,7 +237,9 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
             aria-invalid={Boolean(errors.password) || undefined}
             required
           />
-          <p className="form-hint">Use at least 12 characters.</p>
+          {!errors.password && (
+            <p className="auth-hint">Use at least 12 characters.</p>
+          )}
         </Field>
 
         <Field id="confirmPassword" label="Confirm password" error={errors.confirmPassword}>
@@ -216,67 +253,54 @@ function SignupForm({ type, onBack, onRegistered }: Props) {
           />
         </Field>
 
-        <>
-          {type === "student" && (
-            <Field id="academicYear" label="Academic year" error={errors.academicYear}>
-              <select
-                id="academicYear"
-                name="academicYear"
-                defaultValue=""
-                aria-invalid={Boolean(errors.academicYear) || undefined}
-                required
-              >
-                <option value="" disabled>
-                  Select
-                </option>
-                {[1, 2, 3, 4, 5].map((y) => (
-                  <option key={y} value={y}>
-                    Year {y}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          )}
-          <Field id="gender" label="Gender" error={errors.gender}>
-            <select
-              id="gender"
-              name="gender"
-              defaultValue=""
-              aria-invalid={Boolean(errors.gender) || undefined}
+        <Field id="gender" label="Gender" error={errors.gender}>
+          <select
+            className="auth-input"
+            id="gender"
+            name="gender"
+            defaultValue=""
+            aria-invalid={Boolean(errors.gender) || undefined}
+            required
+          >
+            <option value="" disabled>
+              Select
+            </option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </Field>
+
+        <Field id="contact" label="Phone number" error={errors.contact}>
+          <div className="auth-phone">
+            <span className="auth-phone__prefix">+20</span>
+            <input
+              className="auth-input"
+              id="contact"
+              name="contact"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              placeholder="1012345678"
+              maxLength={11}
+              aria-invalid={Boolean(errors.contact) || undefined}
               required
-            >
-              <option value="" disabled>
-                Select
-              </option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
-            </select>
-          </Field>
+            />
+          </div>
+        </Field>
 
-          <Field id="contact" label="Phone number" error={errors.contact}>
-            <div className="phone-input">
-              <span className="phone-input__prefix">+20</span>
-              <input
-                id="contact"
-                name="contact"
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel-national"
-                placeholder="1012345678"
-                maxLength={11}
-                aria-invalid={Boolean(errors.contact) || undefined}
-                required
-              />
-            </div>
-          </Field>
-        </>
-
-        <button className="form-submit" type="submit" disabled={busy}>
+        <button className="auth-btn" type="submit" disabled={busy}>
           {busy ? "Please wait…" : config.submitLabel}
         </button>
 
         {message && (
-          <p className={`form-message form-message--${message.kind}`} role="status">
+          <p
+            className={
+              message.kind === "ok"
+                ? "auth-alert auth-alert--ok"
+                : "auth-alert"
+            }
+            role={message.kind === "err" ? "alert" : "status"}
+          >
             {message.text}
           </p>
         )}

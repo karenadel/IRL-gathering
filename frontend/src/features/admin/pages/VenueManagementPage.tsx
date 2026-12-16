@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 
 import { createAdminVenue, setAdminVenueAvailability } from "../api/admin.api";
 import AdminPageHeader from "../components/AdminPageHeader";
-import BackendSupportNotice from "../components/BackendSupportNotice";
 import ConfirmDialog from "../components/ConfirmDialog";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Modal from "../components/Modal";
@@ -10,6 +9,7 @@ import Notice from "../components/Notice";
 import useVenues from "../hooks/useVenues";
 import type { AdminVenue, CreateVenueInput } from "../types/admin.types";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
+import { formatAdminDate } from "../utils/formatAdminDate";
 
 import "./admin-pages.css";
 
@@ -66,6 +66,7 @@ function VenueManagementPage() {
   const [area, setArea] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [source, setSource] = useState<"all" | "official" | "student">("all");
   const [form, setForm] = useState<VenueFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -114,10 +115,15 @@ function VenueManagementPage() {
         (venue.generalArea ?? "").toLowerCase().includes(query);
       const matchesArea =
         area === "all" || (venue.generalArea ?? "") === area;
+      const matchesSource =
+        source === "all" ||
+        (source === "student"
+          ? Boolean(venue.createdByStudentId)
+          : !venue.createdByStudentId);
 
-      return matchesSearch && matchesArea;
+      return matchesSearch && matchesArea && matchesSource;
     });
-  }, [venues, search, area]);
+  }, [venues, search, area, source]);
 
   const selectedVenue =
     filteredVenues.find((venue) => venue.id === selectedId) ??
@@ -180,6 +186,8 @@ function VenueManagementPage() {
     {
       key: "name",
       header: "Venue name",
+      width: "21%",
+      minWidth: 160,
       render: (venue) => (
         <span className="admin-table__primary" title={venue.name}>
           {venue.name}{!venue.isActive && " · Inactive"}
@@ -189,6 +197,8 @@ function VenueManagementPage() {
     {
       key: "area",
       header: "General area",
+      width: "15%",
+      minWidth: 130,
       render: (venue) => (
         <span className="admin-table__secondary">
           {venue.generalArea ?? "—"}
@@ -198,6 +208,8 @@ function VenueManagementPage() {
     {
       key: "address",
       header: "Address",
+      width: "30%",
+      minWidth: 200,
       render: (venue) => (
         <span className="admin-table__secondary" title={venue.address}>
           {venue.address}
@@ -207,6 +219,8 @@ function VenueManagementPage() {
     {
       key: "location",
       header: "Location",
+      width: "21%",
+      minWidth: 150,
       render: (venue) =>
         venue.locationLink ? (
           <a
@@ -224,6 +238,7 @@ function VenueManagementPage() {
     {
       key: "actions",
       header: "Actions",
+      nowrap: true,
       render: (venue) => (
         <div className="admin-table__actions">
           <button
@@ -262,7 +277,7 @@ function VenueManagementPage() {
       />
 
       {notice && (
-        <Notice tone="success" title="Venue updated">
+        <Notice tone="success" title="Venue catalog updated">
           {notice}
         </Notice>
       )}
@@ -295,17 +310,15 @@ function VenueManagementPage() {
         <label className="admin-field">
           <span>Source</span>
           <select
-            disabled
-            defaultValue="all"
-            title="Venue source requires a backend field."
+            value={source}
+            onChange={(event) =>
+              setSource(event.target.value as "all" | "official" | "student")
+            }
           >
             <option value="all">All sources</option>
             <option value="official">Official</option>
             <option value="student">Student-suggested</option>
           </select>
-          <span className="admin-field__hint">
-            Source becomes filterable when the API exposes the creator.
-          </span>
         </label>
       </div>
 
@@ -342,19 +355,6 @@ function VenueManagementPage() {
           Showing {filteredVenues.length} of {venues.length} venues
         </span>
       </div>
-
-      <BackendSupportNotice
-        title="Other venue changes are not available"
-        items={[
-          "Edit an existing venue.",
-          "Show whether a venue was created by a student or an administrator.",
-        ]}
-      >
-        <p>
-           Listing, creating and reversible deactivation are available. Existing
-           outings keep their venue; there is no approval workflow.
-        </p>
-      </BackendSupportNotice>
 
       {selectedVenue && (
         <Modal
@@ -411,6 +411,22 @@ function VenueManagementPage() {
             <div className="admin-detail">
               <span className="admin-detail__label">Venue ID</span>
               <span className="admin-detail__value">#{selectedVenue.id}</span>
+            </div>
+
+            <div className="admin-detail">
+              <span className="admin-detail__label">Source</span>
+              <span className="admin-detail__value">
+                {selectedVenue.createdByStudentId ? "Student-suggested" : "Official"}
+              </span>
+            </div>
+
+            <div className="admin-detail">
+              <span className="admin-detail__label">Added</span>
+              <span className="admin-detail__value">
+                {selectedVenue.createdAt
+                  ? formatAdminDate(selectedVenue.createdAt)
+                  : "—"}
+              </span>
             </div>
           </div>
         </Modal>

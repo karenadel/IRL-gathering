@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 
+import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getVenues } from "../services/venueService";
 
 import type { Venue, OutingFormData } from "../types/outing.types";
@@ -13,14 +14,25 @@ interface VenueStepProps {
     field: keyof OutingFormData,
     value: OutingFormData[keyof OutingFormData],
   ) => void;
+  selectionError?: string;
+  onSelectName?: (name: string) => void;
 }
 
-function VenueStep({ formData, onChange }: VenueStepProps) {
+function VenueStep({
+  formData,
+  onChange,
+  selectionError,
+  onSelectName,
+}: VenueStepProps) {
   const [venues, setVenues] = useState<Venue[]>([]);
+  const [selectedVenueCache, setSelectedVenueCache] = useState<Venue | null>(
+    null,
+  );
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,9 +47,12 @@ function VenueStep({ formData, onChange }: VenueStepProps) {
         if (!cancelled) {
           setVenues(data);
         }
-      } catch {
+      } catch (err) {
         if (!cancelled) {
-          setError("We couldn't load venues. Please try again.");
+          const apiError = getApiError(err);
+          setError(
+            apiError.message || "We couldn't load venues. Please try again.",
+          );
         }
       } finally {
         if (!cancelled) {
@@ -52,10 +67,12 @@ function VenueStep({ formData, onChange }: VenueStepProps) {
       cancelled = true;
       window.clearTimeout(timeoutId);
     };
-  }, [search]);
+  }, [search, retryCount]);
 
-  const handleSelect = (venueId: string) => {
-    onChange("venueId", venueId);
+  const handleSelect = (venue: Venue) => {
+    setSelectedVenueCache(venue);
+    onChange("venueId", venue.id);
+    onSelectName?.(venue.name);
   };
 
   const handleCreated = (venue: Venue) => {
@@ -64,15 +81,17 @@ function VenueStep({ formData, onChange }: VenueStepProps) {
       ...previousVenues.filter((item) => item.id !== venue.id),
     ]);
 
+    setSelectedVenueCache(venue);
     onChange("venueId", venue.id);
+    onSelectName?.(venue.name);
 
     setSearch("");
     setShowCreateForm(false);
   };
 
-  const selectedVenue = venues.find(
-    (venue) => venue.id === formData.venueId,
-  );
+  const selectedVenue =
+    venues.find((venue) => venue.id === formData.venueId) ??
+    (selectedVenueCache?.id === formData.venueId ? selectedVenueCache : undefined);
 
   return (
     <section className="outing-form-step">
@@ -101,6 +120,7 @@ function VenueStep({ formData, onChange }: VenueStepProps) {
               id="venue-search"
               type="text"
               value={search}
+              maxLength={150}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by name, area or address..."
             />
@@ -114,7 +134,9 @@ function VenueStep({ formData, onChange }: VenueStepProps) {
 
               <strong>{selectedVenue.name}</strong>
 
-              <span>{selectedVenue.generalArea}</span>
+              {selectedVenue.generalArea && (
+                <span>{selectedVenue.generalArea}</span>
+              )}
 
               <span>{selectedVenue.address}</span>
             </div>
@@ -127,13 +149,13 @@ function VenueStep({ formData, onChange }: VenueStepProps) {
           )}
 
           {error && (
-            <div className="outing-error">
+            <div className="outing-error" role="alert">
               <p>{error}</p>
 
               <button
                 type="button"
                 className="outing-button outing-button-secondary"
-                onClick={() => setSearch((previous) => `${previous} `)}
+                onClick={() => setRetryCount((count) => count + 1)}
               >
                 Retry
               </button>
@@ -163,13 +185,13 @@ function VenueStep({ formData, onChange }: VenueStepProps) {
                     className={`outing-venue-card ${
                       isSelected ? "selected" : ""
                     }`}
-                    onClick={() => handleSelect(venue.id)}
+                    onClick={() => handleSelect(venue)}
                     aria-pressed={isSelected}
                   >
                     <div className="outing-venue-card-content">
                       <strong>{venue.name}</strong>
 
-                      <span>{venue.generalArea}</span>
+                      {venue.generalArea && <span>{venue.generalArea}</span>}
 
                       <p>{venue.address}</p>
                     </div>
@@ -183,6 +205,12 @@ function VenueStep({ formData, onChange }: VenueStepProps) {
                 );
               })}
             </div>
+          )}
+
+          {selectionError && (
+            <p className="outing-field-error outing-audience-error" role="alert">
+              {selectionError}
+            </p>
           )}
 
           <button

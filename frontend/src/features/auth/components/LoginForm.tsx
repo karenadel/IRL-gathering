@@ -11,7 +11,6 @@ import {
   LOGIN_COOLDOWN_KEY,
 } from "../utils/cooldownStore";
 import PasswordInput from "./PasswordInput";
-import "./AuthForm.css";
 
 interface Props {
   onLogin: (email: string, password: string) => Promise<void>;
@@ -29,6 +28,7 @@ function LoginForm({ onLogin }: Props) {
   const routerState = location.state as LoginRouterState | null;
   const resetSuccess = Boolean(routerState?.passwordReset);
   const sessionExpired = Boolean(routerState?.sessionExpired);
+  const nextState = routerState?.from ? { from: routerState.from } : undefined;
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(
@@ -109,9 +109,10 @@ function LoginForm({ onLogin }: Props) {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <div className="form-field">
-        <label htmlFor="login-email">Email</label>
+      <div className="auth-field">
+        <label className="auth-label" htmlFor="login-email">Email</label>
         <input
+          className="auth-input"
           id="login-email"
           name="email"
           type="email"
@@ -119,11 +120,11 @@ function LoginForm({ onLogin }: Props) {
           aria-invalid={Boolean(errors.email) || undefined}
           required
         />
-        {errors.email && <p className="form-field__error">{errors.email}</p>}
+        {errors.email && <p className="auth-error" role="alert">{errors.email}</p>}
       </div>
 
-      <div className="form-field">
-        <label htmlFor="login-password">Password</label>
+      <div className="auth-field">
+        <label className="auth-label" htmlFor="login-password">Password</label>
         <PasswordInput
           id="login-password"
           name="password"
@@ -131,15 +132,15 @@ function LoginForm({ onLogin }: Props) {
           aria-invalid={Boolean(errors.password) || undefined}
           required
         />
-        {errors.password && <p className="form-field__error">{errors.password}</p>}
+        {errors.password && <p className="auth-error" role="alert">{errors.password}</p>}
       </div>
 
-      <Link to="/forgot-password" className="link form-forgot">
+      <Link to="/forgot-password" className="auth-link auth-forgot">
         Forgot password?
       </Link>
 
       <button
-        className="form-submit"
+        className="auth-btn"
         type="submit"
         disabled={busy || cooldown.isCoolingDown}
       >
@@ -150,9 +151,20 @@ function LoginForm({ onLogin }: Props) {
             : "Log in"}
       </button>
 
+      <p className="auth-foot">
+        New to IRL?{" "}
+        <Link to="/signup" state={nextState} className="auth-link">
+          Sign up
+        </Link>
+      </p>
+
       {message && (
         <p
-          className={`form-message form-message--${message.kind}`}
+          className={
+            message.kind === "ok"
+              ? "auth-alert auth-alert--ok"
+              : "auth-alert"
+          }
           role={message.kind === "err" ? "alert" : "status"}
         >
           {message.text}

@@ -23,7 +23,10 @@ const ProtectedRoute = () => {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    // Never send the user back into /change-password after they log back in.
+    const state =
+      location.pathname === "/change-password" ? undefined : { from: location };
+    return <Navigate to="/login" replace state={state} />;
   }
 
   const step = user ? nextAuthStep(user) : "/verify-email";

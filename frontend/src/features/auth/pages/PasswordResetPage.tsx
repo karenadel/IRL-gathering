@@ -20,10 +20,9 @@ import {
   isValidEmail,
   normalizeEmail,
 } from "../../../shared/utils/validateUniversityEmail";
-import OnboardingLayout from "../../onboarding/components/OnboardingLayout";
 import OtpInput from "../components/OtpInput";
 import PasswordInput from "../components/PasswordInput";
-import "../components/AuthForm.css";
+import { AuthScene, type AuthPromo } from "../../../components/auth/AuthLayout";
 
 type Step = "email" | "code" | "password";
 type Busy = "request" | "verify" | "confirm" | null;
@@ -107,7 +106,21 @@ function PasswordResetPage() {
         );
       }
 
-      setError(apiError.message);
+      const fields = authFieldErrors(apiError);
+      if (Object.keys(fields).length > 0) {
+        setFieldErrors(fields);
+      } else if (
+        apiError.status === 404 ||
+        apiError.code === "NOT_FOUND" ||
+        apiError.code === "EMAIL_NOT_FOUND" ||
+        apiError.code === "ACCOUNT_NOT_FOUND"
+      ) {
+        setFieldErrors({
+          email: apiError.message || "No account exists with this email.",
+        });
+      } else {
+        setError(apiError.message);
+      }
     } finally {
       setBusy(null);
     }
@@ -265,17 +278,32 @@ function PasswordResetPage() {
     }
   }
 
+  const promo: AuthPromo =
+    step === "email"
+      ? {
+          title: "Locked out? It happens.",
+          body: "Enter your email and we’ll send you a link to get back in.",
+          cta: { label: "Back to login", to: "/login" },
+        }
+      : {
+          title: "Fresh start.",
+          body: "Choose a new password you’ll remember.",
+          cta: { label: "Back to login", to: "/login" },
+        };
+
   return (
-    <OnboardingLayout
-      centered
-      title="Reset your password."
-      intro="Use the code sent to your email, then choose a new password."
-    >
+    <>
+      <AuthScene mode="login" promo={promo} />
+      <h1 className="auth-title">Reset your password.</h1>
+      <p className="auth-lead">
+        Use the code sent to your email, then choose a new password.
+      </p>
       {step === "email" && (
         <form onSubmit={handleEmail} noValidate>
-          <div className="form-field">
-            <label htmlFor="reset-email">Email</label>
+          <label className="auth-field" htmlFor="reset-email">
+            <span className="auth-label">Email</span>
             <input
+              className="auth-input"
               id="reset-email"
               name="email"
               type="email"
@@ -285,12 +313,12 @@ function PasswordResetPage() {
               aria-invalid={Boolean(fieldErrors.email) || undefined}
               required
             />
-            {fieldErrors.email && (
-              <p className="form-field__error">{fieldErrors.email}</p>
-            )}
-          </div>
+          </label>
+          {fieldErrors.email && (
+            <p className="auth-error" role="alert">{fieldErrors.email}</p>
+          )}
           <button
-            className="form-submit"
+            className="auth-btn"
             type="submit"
             disabled={busy !== null || requestCooldown.isCoolingDown}
           >
@@ -305,8 +333,10 @@ function PasswordResetPage() {
 
       {step === "code" && (
         <form onSubmit={handleCode} noValidate>
-          <div className="form-field">
-            <label htmlFor="reset-code-1">Reset code</label>
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="reset-code-1">
+              Reset code
+            </label>
             <OtpInput
               key={codeResetKey}
               id="reset-code"
@@ -320,12 +350,12 @@ function PasswordResetPage() {
               disabled={busy !== null || actionCooldown.isCoolingDown}
             />
             {fieldErrors.code && (
-              <p className="form-field__error">{fieldErrors.code}</p>
+              <p className="auth-error" role="alert">{fieldErrors.code}</p>
             )}
-            <p className="form-hint">Code sent to {email}.</p>
+            <p className="auth-hint">Code sent to {email}.</p>
           </div>
           <button
-            className="form-submit"
+            className="auth-btn"
             type="submit"
             disabled={busy !== null || actionCooldown.isCoolingDown}
           >
@@ -335,10 +365,10 @@ function PasswordResetPage() {
                 ? `Try again in ${formatCooldown(actionCooldown.secondsLeft)}`
                 : "Verify code"}
           </button>
-          <div className="form-actions-row">
+          <div className="auth-actions">
             <button
               type="button"
-              className="link"
+              className="auth-link"
               onClick={handleResend}
               disabled={busy !== null || requestCooldown.isCoolingDown}
             >
@@ -350,7 +380,7 @@ function PasswordResetPage() {
             </button>
             <button
               type="button"
-              className="link"
+              className="auth-link"
               onClick={handleChangeEmail}
               disabled={busy !== null}
             >
@@ -362,8 +392,8 @@ function PasswordResetPage() {
 
       {step === "password" && (
         <form onSubmit={handlePassword} noValidate>
-          <div className="form-field">
-            <label htmlFor="reset-password">New password</label>
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="reset-password">New password</label>
             <PasswordInput
               id="reset-password"
               name="password"
@@ -372,13 +402,16 @@ function PasswordResetPage() {
               aria-invalid={Boolean(fieldErrors.password) || undefined}
               required
             />
-            {fieldErrors.password && (
-              <p className="form-field__error">{fieldErrors.password}</p>
+            {fieldErrors.password ? (
+              <p className="auth-error" role="alert">
+                {fieldErrors.password}
+              </p>
+            ) : (
+              <p className="auth-hint">Use at least 12 characters.</p>
             )}
-            <p className="form-hint">Use at least 12 characters.</p>
           </div>
-          <div className="form-field">
-            <label htmlFor="reset-confirm-password">Confirm new password</label>
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="reset-confirm-password">Confirm new password</label>
             <PasswordInput
               id="reset-confirm-password"
               name="confirmPassword"
@@ -388,13 +421,13 @@ function PasswordResetPage() {
               required
             />
             {fieldErrors.confirmPassword && (
-              <p className="form-field__error">
+              <p className="auth-error" role="alert">
                 {fieldErrors.confirmPassword}
               </p>
             )}
           </div>
           <button
-            className="form-submit"
+            className="auth-btn"
             type="submit"
             disabled={busy !== null || actionCooldown.isCoolingDown}
           >
@@ -408,21 +441,21 @@ function PasswordResetPage() {
       )}
 
       {notice && (
-        <p className="form-message form-message--ok" role="status">
+        <p className="auth-alert auth-alert--ok" role="status">
           {notice}
         </p>
       )}
       {error && (
-        <p className="form-message form-message--err" role="alert">
+        <p className="auth-alert" role="alert">
           {error}
         </p>
       )}
-      <p className="form-footer">
-        <Link to="/login" className="link">
+      <p className="auth-foot">
+        <Link to="/login" className="auth-link">
           Back to login
         </Link>
       </p>
-    </OnboardingLayout>
+    </>
   );
 }
 

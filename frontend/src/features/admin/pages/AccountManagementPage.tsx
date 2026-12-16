@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 
 import Toast from "../../../shared/components/Toast";
@@ -42,11 +43,10 @@ function AccountManagementPage() {
     {
       key: "name",
       header: "Name",
+      width: "22%",
+      minWidth: 170,
       render: (account) => (
-        <span
-          className="admin-table__primary"
-          title={account.fullName}
-        >
+        <span className="admin-table__primary" title={account.fullName}>
           {account.fullName}
         </span>
       ),
@@ -54,6 +54,8 @@ function AccountManagementPage() {
     {
       key: "email",
       header: "Email",
+      width: "28%",
+      minWidth: 220,
       render: (account) => (
         <span className="admin-table__secondary" title={account.email}>
           {account.email}
@@ -63,6 +65,8 @@ function AccountManagementPage() {
     {
       key: "role",
       header: "Role",
+      width: "13%",
+      nowrap: true,
       render: (account) => (
         <span className="admin-table__role">
           {ROLE_LABELS[account.role]}
@@ -72,16 +76,21 @@ function AccountManagementPage() {
     {
       key: "status",
       header: "Status",
+      width: "19%",
+      minWidth: 150,
       render: (account) => (
         <div className="admin-badge-row">
           <AccountStateBadge state={account.accountState} />
-          {account.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
+          {account.deletedAt && (
+            <StatusBadge tone="danger">Deleted</StatusBadge>
+          )}
         </div>
       ),
     },
     {
       key: "actions",
       header: "Actions",
+      nowrap: true,
       render: (account) => (
         <div className="admin-table__actions">
           <button
@@ -172,7 +181,7 @@ function AccountManagementPage() {
         getRowKey={(account) => account.id}
         isLoading={isLoading}
         isRefreshing={isRefreshing}
-        caption="Student, organizer and moderator accounts"
+        caption="Student, organizer, and moderator accounts"
         emptyTitle={
           error ? "Accounts are unavailable" : "No accounts found"
         }
@@ -210,15 +219,22 @@ function AccountManagementPage() {
         <AccountDetailsModal
           account={selectedAccount}
           onClose={() => setSelectedId(null)}
-          onAccountChanged={() => void refetch()}
+          onAccountChanged={(message) => {
+            if (message) setNotice(message);
+            void refetch();
+          }}
           onDeleted={() => {
             setSelectedId(null);
-            setNotice(`${selectedAccount.fullName} was deleted. Public posts are now hidden.`);
+            setNotice(
+              `${selectedAccount.fullName} was deleted. Public posts are now hidden.`
+            );
           }}
         />
       )}
 
-      {notice && <Toast message={notice} onDismiss={() => setNotice(null)} />}
+      {notice && (
+        <Toast message={notice} onDismiss={() => setNotice(null)} />
+      )}
     </section>
   );
 }

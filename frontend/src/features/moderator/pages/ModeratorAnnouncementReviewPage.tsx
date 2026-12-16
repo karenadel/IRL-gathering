@@ -1,79 +1,161 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
-import BackendSupportNotice from "../../admin/components/BackendSupportNotice";
 import DataTable, {
   type DataTableColumn,
 } from "../../admin/components/DataTable";
-import ModerationActionModal from "../../admin/components/ModerationActionModal";
+import Modal from "../../admin/components/Modal";
+import Notice from "../../admin/components/Notice";
+import { StatusBadge } from "../../admin/components/StatusBadge";
+import { formatAdminDate } from "../../admin/utils/formatAdminDate";
+import { getApiError } from "../../../shared/utils/getErrorMessage";
+import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
+import {
+  getModeratorAnnouncement,
+  listModeratorAnnouncements,
+  type AnnouncementStateFilter,
+  type ModeratorAnnouncement,
+  type ModeratorAnnouncementDetail,
+  type ModeratorAnnouncementPage,
+} from "../api/moderator.api";
 
 import "../../admin/pages/admin-pages.css";
 
-interface AnnouncementRow {
-  id: string;
-  title: string;
-  category: string;
-  lifecycleState: string;
-  publishStartAt: string;
-  publishEndAt: string;
-  createdAt: string;
-}
-
-const columns: DataTableColumn<AnnouncementRow>[] = [
-  {
-    key: "title",
-    header: "Title",
-    render: (announcement) => (
-      <span className="admin-table__primary">{announcement.title}</span>
-    ),
-  },
-  {
-    key: "category",
-    header: "Category",
-    render: (announcement) => (
-      <span className="admin-table__secondary">{announcement.category}</span>
-    ),
-  },
-  {
-    key: "state",
-    header: "Lifecycle",
-    render: (announcement) => (
-      <span className="admin-table__secondary">
-        {announcement.lifecycleState}
-      </span>
-    ),
-  },
-  {
-    key: "publishStart",
-    header: "Publish start",
-    render: (announcement) => (
-      <span className="admin-table__secondary">
-        {announcement.publishStartAt}
-      </span>
-    ),
-  },
-  {
-    key: "publishEnd",
-    header: "Publish end",
-    render: (announcement) => (
-      <span className="admin-table__secondary">
-        {announcement.publishEndAt}
-      </span>
-    ),
-  },
-  {
-    key: "createdAt",
-    header: "Created",
-    render: (announcement) => (
-      <span className="admin-table__secondary">
-        {announcement.createdAt}
-      </span>
-    ),
-  },
-];
-
 function ModeratorAnnouncementReviewPage() {
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [state, setState] = useState<AnnouncementStateFilter>("all");
+  const [category, setCategory] = useState("");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<ModeratorAnnouncementPage | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [selected, setSelected] = useState<ModeratorAnnouncementDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+
+  const debouncedSearch = useDebouncedValue(search, 300);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setIsLoading(true);
+      setError(null);
+      void listModeratorAnnouncements({
+        search: debouncedSearch,
+        state,
+        category,
+        page,
+      })
+        .then((result) => {
+          if (active) setData(result);
+        })
+        .catch((caught: unknown) => {
+          if (active) {
+            setData(null);
+            setError(getApiError(caught).message);
+          }
+        })
+        .finally(() => {
+          if (active) setIsLoading(false);
+        });
+    });
+    return () => {
+      active = false;
+    };
+  }, [debouncedSearch, state, category, page, revision]);
+
+  async function openDetails(announcement: ModeratorAnnouncement) {
+    setSelected(null);
+    setDetailLoading(true);
+    try {
+      setSelected(await getModeratorAnnouncement(announcement.id));
+    } catch (caught) {
+      setError(getApiError(caught).message);
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  const columns: DataTableColumn<ModeratorAnnouncement>[] = [
+    {
+      key: "title",
+      header: "Title",
+      width: "21%",
+      minWidth: 170,
+      render: (announcement) => (
+        <span className="admin-table__primary">{announcement.title}</span>
+      ),
+    },
+    {
+      key: "organization",
+      header: "Organization",
+      width: "16%",
+      minWidth: 130,
+      render: (announcement) => (
+        <span className="admin-table__secondary">
+          {announcement.organizationName}
+        </span>
+      ),
+    },
+    {
+      key: "category",
+      header: "Category",
+      width: "11%",
+      minWidth: 100,
+      render: (announcement) => (
+        <span className="admin-table__secondary">{announcement.category}</span>
+      ),
+    },
+    {
+      key: "state",
+      header: "State",
+      width: "10%",
+      nowrap: true,
+      render: (announcement) => (
+        <StatusBadge tone={announcement.removed ? "danger" : "neutral"}>
+          {announcement.state}
+        </StatusBadge>
+      ),
+    },
+    {
+      key: "window",
+      header: "Publish window",
+      width: "20%",
+      minWidth: 190,
+      render: (announcement) => (
+        <span className="admin-table__secondary">
+          {formatAdminDate(announcement.publishStartAt)} →{" "}
+          {formatAdminDate(announcement.publishEndAt)}
+        </span>
+      ),
+    },
+    {
+      key: "created",
+      header: "Created",
+      width: "12%",
+      nowrap: true,
+      render: (announcement) => (
+        <span className="admin-table__secondary">
+          {formatAdminDate(announcement.createdAt)}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      nowrap: true,
+      render: (announcement) => (
+        <button
+          type="button"
+          className="admin-button admin-button--small"
+          onClick={() => void openDetails(announcement)}
+        >
+          View
+        </button>
+      ),
+    },
+  ];
 
   return (
     <section className="admin-page">
@@ -85,75 +167,205 @@ function ModeratorAnnouncementReviewPage() {
         }
         description={
           <p>
-            Review reported announcements and preview the removal workflow
-            without guessing the backend contract.
+            Review every announcement, inspect the organizer and its reports.
+            Content is removed from the report that flags it.
           </p>
         }
-        actions={
-          <button
-            type="button"
-            className="admin-button"
-            onClick={() => setPreviewOpen(true)}
-          >
-            Preview actions
-          </button>
-        }
       />
-
-      <BackendSupportNotice
-        title="Announcement moderation is not available yet"
-        items={[
-          "List reported announcements for moderators.",
-          "Open an announcement's details and related reports.",
-          "Soft-remove an announcement with an auditable reason.",
-        ]}
-      >
-        <p>
-          Organizer announcement routes are owner-only, and there is no
-          moderator announcement endpoint yet.
-        </p>
-      </BackendSupportNotice>
 
       <div className="admin-toolbar">
         <label className="admin-field">
           <span>Search announcements</span>
           <input
             type="search"
-            placeholder="Announcement search is unavailable for moderators"
-            disabled
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            placeholder="Search by title, description or organization"
+            maxLength={150}
+            autoComplete="off"
           />
         </label>
 
         <label className="admin-field">
-          <span>Lifecycle state</span>
-          <select disabled defaultValue="unavailable">
-            <option value="unavailable">Unavailable</option>
+          <span>State</span>
+          <select
+            value={state}
+            onChange={(event) => {
+              setState(event.target.value as AnnouncementStateFilter);
+              setPage(1);
+            }}
+          >
+            <option value="all">All states</option>
+            <option value="draft">Draft</option>
+            <option value="published">Published</option>
+            <option value="closed">Closed</option>
+            <option value="withdrawn">Withdrawn</option>
+            <option value="removed">Removed</option>
           </select>
         </label>
 
         <label className="admin-field">
           <span>Category</span>
-          <select disabled defaultValue="unavailable">
-            <option value="unavailable">Unavailable</option>
-          </select>
+          <input
+            type="text"
+            value={category}
+            maxLength={80}
+            placeholder="Optional category"
+            onChange={(event) => {
+              setCategory(event.target.value);
+              setPage(1);
+            }}
+          />
         </label>
       </div>
 
+      {error && (
+        <Notice tone="error" title="Couldn't load announcements">
+          {error}{" "}
+          <button
+            type="button"
+            className="admin-link-button"
+            onClick={() => setRevision((value) => value + 1)}
+          >
+            Try again
+          </button>
+        </Notice>
+      )}
+
       <DataTable
         columns={columns}
-        rows={[]}
+        rows={data?.announcements ?? []}
         getRowKey={(announcement) => announcement.id}
-        caption="Reported announcements"
-        emptyTitle="Announcement data is unavailable"
-        emptyMessage="The backend does not expose a moderator announcement list yet."
+        isLoading={isLoading}
+        caption="Moderator announcement list"
+        emptyTitle={error ? "Announcements are unavailable" : "No announcements found"}
+        emptyMessage={
+          error
+            ? "Use the retry action above to load the list again."
+            : "Try a different search, state or category."
+        }
         minWidth={980}
       />
 
-      {previewOpen && (
-        <ModerationActionModal
-          kind="announcement"
-          onClose={() => setPreviewOpen(false)}
-        />
+      {data && (
+        <div className="admin-table-footer">
+          <span className="admin-table-meta">
+            Showing {data.announcements.length} of {data.total} announcements
+          </span>
+          <div className="admin-table__actions">
+            <button
+              type="button"
+              className="admin-button admin-button--small"
+              disabled={isLoading || page === 1}
+              onClick={() => setPage((value) => value - 1)}
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              className="admin-button admin-button--small"
+              disabled={isLoading || !data.hasMore}
+              onClick={() => setPage((value) => value + 1)}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
+
+      {detailLoading && <p role="status">Loading announcement details…</p>}
+
+      {selected && !detailLoading && (
+        <Modal
+          title={selected.title}
+          description={`${selected.organization.name} · ${selected.category}`}
+          onClose={() => setSelected(null)}
+          size="lg"
+          footer={
+            <button
+              type="button"
+              className="admin-button"
+              onClick={() => setSelected(null)}
+            >
+              Close
+            </button>
+          }
+        >
+          <div className="admin-detail-grid">
+            <div className="admin-detail">
+              <span className="admin-detail__label">Organizer</span>
+              <span className="admin-detail__value">
+                {selected.organizer.fullName} ({selected.organizer.email})
+              </span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Organization</span>
+              <span className="admin-detail__value">
+                {selected.organization.name} · {selected.organization.type}
+              </span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">State</span>
+              <span className="admin-detail__value">
+                <StatusBadge tone={selected.removed ? "danger" : "neutral"}>
+                  {selected.state}
+                </StatusBadge>
+              </span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Publish window</span>
+              <span className="admin-detail__value">
+                {formatAdminDate(selected.publishStartAt)} →{" "}
+                {formatAdminDate(selected.publishEndAt)}
+              </span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Reports</span>
+              <span className="admin-detail__value">{selected.reportCount}</span>
+            </div>
+            <div className="admin-detail">
+              <span className="admin-detail__label">Saved by students</span>
+              <span className="admin-detail__value">{selected.savedCount}</span>
+            </div>
+            <div className="admin-detail admin-detail--full">
+              <span className="admin-detail__label">Description</span>
+              <span className="admin-detail__value">{selected.description}</span>
+            </div>
+            {selected.locationOrLink && (
+              <div className="admin-detail admin-detail--full">
+                <span className="admin-detail__label">Location or link</span>
+                <span className="admin-detail__value">{selected.locationOrLink}</span>
+              </div>
+            )}
+            {selected.offerDetails && (
+              <div className="admin-detail admin-detail--full">
+                <span className="admin-detail__label">Offer details</span>
+                <span className="admin-detail__value">{selected.offerDetails}</span>
+              </div>
+            )}
+            {selected.removed && (
+              <>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Removed by</span>
+                  <span className="admin-detail__value">
+                    {selected.removedBy
+                      ? `${selected.removedBy.fullName} (#${selected.removedBy.id})`
+                      : "—"}
+                  </span>
+                </div>
+                <div className="admin-detail">
+                  <span className="admin-detail__label">Removed at</span>
+                  <span className="admin-detail__value">
+                    {formatAdminDate(selected.removedAt)}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+        </Modal>
       )}
     </section>
   );

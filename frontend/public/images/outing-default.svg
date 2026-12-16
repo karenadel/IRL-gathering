@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-label="IRL Gathering default outing cover">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#25111e" />
+      <stop offset="52%" stop-color="#43142c" />
+      <stop offset="100%" stop-color="#7c0e44" />
+    </linearGradient>
+    <radialGradient id="glow1" cx="80%" cy="22%" r="48%">
+      <stop offset="0%" stop-color="#ffc0de" stop-opacity="0.42" />
+      <stop offset="100%" stop-color="#ffc0de" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow2" cx="18%" cy="85%" r="45%">
+      <stop offset="0%" stop-color="#c9b5e0" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#c9b5e0" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="800" height="480" fill="url(#bg)" />
+  <rect width="800" height="480" fill="url(#glow1)" />
+  <rect width="800" height="480" fill="url(#glow2)" />
+  <circle cx="635" cy="115" r="145" fill="none" stroke="#fff4de" stroke-opacity="0.14" stroke-width="1.5" />
+  <circle cx="635" cy="115" r="95" fill="none" stroke="#ffc0de" stroke-opacity="0.2" stroke-width="1.5" />
+  <circle cx="155" cy="375" r="125" fill="none" stroke="#fff4de" stroke-opacity="0.12" stroke-width="1.5" />
+  <g transform="translate(400 228)" text-anchor="middle">
+    <circle cx="0" cy="-34" r="24" fill="#ffc0de" fill-opacity="0.18" stroke="#ffc0de" stroke-opacity="0.45" stroke-width="1.5" />
+    <text x="0" y="-26" font-family="Georgia, serif" font-size="22" fill="#ffc0de">✦</text>
+    <text x="0" y="26" font-family="Georgia, 'Times New Roman', serif" font-size="52" font-weight="600" letter-spacing="-2" fill="#fff4de">irl.</text>
+    <text x="0" y="58" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" letter-spacing="3.2" fill="#ffc0de" fill-opacity="0.9">IN REAL LIFE · TOGETHER</text>
+  </g>
+</svg>

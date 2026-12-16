@@ -20,7 +20,6 @@ interface SanctionsHistoryPanelProps {
   error: string | null;
   onRetry: () => void;
   currentUserId?: string;
-  previewLabel?: string;
 }
 
 function actorLabel(userId: string, currentUserId?: string): string {
@@ -68,7 +67,6 @@ function SanctionsHistoryPanel({
   error,
   onRetry,
   currentUserId,
-  previewLabel = "Live sanctions feed",
 }: SanctionsHistoryPanelProps) {
   const [type, setType] = useState<SanctionTypeFilter>("all");
   const [state, setState] = useState<SanctionStateFilter>("all");
@@ -165,6 +163,8 @@ function SanctionsHistoryPanel({
     {
       key: "target",
       header: "Account",
+      width: "10%",
+      nowrap: true,
       render: (item) => (
         <span className="admin-table__primary">
           #{item.sanction.receivedByUserId}
@@ -174,11 +174,15 @@ function SanctionsHistoryPanel({
     {
       key: "type",
       header: "Sanction",
+      width: "14%",
+      nowrap: true,
       render: (item) => <SanctionTypeBadge type={item.sanction.type} />,
     },
     {
       key: "reason",
       header: "Reason",
+      width: "30%",
+      minWidth: 200,
       render: (item) => (
         <span
           className="admin-table__secondary admin-table__reason"
@@ -191,6 +195,8 @@ function SanctionsHistoryPanel({
     {
       key: "issuer",
       header: "Issued by",
+      width: "13%",
+      minWidth: 110,
       render: (item) => (
         <span className="admin-table__secondary">
           {actorLabel(item.sanction.issuedByUserId, currentUserId)}
@@ -200,6 +206,8 @@ function SanctionsHistoryPanel({
     {
       key: "issuedAt",
       header: "Issued",
+      width: "12%",
+      nowrap: true,
       render: (item) => (
         <span className="admin-table__secondary">
           {formatAdminDate(item.sanction.issuedAt)}
@@ -209,6 +217,8 @@ function SanctionsHistoryPanel({
     {
       key: "state",
       header: "State",
+      width: "12%",
+      nowrap: true,
       render: (item) => (
         <SanctionStateBadge sanction={item.sanction} now={now} />
       ),
@@ -216,6 +226,8 @@ function SanctionsHistoryPanel({
     {
       key: "report",
       header: "Report",
+      width: "8%",
+      nowrap: true,
       render: (item) => (
         <span className="admin-table__secondary">
           {item.sanction.reportId ? `#${item.sanction.reportId}` : "—"}
@@ -232,30 +244,6 @@ function SanctionsHistoryPanel({
 
   return (
     <div>
-      <div className="admin-workflow-ribbon">
-        <span className="admin-workflow-ribbon__step">
-          <span className="admin-workflow-ribbon__dot">1</span>
-          Account review
-        </span>
-        <span className="admin-workflow-ribbon__arrow" aria-hidden="true">
-          →
-        </span>
-        <span className="admin-workflow-ribbon__step">
-          <span className="admin-workflow-ribbon__dot">2</span>
-          Sanction issued
-        </span>
-        <span className="admin-workflow-ribbon__arrow" aria-hidden="true">
-          →
-        </span>
-        <span className="admin-workflow-ribbon__step">
-          <span className="admin-workflow-ribbon__dot">3</span>
-          History keeps the audit trail
-        </span>
-        <span className="admin-workflow-ribbon__badge admin-preview-badge">
-          {previewLabel}
-        </span>
-      </div>
-
       <div
         className="admin-history-stats"
         aria-label="Sanction history totals"
@@ -388,12 +376,6 @@ function SanctionsHistoryPanel({
         }
         minWidth={1020}
       />
-
-      <p className="admin-history-note">
-        Target and issuer names are shown as account numbers until the sanctions
-        response includes display names. The live feed is shared by moderators
-        and administrators.
-      </p>
     </div>
   );
 }

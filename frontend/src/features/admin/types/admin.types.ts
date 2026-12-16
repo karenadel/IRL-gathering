@@ -1,3 +1,4 @@
+
 import type {
   AccountState,
   ModeratorApprovalStatus,
@@ -38,7 +39,7 @@ export interface AccountDetail {
   email: string;
   deletedAt: string | null;
   contact: string;
-  gender: string;
+  gender: StaffGender;
   role: UserRole;
   accountState: AccountState;
   deactivationReason: string | null;
@@ -100,6 +101,7 @@ export interface AdminStatistics {
   reviewsWritten: number;
   questCompletions: number;
   badgesAwarded: number;
+  completedOutings: number;
 }
 
 export interface QuestReportRow {
@@ -239,6 +241,9 @@ export interface AdminVenue {
   address: string;
   locationLink: string | null;
   isActive: boolean;
+  createdByStudentId?: string | null;
+  createdByAdminId?: string | null;
+  createdAt?: string | null;
 }
 
 export interface CreateVenueInput {
@@ -246,4 +251,123 @@ export interface CreateVenueInput {
   generalArea?: string;
   address: string;
   locationLink?: string;
+}
+
+export interface UpdateVenueInput {
+  name?: string;
+  generalArea?: string | null;
+  address?: string;
+  locationLink?: string | null;
+}
+
+export type StaffRole = "moderator" | "administrator";
+export type StaffGender = "female" | "male";
+
+export interface CreateStaffInput {
+  fullName: string;
+  email: string;
+  role: StaffRole;
+  contact: string;
+  gender: StaffGender;
+}
+
+export interface UpdateStaffInput {
+  fullName?: string;
+  email?: string;
+  contact?: string;
+  gender?: StaffGender;
+}
+
+export interface StaffEditTarget {
+  id: string;
+  fullName: string;
+  email: string;
+  role: StaffRole;
+}
+
+export interface StaffAccount {
+  id: string;
+  fullName: string;
+  email: string;
+  contact: string;
+  gender: StaffGender;
+  role: StaffRole;
+  accountState: AccountState;
+  emailVerifiedAt: string | null;
+  createdAt: string;
+  deletedAt: string | null;
+  moderator: {
+    approvalStatus: ModeratorApprovalStatus;
+    requestedAt: string;
+    decidedAt: string | null;
+    decisionReason: string | null;
+    createdByAdminId: string | null;
+    decidedByAdminId?: string | null;
+  } | null;
+  administrator: {
+    isAbsolute: boolean;
+    createdByAdminId: string | null;
+  } | null;
+}
+
+export interface CreateStaffResponse {
+  user: StaffAccount;
+  invitation: { status: "sent" | "failed" };
+}
+
+export interface StaffAccountResponse {
+  user: StaffAccount;
+}
+
+export interface ResendStaffInviteResponse {
+  invitation: { status: "sent" | "failed" };
+}
+
+export interface AccountStateResponse {
+  id: string;
+  accountState: AccountState;
+}
+
+export interface ParticipationReportRow {
+  outingId: string;
+  outingTitle: string;
+  outingStartAt: string;
+  studentId: string;
+  studentName: string;
+  joinStatus: "pending" | "accepted" | "rejected";
+  attendanceStatus: "not_recorded" | "attended" | "no_show";
+  requestedAt: string;
+}
+
+export interface ParticipationReportPage {
+  participations: ParticipationReportRow[];
+  page: number;
+  pageSize: number;
+  total: number;
+  hasMore: boolean;
+}
+
+export interface OutingActivityRow {
+  outingId: string;
+  outingTitle: string;
+  hostId: string;
+  hostName: string;
+  interestId: string;
+  interestName: string;
+  venueId: string;
+  venueName: string;
+  outingDate: string;
+  budgetPerPerson: number | null;
+  capacity: number;
+  acceptedParticipants: number;
+  confirmedAttendances: number;
+  status: "open" | "completed" | "cancelled";
+}
+
+export interface OutingActivityPage {
+  outings: OutingActivityRow[];
+  page: number;
+  pageSize: number;
+  total: number;
+  hasMore: boolean;
 }

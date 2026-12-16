@@ -70,7 +70,7 @@ function StaffInviteModal({ onClose, onInvited }: StaffInviteModalProps) {
           </button>
           <button type="button" className="admin-button admin-button--primary"
             onClick={() => void submit()} disabled={sending}>
-            {sending ? "Sending…" : "Send invitation"}
+            {sending ? "Creating…" : "Create invitation"}
           </button>
         </>
       }
