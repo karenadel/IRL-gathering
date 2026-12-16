@@ -40,6 +40,7 @@ function AnnouncementsPage() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [retryCount, setRetryCount] = useState(0);
+  const [hotRetryCount, setHotRetryCount] = useState(0);
   const [categories, setCategories] = useState<string[]>([]);
   const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<{ label?: string; message: string } | null>(
@@ -50,12 +51,42 @@ function AnnouncementsPage() {
   const querySearch = view === "all" ? debouncedSearch.trim() : "";
   const queryCategory = view === "all" ? category : "";
   const fetchKey = `${view}|${querySearch}|${queryCategory}|${retryCount}`;
+  const hotFetchKey = `hot|${hotRetryCount}`;
 
   const [board, setBoard] = useState<BoardState>({
     key: "",
     items: [],
     error: null,
   });
+
+  const [hottest, setHottest] = useState<BoardState>({
+    key: "",
+    items: [],
+    error: null,
+  });
+
+  useEffect(() => {
+    if (!canLoad) return;
+    let cancelled = false;
+
+    getAnnouncements({ sort: "most_saved", limit: 3 })
+      .then((items) => {
+        if (cancelled) return;
+        setHottest({ key: hotFetchKey, items, error: null });
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setHottest({
+          key: hotFetchKey,
+          items: [],
+          error: getApiError(error).message,
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canLoad, hotRetryCount, hotFetchKey]);
 
   useEffect(() => {
     if (!canLoad) return;
@@ -77,6 +108,29 @@ function AnnouncementsPage() {
       cancelled = true;
     };
   }, [canLoad]);
+
+  useEffect(() => {
+    if (!canLoad) return;
+    let cancelled = false;
+
+    getAnnouncements({ sort: "most_saved", limit: 3 })
+      .then((items) => {
+        if (cancelled) return;
+        setHottest({ key: hotFetchKey, items, error: null });
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setHottest({
+          key: hotFetchKey,
+          items: [],
+          error: getApiError(error).message,
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canLoad, hotRetryCount, hotFetchKey]);
 
   useEffect(() => {
     if (!canLoad) return;
@@ -110,6 +164,7 @@ function AnnouncementsPage() {
   }, [canLoad, view, querySearch, queryCategory, retryCount, fetchKey]);
 
   const isLoading = authLoading || (canLoad && board.key !== fetchKey);
+  const isHottestLoading = authLoading || (canLoad && hottest.key !== hotFetchKey);
 
   const visibleItems = (() => {
     if (view !== "saved") return board.items;
@@ -145,10 +200,19 @@ function AnnouncementsPage() {
           ...previous,
           items: previous.items.map((item) =>
             item.id === announcement.id
-              ? { ...item, isSaved: true, savedAt: result.savedAt }
+              ? {
+                  ...item,
+                  isSaved: true,
+                  savedAt: result.savedAt,
+                  savedCount:
+                    typeof item.savedCount === "number"
+                      ? item.savedCount + 1
+                      : item.savedCount,
+                }
               : item,
           ),
         }));
+        setHotRetryCount((count) => count + 1);
         setToast({
           label: "Saved for later",
           message: `"${announcement.title}" is in your saved announcements.`,
@@ -162,10 +226,19 @@ function AnnouncementsPage() {
               ? previous.items.filter((item) => item.id !== announcement.id)
               : previous.items.map((item) =>
                   item.id === announcement.id
-                    ? { ...item, isSaved: false, savedAt: null }
+                    ? {
+                        ...item,
+                        isSaved: false,
+                        savedAt: null,
+                        savedCount:
+                          typeof item.savedCount === "number"
+                            ? Math.max(0, item.savedCount - 1)
+                            : item.savedCount,
+                      }
                     : item,
                 ),
         }));
+        setHotRetryCount((count) => count + 1);
         setToast({
           label: "Removed",
           message: `"${announcement.title}" was removed from saved announcements.`,
@@ -369,26 +442,6 @@ function AnnouncementsPage() {
         </div>
       ) : (
         <div className="ann-board-layout">
-          <aside className="ann-hot-aside" aria-label="Hottest announcement">
-            <div className="ann-hot-card">
-              <div className="ann-hot-card__head">
-                <span className="ann-hot-card__icon" aria-hidden="true">
-                  <Flame size={18} />
-                </span>
-                <div>
-                  <span className="sp-eyebrow">Trending on campus</span>
-                  <h2>Hottest announcement</h2>
-                </div>
-              </div>
-              <p className="ann-hot-card__placeholder">
-                No trending or hottest announcement endpoint is implemented on
-                the backend yet. Once ranking by saves or views is exposed, the
-                top campus post will appear here.
-              </p>
-              <span className="ann-hot-card__badge">Placeholder · Awaiting API</span>
-            </div>
-          </aside>
-
           <div className="ann-feed">
             {visibleItems.map((announcement) => (
               <AnnouncementCard
@@ -400,6 +453,76 @@ function AnnouncementsPage() {
               />
             ))}
           </div>
+
+          <aside className="ann-hot-aside" aria-label="Hottest announcements">
+            <div className="ann-hot-card">
+              <div className="ann-hot-card__head">
+                <span className="ann-hot-card__icon" aria-hidden="true">
+                  <Flame size={18} />
+                </span>
+                <div>
+                  <span className="sp-eyebrow">Top 3 most saved</span>
+                  <h2>Hottest announcements</h2>
+                </div>
+              </div>
+
+              {isHottestLoading ? (
+                <p className="ann-hot-card__status">Loading top announcements…</p>
+              ) : hottest.error ? (
+                <div className="ann-hot-card__error" role="alert">
+                  <p>{hottest.error}</p>
+                  <button
+                    type="button"
+                    className="sp-text-button"
+                    onClick={() => setHotRetryCount((count) => count + 1)}
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : hottest.items.length === 0 ? (
+                <p className="ann-hot-card__status">
+                  No active announcements right now.
+                </p>
+              ) : (
+                <ol className="ann-hot-list">
+                  {hottest.items.map((item, index) => (
+                    <li key={item.id} className="ann-hot-item">
+                      <span className="ann-hot-item__rank">#{index + 1}</span>
+                      <div className="ann-hot-item__copy">
+                        <strong>{item.title}</strong>
+                        <span>
+                          {item.organization.name} · {item.category}
+                        </span>
+                        <small>
+                          {item.savedCount ?? 0}{" "}
+                          {(item.savedCount ?? 0) === 1 ? "save" : "saves"}
+                        </small>
+                      </div>
+                      <button
+                        type="button"
+                        className={`ann-hot-item__save ${
+                          item.isSaved ? "is-saved" : ""
+                        }`}
+                        disabled={Boolean(busyIds[item.id])}
+                        onClick={() => void handleToggleSave(item)}
+                        aria-pressed={item.isSaved}
+                        aria-label={
+                          item.isSaved
+                            ? `Remove ${item.title} from saved announcements`
+                            : `Save ${item.title}`
+                        }
+                      >
+                        <Bookmark
+                          size={15}
+                          fill={item.isSaved ? "currentColor" : "none"}
+                        />
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </aside>
         </div>
       )}
 

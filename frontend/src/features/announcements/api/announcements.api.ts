@@ -18,6 +18,7 @@ export interface StudentAnnouncement {
   publishStartAt: string;
   publishEndAt: string;
   isSaved: boolean;
+  savedCount?: number;
   savedAt: string | null;
 }
 
@@ -30,6 +31,8 @@ export interface AnnouncementFilters {
   search?: string;
   category?: string;
   organizationId?: string;
+  sort?: "newest" | "most_saved";
+  limit?: number;
 }
 
 const announcementPath = (announcementId: string) =>
@@ -38,12 +41,14 @@ const announcementPath = (announcementId: string) =>
 export const getAnnouncements = async (
   filters: AnnouncementFilters = {},
 ): Promise<StudentAnnouncement[]> => {
-  const params: Record<string, string> = {};
+  const params: Record<string, string | number> = {};
   if (filters.search?.trim()) params.search = filters.search.trim();
   if (filters.category?.trim()) params.category = filters.category.trim();
   if (filters.organizationId?.trim()) {
     params.organizationId = filters.organizationId.trim();
   }
+  if (filters.sort) params.sort = filters.sort;
+  if (filters.limit !== undefined) params.limit = filters.limit;
 
   const response = await api.get<{ announcements: StudentAnnouncement[] }>(
     "/announcements",

@@ -4,9 +4,14 @@ import ProfileIcon from "./ProfileIcon";
 interface AccountActionsProps {
   preview: boolean;
   onSignOut?: () => void;
+  isSigningOut?: boolean;
 }
 
-function AccountActions({ preview, onSignOut }: AccountActionsProps) {
+function AccountActions({
+  preview,
+  onSignOut,
+  isSigningOut = false,
+}: AccountActionsProps) {
   return (
     <ProfileCard
       icon="logout"
@@ -18,10 +23,10 @@ function AccountActions({ preview, onSignOut }: AccountActionsProps) {
         type="button"
         className="profile-signout"
         onClick={onSignOut}
-        disabled={preview || !onSignOut}
+        disabled={preview || !onSignOut || isSigningOut}
       >
         <ProfileIcon name="logout" size={17} />
-        Sign out
+        {isSigningOut ? "Signing out…" : "Sign out"}
       </button>
 
       <p className="profile-card__note">

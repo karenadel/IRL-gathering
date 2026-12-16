@@ -32,6 +32,7 @@ interface ProfileScreenProps {
   toolbar?: ReactNode;
   onSave: (update: OwnProfileUpdate) => Promise<ProfileSaveResult>;
   onSignOut?: () => void;
+  isSigningOut?: boolean;
 }
 
 function ProfileScreen({
@@ -46,6 +47,7 @@ function ProfileScreen({
   toolbar,
   onSave,
   onSignOut,
+  isSigningOut = false,
 }: ProfileScreenProps) {
   const [isEditing, setIsEditing] = useState(false);
   const role = ROLE_PRESENTATION[profile.role];
@@ -151,7 +153,11 @@ function ProfileScreen({
                 preview={preview}
               />
             )}
-            <AccountActions preview={preview} onSignOut={onSignOut} />
+            <AccountActions
+              preview={preview}
+              onSignOut={onSignOut}
+              isSigningOut={isSigningOut}
+            />
 
             <div className="profile-flourish" aria-hidden="true">
               <span className="profile-flourish__orb" />
