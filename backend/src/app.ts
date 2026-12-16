@@ -27,6 +27,8 @@ import { savedOutingsRouter } from "./features/saved-outings/saved-outings.route
 import { reviewsRouter } from "./features/reviews/reviews.routes";
 import { memoriesRouter } from "./features/memories/memories.routes";
 import { adminQuestsRouter, questsRouter } from "./features/quests/quests.routes";
+import { carpoolRouter } from "./features/carpool/carpool.routes";
+import { reportingRouter } from "./features/reporting/reporting.routes";
 export const app = express();
 
 app.use(express.json());
@@ -81,9 +83,11 @@ app.use("/api/admin", adminQuestsRouter);
 app.use("/api/admin", adminStaffInvitationsRouter);
 app.use("/api/admin", adminAccountsRouter);
 app.use("/api/admin", administrationRouter);
+app.use("/api/admin", reportingRouter);
 app.use("/api/venues", venuesRouter);
 // Static F06 routes must be registered before the generic /:outingId route.
 app.use("/api/outings", savedOutingsRouter);
+app.use("/api/outings", carpoolRouter);
 app.use("/api/outings", outingsRouter);
 app.use("/api/outings", participationRouter);
 app.use("/api/outings", reviewsRouter);

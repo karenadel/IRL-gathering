@@ -21,6 +21,7 @@ const ENDPOINTS = {
   PROFILE: {
     ME: "/profile/me",
     INTERESTS: "/profile/me/interests",
+    STUDENT: "/profile/students",
   },
 
   ORGANIZATION: {
@@ -34,6 +35,26 @@ const ENDPOINTS = {
 
   INTERESTS: {
     LIST: "/interests",
+  },
+
+  VENUES: {
+    LIST: "/venues",
+    CREATE: "/venues",
+  },
+
+  OUTINGS: {
+    LIST: "/outings",
+    CREATE: "/outings",
+    MINE: "/outings/mine",
+    RECOMMENDED: "/outings/recommended",
+    PARTICIPATING: "/outings/participating",
+    SAVED: "/outings/saved",
+    HISTORY: "/outings/history",
+    IMAGE: "/outings/image",
+  },
+
+  REPORTS: {
+    SUBMIT: "/reports",
   },
 
   MODERATION: {

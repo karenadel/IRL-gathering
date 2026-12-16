@@ -171,18 +171,26 @@ function StaffManagementPage() {
   } = useModeratorRequests(status, {
     enabled: tab === "moderators",
   });
-  const adminDirectory = useAdministrators(adminSearch, tab === "administrators");
+
+  const adminDirectory = useAdministrators(
+    adminSearch,
+    tab === "administrators"
+  );
 
   const adminColumns: DataTableColumn<AdministratorEntry>[] = [
     {
       key: "name",
       header: "Name",
-      render: (admin) => <span className="admin-table__primary">{admin.fullName}</span>,
+      render: (admin) => (
+        <span className="admin-table__primary">{admin.fullName}</span>
+      ),
     },
     {
       key: "email",
       header: "Email",
-      render: (admin) => <span className="admin-table__secondary">{admin.email}</span>,
+      render: (admin) => (
+        <span className="admin-table__secondary">{admin.email}</span>
+      ),
     },
     {
       key: "state",
@@ -190,15 +198,23 @@ function StaffManagementPage() {
       render: (admin) => (
         <div className="admin-badge-row">
           <AccountStateBadge state={admin.accountState} />
-          {admin.isAbsolute && <StatusBadge tone="info">Absolute</StatusBadge>}
-          {admin.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
+          {admin.isAbsolute && (
+            <StatusBadge tone="info">Absolute</StatusBadge>
+          )}
+          {admin.deletedAt && (
+            <StatusBadge tone="danger">Deleted</StatusBadge>
+          )}
         </div>
       ),
     },
     {
       key: "created",
       header: "Created",
-      render: (admin) => <span className="admin-table__secondary">{formatAdminDate(admin.createdAt)}</span>,
+      render: (admin) => (
+        <span className="admin-table__secondary">
+          {formatAdminDate(admin.createdAt)}
+        </span>
+      ),
     },
     {
       key: "actions",
@@ -266,6 +282,7 @@ function StaffManagementPage() {
 
   const filteredRequests = useMemo(() => {
     const query = search.trim().toLowerCase();
+
     if (!query) return requests;
 
     return requests.filter(
@@ -337,9 +354,11 @@ function StaffManagementPage() {
 
   const selectedRequest =
     filteredRequests.find((request) => request.userId === selectedId) ?? null;
+
   const selectedAdministrator =
-    adminDirectory.administrators.find((admin) => admin.id === selectedAdminId) ??
-    null;
+    adminDirectory.administrators.find(
+      (admin) => admin.id === selectedAdminId
+    ) ?? null;
 
   const columns: DataTableColumn<ModeratorStaff>[] = [
     {
@@ -413,7 +432,7 @@ function StaffManagementPage() {
       setNotice(
         decisionTarget.decision === "approved"
           ? `${decisionTarget.request.fullName} was approved as a moderator.`
-          : `${decisionTarget.request.fullName}'s application was rejected.`
+          : `${decisionTarget.request.fullName} 's application was rejected.`
       );
     }
 
@@ -540,18 +559,16 @@ function StaffManagementPage() {
             <span className="admin-staff-admin__avatar" aria-hidden="true">
               {user?.fullName?.charAt(0).toUpperCase() ?? "A"}
             </span>
+
             <div>
               <span className="admin-staff-admin__eyebrow">
                 Signed in as
               </span>
-              <strong>
-                {user?.fullName ?? "Administrator preview"}
-              </strong>
+              <strong>{user?.fullName ?? "Administrator preview"}</strong>
               <span>{user?.email ?? "Preview session"}</span>
             </div>
-            {user && (
-              <AccountStateBadge state={user.accountState} />
-            )}
+
+            {user && <AccountStateBadge state={user.accountState} />}
           </div>
 
           <div className="admin-toolbar admin-toolbar--single">
@@ -570,20 +587,45 @@ function StaffManagementPage() {
           {adminDirectory.error && (
             <Notice tone="error" title="Couldn't load administrators">
               {adminDirectory.error}{" "}
-              <button type="button" className="admin-link-button" onClick={adminDirectory.refetch}>Try again</button>
+              <button
+                type="button"
+                className="admin-link-button"
+                onClick={adminDirectory.refetch}
+              >
+                Try again
+              </button>
             </Notice>
           )}
-          <DataTable columns={adminColumns} rows={adminDirectory.administrators}
-            getRowKey={(admin) => admin.id} caption="Administrators"
-            isLoading={adminDirectory.loading && adminDirectory.administrators.length === 0}
-            emptyTitle={adminDirectory.error ? "Administrators unavailable" : "No administrators found"}
-            emptyMessage="Try another search or retry the request." />
+
+          <DataTable
+            columns={adminColumns}
+            rows={adminDirectory.administrators}
+            getRowKey={(admin) => admin.id}
+            caption="Administrators"
+            isLoading={
+              adminDirectory.loading &&
+              adminDirectory.administrators.length === 0
+            }
+            emptyTitle={
+              adminDirectory.error
+                ? "Administrators unavailable"
+                : "No administrators found"
+            }
+            emptyMessage="Try another search or retry the request."
+          />
+
           {adminDirectory.hasMore && (
             <div className="admin-table-footer">
               <span />
-              <button type="button" className="admin-button" disabled={adminDirectory.loading}
-                onClick={() => void adminDirectory.loadMore()}>
-                {adminDirectory.loading ? "Loading…" : "Load more administrators"}
+              <button
+                type="button"
+                className="admin-button"
+                disabled={adminDirectory.loading}
+                onClick={() => void adminDirectory.loadMore()}
+              >
+                {adminDirectory.loading
+                  ? "Loading…"
+                  : "Load more administrators"}
               </button>
             </div>
           )}

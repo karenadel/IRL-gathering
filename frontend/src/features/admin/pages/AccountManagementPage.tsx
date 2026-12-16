@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 
 import Toast from "../../../shared/components/Toast";
@@ -43,10 +44,7 @@ function AccountManagementPage() {
       key: "name",
       header: "Name",
       render: (account) => (
-        <span
-          className="admin-table__primary"
-          title={account.fullName}
-        >
+        <span className="admin-table__primary" title={account.fullName}>
           {account.fullName}
         </span>
       ),
@@ -75,7 +73,9 @@ function AccountManagementPage() {
       render: (account) => (
         <div className="admin-badge-row">
           <AccountStateBadge state={account.accountState} />
-          {account.deletedAt && <StatusBadge tone="danger">Deleted</StatusBadge>}
+          {account.deletedAt && (
+            <StatusBadge tone="danger">Deleted</StatusBadge>
+          )}
         </div>
       ),
     },
@@ -172,7 +172,7 @@ function AccountManagementPage() {
         getRowKey={(account) => account.id}
         isLoading={isLoading}
         isRefreshing={isRefreshing}
-        caption="Student, organizer and moderator accounts"
+        caption="Student, organizer, and moderator accounts"
         emptyTitle={
           error ? "Accounts are unavailable" : "No accounts found"
         }
@@ -213,12 +213,16 @@ function AccountManagementPage() {
           onAccountChanged={() => void refetch()}
           onDeleted={() => {
             setSelectedId(null);
-            setNotice(`${selectedAccount.fullName} was deleted. Public posts are now hidden.`);
+            setNotice(
+              `${selectedAccount.fullName} was deleted. Public posts are now hidden.`
+            );
           }}
         />
       )}
 
-      {notice && <Toast message={notice} onDismiss={() => setNotice(null)} />}
+      {notice && (
+        <Toast message={notice} onDismiss={() => setNotice(null)} />
+      )}
     </section>
   );
 }

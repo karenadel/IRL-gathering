@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
+import { Writable } from "node:stream";
 import "dotenv/config";
 
 const {
@@ -9,6 +10,12 @@ const {
   recommendationQueryFrom,
   updateOutingInputFrom,
 } = await import("../dist/src/features/outings/outings.validation.js");
+const { env } = await import("../dist/src/config/env.js");
+const { cloudinary } = await import("../dist/src/config/cloudinary.js");
+const { uploadOutingImage } = await import(
+  "../dist/src/features/outings/outing-image.service.js"
+);
+const { AppError } = await import("../dist/src/shared/errors.js");
 
 const future = (minutes) => new Date(Date.now() + minutes * 60_000).toISOString();
 
@@ -157,16 +164,136 @@ test("discovery and recommendation pages must be positive integers", () => {
 test("discovery validates interest, budget and date filters", () => {
   const filters = discoveryQueryFrom({
     interestId: "2",
+    category: "  Sports ",
+    venueId: "5",
+    minBudget: "10",
     maxBudget: "30.5",
+    freeOnly: "false",
+    audience: "female",
+    availableOnly: "true",
+    sort: "budget_asc",
     startDate: future(30),
     endDate: future(90),
   });
   assert.equal(filters.interestId, 2);
+  assert.equal(filters.category, "Sports");
+  assert.equal(filters.venueId, 5);
+  assert.equal(filters.minBudget, 10);
   assert.equal(filters.maxBudget, 30.5);
+  assert.equal(filters.freeOnly, false);
+  assert.equal(filters.audience, "female");
+  assert.equal(filters.availableOnly, true);
+  assert.equal(filters.sort, "budget_asc");
+  assert.equal(discoveryQueryFrom({}).sort, "soonest");
   assert.throws(() => discoveryQueryFrom({ interestId: "0" }));
+  assert.throws(() => discoveryQueryFrom({ venueId: "0" }));
+  assert.throws(() => discoveryQueryFrom({ minBudget: "-1" }));
+  assert.throws(() => discoveryQueryFrom({ minBudget: "40", maxBudget: "20" }));
   assert.throws(() => discoveryQueryFrom({ maxBudget: "invalid" }));
   assert.throws(() => discoveryQueryFrom({ maxBudget: "-1" }));
+  assert.throws(() => discoveryQueryFrom({ freeOnly: "yes" }));
+  assert.throws(() => discoveryQueryFrom({ availableOnly: "nope" }));
+  assert.throws(() => discoveryQueryFrom({ audience: "everyone" }));
+  assert.throws(() => discoveryQueryFrom({ sort: "popular" }));
   assert.throws(() =>
     discoveryQueryFrom({ startDate: future(90), endDate: future(30) }),
   );
+});
+
+test("uploadOutingImage fails with 503 IMAGE_STORAGE_UNAVAILABLE when Cloudinary is not configured", async () => {
+  const original = { ...env.cloudinary };
+  env.cloudinary.cloudName = "";
+  env.cloudinary.apiKey = "";
+  env.cloudinary.apiSecret = "";
+
+  try {
+    await assert.rejects(
+      () => uploadOutingImage(Buffer.from("fake-image")),
+      (error) =>
+        error instanceof AppError &&
+        error.status === 503 &&
+        error.code === "IMAGE_STORAGE_UNAVAILABLE",
+    );
+  } finally {
+    Object.assign(env.cloudinary, original);
+  }
+});
+
+test("uploadOutingImage streams image buffer and returns secure_url when configured", async () => {
+  const original = { ...env.cloudinary };
+  env.cloudinary.cloudName = "unit-test-cloud";
+  env.cloudinary.apiKey = "unit-test-key";
+  env.cloudinary.apiSecret = "unit-test-secret";
+
+  let receivedOptions = null;
+  const receivedChunks = [];
+
+  mock.method(
+    cloudinary.uploader,
+    "upload_stream",
+    (options, callback) => {
+      receivedOptions = options;
+      return new Writable({
+        write(chunk, _encoding, next) {
+          receivedChunks.push(Buffer.from(chunk));
+          next();
+        },
+        final(done) {
+          callback(null, {
+            secure_url:
+              "https://res.cloudinary.com/unit-test-cloud/image/upload/v1/irl-gathering/outings/test.png",
+          });
+          done();
+        },
+      });
+    },
+  );
+
+  try {
+    const url = await uploadOutingImage(Buffer.from("png-bytes"));
+    assert.equal(
+      url,
+      "https://res.cloudinary.com/unit-test-cloud/image/upload/v1/irl-gathering/outings/test.png",
+    );
+    assert.deepEqual(receivedOptions, {
+      folder: "irl-gathering/outings",
+      resource_type: "image",
+    });
+    assert.equal(Buffer.concat(receivedChunks).toString("utf8"), "png-bytes");
+  } finally {
+    mock.restoreAll();
+    Object.assign(env.cloudinary, original);
+  }
+});
+
+test("uploadOutingImage rejects when Cloudinary returns an error or misses secure_url", async () => {
+  const original = { ...env.cloudinary };
+  env.cloudinary.cloudName = "unit-test-cloud";
+  env.cloudinary.apiKey = "unit-test-key";
+  env.cloudinary.apiSecret = "unit-test-secret";
+
+  mock.method(
+    cloudinary.uploader,
+    "upload_stream",
+    (_options, callback) =>
+      new Writable({
+        write(_chunk, _encoding, next) {
+          next();
+        },
+        final(done) {
+          callback(null, {});
+          done();
+        },
+      }),
+  );
+
+  try {
+    await assert.rejects(
+      () => uploadOutingImage(Buffer.from("png-bytes")),
+      /Cloudinary upload failed/,
+    );
+  } finally {
+    mock.restoreAll();
+    Object.assign(env.cloudinary, original);
+  }
 });

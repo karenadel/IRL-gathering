@@ -1,3 +1,4 @@
+
 import type {
   AccountState,
   ModeratorApprovalStatus,
@@ -39,8 +40,6 @@ export interface AccountDetail {
   deletedAt: string | null;
   contact: string;
   gender: string;
-  role: UserRole;
-  accountState: AccountState;
   createdAt: string;
   emailVerifiedAt: string | null;
   deletedByAdminId: string | null;
