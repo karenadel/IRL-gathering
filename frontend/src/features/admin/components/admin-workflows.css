@@ -4,53 +4,6 @@
    plum, berry, pink, lavender and cream with soft gradients and glass.
    ========================================================================== */
 
-/* ---------- workflow ribbon ---------- */
-
-.admin-workflow-ribbon {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
-  margin-bottom: 18px;
-  padding: 14px 18px;
-  border: 1px solid rgba(124, 14, 68, 0.12);
-  border-radius: var(--admin-radius-lg, 20px);
-  background:
-    radial-gradient(circle at 92% 10%, rgba(201, 181, 224, 0.45), transparent 46%),
-    radial-gradient(circle at 4% 90%, rgba(255, 192, 222, 0.35), transparent 42%),
-    linear-gradient(125deg, rgba(255, 244, 222, 0.72), rgba(243, 223, 233, 0.62) 48%, rgba(238, 231, 242, 0.62));
-  box-shadow: var(--admin-shadow-xs, 0 1px 2px rgba(40, 20, 33, 0.04));
-}
-
-.admin-workflow-ribbon__step {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: 600 12px/1.25 var(--font-body);
-  color: var(--plum-700);
-}
-
-.admin-workflow-ribbon__dot {
-  display: grid;
-  place-items: center;
-  width: 23px;
-  height: 23px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--berry-700), var(--berry-500));
-  color: var(--cream-50);
-  font: 600 11px/1 var(--font-body);
-  box-shadow: 0 3px 8px rgba(124, 14, 68, 0.22);
-}
-
-.admin-workflow-ribbon__arrow {
-  color: rgba(124, 14, 68, 0.42);
-  font-weight: 700;
-}
-
-.admin-workflow-ribbon__badge {
-  margin-left: auto;
-}
-
 /* ---------- preview labels and cards ---------- */
 
 .admin-preview-badge {
@@ -78,19 +31,22 @@
 }
 
 .admin-preview-card {
-  padding: 16px 18px;
-  border: 1px solid rgba(67, 20, 44, 0.09);
-  border-radius: var(--admin-radius-md, 15px);
+  position: relative;
+  padding: 17px 19px;
+  border: 1px solid rgba(124, 14, 68, 0.1);
+  border-radius: 18px;
   background:
-    radial-gradient(circle at 100% 0%, rgba(255, 192, 222, 0.24), transparent 52%),
-    linear-gradient(150deg, rgba(255, 255, 255, 0.94), rgba(251, 247, 239, 0.86));
-  box-shadow: var(--admin-shadow-xs, 0 1px 2px rgba(40, 20, 33, 0.04));
+    radial-gradient(circle at 100% 0%, rgba(255, 192, 222, 0.3), transparent 52%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.95), rgba(251, 247, 239, 0.86));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 4px 16px rgba(40, 20, 33, 0.05);
 }
 
 .admin-preview-card--lavender {
   background:
-    radial-gradient(circle at 100% 0%, rgba(201, 181, 224, 0.38), transparent 54%),
-    linear-gradient(150deg, rgba(255, 255, 255, 0.94), rgba(243, 238, 247, 0.9));
+    radial-gradient(circle at 100% 0%, rgba(201, 181, 224, 0.44), transparent 54%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.95), rgba(243, 238, 247, 0.9));
 }
 
 .admin-preview-card--cream {
@@ -103,8 +59,16 @@
   margin-top: 16px;
 }
 
+.admin-preview-card p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
 .admin-preview-card__eyebrow {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font: 600 10.5px/1 var(--font-body);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -112,12 +76,13 @@
 }
 
 .admin-preview-card h3 {
-  margin: 7px 0 10px;
+  margin: 8px 0 10px;
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: 19px;
-  line-height: 1.2;
-  color: var(--plum-900);
+  font-size: 21px;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+  color: var(--plum-950);
 }
 
 .admin-preview-facts {
@@ -149,12 +114,13 @@
 .admin-preview-empty {
   padding: 22px 18px;
   border: 1px dashed rgba(124, 14, 68, 0.24);
-  border-radius: var(--admin-radius-md, 15px);
-  background: rgba(255, 255, 255, 0.6);
+  border-radius: 15px;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.72), rgba(247, 229, 232, 0.32));
   text-align: center;
   color: var(--text-muted);
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .admin-preview-actions {
@@ -162,13 +128,6 @@
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 16px;
-}
-
-.admin-preview-note {
-  margin: 14px 0 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-muted);
 }
 
 /* ---------- history chips ---------- */
@@ -281,89 +240,6 @@
   white-space: nowrap;
 }
 
-.admin-history-note {
-  margin: 12px 0 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-muted);
-}
-
-/* ---------- invite card ---------- */
-
-.admin-invite-card {
-  position: relative;
-  overflow: hidden;
-  padding: 24px 26px;
-  margin-bottom: 20px;
-  border: 1px solid rgba(124, 14, 68, 0.12);
-  border-radius: var(--admin-radius-lg, 20px);
-  background:
-    radial-gradient(circle at 88% 4%, rgba(255, 192, 222, 0.5), transparent 46%),
-    radial-gradient(circle at 12% 100%, rgba(201, 181, 224, 0.4), transparent 50%),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(251, 247, 239, 0.9));
-  box-shadow: var(--admin-shadow-card, 0 12px 32px rgba(67, 20, 44, 0.06));
-}
-
-.admin-invite-card__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 11px;
-  border: 1px solid rgba(124, 14, 68, 0.14);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  font: 600 11px/1 var(--font-body);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--berry-700);
-}
-
-.admin-invite-card h2 {
-  margin: 14px 0 8px;
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(22px, 2.4vw, 28px);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  color: var(--plum-950);
-}
-
-.admin-invite-card p {
-  margin: 0;
-  max-width: 62ch;
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: var(--text-muted);
-}
-
-.admin-invite-card__steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-  margin: 18px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.admin-invite-card__steps li {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: 600 12px/1.25 var(--font-body);
-  color: var(--plum-700);
-}
-
-.admin-invite-card__steps span {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--pink-300), var(--lavender-400));
-  color: var(--plum-900);
-  font-size: 11px;
-}
-
 /* ---------- live stat extras ---------- */
 
 .admin-stat--live::before {
@@ -416,22 +292,6 @@
 /* ---------- responsive ---------- */
 
 @media (max-width: 720px) {
-  .admin-workflow-ribbon {
-    align-items: flex-start;
-  }
-
-  .admin-workflow-ribbon__badge {
-    margin-left: 0;
-  }
-
-  .admin-workflow-ribbon__arrow {
-    display: none;
-  }
-
-  .admin-invite-card {
-    padding: 20px;
-  }
-
   .admin-history-stats {
     grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
   }
@@ -443,7 +303,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .admin-history-chip,
-  .admin-invite-card,
   .admin-preview-card {
     transition: none;
   }

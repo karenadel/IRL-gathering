@@ -68,7 +68,11 @@ function ModeratorOverviewPage() {
           <strong className="admin-stat__value">
             {isLoading || !stats ? "—" : stats.restrictedAccounts}
           </strong>
-          <p className="admin-stat__note">Suspended or banned accounts.</p>
+          <div className="admin-stat__footer">
+            <span className="admin-stat__pill admin-stat__pill--danger">
+              Suspended or banned
+            </span>
+          </div>
         </div>
 
         <div className="admin-stat admin-stat--warning">
@@ -104,14 +108,6 @@ function ModeratorOverviewPage() {
           </button>
         </Notice>
       )}
-
-      <Notice tone="warning" title="Endpoint rollout">
-        <p>
-          The moderation surfaces are built against the agreed backend contract.
-          Reports and account sanctions use live endpoints; venue, announcement
-          and outing moderation activate as those endpoints are deployed.
-        </p>
-      </Notice>
 
       <div className="admin-overview__heading">
         <h2>Moderation sections</h2>

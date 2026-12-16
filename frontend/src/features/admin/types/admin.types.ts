@@ -39,7 +39,9 @@ export interface AccountDetail {
   email: string;
   deletedAt: string | null;
   contact: string;
-  gender: string;
+  gender: StaffGender;
+  role: UserRole;
+  accountState: AccountState;
   createdAt: string;
   emailVerifiedAt: string | null;
   deletedByAdminId: string | null;
@@ -254,14 +256,14 @@ export interface UpdateVenueInput {
 }
 
 export type StaffRole = "moderator" | "administrator";
-export type StaffGender = "female" | "male" | "prefer_not_to_say";
+export type StaffGender = "female" | "male";
 
 export interface CreateStaffInput {
   fullName: string;
   email: string;
   role: StaffRole;
-  contact?: string;
-  gender?: StaffGender;
+  contact: string;
+  gender: StaffGender;
 }
 
 export interface UpdateStaffInput {
@@ -271,12 +273,36 @@ export interface UpdateStaffInput {
   gender?: StaffGender;
 }
 
+export interface StaffEditTarget {
+  id: string;
+  fullName: string;
+  email: string;
+  role: StaffRole;
+}
+
 export interface StaffAccount {
   id: string;
   fullName: string;
   email: string;
-  role: UserRole;
+  contact: string;
+  gender: StaffGender;
+  role: StaffRole;
   accountState: AccountState;
+  emailVerifiedAt: string | null;
+  createdAt: string;
+  deletedAt: string | null;
+  moderator: {
+    approvalStatus: ModeratorApprovalStatus;
+    requestedAt: string;
+    decidedAt: string | null;
+    decisionReason: string | null;
+    createdByAdminId: string | null;
+    decidedByAdminId?: string | null;
+  } | null;
+  administrator: {
+    isAbsolute: boolean;
+    createdByAdminId: string | null;
+  } | null;
 }
 
 export interface CreateStaffResponse {
@@ -286,6 +312,10 @@ export interface CreateStaffResponse {
 
 export interface StaffAccountResponse {
   user: StaffAccount;
+}
+
+export interface ResendStaffInviteResponse {
+  invitation: { status: "sent" | "failed" };
 }
 
 export interface AccountStateResponse {

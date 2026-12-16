@@ -132,6 +132,8 @@ function ModeratorOutingModerationPage() {
     {
       key: "title",
       header: "Outing title",
+      width: "20%",
+      minWidth: 170,
       render: (outing) => (
         <span className="admin-table__primary">{outing.title}</span>
       ),
@@ -139,6 +141,8 @@ function ModeratorOutingModerationPage() {
     {
       key: "host",
       header: "Host",
+      width: "13%",
+      minWidth: 120,
       render: (outing) => (
         <span className="admin-table__secondary">{outing.host.fullName}</span>
       ),
@@ -146,6 +150,8 @@ function ModeratorOutingModerationPage() {
     {
       key: "venue",
       header: "Venue",
+      width: "16%",
+      minWidth: 140,
       render: (outing) => (
         <span className="admin-table__secondary">{outing.venue.name}</span>
       ),
@@ -153,6 +159,8 @@ function ModeratorOutingModerationPage() {
     {
       key: "interest",
       header: "Interest",
+      width: "13%",
+      minWidth: 110,
       render: (outing) => (
         <span className="admin-table__secondary">{outing.interest.name}</span>
       ),
@@ -160,6 +168,8 @@ function ModeratorOutingModerationPage() {
     {
       key: "start",
       header: "Starts",
+      width: "12%",
+      nowrap: true,
       render: (outing) => (
         <span className="admin-table__secondary">
           {formatAdminDate(outing.startAt)}
@@ -169,11 +179,15 @@ function ModeratorOutingModerationPage() {
     {
       key: "participants",
       header: "Participants",
+      width: "10%",
+      nowrap: true,
       render: (outing) => `${outing.participantCount}/${outing.capacity}`,
     },
     {
       key: "state",
       header: "State",
+      width: "9%",
+      nowrap: true,
       render: (outing) => (
         <StatusBadge tone={outing.removed ? "danger" : "neutral"}>
           {outing.state}
@@ -183,6 +197,7 @@ function ModeratorOutingModerationPage() {
     {
       key: "actions",
       header: "Actions",
+      nowrap: true,
       render: (outing) => (
         <button
           type="button"

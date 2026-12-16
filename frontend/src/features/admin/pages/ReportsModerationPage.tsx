@@ -2,7 +2,6 @@ import { useState } from "react";
 
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
-import Notice from "../components/Notice";
 import ReportQueuePage from "../../reports/pages/ReportQueuePage";
 import SanctionsHistoryPanel from "../components/SanctionsHistoryPanel";
 import usePlatformSanctions from "../hooks/usePlatformSanctions";
@@ -50,22 +49,13 @@ function ReportsModerationPage() {
       {activeTab === "reports" ? (
         <ReportQueuePage />
       ) : (
-        <>
-          <Notice tone="info" title="Platform-wide sanction audit trail">
-            This feed is live. Open an account from{" "}
-            <strong>Account Management</strong> to issue a new sanction or
-            revoke an active one.
-          </Notice>
-
-          <SanctionsHistoryPanel
-            sanctions={sanctions}
-            isLoading={isLoading}
-            error={error}
-            onRetry={() => void refetch()}
-            currentUserId={user?.id}
-            previewLabel="Live admin feed"
-          />
-        </>
+        <SanctionsHistoryPanel
+          sanctions={sanctions}
+          isLoading={isLoading}
+          error={error}
+          onRetry={() => void refetch()}
+          currentUserId={user?.id}
+        />
       )}
     </section>
   );

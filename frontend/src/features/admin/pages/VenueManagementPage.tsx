@@ -218,6 +218,8 @@ function VenueManagementPage() {
     {
       key: "name",
       header: "Venue name",
+      width: "21%",
+      minWidth: 160,
       render: (venue) => (
         <span className="admin-table__primary" title={venue.name}>
           {venue.name}
@@ -227,6 +229,8 @@ function VenueManagementPage() {
     {
       key: "area",
       header: "General area",
+      width: "15%",
+      minWidth: 130,
       render: (venue) => (
         <span className="admin-table__secondary">
           {venue.generalArea ?? "—"}
@@ -236,6 +240,8 @@ function VenueManagementPage() {
     {
       key: "address",
       header: "Address",
+      width: "30%",
+      minWidth: 200,
       render: (venue) => (
         <span className="admin-table__secondary" title={venue.address}>
           {venue.address}
@@ -245,6 +251,8 @@ function VenueManagementPage() {
     {
       key: "location",
       header: "Location",
+      width: "21%",
+      minWidth: 150,
       render: (venue) =>
         venue.locationLink ? (
           <a
@@ -262,6 +270,7 @@ function VenueManagementPage() {
     {
       key: "actions",
       header: "Actions",
+      nowrap: true,
       render: (venue) => (
         <div className="admin-table__actions">
           <button
