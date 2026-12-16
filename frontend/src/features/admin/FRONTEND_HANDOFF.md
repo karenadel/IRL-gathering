@@ -1,3 +1,5 @@
+> **Superseded status note (2026-12-16):** This handoff records an earlier implementation stage. The moderation report/venue/announcement/outing routes, statistics/reporting routes, report decisions, quest/badge screens, and staff invitation UI are now implemented and wired on the current backend branch. See `frontend/src/features/admin/IMPLEMENTATION_AUDIT.md` for the authoritative implemented/missing audit. The staff-account lifecycle routes listed below are still absent from the backend. Do not enable unsupported edit actions.
+
 # Admin/moderator frontend handoff
 
 ## Working now

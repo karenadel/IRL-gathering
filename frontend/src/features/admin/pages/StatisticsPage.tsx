@@ -36,18 +36,25 @@ import "./admin-pages.css";
 type StatisticsTab = "participation" | "outings" | "moderation" | "quests" | "community";
 
 const OUTING_COLUMNS: DataTableColumn<OutingActivityRow>[] = [
-  { key: "title", header: "Outing", width: "28%", minWidth: 190, render: (row) => row.title },
-  { key: "host", header: "Host", width: "17%", minWidth: 130, render: (row) => row.host.fullName },
-  { key: "interest", header: "Interest", width: "14%", minWidth: 110, render: (row) => row.interest.name },
-  { key: "venue", header: "Venue", width: "18%", minWidth: 140, render: (row) => row.venue.name },
-  { key: "state", header: "State", width: "9%", nowrap: true, render: (row) => row.state },
-  { key: "start", header: "Starts", width: "10%", nowrap: true, render: (row) => formatAdminDate(row.startAt) },
+  { key: "title", header: "Outing", width: "24%", minWidth: 190, render: (row) => row.outingTitle },
+  { key: "host", header: "Host", width: "15%", minWidth: 130, render: (row) => row.hostName },
+  { key: "interest", header: "Interest", width: "13%", minWidth: 110, render: (row) => row.interestName },
+  { key: "venue", header: "Venue", width: "16%", minWidth: 140, render: (row) => row.venueName },
+  { key: "state", header: "State", width: "9%", nowrap: true, render: (row) => row.status },
+  { key: "start", header: "Starts", width: "10%", nowrap: true, render: (row) => formatAdminDate(row.outingDate) },
   {
     key: "participants",
-    header: "Participants",
+    header: "Accepted",
     width: "8%",
     nowrap: true,
-    render: (row) => `${row.acceptedCount}/${row.capacity}`,
+    render: (row) => `${row.acceptedParticipants}/${row.capacity}`,
+  },
+  {
+    key: "attended",
+    header: "Attended",
+    width: "8%",
+    nowrap: true,
+    render: (row) => row.confirmedAttendances,
   },
 ];
 
@@ -190,7 +197,7 @@ function StatisticsPage() {
     useState<OutingActivityPage | null>(null);
   const [outingPage, setOutingPage] = useState(1);
   const [outingStatus, setOutingStatus] = useState<
-    "open" | "cancelled" | "completed" | "removed" | "all"
+    "open" | "cancelled" | "completed" | "all"
   >("all");
   const [outingLoading, setOutingLoading] = useState(false);
   const [outingError, setOutingError] = useState<string | null>(null);
@@ -714,7 +721,6 @@ function StatisticsPage() {
                 <option value="open">Open</option>
                 <option value="cancelled">Cancelled</option>
                 <option value="completed">Completed</option>
-                <option value="removed">Removed</option>
               </select>
             </label>
           </div>
@@ -733,7 +739,7 @@ function StatisticsPage() {
           <DataTable
             columns={OUTING_COLUMNS}
             rows={outingActivity?.outings ?? []}
-            getRowKey={(row) => row.id}
+            getRowKey={(row) => row.outingId}
             isLoading={outingLoading}
             caption="Outing activity report"
             emptyTitle={

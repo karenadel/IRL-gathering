@@ -3,19 +3,10 @@ import { Link } from "react-router-dom";
 import SidebarIcon from "../../../shared/components/Sidebar/SidebarIcon";
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
 import Notice from "../../admin/components/Notice";
-import { StatusBadge } from "../../admin/components/StatusBadge";
 import { moderatorPages } from "../config/ModeratorSidebar";
 import useModeratorOverviewStats from "../hooks/useModeratorOverviewStats";
 
 import "../../admin/pages/admin-pages.css";
-
-function availabilityFor(path: string) {
-  if (path === "/moderator/reports" || path === "/moderator/sanctions") {
-    return { tone: "success" as const, label: "Live" };
-  }
-
-  return { tone: "warning" as const, label: "Contract" };
-}
 
 function ModeratorOverviewPage() {
   const { stats, isLoading, error, refetch } = useModeratorOverviewStats();
@@ -114,32 +105,23 @@ function ModeratorOverviewPage() {
       </div>
 
       <div className="admin-overview__links">
-        {sections.map((page) => {
-          const availability = availabilityFor(page.path);
-
-          return (
-            <Link
-              key={page.path}
-              to={page.path}
-              className="admin-link-card"
-            >
-              <span className="admin-link-card__icon" aria-hidden="true">
-                <SidebarIcon name={page.icon} />
-              </span>
-              <span className="admin-link-card__copy">
-                <strong>{page.title}</strong>
-                <div>
-                  <StatusBadge tone={availability.tone}>
-                    {availability.label}
-                  </StatusBadge>
-                </div>
-              </span>
-              <span className="admin-link-card__arrow" aria-hidden="true">
-                →
-              </span>
-            </Link>
-          );
-        })}
+        {sections.map((page) => (
+          <Link
+            key={page.path}
+            to={page.path}
+            className="admin-link-card"
+          >
+            <span className="admin-link-card__icon" aria-hidden="true">
+              <SidebarIcon name={page.icon} />
+            </span>
+            <span className="admin-link-card__copy">
+              <strong>{page.title}</strong>
+            </span>
+            <span className="admin-link-card__arrow" aria-hidden="true">
+              →
+            </span>
+          </Link>
+        ))}
       </div>
     </section>
   );

@@ -128,8 +128,9 @@ function ModeratorAccountSanctionsPage() {
         }
         description={
           <p>
-            Search the account directory and issue a standalone sanction.
-            Revoking a sanction still requires an administrator.
+            Search the full account directory and issue a standalone sanction.
+            Reports about accounts are reviewed in Reports &amp; moderation;
+            revoking a sanction still requires an administrator.
           </p>
         }
       />
