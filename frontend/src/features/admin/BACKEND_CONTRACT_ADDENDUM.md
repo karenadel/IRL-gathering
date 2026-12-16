@@ -1,3 +1,5 @@
+> **Superseded status note (2026-12-16):** This dated proposal is retained for history only. The live backend and frontend status is documented in `frontend/src/features/admin/IMPLEMENTATION_AUDIT.md`. In particular, reports/moderation/reporting/quest/badge routes now exist; catalog interest/venue PATCH and staff lifecycle routes still do not.
+
 # Admin/moderator frontend — backend contract addendum
 
 > **Integration note (12 Dec):** This is a dated frontend proposal, not the live

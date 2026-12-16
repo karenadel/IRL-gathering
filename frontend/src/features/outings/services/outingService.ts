@@ -13,6 +13,7 @@ import type {
   ParticipationActionResponse,
   ParticipationRequestsResponse,
   ParticipationStatus,
+  PublicOutingsResponse,
   PublicStudentProfile,
   RecommendedOutingsResponse,
   ReportOutingPayload,
@@ -311,4 +312,12 @@ export const getPublicStudentProfile = async (
   );
 
   return response.data.profile;
+};
+
+export const getPublicOutings = async (): Promise<PublicOutingsResponse> => {
+  const response = await api.get<PublicOutingsResponse>(
+    ENDPOINTS.OUTINGS.PUBLIC,
+  );
+
+  return response.data;
 };

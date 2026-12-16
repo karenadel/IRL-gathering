@@ -343,17 +343,20 @@ export interface ParticipationReportPage {
 }
 
 export interface OutingActivityRow {
-  id: string;
-  title: string;
-  status: string;
-  state: string;
-  startAt: string;
-  endAt: string;
-  host: { id: string; fullName: string };
-  venue: { id: string; name: string };
-  interest: { id: string; name: string };
-  acceptedCount: number;
+  outingId: string;
+  outingTitle: string;
+  hostId: string;
+  hostName: string;
+  interestId: string;
+  interestName: string;
+  venueId: string;
+  venueName: string;
+  outingDate: string;
+  budgetPerPerson: number | null;
   capacity: number;
+  acceptedParticipants: number;
+  confirmedAttendances: number;
+  status: "open" | "completed" | "cancelled";
 }
 
 export interface OutingActivityPage {

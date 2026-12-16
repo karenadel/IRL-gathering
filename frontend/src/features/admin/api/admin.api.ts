@@ -42,9 +42,30 @@ const ACCOUNTS_BASE = ENDPOINTS.ADMIN.ACCOUNTS;
 const MODERATOR_REQUESTS_BASE = ENDPOINTS.ADMIN.MODERATOR_REQUESTS;
 const VENUES_BASE = ENDPOINTS.ADMIN.VENUES;
 
+interface PlatformStatisticsResponse {
+  verifiedStudents: number;
+  averageOutingRating: number | null;
+  unresolvedReports: number;
+  verifiedOrganizers: number;
+  publishedAnnouncements: number;
+  reviewsWritten: number;
+  questCompletions: number;
+  badgesAwarded: number;
+}
+
+interface OutingStatisticsResponse {
+  completedOutings: number;
+}
+
 export const getAdminStatistics = async (): Promise<AdminStatistics> => {
-  const response = await api.get<AdminStatistics>("/admin/statistics");
-  return response.data;
+  const [statisticsResponse, outingStatisticsResponse] = await Promise.all([
+    api.get<PlatformStatisticsResponse>("/admin/statistics"),
+    api.get<OutingStatisticsResponse>("/admin/statistics/outings"),
+  ]);
+  return {
+    ...statisticsResponse.data,
+    completedOutings: outingStatisticsResponse.data.completedOutings,
+  };
 };
 
 export const getQuestPerformanceReport = async (
@@ -308,6 +329,28 @@ export const activateAdminAccount = async (
   return response.data;
 };
 
+interface ParticipationReportApiRow {
+  outingId: string;
+  outingTitle: string;
+  outingDate: string;
+  studentId: string;
+  studentName: string;
+  requestedAt: string;
+  joinStatus: "pending" | "accepted" | "rejected";
+  attendanceStatus: "not_recorded" | "attended" | "no_show";
+}
+
+interface ParticipationReportApiResponse {
+  groupBy: "none" | "outing";
+  rows: ParticipationReportApiRow[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+}
+
 export const getParticipationReport = async (params: {
   page?: number;
   from?: string;
@@ -315,8 +358,8 @@ export const getParticipationReport = async (params: {
   joinStatus?: "pending" | "accepted" | "rejected" | "all";
   attendanceStatus?: "not_recorded" | "attended" | "no_show" | "all";
 }): Promise<ParticipationReportPage> => {
-  const response = await api.get<ParticipationReportPage>(
-    "/admin/statistics/participation",
+  const response = await api.get<ParticipationReportApiResponse>(
+    "/admin/reports/participation",
     {
       params: {
         page: params.page ?? 1,
@@ -331,19 +374,62 @@ export const getParticipationReport = async (params: {
       },
     }
   );
-  return response.data;
+  const { rows, pagination } = response.data;
+  return {
+    participations: rows.map((row) => ({
+      outingId: row.outingId,
+      outingTitle: row.outingTitle,
+      outingStartAt: row.outingDate,
+      studentId: row.studentId,
+      studentName: row.studentName,
+      joinStatus: row.joinStatus,
+      attendanceStatus: row.attendanceStatus,
+      requestedAt: row.requestedAt,
+    })),
+    page: pagination.page,
+    pageSize: pagination.pageSize,
+    total: pagination.totalItems,
+    hasMore: pagination.page < pagination.totalPages,
+  };
 };
+
+interface OutingActivityReportApiRow {
+  outingId: string;
+  outingTitle: string;
+  hostId: string;
+  hostName: string;
+  interestId: string;
+  interestName: string;
+  venueId: string;
+  venueName: string;
+  outingDate: string;
+  budgetPerPerson: number | null;
+  capacity: number;
+  acceptedParticipants: number;
+  confirmedAttendances: number;
+  status: "open" | "completed" | "cancelled";
+}
+
+interface OutingActivityReportApiResponse {
+  groupBy: "none" | "interest";
+  rows: OutingActivityReportApiRow[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+}
 
 export const getOutingActivityReport = async (params: {
   page?: number;
   from?: string;
   to?: string;
-  status?: "open" | "cancelled" | "completed" | "removed" | "all";
+  status?: "open" | "cancelled" | "completed" | "all";
   interestId?: string;
-  venueId?: string;
 }): Promise<OutingActivityPage> => {
-  const response = await api.get<OutingActivityPage>(
-    "/admin/statistics/outings",
+  const response = await api.get<OutingActivityReportApiResponse>(
+    "/admin/reports/outings",
     {
       params: {
         page: params.page ?? 1,
@@ -353,9 +439,15 @@ export const getOutingActivityReport = async (params: {
           ? { status: params.status }
           : {}),
         ...(params.interestId ? { interestId: params.interestId } : {}),
-        ...(params.venueId ? { venueId: params.venueId } : {}),
       },
     }
   );
-  return response.data;
+  const { rows, pagination } = response.data;
+  return {
+    outings: rows,
+    page: pagination.page,
+    pageSize: pagination.pageSize,
+    total: pagination.totalItems,
+    hasMore: pagination.page < pagination.totalPages,
+  };
 };

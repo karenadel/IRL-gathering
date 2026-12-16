@@ -3,7 +3,6 @@ import { useMemo, useState } from "react";
 import {
   createAdminVenue,
   deleteAdminVenue,
-  updateAdminVenue,
 } from "../api/admin.api";
 import AdminPageHeader from "../components/AdminPageHeader";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -70,7 +69,6 @@ function VenueManagementPage() {
   const [area, setArea] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [editingVenue, setEditingVenue] = useState<AdminVenue | null>(null);
   const [source, setSource] = useState<"all" | "official" | "student">("all");
   const [form, setForm] = useState<VenueFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
@@ -141,20 +139,7 @@ function VenueManagementPage() {
   }
 
   function openCreate() {
-    setEditingVenue(null);
     setForm(EMPTY_FORM);
-    setFormError(null);
-    setCreateOpen(true);
-  }
-
-  function openEdit(venue: AdminVenue) {
-    setEditingVenue(venue);
-    setForm({
-      name: venue.name,
-      generalArea: venue.generalArea ?? "",
-      address: venue.address,
-      locationLink: venue.locationLink ?? "",
-    });
     setFormError(null);
     setCreateOpen(true);
   }
@@ -163,7 +148,6 @@ function VenueManagementPage() {
     if (isSubmitting) return;
 
     setCreateOpen(false);
-    setEditingVenue(null);
     setFormError(null);
   }
 
@@ -189,23 +173,10 @@ function VenueManagementPage() {
     setFormError(null);
 
     try {
-      if (editingVenue) {
-        const venue = await updateAdminVenue(editingVenue.id, {
-          name: input.name,
-          address: input.address,
-          generalArea: form.generalArea.trim() || null,
-          locationLink: form.locationLink.trim() || null,
-        });
-        setCreateOpen(false);
-        setEditingVenue(null);
-        setForm(EMPTY_FORM);
-        setNotice(`“${venue.name}” was updated.`);
-      } else {
-        const venue = await createAdminVenue(input);
-        setCreateOpen(false);
-        setForm(EMPTY_FORM);
-        setNotice(`“${venue.name}” was added to the venue catalog.`);
-      }
+      const venue = await createAdminVenue(input);
+      setCreateOpen(false);
+      setForm(EMPTY_FORM);
+      setNotice(`“${venue.name}” was added to the venue catalog.`);
       refetch();
     } catch (err) {
       setFormError(getApiError(err).message);
@@ -280,13 +251,6 @@ function VenueManagementPage() {
           >
             View
           </button>
-          <button
-            type="button"
-            className="admin-button admin-button--small"
-            onClick={() => openEdit(venue)}
-          >
-            Edit
-          </button>
           <button type="button" className="admin-button admin-button--small admin-button--danger"
             onClick={() => { setDeleteError(null); setDeleteTarget(venue); }}>
             Delete
@@ -316,7 +280,7 @@ function VenueManagementPage() {
       />
 
       {notice && (
-        <Notice tone="success" title="Venue updated">
+        <Notice tone="success" title="Venue catalog updated">
           {notice}
         </Notice>
       )}
@@ -473,12 +437,8 @@ function VenueManagementPage() {
 
       {createOpen && (
         <Modal
-          title={editingVenue ? `Edit ${editingVenue.name}` : "Add venue"}
-          description={
-            editingVenue
-              ? "Update this venue in the shared catalog."
-              : "Create a venue in the shared catalog."
-          }
+          title="Add venue"
+          description="Create a venue in the shared catalog."
           onClose={closeCreate}
           footer={
             <>
@@ -496,11 +456,7 @@ function VenueManagementPage() {
                 className="admin-button admin-button--primary"
                 disabled={isSubmitting}
               >
-                {isSubmitting
-                  ? "Saving…"
-                  : editingVenue
-                    ? "Save changes"
-                    : "Add venue"}
+                {isSubmitting ? "Adding…" : "Add venue"}
               </button>
             </>
           }

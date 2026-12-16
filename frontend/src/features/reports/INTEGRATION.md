@@ -1,3 +1,5 @@
+> **Superseded status note (2026-12-16):** `ReportQueuePage` is now mounted and wired for both admin and moderator report routes. Report listing, detail, decisions, announcement removal and moderator outing/announcement/venue moderation routes exist on the current backend branch. `ReportForm` still needs to be mounted on student detail surfaces. See `frontend/src/features/admin/IMPLEMENTATION_AUDIT.md` for the current route-by-route audit.
+
 # F11 report UI wiring (not yet mounted)
 
 This feature is deliberately self-contained. It uses the cookie-based `/api` client and the report routes documented in `backend/src/features/moderation/openapi.ts`. It does not modify `App.tsx`, admin-account files, or existing student pages.

@@ -9,7 +9,6 @@ import { StatusBadge } from "../components/StatusBadge";
 import {
   createAdminInterest,
   deleteAdminInterest,
-  updateAdminInterest,
 } from "../api/admin.api";
 import useInterests from "../hooks/useInterests";
 import type { AdminInterest } from "../types/admin.types";
@@ -35,38 +34,6 @@ function InterestManagementPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminInterest | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [editTarget, setEditTarget] = useState<AdminInterest | null>(null);
-  const [editName, setEditName] = useState("");
-  const [editCategory, setEditCategory] = useState("");
-  const [editError, setEditError] = useState<string | null>(null);
-  const [editSubmitting, setEditSubmitting] = useState(false);
-
-  function openEdit(interest: AdminInterest) {
-    setEditTarget(interest);
-    setEditName(interest.name);
-    setEditCategory(interest.category ?? "");
-    setEditError(null);
-  }
-
-  async function submitEdit() {
-    if (!editTarget || editSubmitting) return;
-    setEditSubmitting(true);
-    setEditError(null);
-    try {
-      const updated = await updateAdminInterest(editTarget.id, {
-        name: editName.trim(),
-        category: editCategory.trim() || null,
-      });
-      setNotice(`${updated.name} was updated.`);
-      setEditTarget(null);
-      refetch();
-    } catch (error) {
-      setEditError(getApiError(error).message);
-    } finally {
-      setEditSubmitting(false);
-    }
-  }
-
   async function confirmDelete() {
     if (!deleteTarget || deleting) return;
     setDeleting(true);
@@ -184,13 +151,6 @@ function InterestManagementPage() {
           >
             View
           </button>
-          <button
-            type="button"
-            className="admin-button admin-button--small"
-            onClick={() => openEdit(interest)}
-          >
-            Edit
-          </button>
           {!interest.isCustom && (
             <button type="button" className="admin-button admin-button--small admin-button--danger"
               onClick={() => { setDeleteError(null); setDeleteTarget(interest); }}>
@@ -222,7 +182,7 @@ function InterestManagementPage() {
         }
       />
 
-      {notice && <Notice tone="success" title="Interest updated">{notice}</Notice>}
+      {notice && <Notice tone="success" title="Interest catalog updated">{notice}</Notice>}
       <div className="admin-toolbar">
         <label className="admin-field">
           <span>Search interests</span>
@@ -333,43 +293,6 @@ function InterestManagementPage() {
                 onChange={(event) => setNewCategory(event.target.value)} />
             </label>
             {createError && <Notice tone="error" title="Couldn't add interest">{createError}</Notice>}
-          </form>
-        </Modal>
-      )}
-
-      {editTarget && (
-        <Modal
-          title={`Edit ${editTarget.name}`}
-          description="Update the interest name or category."
-          onClose={() => { if (!editSubmitting) setEditTarget(null); }}
-          footer={
-            <>
-              <button type="button" className="admin-button" disabled={editSubmitting}
-                onClick={() => setEditTarget(null)}>Cancel</button>
-              <button type="submit" form="admin-interest-edit-form"
-                className="admin-button admin-button--primary" disabled={editSubmitting}>
-                {editSubmitting ? "Saving…" : "Save changes"}
-              </button>
-            </>
-          }
-        >
-          <form id="admin-interest-edit-form" onSubmit={(event) => {
-            event.preventDefault();
-            void submitEdit();
-          }}>
-            <label className="admin-field" htmlFor="admin-interest-edit-name">
-              <span>Name</span>
-              <input id="admin-interest-edit-name" value={editName} required minLength={2}
-                maxLength={100} disabled={editSubmitting}
-                onChange={(event) => setEditName(event.target.value)} />
-            </label>
-            <label className="admin-field" htmlFor="admin-interest-edit-category">
-              <span>Category (optional)</span>
-              <input id="admin-interest-edit-category" value={editCategory}
-                maxLength={100} disabled={editSubmitting}
-                onChange={(event) => setEditCategory(event.target.value)} />
-            </label>
-            {editError && <Notice tone="error" title="Couldn't update interest">{editError}</Notice>}
           </form>
         </Modal>
       )}
