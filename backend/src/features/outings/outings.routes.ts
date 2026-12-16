@@ -15,6 +15,7 @@ import {
   discoverOutings,
   getHostedOutings,
   getOutingDetails,
+  listPublicOutings,
   recommendOutings,
   updateOuting,
 } from "./outings.service";
@@ -90,6 +91,12 @@ outingsRouter.post(
  * 4. Hide the exact venue address and location link.
  * 5. Return capacity and available places.
  */
+outingsRouter.get("/public", async (_request, response) => {
+  const result = await listPublicOutings();
+
+  response.status(200).json(result);
+});
+
 outingsRouter.get(
   "/",
   requireAuth,

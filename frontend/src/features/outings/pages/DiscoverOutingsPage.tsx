@@ -1,13 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import {
-  Bookmark,
-  Calendar,
-  MapPin,
-  Search,
-  SlidersHorizontal,
-  UserRound,
-} from "lucide-react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Search, SlidersHorizontal } from "lucide-react";
 
 import StudentSidebar from "../../student-home/components/StudentSidebar";
 import "../../student-home/styles/student-home.css";
@@ -16,6 +9,7 @@ import { useAuth } from "../../auth/hooks/useAuth";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import Toast from "../../../shared/components/Toast";
+import OutingCard from "../components/OutingCard";
 import { getInterests } from "../services/interestService";
 import { getVenues } from "../services/venueService";
 import {
@@ -31,15 +25,7 @@ import type {
   Interest,
   Venue,
 } from "../types/outing.types";
-import {
-  formatAcademicYearRange,
-  formatAudienceLabel,
-  formatOutingBudget,
-  formatOutingDateTime,
-  localDateToEndIso,
-  localDateToStartIso,
-} from "../utils/outingFormatters";
-import { getOutingCoverSrc, handleOutingImageError } from "../utils/outingMedia";
+import { localDateToEndIso, localDateToStartIso } from "../utils/outingFormatters";
 
 const VALID_SORTS: DiscoverySort[] = [
   "soonest",
@@ -76,7 +62,6 @@ function parseNonNegativeNumber(value: string | null): number | undefined {
 function DiscoverOutingsPage() {
   const { user, isLoading: authLoading } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const canLoad =
@@ -750,142 +735,16 @@ function DiscoverOutingsPage() {
           ) : (
             <>
               <div className="discover-grid">
-                {outings.map((outing) => {
-                  const isFull = outing.availablePlaces <= 0;
-                  const isSaving = Boolean(savingOutingIds[outing.id]);
-                  const hasYearLimit =
-                    outing.minAcademicYear !== null &&
-                    outing.maxAcademicYear !== null;
-                  const detailPath = `/student/outings/${outing.id}`;
-                  const linkState = { fromDiscover: location.search };
-
-                  return (
-                    <article
-                      className="discover-card discover-card--clickable"
-                      key={outing.id}
-                      onClick={(event) => {
-                        const target = event.target as HTMLElement;
-                        if (target.closest("a, button")) return;
-                        navigate(detailPath, { state: linkState });
-                      }}
-                    >
-                      <div className="discover-card__cover">
-                        <Link
-                          to={detailPath}
-                          state={linkState}
-                          className="discover-card__cover-link"
-                          aria-label={`View ${outing.title}`}
-                        >
-                          <img
-                            src={getOutingCoverSrc(outing.imageUrl)}
-                            alt={outing.title}
-                            className="discover-card__cover-img"
-                            onError={handleOutingImageError}
-                          />
-                        </Link>
-
-                        <span className="discover-card__interest">
-                          {outing.interest.name}
-                          {outing.interest.category
-                            ? ` · ${outing.interest.category}`
-                            : ""}
-                        </span>
-
-                        <button
-                          type="button"
-                          className={`discover-save-button ${
-                            outing.isSaved ? "is-saved" : ""
-                          }`}
-                          onClick={() => handleToggleSave(outing)}
-                          disabled={isSaving}
-                          aria-pressed={outing.isSaved}
-                          aria-label={
-                            outing.isSaved
-                              ? `Remove ${outing.title} from saved outings`
-                              : `Save ${outing.title}`
-                          }
-                          title={outing.isSaved ? "Saved" : "Save outing"}
-                        >
-                          <Bookmark
-                            size={17}
-                            fill={outing.isSaved ? "currentColor" : "none"}
-                          />
-                        </button>
-                      </div>
-
-                      <div className="discover-card__body">
-                        <div className="discover-card__badges">
-                          <span className="discover-card__pill">
-                            {formatAudienceLabel(outing.audienceGender)}
-                          </span>
-                          {hasYearLimit && (
-                            <span className="discover-card__pill discover-card__pill--muted">
-                              {formatAcademicYearRange(
-                                outing.minAcademicYear,
-                                outing.maxAcademicYear,
-                              )}
-                            </span>
-                          )}
-                        </div>
-
-                        <h2 className="discover-card__title">
-                          <Link
-                            to={detailPath}
-                            state={linkState}
-                            className="discover-card__title-link"
-                          >
-                            {outing.title}
-                          </Link>
-                        </h2>
-
-                        <div className="discover-card__meta">
-                          <div className="discover-card__meta-row">
-                            <Calendar size={14} aria-hidden="true" />
-                            <span>{formatOutingDateTime(outing.startAt)}</span>
-                          </div>
-
-                          <div className="discover-card__meta-row">
-                            <MapPin size={14} aria-hidden="true" />
-                            <span>
-                              {outing.venue.name}
-                              {outing.venue.generalArea
-                                ? ` · ${outing.venue.generalArea}`
-                                : ""}
-                            </span>
-                          </div>
-
-                          <div className="discover-card__meta-row">
-                            <UserRound size={14} aria-hidden="true" />
-                            <span>Hosted by {outing.host.name}</span>
-                          </div>
-                        </div>
-
-                        <div className="discover-card__footer">
-                          <div className="discover-card__pricing">
-                            <strong>
-                              {formatOutingBudget(outing.budgetPerPerson)}
-                            </strong>
-                            <span className={isFull ? "is-full" : undefined}>
-                              {isFull
-                                ? "Outing full"
-                                : `${outing.availablePlaces} ${
-                                    outing.availablePlaces === 1 ? "seat" : "seats"
-                                  } left`}
-                            </span>
-                          </div>
-
-                          <Link
-                            to={detailPath}
-                            state={linkState}
-                            className="discover-details-link"
-                          >
-                            View Outing →
-                          </Link>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
+                {outings.map((outing) => (
+                  <OutingCard
+                    key={outing.id}
+                    outing={outing}
+                    detailTo={`/student/outings/${outing.id}`}
+                    linkState={{ fromDiscover: location.search }}
+                    onToggleSave={() => handleToggleSave(outing)}
+                    isSaving={Boolean(savingOutingIds[outing.id])}
+                  />
+                ))}
               </div>
 
               {pagination && pagination.totalPages > 1 && (

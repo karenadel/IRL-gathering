@@ -58,7 +58,7 @@ import EditOutingPage from "./features/outings/pages/EditOutingPage";
 import MyOutingsPage from "./features/outings/pages/MyOutingsPage";
 import SavedOutingsPage from "./features/outings/pages/SavedOutingsPage";
 import StudentPublicProfilePage from "./features/outings/pages/StudentPublicProfilePage";
-
+import LandingPage from "./features/landing/pages/LandingPage";
 /**
  * "/" resolves to the signed-in user's home. Onboarding and approval steps win
  * first so a user can never jump over them; signed-out visitors keep the public
@@ -72,7 +72,7 @@ function RoleHome() {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <LandingPage />;
   }
 
   const step = nextAuthStep(user);

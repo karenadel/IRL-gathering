@@ -26,17 +26,12 @@ export interface OutingFormData {
   description: string;
   image: File | null;
   imageUrl: string | null;
-
   interestId: string;
-
   venueId: string;
-
   startAt: string;
   endAt: string;
-
   budget: number | null;
   capacity: number | null;
-
   audience: string;
   academicYears: string[];
 }
@@ -297,4 +292,27 @@ export interface ReportOutingPayload {
   targetId: number;
   severity: "low" | "medium" | "high";
   reason: string;
+}
+
+export interface PublicOutingItem {
+  title: string;
+  imageUrl: string | null;
+  startAt: string;
+  budgetPerPerson: string | null;
+  availablePlaces: number;
+  host: {
+    name: string;
+  };
+  interest: {
+    name: string;
+    category: string | null;
+  };
+  venue: {
+    name: string;
+    generalArea: string | null;
+  };
+}
+
+export interface PublicOutingsResponse {
+  outings: PublicOutingItem[];
 }

@@ -43,6 +43,7 @@ const ENDPOINTS = {
   },
 
   OUTINGS: {
+    PUBLIC: "/outings/public",
     LIST: "/outings",
     CREATE: "/outings",
     MINE: "/outings/mine",
