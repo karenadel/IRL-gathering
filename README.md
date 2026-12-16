@@ -43,7 +43,7 @@ React/Vite frontend and Express/TypeScript backend using Prisma with PostgreSQL 
    npm run dev
    ```
 
-   The launcher uses `TEST_DATABASE_URL`, starts Express on port 3000, Vite on port 5173, and Prisma Studio on port 5555. Open <http://localhost:5173> and press `Ctrl+C` to stop all three services.
+   The launcher requires `TEST_DATABASE_ISOLATED=yes` and a `TEST_DATABASE_URL` distinct from the default `DATABASE_URL` in `backend/.env`. It uses the test URL for Express and Prisma Studio; Vite starts on port 5173. Check the configuration without starting services with `node scripts/dev.mjs --check`. Open <http://localhost:5173> and press `Ctrl+C` to stop all three services. Do not start `backend/npm run dev` directly for isolated browser testing: that uses the default URL.
 
 5. In another terminal, run the read-only smoke test from `backend/`:
 
