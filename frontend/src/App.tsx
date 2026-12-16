@@ -1,4 +1,3 @@
-
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import AuthPage from "./features/auth/pages/AuthPage";
@@ -61,6 +60,7 @@ import StudentPublicProfilePage from "./features/outings/pages/StudentPublicProf
 import AnnouncementsPage from "./features/announcements/pages/AnnouncementsPage";
 import MemoriesPage from "./features/memories/pages/MemoriesPage";
 
+import LandingPage from "./features/landing/pages/LandingPage";
 /**
  * "/" resolves to the signed-in user's home. Onboarding and approval steps win
  * first so a user can never jump over them; signed-out visitors keep the public
@@ -74,7 +74,7 @@ function RoleHome() {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <LandingPage />;
   }
 
   const step = nextAuthStep(user);

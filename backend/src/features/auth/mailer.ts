@@ -33,6 +33,11 @@ export async function sendMail(message: MailMessage): Promise<void> {
 
     outbox.push(message);
     if (outbox.length > 100) outbox.shift();
+    if (!env.isProduction) {
+      console.log(
+        `[LOCAL EMAIL CODE] To: ${message.to}\n${message.text}`,
+      );
+    }
     return;
   }
 

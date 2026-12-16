@@ -108,6 +108,7 @@ export const announcementOpenApiSchemas = {
       "publishStartAt",
       "publishEndAt",
       "isSaved",
+      "savedCount",
       "savedAt",
     ],
     properties: {
@@ -122,6 +123,11 @@ export const announcementOpenApiSchemas = {
       },
       ...announcementFields,
       isSaved: { type: "boolean" },
+      savedCount: {
+        type: "integer",
+        minimum: 0,
+        description: "Total current saves across all students, independent of isSaved.",
+      },
       savedAt: {
         type: "string",
         format: "date-time",
@@ -291,9 +297,20 @@ export const announcementOpenApiPaths = {
     get: {
       tags: ["Student announcements"],
       summary: "Browse currently active published announcements",
-      description: "Excludes announcements whose organizer account was deleted.",
+      description: "Excludes announcements whose organizer account was deleted. Use sort=most_saved&limit=3 for the hottest sidebar. Ranking counts all current saves, including zero-save announcements; ties use publishStartAt descending then ID descending. Filters apply before ranking. Without sort or limit, the existing newest-first, unbounded list is preserved.",
       security: [{ cookieAuth: [] }],
       parameters: [
+        {
+          in: "query",
+          name: "sort",
+          schema: { type: "string", enum: ["newest", "most_saved"], default: "newest" },
+        },
+        {
+          in: "query",
+          name: "limit",
+          schema: { type: "integer", minimum: 1, maximum: 100 },
+          description: "Optional maximum number of announcements to return.",
+        },
         {
           in: "query",
           name: "search",
