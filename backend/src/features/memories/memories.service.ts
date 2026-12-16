@@ -135,3 +135,40 @@ export async function setReaction(auth: AuthContext, outingId: number, memoryId:
   }
   return { reactionCount: await prisma.memoryReaction.count({ where: { memoryId } }) };
 }
+
+export async function removeOwnComment(auth: AuthContext, outingId: number, memoryId: number, commentId: number) {
+  const comment = await prisma.memoryComment.findUnique({
+    where: { commentId }, select: { studentId: true, memoryId: true, memory: { select: { outingId: true } } },
+  });
+  if (!comment || comment.memoryId !== memoryId || comment.memory.outingId !== outingId) {
+    throw new AppError(404, "COMMENT_NOT_FOUND", "Comment not found");
+  }
+  if (comment.studentId !== auth.user.userId) {
+    throw new AppError(403, "COMMENT_DELETE_FORBIDDEN", "Only the comment author may remove it");
+  }
+  const removed = await prisma.memoryComment.deleteMany({
+    where: { commentId, memoryId, studentId: auth.user.userId },
+  });
+  if (!removed.count) throw new AppError(404, "COMMENT_NOT_FOUND", "Comment not found");
+}
+
+export async function removeOwnMemory(auth: AuthContext, outingId: number, memoryId: number) {
+  await prisma.$transaction(async (tx) => {
+    const [locked] = await tx.$queryRaw<{ memoryId: number }[]>`
+      SELECT "memoryId" FROM "Memory" WHERE "memoryId" = ${memoryId} FOR UPDATE
+    `;
+    if (!locked) throw new AppError(404, "MEMORY_NOT_FOUND", "Memory not found");
+    const memory = await tx.memory.findUniqueOrThrow({
+      where: { memoryId }, select: { outingId: true, studentId: true },
+    });
+    if (memory.outingId !== outingId) throw new AppError(404, "MEMORY_NOT_FOUND", "Memory not found");
+    if (memory.studentId !== auth.user.userId) {
+      throw new AppError(403, "MEMORY_DELETE_FORBIDDEN", "Only the Memory author may remove it");
+    }
+    // Delete dependent interactions atomically so no orphan comments/reactions
+    // survive and the Memory cannot remain partially removed.
+    await tx.memoryComment.deleteMany({ where: { memoryId } });
+    await tx.memoryReaction.deleteMany({ where: { memoryId } });
+    await tx.memory.delete({ where: { memoryId } });
+  });
+}

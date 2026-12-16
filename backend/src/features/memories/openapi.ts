@@ -19,6 +19,27 @@ const common = {
 };
 
 export const memoryOpenApiPaths = {
+  "/api/outings/{outingId}/memories/{memoryId}": {
+    delete: {
+      tags: ["Memories"], summary: "Remove my Memory and its comments/reactions",
+      description: "Only its student author may remove it; the author can still delete when the outing is no longer publicly visible. No staff delete privilege is granted.",
+      security: [{ cookieAuth: [] }], parameters: [outingId, memoryId],
+      responses: { "204": { description: "Removed" }, ...common,
+        "403": { description: "Wrong role or not the author" },
+        "404": { description: "Memory not found under this outing" } },
+    },
+  },
+  "/api/outings/{outingId}/memories/{memoryId}/comments/{commentId}": {
+    delete: {
+      tags: ["Memories"], summary: "Remove my Memory comment",
+      description: "Only its student author may remove it; outing and Memory IDs must match.",
+      security: [{ cookieAuth: [] }], parameters: [outingId, memoryId,
+        { name: "commentId", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: { "204": { description: "Removed" }, ...common,
+        "403": { description: "Wrong role or not the comment author" },
+        "404": { description: "Comment not found under this Memory and outing" } },
+    },
+  },
   "/api/outings/{outingId}/memories": {
     get: {
       tags: ["Memories"], summary: "List memories and comments for a visible outing",
