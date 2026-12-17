@@ -69,30 +69,30 @@ For real integration checks use a separate migrated `TEST_DATABASE_URL` and `TES
 
 ### Public and startup
 
-#### [x] 01 — Re-encode the 12 feature photos
+#### [ ] 01 — Re-encode the 12 feature photos (implemented; full visual review pending)
 
 - **Scope:** `frontend/public/images/feature-*.webp`, `F/features/landing/components/FeatureStripSection.tsx`.
 - `file frontend/public/images/feature-*.webp` identifies **PNG** data in all 12 files. The cards are roughly 245–310 CSS px wide. Generate real WebP versions from the originals at ~640 px wide, quality 80, preserving aspect ratio. Use fresh asset URLs if cached. Keep masters recoverable in Git, outside the shipped assets.
 - **Pass:** verify the file signatures, all 12 photos and both strip copies at 1×/2×. Target **≤1 MB combined** versus 26.27 MB. An in-memory Sharp trial produced 0.50 MB; visually check faces and text before accepting.
 
-#### [x] 02 — Shrink the hero and student banner
+#### [ ] 02 — Shrink the hero and student banner (implemented; contact/transition visual checks pending)
 
 - **Scope:** `F/features/landing/pages/LandingPage.tsx`, `F/features/student-home/pages/StudentHomePage.tsx`, their image assets.
 - Encode the seven aligned layers at matching dimensions, preserving alpha and canvas offsets. Trial: 1080 px wide WebP quality 80 → **0.74 MB combined**. Trial for `hands-community.webp` at 800 px → **0.11 MB** from 1.18 MB. Supply smaller mobile sources where helpful. Keep the visible hero eager.
 - **Pass:** target ≤1.2 MB for the seven layers and ≤200 kB for the banner. Compare screenshots at contact, transition and rest; check halos, alignment, mobile cropping and layout shift. Check the social preview reference in `frontend/index.html` if renaming.
 
-#### [x] 03 — Stop work behind the intro and offscreen
+#### [ ] 03 — Stop work behind the intro and offscreen (implemented; intro/replay and mobile timing checks pending)
 
 - **Scope:** `F/features/landing/{pages/LandingPage.tsx,components/IntroOverlay.tsx,components/FeatureStripSection.tsx,styles/landing.css}`.
 - Pause the hand scene while covered or out of view. Use intersection state to start the strip near the viewport and pause when hidden; reserve its dimensions. Native `loading="lazy"` already exists and still fetched five photos. Avoid mounting a second strip for reduced motion. Check a Performance trace before simplifying filters or changing the video.
 - **Pass:** no running hand animations behind the intro or when scrolled away, no early strip downloads while covered, smooth loop on return. Test skip, Escape, replay, blocked autoplay and reduced motion. Compare frame times on a real phone.
 
-#### [x] 04 — Split staff and organizer routes
+#### [ ] 04 — Split staff and organizer routes (implemented; all-role deep-link checks pending)
 
 - **Scope:** `F/App.tsx`. Use module-level `React.lazy` imports for admin, moderator and organizer layouts/pages. Place `Suspense` around the route content with the existing `LoadingState`. Keep guards and redirects intact. Check for shared imports that pull entire pages back into the entry.
 - **Pass:** guest and student Network traces contain no staff-only page chunks. Report entry and total initial JS/CSS gzip sizes. Hard-refresh a nested URL for each role; verify unauthorized redirects and dev previews. Check styles on direct entry and after navigation.
 
-#### [x] 05 — Split student screens and check the startup path
+#### [ ] 05 — Split student screens and check the startup path (implemented; error and slow-network checks pending)
 
 - **Scope:** `F/App.tsx`, `F/features/auth/context/AuthContext.tsx`, `F/styles/variables.css`, `F/features/organizer/layouts/organizer-layout.css`.
 - Lazy-load heavy secondary screens such as Memories, Quests, editing and profile. Keep common navigation responsive. Inspect the sequence JS → `/auth/me` → route chunk → data; avoid adding a serial wait on the common entry path. Consolidate the two identical Google Fonts CSS imports; check the actual waterfall before preloading anything.
@@ -100,19 +100,19 @@ For real integration checks use a separate migrated `TEST_DATABASE_URL` and `TES
 
 ### Student request volume
 
-#### [x] 06 — Remove duplicate announcement reads
+#### [ ] 06 — Remove duplicate announcement reads (implemented; interactive flows pending)
 
 - **Scope:** `F/features/announcements/pages/AnnouncementsPage.tsx`, effects around lines 69–165.
 - Remove the duplicate hottest effect. Derive categories from the successful unfiltered board response and retain them while filtering. Abort superseded searches through `api/announcements.api.ts`; retain the 300 ms debounce and independent retries.
 - **Pass:** **4 → 2** board GETs on initial load (one unfiltered, one `most_saved&limit=3`); no duplicate on hottest retry. Test search, clearing filters, category chips, Saved, save/unsave and partial failures.
 
-#### [x] 07 — Share concurrent quest and badge reads
+#### [ ] 07 — Share concurrent quest and badge reads (implemented; account-switch checks pending)
 
 - **Scope:** `F/features/quests/api/quests.api.ts`, `F/features/notifications/NotificationsProvider.tsx`, Home and `StudentQuestsPage.tsx` callers.
 - Share only identical in-flight GETs within the current session. Key by session generation and resource, clear settled/rejected entries, and invalidate on claim, logout, role/user change or expiry. Avoid a permanent global cache. Check timing again after route splitting; if calls no longer overlap, use one session-owned loader for the initial snapshot.
 - **Pass:** one `/api/quests` on Home startup, one quests and one badges request on Quests startup. Failed requests can retry, claims refresh both consumers, and switching accounts never displays a previous user's data.
 
-#### [x] 08 — Coalesce notification refreshes
+#### [ ] 08 — Coalesce notification refreshes (implemented; hidden-tab and error checks pending)
 
 - **Scope:** `F/features/notifications/{NotificationsProvider.tsx,notification-context.ts}`.
 - A student refresh makes five GETs at mount, every visible minute, on focus and on `irl:notifications-refresh`. The version check discards stale results but does not stop the work. Coalesce overlapping triggers, suppress redundant focus bursts and queue one trailing refresh if a mutation occurs in flight. Preserve the existing hidden-tab guard, read expiry and cross-tab sync.
@@ -120,7 +120,7 @@ For real integration checks use a separate migrated `TEST_DATABASE_URL` and `TES
 
 ### Shared backend and Memories
 
-#### [x] 09 — Authenticate once per HTTP request
+#### [ ] 09 — Authenticate once per HTTP request (implemented; DB-backed permission checks pending)
 
 - **Scope:** `B/app.ts`, `B/features/auth/{middleware.ts,identity.ts}`, review/memory and admin router guards.
 - Add a regression test counting `prisma.session.findUnique` with stubbed downstream reads. Reuse only a successfully validated identity on the **same Express request** or narrow redundant middleware mounts. Keep every existing verification, role, approval and invitation check, including checks currently applied by an earlier router. Never cache authentication across requests.
