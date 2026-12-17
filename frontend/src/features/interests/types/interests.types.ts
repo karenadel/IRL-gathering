@@ -5,3 +5,8 @@ export interface Interest {
   isCustom: boolean;
   canDelete: boolean;
 }
+
+export interface CreateCustomInterestPayload {
+  name: string;
+  category?: string;
+}

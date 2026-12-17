@@ -23,16 +23,22 @@ import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError, type ApiError } from "../../../shared/utils/getErrorMessage";
 import Toast from "../../../shared/components/Toast";
 import ProfileAvatar from "../../../shared/components/ProfileAvatar";
+import ContactConsentClasp from "../../keepsakes/components/ContactConsentClasp";
 import Modal from "../../admin/components/Modal";
 import {
   getOutingDetails,
+  getOwnOutingParticipation,
   reportOuting,
   requestJoinOuting,
   saveOuting,
+  setStudentParticipationContactConsent,
   unsaveOuting,
   withdrawOutingParticipation,
 } from "../services/outingService";
-import type { OutingDetailResponse } from "../types/outing.types";
+import type {
+  OutingDetailResponse,
+  OwnParticipationResponse,
+} from "../types/outing.types";
 import {
   formatAcademicYearRange,
   formatAudienceLabel,
@@ -63,6 +69,12 @@ function OutingDetailsPage() {
   const [actionBusy, setActionBusy] = useState(false);
   const [saveBusy, setSaveBusy] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [ownParticipation, setOwnParticipation] =
+    useState<OwnParticipationResponse | null>(null);
+  const [participationLoading, setParticipationLoading] = useState(false);
+  const [participationError, setParticipationError] = useState("");
+  const [consentBusy, setConsentBusy] = useState(false);
+  const [consentError, setConsentError] = useState("");
   const [toast, setToast] = useState<{ label?: string; message: string } | null>(
     null,
   );
@@ -124,6 +136,86 @@ function OutingDetailsPage() {
   const isHost = Boolean(
     outing && (outing.isHost ?? outing.host.id === user?.id),
   );
+
+  const loadOwnParticipation = async (targetOutingId: string) => {
+    setParticipationLoading(true);
+    setParticipationError("");
+    try {
+      const data = await getOwnOutingParticipation(targetOutingId);
+      setOwnParticipation(data);
+    } catch (error) {
+      setParticipationError(getApiError(error).message);
+    } finally {
+      setParticipationLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!canLoad || !outing || isHost || outing.myJoinStatus !== "accepted") {
+      setOwnParticipation(null);
+      setParticipationError("");
+      setConsentError("");
+      return;
+    }
+
+    let cancelled = false;
+    setParticipationLoading(true);
+    setParticipationError("");
+
+    getOwnOutingParticipation(outing.id)
+      .then((data) => {
+        if (!cancelled) {
+          setOwnParticipation(data);
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setParticipationError(getApiError(error).message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setParticipationLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canLoad, outing, isHost]);
+
+  const handleStudentConsent = async (consent: boolean) => {
+    if (!outing || consentBusy) return;
+    setConsentBusy(true);
+    setConsentError("");
+
+    try {
+      const updated = await setStudentParticipationContactConsent(
+        outing.id,
+        consent,
+      );
+      setOwnParticipation((prev) =>
+        prev
+          ? {
+              ...prev,
+              studentContactConsent: updated.studentContactConsent,
+              hostContactConsent: updated.hostContactConsent,
+              hostContact: updated.hostContact,
+            }
+          : null,
+      );
+      setToast({
+        label: consent ? "Consent shared" : "Sharing stopped",
+        message: consent
+          ? "Your outing contact consent has been updated."
+          : "You stopped sharing your contact with the host.",
+      });
+    } catch (error) {
+      setConsentError(getApiError(error).message);
+    } finally {
+      setConsentBusy(false);
+    }
+  };
 
   const handleToggleSave = async () => {
     if (!outing || saveBusy || outing.status === "cancelled") return;
@@ -745,20 +837,67 @@ function OutingDetailsPage() {
                 {/* F. Join Outing / Host Action */}
                 {renderActionSection(outing)}
 
+                {/* F07. Outing Participation Mutual Contact Consent */}
+                {!isHost && outing.myJoinStatus === "accepted" && (
+                  <section className="outing-details-section">
+                    <h2 className="outing-details-section__title">
+                      Host &amp; participant contact
+                    </h2>
+                    {participationLoading && !ownParticipation ? (
+                      <div className="ks-skeleton-ticket" style={{ height: 112 }} />
+                    ) : participationError ? (
+                      <div className="outing-details-action-box">
+                        <div className="outing-details-action-copy">
+                          <strong>Couldn&apos;t load contact consent</strong>
+                          <p>{participationError}</p>
+                        </div>
+                        <button
+                          type="button"
+                          className="outing-btn outing-btn--secondary"
+                          onClick={() => void loadOwnParticipation(outing.id)}
+                        >
+                          Retry
+                        </button>
+                      </div>
+                    ) : ownParticipation ? (
+                      <ContactConsentClasp
+                        title={`Contact exchange with ${outing.host.name}`}
+                        otherLabel={outing.host.name}
+                        myConsent={ownParticipation.studentContactConsent}
+                        otherConsent={ownParticipation.hostContactConsent}
+                        contact={ownParticipation.hostContact}
+                        busy={consentBusy}
+                        error={consentError}
+                        onSetConsent={handleStudentConsent}
+                        onRefresh={() => loadOwnParticipation(outing.id)}
+                      />
+                    ) : null}
+                  </section>
+                )}
+
                 {/* G. Outing Carpool */}
                 <section className="outing-details-section">
                   <div className="outing-carpool-card">
                     <div className="outing-carpool-copy">
                       <div className="outing-carpool-heading">
                         <Car size={17} aria-hidden="true" />
-                        <h2>Outing Carpool</h2>
+                        <h2>Going together · Outing Carpool</h2>
                       </div>
                       <p>
-                        Coordinate rides with fellow attendees once the carpool
-                        service is enabled on the backend. Carpool ride matching
-                        is not yet available in this environment.
+                        {isHost || outing.myJoinStatus === "accepted"
+                          ? "Offer spare seats or request a ride with accepted members of this outing."
+                          : "Carpool ride coordination unlocks once your join request for this outing is accepted."}
                       </p>
                     </div>
+                    {(isHost || outing.myJoinStatus === "accepted") && (
+                      <Link
+                        to={`/student/outings/${outing.id}/carpool`}
+                        className="outing-btn outing-btn--primary"
+                      >
+                        <Car size={16} aria-hidden="true" />
+                        Open Outing Carpool
+                      </Link>
+                    )}
                   </div>
                 </section>
 

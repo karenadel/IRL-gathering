@@ -7,6 +7,7 @@ const studentNavItems: NavItem[] = [
   { label: "Home", path: "/student/home", icon: "home", end: true },
   { label: "Discover", path: "/student/discover", icon: "discover" },
   { label: "My Outings", path: "/student/outings", icon: "outings", end: true },
+  { label: "My Carpools", path: "/student/carpools", icon: "carpool" },
   { label: "Saved", path: "/student/saved", icon: "saved" },
   { label: "Community", path: "/student/community", icon: "community" },
   { label: "Announcements", path: "/student/announcements", icon: "announcements" },

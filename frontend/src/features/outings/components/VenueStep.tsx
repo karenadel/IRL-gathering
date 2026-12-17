@@ -1,12 +1,11 @@
-
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Check, MapPin, Plus, Search } from "lucide-react";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getVenues } from "../services/venueService";
-
 import type { Venue, OutingFormData } from "../types/outing.types";
-
 import CreateVenueForm from "./CreateVenueForm";
+import "../../keepsakes/styles/keepsakes.css";
 
 interface VenueStepProps {
   formData: OutingFormData;
@@ -24,6 +23,7 @@ function VenueStep({
   selectionError,
   onSelectName,
 }: VenueStepProps) {
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [selectedVenueCache, setSelectedVenueCache] = useState<Venue | null>(
     null,
@@ -89,6 +89,13 @@ function VenueStep({
     setShowCreateForm(false);
   };
 
+  const handleChangeVenue = () => {
+    setSelectedVenueCache(null);
+    onChange("venueId", "");
+    onSelectName?.("");
+    window.requestAnimationFrame(() => searchInputRef.current?.focus());
+  };
+
   const selectedVenue =
     venues.find((venue) => venue.id === formData.venueId) ??
     (selectedVenueCache?.id === formData.venueId ? selectedVenueCache : undefined);
@@ -101,8 +108,8 @@ function VenueStep({
         <h2>Where are you going?</h2>
 
         <p>
-          Choose a venue for your outing, or add a new one
-          if it's not already listed.
+          Pick an approved spot from the venue catalog, or add a new place if
+          it&apos;s not listed yet.
         </p>
       </div>
 
@@ -112,40 +119,89 @@ function VenueStep({
           onCancel={() => setShowCreateForm(false)}
         />
       ) : (
-        <>
-          <div className="outing-field">
-            <label htmlFor="venue-search">Search venues</label>
-
-            <input
-              id="venue-search"
-              type="text"
-              value={search}
-              maxLength={150}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search by name, area or address..."
-            />
-          </div>
-
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           {selectedVenue && (
-            <div className="outing-selected-venue">
-              <span className="outing-selected-venue-label">
-                Selected venue
-              </span>
+            <div className="ks-destination-ticket" key={selectedVenue.id}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: "50%",
+                    background: "rgba(244, 183, 210, 0.2)",
+                    color: "#f4b7d2",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  <MapPin size={18} />
+                </span>
+                <div>
+                  <span
+                    style={{
+                      display: "block",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      letterSpacing: "0.09em",
+                      textTransform: "uppercase",
+                      color: "#f4b7d2",
+                    }}
+                  >
+                    Destination ticket
+                  </span>
+                  <strong
+                    style={{
+                      fontFamily: "var(--font-display)",
+                      fontSize: 22,
+                      color: "#fff4de",
+                    }}
+                  >
+                    {selectedVenue.name}
+                  </strong>
+                  {selectedVenue.generalArea && (
+                    <span
+                      style={{
+                        display: "block",
+                        fontSize: 13,
+                        color: "rgba(255, 244, 222, 0.8)",
+                      }}
+                    >
+                      {selectedVenue.generalArea}
+                    </span>
+                  )}
+                </div>
+              </div>
 
-              <strong>{selectedVenue.name}</strong>
-
-              {selectedVenue.generalArea && (
-                <span>{selectedVenue.generalArea}</span>
-              )}
-
-              <span>{selectedVenue.address}</span>
+              <button
+                type="button"
+                className="ks-btn ks-btn--ghost-light ks-btn--compact"
+                onClick={handleChangeVenue}
+              >
+                Change
+              </button>
             </div>
           )}
 
+          <div className="ks-search-wrap">
+            <Search size={16} className="ks-search-icon" aria-hidden="true" />
+            <input
+              ref={searchInputRef}
+              id="venue-search"
+              type="text"
+              className="ks-search-input"
+              value={search}
+              maxLength={150}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search by venue name or general area…"
+              aria-label="Search venues"
+            />
+          </div>
+
           {isLoading && (
-            <p className="outing-feedback">
-              Searching venues...
-            </p>
+            <div className="ks-skeleton-ticket" style={{ height: 76 }} />
           )}
 
           {error && (
@@ -163,18 +219,17 @@ function VenueStep({
           )}
 
           {!isLoading && !error && venues.length === 0 && (
-            <div className="outing-empty-venues">
-              <h3>No venues found</h3>
-
+            <div className="ks-empty-card" style={{ padding: "24px 20px" }}>
+              <h3>No matching places yet</h3>
               <p>
-                We couldn't find a place matching your search.
-                You can add it yourself.
+                Try another search or add a new venue so everyone knows where to
+                meet.
               </p>
             </div>
           )}
 
           {!isLoading && !error && venues.length > 0 && (
-            <div className="outing-venues-list">
+            <div className="ks-place-tags">
               {venues.map((venue) => {
                 const isSelected = formData.venueId === venue.id;
 
@@ -182,23 +237,42 @@ function VenueStep({
                   <button
                     type="button"
                     key={venue.id}
-                    className={`outing-venue-card ${
-                      isSelected ? "selected" : ""
-                    }`}
+                    className={`ks-place-tag ${isSelected ? "selected" : ""}`}
                     onClick={() => handleSelect(venue)}
                     aria-pressed={isSelected}
                   >
-                    <div className="outing-venue-card-content">
-                      <strong>{venue.name}</strong>
-
-                      {venue.generalArea && <span>{venue.generalArea}</span>}
-
-                      <p>{venue.address}</p>
+                    <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                      <MapPin
+                        size={16}
+                        style={{ color: "#783b59", marginTop: 2, flexShrink: 0 }}
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <strong style={{ display: "block", fontSize: 14 }}>
+                          {venue.name}
+                        </strong>
+                        <span style={{ fontSize: 12.5, color: "#6c4d5e" }}>
+                          {venue.generalArea || "Cairo area"}
+                        </span>
+                      </div>
                     </div>
 
                     {isSelected && (
-                      <span className="outing-interest-check">
-                        ✓
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          width: 24,
+                          height: 24,
+                          borderRadius: "50%",
+                          background: "#482039",
+                          color: "#fff4de",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Check size={14} />
                       </span>
                     )}
                   </button>
@@ -213,15 +287,17 @@ function VenueStep({
             </p>
           )}
 
-          <button
-            type="button"
-            className="outing-add-venue-button"
-            onClick={() => setShowCreateForm(true)}
-          >
-            <span>＋</span>
-            Can't find your venue? Add a new one
-          </button>
-        </>
+          <div>
+            <button
+              type="button"
+              className="ks-add-tile"
+              onClick={() => setShowCreateForm(true)}
+            >
+              <Plus size={16} aria-hidden="true" />
+              Can&apos;t find your venue? Add a new one
+            </button>
+          </div>
+        </div>
       )}
     </section>
   );

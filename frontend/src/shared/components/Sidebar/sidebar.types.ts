@@ -13,7 +13,8 @@ export type IconName =
   | "users"
   | "staff"
   | "reports"
-  | "statistics";
+  | "statistics"
+  | "carpool";
 
 export interface NavItem {
   label: string;

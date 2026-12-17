@@ -11,6 +11,7 @@ import {
   cancelRide,
   closeRide,
   createRide,
+  getMyCarpools,
   getRideRequests,
   getRides,
   rejectSeatRequest,
@@ -22,6 +23,7 @@ import {
 import {
   consentFrom,
   createRideInputFrom,
+  myCarpoolsQueryFrom,
   outingIdFrom,
   requestListQueryFrom,
   rideIdFrom,
@@ -31,7 +33,14 @@ import {
 } from "./carpool.validation";
 
 export const carpoolRouter = Router();
+export const myCarpoolsRouter = Router();
 const studentAccess = [requireAuth, requireRole("student"), requireVerifiedEmail] as const;
+
+myCarpoolsRouter.get("/mine", ...studentAccess, async (request, response) => {
+  const auth = request.auth as AuthContext;
+  const result = await getMyCarpools(auth, myCarpoolsQueryFrom(request.query));
+  response.status(200).json(result);
+});
 
 carpoolRouter.get("/:outingId/carpool/rides", ...studentAccess, async (request, response) => {
   const auth = request.auth as AuthContext;

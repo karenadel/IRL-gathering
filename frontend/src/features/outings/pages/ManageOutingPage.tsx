@@ -24,6 +24,7 @@ import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError, type ApiError } from "../../../shared/utils/getErrorMessage";
 import Toast from "../../../shared/components/Toast";
 import ProfileAvatar from "../../../shared/components/ProfileAvatar";
+import ContactConsentClasp from "../../keepsakes/components/ContactConsentClasp";
 import Modal from "../../admin/components/Modal";
 import {
   approveParticipation,
@@ -33,6 +34,7 @@ import {
   getParticipationRequests,
   recordAttendance,
   rejectParticipation,
+  setHostParticipationContactConsent,
 } from "../services/outingService";
 import type {
   AttendanceStatus,
@@ -185,6 +187,47 @@ function ManageOutingPage() {
         }.`,
       });
       setReloadTick((tick) => tick + 1);
+    } catch (error) {
+      setActionError(getApiError(error).message);
+    } finally {
+      setBusyStudentKey(null);
+    }
+  };
+
+  const handleHostConsent = async (
+    participant: ParticipationRequestItem,
+    consent: boolean,
+  ) => {
+    if (!outing || !participant.studentId || busyStudentKey) return;
+    const key = `consent-${participant.studentId}`;
+    setBusyStudentKey(key);
+    setActionError("");
+
+    try {
+      const updated = await setHostParticipationContactConsent(
+        outing.id,
+        participant.studentId,
+        consent,
+      );
+      setPageState((prev) => ({
+        ...prev,
+        requests: prev.requests.map((item) =>
+          item.studentId === updated.studentId
+            ? {
+                ...item,
+                studentContactConsent: updated.studentContactConsent,
+                hostContactConsent: updated.hostContactConsent,
+                studentContact: updated.studentContact,
+              }
+            : item,
+        ),
+      }));
+      setToast({
+        label: consent ? "Consent shared" : "Sharing stopped",
+        message: consent
+          ? `Shared your contact consent with ${participant.fullName}.`
+          : `Stopped sharing contact with ${participant.fullName}.`,
+      });
     } catch (error) {
       setActionError(getApiError(error).message);
     } finally {
@@ -478,13 +521,19 @@ function ManageOutingPage() {
 
                 <div className="manage-carpool-notice">
                   <Car size={16} aria-hidden="true" />
-                  <div>
-                    <strong>Manage Carpool</strong>
+                  <div style={{ flex: "1 1 240px" }}>
+                    <strong>Going together · Outing Carpool</strong>
                     <span>
-                      Carpool management is unavailable because the backend
-                      carpool module (F08) has not been implemented yet.
+                      Coordinate shared rides or manage your offered carpool and
+                      passenger seat requests.
                     </span>
                   </div>
+                  <Link
+                    to={`/student/outings/${outing.id}/carpool`}
+                    className="outing-btn outing-btn--secondary manage-btn-compact"
+                  >
+                    Manage Carpool
+                  </Link>
                 </div>
               </section>
 
@@ -677,6 +726,25 @@ function ManageOutingPage() {
                               >
                                 No-show
                               </button>
+                            </div>
+                          )}
+
+                          {participant.studentId && (
+                            <div className="manage-person-consent">
+                              <ContactConsentClasp
+                                title={`Contact exchange with ${participant.fullName}`}
+                                otherLabel={participant.fullName}
+                                myConsent={participant.hostContactConsent}
+                                otherConsent={participant.studentContactConsent}
+                                contact={participant.studentContact}
+                                busy={busyStudentKey === `consent-${participant.studentId}`}
+                                onSetConsent={(consent) =>
+                                  handleHostConsent(participant, consent)
+                                }
+                                onRefresh={() =>
+                                  setReloadTick((tick) => tick + 1)
+                                }
+                              />
                             </div>
                           )}
                         </li>

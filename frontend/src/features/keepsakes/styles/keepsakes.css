@@ -1,0 +1,1701 @@
+/* Night Out Keepsakes — F03 Your World, F07 Mutual Consent & F08 Carpool */
+
+.keepsake-page {
+  --ks-deep-plum: #25111e;
+  --ks-plum: #482039;
+  --ks-berry: #783b59;
+  --ks-rose: #d98aae;
+  --ks-pink: #f4b7d2;
+  --ks-lavender: #b9a5e8;
+  --ks-cream: #fff4de;
+  --ks-ivory: #fbf7ef;
+  --ks-paper: #fffaf2;
+  --ks-ink: #25111e;
+  --ks-muted: #6c4d5e;
+  --ks-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: var(--ks-ink);
+  animation: ksPageIn 0.36s var(--ks-ease) both;
+}
+
+.keepsake-page--narrow {
+  max-width: 960px;
+}
+
+@keyframes ksPageIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Decorative journey mark & editorial headers */
+.ks-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ks-journey-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ks-berry);
+  margin-bottom: 8px;
+}
+
+.ks-journey-thread {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ks-journey-thread::before,
+.ks-journey-thread::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ks-rose);
+}
+
+.ks-journey-thread span {
+  display: inline-block;
+  width: 26px;
+  height: 1.5px;
+  background: linear-gradient(90deg, var(--ks-rose), var(--ks-berry));
+}
+
+.ks-display-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--ks-deep-plum);
+}
+
+.ks-subtitle {
+  margin: 8px 0 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ks-muted);
+  max-width: 58ch;
+}
+
+/* Plum Moment Panel (Hero / Shelf / Destination Banner) */
+.ks-moment-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 26px 28px;
+  background:
+    radial-gradient(circle at 14% 18%, rgba(217, 138, 174, 0.22), transparent 44%),
+    radial-gradient(circle at 86% 24%, rgba(185, 165, 232, 0.2), transparent 46%),
+    linear-gradient(135deg, var(--ks-deep-plum) 0%, var(--ks-plum) 56%, #5d2948 100%);
+  color: var(--ks-cream);
+  box-shadow:
+    0 20px 44px rgba(37, 17, 30, 0.16),
+    inset 0 1px 0 rgba(255, 244, 222, 0.16);
+}
+
+.ks-moment-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(rgba(255, 244, 222, 0.45) 1px, transparent 1px),
+    radial-gradient(rgba(244, 183, 210, 0.32) 1px, transparent 1px);
+  background-size: 52px 52px, 78px 78px;
+  background-position: 10px 14px, 34px 40px;
+  opacity: 0.42;
+}
+
+.ks-moment-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Paper Ticket Surface with Perforations */
+.ks-ticket {
+  position: relative;
+  background: linear-gradient(180deg, #fffdf9 0%, var(--ks-cream) 100%);
+  border: 1px solid rgba(120, 59, 89, 0.18);
+  border-radius: 18px;
+  box-shadow:
+    0 10px 26px rgba(37, 17, 30, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.8) inset;
+}
+
+/* Buttons within Keepsakes */
+.ks-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  transition:
+    transform 0.2s var(--ks-ease),
+    background 0.2s var(--ks-ease),
+    border-color 0.2s var(--ks-ease),
+    box-shadow 0.2s var(--ks-ease),
+    color 0.2s var(--ks-ease);
+}
+
+.ks-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.ks-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.ks-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ks-btn--primary {
+  background: linear-gradient(135deg, var(--ks-plum) 0%, var(--ks-berry) 100%);
+  color: var(--ks-cream);
+  box-shadow: 0 8px 18px rgba(72, 32, 57, 0.22);
+}
+
+.ks-btn--primary:hover:not(:disabled) {
+  box-shadow: 0 12px 24px rgba(72, 32, 57, 0.3);
+}
+
+.ks-btn--rose {
+  background: linear-gradient(135deg, var(--ks-pink) 0%, var(--ks-rose) 100%);
+  color: var(--ks-deep-plum);
+  box-shadow: 0 8px 18px rgba(37, 17, 30, 0.22);
+}
+
+.ks-btn--secondary {
+  background: rgba(255, 250, 242, 0.96);
+  color: var(--ks-plum);
+  border-color: rgba(120, 59, 89, 0.24);
+}
+
+.ks-btn--secondary:hover:not(:disabled) {
+  background: #fff0f6;
+  border-color: var(--ks-berry);
+}
+
+.ks-btn--ghost-light {
+  background: rgba(255, 244, 222, 0.12);
+  color: var(--ks-cream);
+  border-color: rgba(255, 244, 222, 0.28);
+}
+
+.ks-btn--ghost-light:hover:not(:disabled) {
+  background: rgba(255, 244, 222, 0.2);
+}
+
+.ks-btn--quiet-danger {
+  background: transparent;
+  color: #8f2148;
+  border-color: rgba(143, 33, 72, 0.24);
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 12.5px;
+}
+
+.ks-btn--quiet-danger:hover:not(:disabled) {
+  background: #fff0f5;
+  border-color: #8f2148;
+}
+
+.ks-btn--compact {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.ks-btn:focus-visible,
+.ks-token-tile:focus-visible,
+.ks-tab:focus-visible,
+.ks-clasp-btn:focus-visible {
+  outline: 2px solid var(--ks-berry);
+  outline-offset: 2px;
+}
+
+/* =========================================================
+   F03 — YOUR WORLD: THE SHELF
+   ========================================================= */
+.ks-shelf-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ks-shelf-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ks-pink);
+}
+
+.ks-shelf-count {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ks-cream);
+}
+
+.ks-shelf-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding-bottom: 16px;
+}
+
+.ks-shelf-ledge {
+  height: 2px;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(244, 183, 210, 0.18) 0%,
+    rgba(244, 183, 210, 0.72) 22%,
+    rgba(185, 165, 232, 0.68) 78%,
+    rgba(244, 183, 210, 0.18) 100%
+  );
+  box-shadow: 0 4px 12px rgba(244, 183, 210, 0.28);
+}
+
+.ks-shelf-empty {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 19px;
+  color: rgba(255, 244, 222, 0.8);
+}
+
+.ks-shelf-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 12px 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 244, 222, 0.34);
+  background: linear-gradient(135deg, rgba(244, 183, 210, 0.96), rgba(217, 138, 174, 0.92));
+  color: var(--ks-deep-plum);
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: 0 6px 14px rgba(17, 7, 13, 0.28);
+  animation: ksTokenLand 0.32s var(--ks-ease) both;
+  transition: transform 0.2s var(--ks-ease), opacity 0.2s var(--ks-ease);
+}
+
+.ks-shelf-token:hover {
+  transform: translateY(-2px);
+}
+
+.ks-shelf-token.is-exiting {
+  opacity: 0;
+  transform: translateY(10px) scale(0.86);
+}
+
+.ks-shelf-token__x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(37, 17, 30, 0.14);
+  font-size: 12px;
+}
+
+@keyframes ksTokenLand {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Flying token portal for real DOM-to-shelf trajectory */
+.ks-flying-token {
+  position: fixed;
+  z-index: 250;
+  pointer-events: none;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--ks-pink), var(--ks-rose));
+  color: var(--ks-deep-plum);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 10px 24px rgba(37, 17, 30, 0.26);
+  transition:
+    transform 0.42s var(--ks-ease),
+    opacity 0.42s var(--ks-ease);
+}
+
+/* Search & Action Strip */
+.ks-world-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.ks-search-wrap {
+  position: relative;
+  flex: 1 1 280px;
+}
+
+.ks-search-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ks-berry);
+  pointer-events: none;
+}
+
+.ks-search-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 40px 10px 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 59, 89, 0.22);
+  background: var(--ks-paper);
+  color: var(--ks-ink);
+  font-size: 14px;
+  transition: border-color 0.2s var(--ks-ease), box-shadow 0.2s var(--ks-ease);
+}
+
+.ks-search-input:focus {
+  outline: none;
+  border-color: var(--ks-berry);
+  box-shadow: 0 0 0 4px rgba(217, 138, 174, 0.22);
+}
+
+.ks-search-clear {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(120, 59, 89, 0.1);
+  color: var(--ks-plum);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Editorial Category Bands */
+.ks-categories-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ks-category-band {
+  padding: 18px 20px 20px;
+  border-radius: 18px;
+  background: rgba(255, 250, 242, 0.85);
+  border: 1px solid rgba(120, 59, 89, 0.12);
+  transition: opacity 0.24s var(--ks-ease), transform 0.24s var(--ks-ease);
+}
+
+.ks-category-band__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ks-category-accent {
+  width: 4px;
+  height: 20px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--ks-rose), var(--ks-berry));
+  flex-shrink: 0;
+}
+
+.ks-category-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--ks-plum);
+}
+
+.ks-category-count {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ks-muted);
+}
+
+.ks-tiles-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.ks-token-tile-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  animation: ksTileFade 0.24s var(--ks-ease) both;
+}
+
+@keyframes ksTileFade {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ks-token-tile {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 59, 89, 0.22);
+  background: #ffffff;
+  color: var(--ks-plum);
+  font-size: 14px;
+  font-weight: 500;
+  transition:
+    transform 0.22s var(--ks-ease),
+    background 0.22s var(--ks-ease),
+    border-color 0.22s var(--ks-ease),
+    color 0.22s var(--ks-ease),
+    box-shadow 0.22s var(--ks-ease);
+}
+
+.ks-token-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--ks-berry);
+  background: #fff4f8;
+}
+
+.ks-token-tile.is-selected {
+  border-color: var(--ks-plum);
+  background: linear-gradient(135deg, var(--ks-plum) 0%, var(--ks-berry) 100%);
+  color: var(--ks-cream);
+  font-weight: 600;
+  box-shadow: 0 8px 18px rgba(72, 32, 57, 0.22);
+}
+
+.ks-token-tile__badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(185, 165, 232, 0.28);
+  color: var(--ks-plum);
+}
+
+.ks-token-tile.is-selected .ks-token-tile__badge {
+  background: rgba(255, 244, 222, 0.2);
+  color: var(--ks-cream);
+}
+
+.ks-delete-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(143, 33, 72, 0.2);
+  background: #fff8fa;
+  color: #8f2148;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.2s var(--ks-ease), border-color 0.2s var(--ks-ease);
+}
+
+.ks-delete-chip-btn:hover:not(:disabled) {
+  background: #ffe6ee;
+  border-color: #8f2148;
+}
+
+.ks-inline-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #fff0f4;
+  border: 1px solid rgba(143, 33, 72, 0.28);
+  font-size: 12px;
+  color: #6f1535;
+}
+
+.ks-inline-confirm button {
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ks-inline-confirm__yes {
+  background: #8f2148;
+  color: #fff;
+}
+
+.ks-inline-confirm__no {
+  background: rgba(72, 32, 57, 0.1);
+  color: var(--ks-plum);
+}
+
+/* Dashed Add-Your-Own Expanding Ticket */
+.ks-add-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1.5px dashed rgba(120, 59, 89, 0.42);
+  background: rgba(255, 244, 222, 0.45);
+  color: var(--ks-plum);
+  font-size: 14px;
+  font-weight: 600;
+  transition: border-color 0.2s var(--ks-ease), background 0.2s var(--ks-ease), transform 0.2s var(--ks-ease);
+}
+
+.ks-add-tile:hover {
+  border-color: var(--ks-berry);
+  background: #fff2f7;
+  transform: translateY(-1px);
+}
+
+.ks-custom-ticket {
+  padding: 20px 22px;
+  border-style: dashed;
+  animation: ksTicketExpand 0.28s var(--ks-ease) both;
+}
+
+@keyframes ksTicketExpand {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.ks-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ks-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ks-field label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ks-plum);
+}
+
+.ks-field input,
+.ks-field select {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(120, 59, 89, 0.24);
+  background: #ffffff;
+  color: var(--ks-ink);
+  font-size: 14px;
+}
+
+.ks-field input:focus,
+.ks-field select:focus {
+  outline: none;
+  border-color: var(--ks-berry);
+  box-shadow: 0 0 0 3px rgba(217, 138, 174, 0.22);
+}
+
+.ks-world-footer {
+  position: sticky;
+  bottom: 14px;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-radius: 18px;
+  background: rgba(255, 250, 242, 0.94);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(120, 59, 89, 0.2);
+  box-shadow: 0 12px 30px rgba(37, 17, 30, 0.12);
+}
+
+/* =========================================================
+   F07 — THE CLASP (MUTUAL CONTACT CONSENT)
+   ========================================================= */
+.ks-clasp-card {
+  position: relative;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #fffdf9 0%, #fff4de 100%);
+  border: 1px solid rgba(120, 59, 89, 0.2);
+  box-shadow: 0 8px 22px rgba(37, 17, 30, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ks-clasp-card.is-mutual {
+  border-color: rgba(120, 59, 89, 0.36);
+  background: linear-gradient(160deg, #fff9fc 0%, #fff4de 100%);
+}
+
+.ks-clasp-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.ks-clasp-token {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 59, 89, 0.18);
+  background: rgba(255, 255, 255, 0.85);
+  transition:
+    transform 0.32s var(--ks-ease),
+    background 0.28s var(--ks-ease),
+    border-color 0.28s var(--ks-ease),
+    box-shadow 0.28s var(--ks-ease);
+}
+
+.ks-clasp-token--right {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.ks-clasp-token.is-consented {
+  background: linear-gradient(135deg, var(--ks-plum) 0%, var(--ks-berry) 100%);
+  border-color: var(--ks-plum);
+  color: var(--ks-cream);
+}
+
+.ks-clasp-card.is-mutual .ks-clasp-token--left {
+  transform: translateX(6px);
+}
+
+.ks-clasp-card.is-mutual .ks-clasp-token--right {
+  transform: translateX(-6px);
+}
+
+.ks-clasp-dot {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(120, 59, 89, 0.14);
+  color: var(--ks-plum);
+}
+
+.ks-clasp-token.is-consented .ks-clasp-dot {
+  background: var(--ks-pink);
+  color: var(--ks-deep-plum);
+}
+
+.ks-clasp-token.is-waiting .ks-clasp-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--ks-rose);
+  animation: ksWaitPulse 2s var(--ks-ease) infinite;
+}
+
+@keyframes ksWaitPulse {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.25;
+    transform: scale(1.18);
+  }
+}
+
+.ks-clasp-token__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ks-clasp-token__name {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ks-clasp-token__state {
+  font-size: 11.5px;
+  opacity: 0.78;
+}
+
+.ks-clasp-bridge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ks-clasp-thread {
+  width: 26px;
+  height: 2px;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(120, 59, 89, 0.35) 0 5px,
+    transparent 5px 9px
+  );
+  transition: background 0.28s var(--ks-ease), width 0.28s var(--ks-ease);
+}
+
+.ks-clasp-card.is-mutual .ks-clasp-thread {
+  width: 32px;
+  background: linear-gradient(90deg, var(--ks-rose), var(--ks-berry));
+}
+
+.ks-clasp-center {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(120, 59, 89, 0.3);
+  background: #ffffff;
+  color: var(--ks-berry);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s var(--ks-ease), background 0.3s var(--ks-ease), color 0.3s var(--ks-ease);
+}
+
+.ks-clasp-card.is-mutual .ks-clasp-center {
+  background: var(--ks-plum);
+  border-color: var(--ks-plum);
+  color: var(--ks-pink);
+  transform: scale(1.06);
+}
+
+.ks-clasp-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ks-clasp-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ks-muted);
+}
+
+.ks-contact-ticket {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--ks-deep-plum), var(--ks-plum));
+  color: var(--ks-cream);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transform-origin: top center;
+  animation: ksUnfoldTicket 0.34s var(--ks-ease) both;
+}
+
+@keyframes ksUnfoldTicket {
+  from {
+    opacity: 0;
+    transform: perspective(600px) rotateX(-16deg) translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(600px) rotateX(0deg) translateY(0);
+  }
+}
+
+.ks-contact-value {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ks-contact-value span {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ks-pink);
+}
+
+.ks-contact-value strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ks-cream);
+  letter-spacing: 0.01em;
+}
+
+.ks-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* =========================================================
+   F08 — THE BOARDING STUB
+   ========================================================= */
+.ks-stub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #fffdf9 0%, #fff7ea 100%);
+  border: 1px solid rgba(120, 59, 89, 0.2);
+  border-radius: 20px;
+  box-shadow: 0 12px 28px rgba(37, 17, 30, 0.07);
+  overflow: visible;
+  transition: transform 0.24s var(--ks-ease), box-shadow 0.24s var(--ks-ease), opacity 0.24s var(--ks-ease);
+}
+
+.ks-stub:hover {
+  box-shadow: 0 16px 34px rgba(37, 17, 30, 0.11);
+}
+
+.ks-stub--offered {
+  border-top: 3px solid var(--ks-berry);
+}
+
+.ks-stub--joined {
+  border-top: 3px solid var(--ks-lavender);
+}
+
+.ks-stub--muted {
+  background: linear-gradient(180deg, #faf6f2 0%, #f4ede8 100%);
+  border-color: rgba(120, 59, 89, 0.14);
+}
+
+.ks-stub--past {
+  opacity: 0.92;
+}
+
+.ks-stub__context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 20px;
+  background: rgba(72, 32, 57, 0.045);
+  border-bottom: 1px dashed rgba(120, 59, 89, 0.16);
+  border-radius: 18px 18px 0 0;
+  font-size: 12.5px;
+  color: var(--ks-plum);
+}
+
+.ks-stub__context-link {
+  font-weight: 600;
+  color: var(--ks-berry);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ks-stub__context-link:hover {
+  text-decoration: underline;
+}
+
+.ks-stub__body {
+  display: grid;
+  grid-template-columns: 185px minmax(0, 1fr) 245px;
+  align-items: stretch;
+}
+
+.ks-stub__left {
+  position: relative;
+  padding: 20px 18px 20px 22px;
+  border-right: 1.5px dashed rgba(120, 59, 89, 0.24);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Ticket perforation notches */
+.ks-stub__left::before,
+.ks-stub__left::after {
+  content: "";
+  position: absolute;
+  right: -9px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid rgba(120, 59, 89, 0.18);
+  z-index: 2;
+}
+
+.ks-stub__left::before {
+  top: -9px;
+}
+
+.ks-stub__left::after {
+  bottom: -9px;
+}
+
+.ks-stub__time {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--ks-deep-plum);
+}
+
+.ks-stub__date {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ks-berry);
+}
+
+.ks-stub__area {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ks-ink);
+  line-height: 1.35;
+}
+
+.ks-stub__center {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ks-stub__role-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ks-role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ks-role-pill--driver {
+  background: rgba(120, 59, 89, 0.12);
+  color: var(--ks-plum);
+}
+
+.ks-role-pill--passenger {
+  background: rgba(185, 165, 232, 0.28);
+  color: #3a235f;
+}
+
+.ks-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1.5px solid currentColor;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ks-stamp--open {
+  color: #1c6b47;
+  background: rgba(28, 107, 71, 0.07);
+}
+
+.ks-stamp--closed {
+  color: #6b4e60;
+  background: rgba(107, 78, 96, 0.08);
+}
+
+.ks-stamp--cancelled {
+  color: #9e2444;
+  background: rgba(158, 36, 68, 0.08);
+}
+
+.ks-stamp--full {
+  color: var(--ks-berry);
+  background: rgba(244, 183, 210, 0.28);
+  transform: rotate(-3deg);
+  animation: ksStampLand 0.28s var(--ks-ease) both;
+}
+
+@keyframes ksStampLand {
+  from {
+    opacity: 0;
+    transform: scale(1.32) rotate(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-3deg);
+  }
+}
+
+/* Route thread + moving car marker */
+.ks-route {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.ks-route__node {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--ks-berry);
+  background: #ffffff;
+}
+
+.ks-route__node--end {
+  background: var(--ks-berry);
+}
+
+.ks-route__track {
+  position: relative;
+  height: 2px;
+  background: linear-gradient(90deg, var(--ks-rose), var(--ks-berry));
+}
+
+.ks-route--cancelled .ks-route__track {
+  background: rgba(158, 36, 68, 0.28);
+}
+
+.ks-route--cancelled .ks-route__track::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: -5px;
+  height: 12px;
+  border-top: 2px solid #9e2444;
+  transform: rotate(-4deg);
+}
+
+.ks-route__car {
+  position: absolute;
+  top: 50%;
+  left: 18%;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid rgba(120, 59, 89, 0.28);
+  color: var(--ks-plum);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(37, 17, 30, 0.12);
+  animation: ksCarGlide 5s var(--ks-ease) infinite alternate;
+}
+
+.ks-route--cancelled .ks-route__car {
+  animation: none;
+  opacity: 0.45;
+}
+
+@keyframes ksCarGlide {
+  from {
+    left: 16%;
+  }
+  to {
+    left: 84%;
+  }
+}
+
+.ks-stub__driver {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--ks-ink);
+}
+
+.ks-stub__right {
+  padding: 20px 22px 20px 18px;
+  border-left: 1px solid rgba(120, 59, 89, 0.1);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Seat tokens */
+.ks-seats-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ks-seat-token {
+  width: 24px;
+  height: 26px;
+  border-radius: 7px 7px 5px 5px;
+  border: 1.5px solid rgba(120, 59, 89, 0.34);
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--ks-berry);
+  transition: transform 0.26s var(--ks-ease), background 0.26s var(--ks-ease), border-color 0.26s var(--ks-ease);
+}
+
+.ks-seat-token.is-filled {
+  background: linear-gradient(135deg, var(--ks-plum), var(--ks-berry));
+  border-color: var(--ks-plum);
+  color: var(--ks-cream);
+  animation: ksSeatFill 0.3s var(--ks-ease) both;
+}
+
+@keyframes ksSeatFill {
+  from {
+    transform: scale(0.8);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.ks-seats-meta {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ks-muted);
+}
+
+.ks-stub__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Expandable Driver Drawer & Passenger Consent Strip */
+.ks-stub__drawer {
+  padding: 18px 22px 22px;
+  border-top: 1px dashed rgba(120, 59, 89, 0.2);
+  background: rgba(255, 244, 222, 0.42);
+  border-radius: 0 0 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: ksTicketExpand 0.28s var(--ks-ease) both;
+}
+
+/* Request Polaroid Cards */
+.ks-polaroid-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.ks-polaroid-card {
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid rgba(120, 59, 89, 0.16);
+  box-shadow: 0 8px 18px rgba(37, 17, 30, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: transform 0.22s var(--ks-ease), opacity 0.22s var(--ks-ease);
+}
+
+.ks-polaroid-card.is-rejecting {
+  opacity: 0.4;
+  transform: scale(0.97);
+}
+
+/* Tabs with sliding bookmark underline */
+.ks-tabs {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--ks-ivory);
+  border: 1px solid rgba(120, 59, 89, 0.16);
+}
+
+.ks-tab {
+  position: relative;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--ks-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: color 0.2s var(--ks-ease);
+}
+
+.ks-tab.is-active {
+  color: var(--ks-deep-plum);
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 17, 30, 0.08);
+}
+
+.ks-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 5px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ks-rose), var(--ks-berry));
+  animation: ksUnderlineIn 0.24s var(--ks-ease) both;
+}
+
+@keyframes ksUnderlineIn {
+  from {
+    transform: scaleX(0.35);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+/* Filter Pill & Popover */
+.ks-filter-wrap {
+  position: relative;
+}
+
+.ks-filter-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: min(340px, 90vw);
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 16px;
+  background: #fffdf9;
+  border: 1px solid rgba(120, 59, 89, 0.22);
+  box-shadow: 0 18px 40px rgba(37, 17, 30, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: ksTicketExpand 0.2s var(--ks-ease) both;
+}
+
+.ks-filter-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 13.5px;
+  color: var(--ks-ink);
+}
+
+.ks-filter-option:hover,
+.ks-filter-option.is-active {
+  background: #fff0f6;
+  color: var(--ks-plum);
+  font-weight: 600;
+}
+
+/* Ticket Skeletons */
+.ks-skeleton-ticket {
+  height: 146px;
+  border-radius: 20px;
+  border: 1px dashed rgba(120, 59, 89, 0.2);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 244, 222, 0.55) 25%,
+    rgba(255, 250, 242, 0.95) 50%,
+    rgba(255, 244, 222, 0.55) 75%
+  );
+  background-size: 200% 100%;
+  animation: ksShimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes ksShimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Offer / Edit Ride Sheet */
+.ks-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  background: rgba(37, 17, 30, 0.48);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.ks-sheet-panel {
+  width: min(560px, 100%);
+  height: 100%;
+  overflow-y: auto;
+  background: #fffaf3;
+  padding: 26px 26px 34px;
+  box-shadow: -16px 0 42px rgba(37, 17, 30, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: ksSheetIn 0.28s var(--ks-ease) both;
+}
+
+@keyframes ksSheetIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Perforation Pagination */
+.ks-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1.5px dashed rgba(120, 59, 89, 0.2);
+}
+
+.ks-pagination__pages {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ks-page-dot {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 59, 89, 0.2);
+  background: #ffffff;
+  color: var(--ks-plum);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ks-page-dot.is-active {
+  background: var(--ks-plum);
+  border-color: var(--ks-plum);
+  color: var(--ks-cream);
+}
+
+/* Inline alert & state boxes */
+.ks-alert {
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(158, 36, 68, 0.28);
+  background: #fff1f5;
+  color: #7b1434;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.ks-empty-card {
+  padding: 36px 26px;
+  text-align: center;
+  border-radius: 22px;
+  border: 1.5px dashed rgba(120, 59, 89, 0.26);
+  background: linear-gradient(180deg, #fffdf9 0%, #fff4de 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.ks-empty-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  color: var(--ks-deep-plum);
+}
+
+.ks-empty-card p {
+  margin: 0;
+  max-width: 44ch;
+  font-size: 14px;
+  color: var(--ks-muted);
+  line-height: 1.55;
+}
+
+/* Destination Ticket in VenueStep */
+.ks-destination-ticket {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--ks-deep-plum), var(--ks-plum));
+  color: var(--ks-cream);
+  box-shadow: 0 12px 26px rgba(37, 17, 30, 0.18);
+  animation: ksDestinationRise 0.28s var(--ks-ease) both;
+}
+
+@keyframes ksDestinationRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ks-place-tags {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.ks-place-tag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 54px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(120, 59, 89, 0.2);
+  background: #fffdf9;
+  color: var(--ks-ink);
+  text-align: left;
+  transition: transform 0.2s var(--ks-ease), border-color 0.2s var(--ks-ease), background 0.2s var(--ks-ease);
+}
+
+.ks-place-tag:hover {
+  transform: translateY(-1px);
+  border-color: var(--ks-berry);
+  background: #fff4f8;
+}
+
+.ks-place-tag.selected {
+  border-color: var(--ks-plum);
+  background: #fff0f6;
+  box-shadow: 0 6px 16px rgba(72, 32, 57, 0.12);
+}
+
+@media (max-width: 900px) {
+  .ks-stub__body {
+    grid-template-columns: 1fr;
+  }
+
+  .ks-stub__left {
+    border-right: 0;
+    border-bottom: 1.5px dashed rgba(120, 59, 89, 0.24);
+  }
+
+  .ks-stub__left::before,
+  .ks-stub__left::after {
+    display: none;
+  }
+
+  .ks-stub__right {
+    border-left: 0;
+    border-top: 1px solid rgba(120, 59, 89, 0.1);
+  }
+}
+
+@media (max-width: 680px) {
+  .ks-moment-panel {
+    padding: 20px 18px;
+  }
+
+  .ks-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ks-clasp-stage {
+    grid-template-columns: 1fr;
+    justify-items: stretch;
+  }
+
+  .ks-clasp-bridge {
+    justify-content: center;
+  }
+
+  .ks-clasp-card.is-mutual .ks-clasp-token--left,
+  .ks-clasp-card.is-mutual .ks-clasp-token--right {
+    transform: none;
+  }
+
+  .ks-sheet-backdrop {
+    align-items: flex-end;
+  }
+
+  .ks-sheet-panel {
+    width: 100%;
+    height: auto;
+    max-height: 92vh;
+    border-radius: 24px 24px 0 0;
+    animation: ksSheetUp 0.28s var(--ks-ease) both;
+  }
+}
+
+@keyframes ksSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keepsake-page,
+  .ks-shelf-token,
+  .ks-token-tile-group,
+  .ks-custom-ticket,
+  .ks-contact-ticket,
+  .ks-stamp--full,
+  .ks-seat-token.is-filled,
+  .ks-stub__drawer,
+  .ks-tab.is-active::after,
+  .ks-filter-popover,
+  .ks-sheet-panel,
+  .ks-destination-ticket,
+  .ks-route__car,
+  .ks-clasp-token.is-waiting .ks-clasp-dot::after,
+  .ks-skeleton-ticket {
+    animation: none !important;
+  }
+
+  .ks-btn,
+  .ks-token-tile,
+  .ks-clasp-token,
+  .ks-clasp-center,
+  .ks-clasp-thread,
+  .ks-stub,
+  .ks-flying-token {
+    transition: none !important;
+  }
+}

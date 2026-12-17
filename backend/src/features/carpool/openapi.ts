@@ -104,6 +104,52 @@ const standardErrors = {
 };
 
 export const carpoolOpenApiPaths = {
+  "/api/carpools/mine": {
+    get: {
+      ...secured,
+      summary: "List the signed-in student's offered and joined carpool rides",
+      parameters: [
+        {
+          in: "query",
+          name: "tab",
+          schema: { type: "string", enum: ["all", "offered", "joined"] },
+        },
+        {
+          in: "query",
+          name: "outingId",
+          schema: { type: "integer", minimum: 1 },
+        },
+        { in: "query", name: "page", schema: { type: "integer", minimum: 1 } },
+      ],
+      responses: {
+        "200": {
+          description: "Paginated student carpools with outing filter options",
+          ...jsonContent({
+            type: "object",
+            properties: {
+              rides: {
+                type: "array",
+                items: { $ref: "#/components/schemas/CarpoolRide" },
+              },
+              outingOptions: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    id: { type: "string" },
+                    title: { type: "string" },
+                    startAt: { type: "string", format: "date-time" },
+                  },
+                },
+              },
+              pagination: { type: "object" },
+            },
+          }),
+        },
+        ...standardErrors,
+      },
+    },
+  },
   "/api/outings/{outingId}/carpool/rides": {
     get: {
       ...secured,

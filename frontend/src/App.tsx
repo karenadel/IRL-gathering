@@ -58,6 +58,9 @@ import EditOutingPage from "./features/outings/pages/EditOutingPage";
 import MyOutingsPage from "./features/outings/pages/MyOutingsPage";
 import SavedOutingsPage from "./features/outings/pages/SavedOutingsPage";
 import StudentPublicProfilePage from "./features/outings/pages/StudentPublicProfilePage";
+import YourWorldPage from "./features/interests/pages/YourWorldPage";
+import OutingCarpoolPage from "./features/carpool/pages/OutingCarpoolPage";
+import MyCarpoolsPage from "./features/carpool/pages/MyCarpoolsPage";
 import LandingPage from "./features/landing/pages/LandingPage";
 /**
  * "/" resolves to the signed-in user's home. Onboarding and approval steps win
@@ -203,9 +206,12 @@ function App() {
           <Route path="/student/outings/:outingId" element={<OutingDetailsPage />} />
           <Route path="/student/outings/:outingId/manage" element={<ManageOutingPage />} />
           <Route path="/student/outings/:outingId/edit" element={<EditOutingPage />} />
+          <Route path="/student/outings/:outingId/carpool" element={<OutingCarpoolPage />} />
+          <Route path="/student/carpools" element={<MyCarpoolsPage />} />
           <Route path="/student/saved" element={<SavedOutingsPage />} />
           <Route path="/student/profiles/:studentId" element={<StudentPublicProfilePage />} />
           <Route path="/student/profile" element={<Navigate to="/profile" replace />} />
+          <Route path="/student/interests" element={<YourWorldPage />} />
           <Route path="/student/quests" element={<StudentQuestsPage />} />
         </Route>
 

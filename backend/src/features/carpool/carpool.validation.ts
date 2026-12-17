@@ -2,6 +2,7 @@ import { AppError } from "../../shared/errors";
 
 export type RideStatus = "open" | "closed" | "cancelled";
 export type RequestStatus = "pending" | "accepted" | "rejected" | "cancelled";
+export type MyCarpoolsTab = "all" | "offered" | "joined";
 
 export type CreateRideInput = {
   departureAt: Date;
@@ -142,4 +143,26 @@ export function consentFrom(value: unknown): boolean {
     throw new AppError(400, "VALIDATION_ERROR", "consent must be a boolean");
   }
   return value;
+}
+
+export function myCarpoolsQueryFrom(query: Record<string, unknown>) {
+  const tab = query.tab ?? "all";
+  if (typeof tab !== "string" || !["all", "offered", "joined"].includes(tab)) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "tab must be all, offered or joined",
+    );
+  }
+
+  let outingId: number | undefined;
+  if (query.outingId !== undefined && query.outingId !== "") {
+    outingId = positiveIntegerFrom(query.outingId, "outingId");
+  }
+
+  return {
+    tab: tab as MyCarpoolsTab,
+    outingId,
+    page: pageFrom(query.page),
+  };
 }

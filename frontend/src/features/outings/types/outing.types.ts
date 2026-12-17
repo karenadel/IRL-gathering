@@ -10,8 +10,8 @@ export interface Venue {
   id: string;
   name: string;
   generalArea: string | null;
-  address: string;
-  locationLink: string | null;
+  address?: string;
+  locationLink?: string | null;
 }
 
 export interface CreateVenuePayload {
@@ -315,4 +315,29 @@ export interface PublicOutingItem {
 
 export interface PublicOutingsResponse {
   outings: PublicOutingItem[];
+}
+
+export interface OwnParticipationResponse {
+  outingId: string;
+  requestedAt: string;
+  joinStatus: ParticipationStatus;
+  attendanceStatus: AttendanceStatus;
+  studentContactConsent: boolean;
+  hostContactConsent: boolean;
+  hostContact: string | null;
+}
+
+export interface StudentContactConsentResponse {
+  outingId: string;
+  studentContactConsent: boolean;
+  hostContactConsent: boolean;
+  hostContact: string | null;
+}
+
+export interface HostContactConsentResponse {
+  outingId: string;
+  studentId: string;
+  studentContactConsent: boolean;
+  hostContactConsent: boolean;
+  studentContact: string | null;
 }
