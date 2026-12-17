@@ -3,6 +3,7 @@ import api from "../../../api/client";
 export interface MemoryAuthor {
   id: string | null;
   fullName: string;
+  profilePhotoUrl?: string | null;
 }
 
 export interface MemoryComment {

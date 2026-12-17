@@ -56,8 +56,15 @@ async function visibleMemory(auth: AuthContext, outingId: number, memoryId: numb
   await visibleOuting(auth, outingId);
 }
 
-const author = (id: number, user: { fullName: string; deletedAt: Date | null }) =>
-  user.deletedAt ? { id: null, fullName: "Deleted account" } : { id: String(id), fullName: user.fullName };
+const photoField = (profilePhotoUrl: string | null) =>
+  profilePhotoUrl ? { profilePhotoUrl } : {};
+
+const author = (
+  id: number,
+  user: { fullName: string; deletedAt: Date | null; profilePhotoUrl?: string | null },
+) => user.deletedAt
+  ? { id: null, fullName: "Deleted account" }
+  : { id: String(id), fullName: user.fullName, ...photoField(user.profilePhotoUrl ?? null) };
 
 export async function listMemories(auth: AuthContext, outingId: number) {
   await visibleOuting(auth, outingId);
@@ -66,12 +73,12 @@ export async function listMemories(auth: AuthContext, outingId: number) {
     orderBy: [{ createdAt: "desc" }, { memoryId: "desc" }],
     select: {
       memoryId: true, studentId: true, note: true, photoUrl: true, createdAt: true,
-      student: { select: { user: { select: { fullName: true, deletedAt: true } } } },
+      student: { select: { user: { select: { fullName: true, deletedAt: true, profilePhotoUrl: true } } } },
       comments: {
         orderBy: [{ createdAt: "asc" }, { commentId: "asc" }],
         select: {
           commentId: true, studentId: true, content: true, createdAt: true,
-          student: { select: { user: { select: { fullName: true, deletedAt: true } } } },
+          student: { select: { user: { select: { fullName: true, deletedAt: true, profilePhotoUrl: true } } } },
         },
       },
       _count: { select: { reactions: true } },
@@ -109,7 +116,7 @@ export async function createMemory(auth: AuthContext, outingId: number, input: R
     data: { outingId, studentId, ...input },
     select: { memoryId: true, note: true, photoUrl: true, createdAt: true },
   });
-  return { id: String(row.memoryId), author: { id: String(studentId), fullName: auth.user.fullName },
+  return { id: String(row.memoryId), author: author(studentId, auth.user),
     note: row.note, photoUrl: row.photoUrl, createdAt: row.createdAt, reactionCount: 0, comments: [] };
 }
 
@@ -119,7 +126,7 @@ export async function addComment(auth: AuthContext, outingId: number, memoryId: 
     data: { memoryId, studentId: auth.user.userId, content },
     select: { commentId: true, createdAt: true },
   });
-  return { id: String(row.commentId), author: { id: String(auth.user.userId), fullName: auth.user.fullName },
+  return { id: String(row.commentId), author: author(auth.user.userId, auth.user),
     content, createdAt: row.createdAt };
 }
 

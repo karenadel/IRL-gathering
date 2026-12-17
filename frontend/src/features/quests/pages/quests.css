@@ -821,6 +821,7 @@
   place-items: center;
   width: 58px;
   height: 58px;
+  overflow: hidden;
   border: 3px solid rgba(255, 255, 255, 0.8);
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.55);
@@ -925,11 +926,19 @@
   flex: 0 0 38px;
   width: 38px;
   height: 38px;
+  overflow: hidden;
   border-radius: 13px;
   background: linear-gradient(140deg, #f1dbe7, #e3d3f1);
   color: #563b50;
   font-size: 11px;
   font-weight: 800;
+}
+
+.podium-card__avatar img,
+.lb-row__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .lb-row__student {

@@ -671,6 +671,7 @@ function OutingDetailsPage() {
                     <div className="outing-host-identity">
                       <ProfileAvatar
                         name={outing.host.name}
+                        imageUrl={outing.host.profilePhotoUrl}
                         className="outing-host-avatar"
                       />
                       <div>
@@ -716,6 +717,7 @@ function OutingDetailsPage() {
                           >
                             <ProfileAvatar
                               name={participant.fullName}
+                              imageUrl={participant.profilePhotoUrl}
                               className="outing-participant-avatar"
                             />
                             <span>{participant.fullName}</span>
@@ -727,6 +729,7 @@ function OutingDetailsPage() {
                           >
                             <ProfileAvatar
                               name={participant.fullName}
+                              imageUrl={participant.profilePhotoUrl}
                               className="outing-participant-avatar"
                             />
                             <span>{participant.fullName}</span>

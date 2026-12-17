@@ -148,7 +148,11 @@ function ModeratorAccountModal({
       >
         <div className="admin-detail-head">
           <span className="admin-detail-head__avatar" aria-hidden="true">
-            {getInitials(account.fullName)}
+            {account.profilePhotoUrl ? (
+              <img src={account.profilePhotoUrl} alt="" />
+            ) : (
+              getInitials(account.fullName)
+            )}
           </span>
           <div className="admin-detail-head__meta">
             <strong>{account.fullName}</strong>

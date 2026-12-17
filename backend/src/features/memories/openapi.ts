@@ -2,6 +2,7 @@ const outingId = { name: "outingId", in: "path", required: true, schema: { type:
 const memoryId = { name: "memoryId", in: "path", required: true, schema: { type: "integer", minimum: 1 } };
 const author = { type: "object", properties: {
   id: { type: "string", nullable: true }, fullName: { type: "string" },
+  profilePhotoUrl: { type: "string", format: "uri", nullable: true },
 } };
 const comment = { type: "object", properties: {
   id: { type: "string" }, author, content: { type: "string" },

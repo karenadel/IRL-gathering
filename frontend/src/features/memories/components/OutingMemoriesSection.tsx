@@ -403,7 +403,11 @@ function OutingMemoriesSection({
                   <header className="mem-card__head">
                     <div className="mem-author">
                       <span className="mem-avatar mem-avatar--0" aria-hidden="true">
-                        {getInitials(memory.author.fullName, "?")}
+                        {memory.author.profilePhotoUrl ? (
+                          <img src={memory.author.profilePhotoUrl} alt="" />
+                        ) : (
+                          getInitials(memory.author.fullName, "?")
+                        )}
                       </span>
                       <div className="mem-author__copy">
                         <strong>{memory.author.fullName}</strong>
@@ -497,7 +501,11 @@ function OutingMemoriesSection({
                         return (
                           <li key={comment.id} className="mem-comment">
                             <span className="mem-avatar mem-avatar--sm mem-avatar--2" aria-hidden="true">
-                              {getInitials(comment.author.fullName, "?")}
+                              {comment.author.profilePhotoUrl ? (
+                                <img src={comment.author.profilePhotoUrl} alt="" />
+                              ) : (
+                                getInitials(comment.author.fullName, "?")
+                              )}
                             </span>
                             <div className="mem-comment__bubble">
                               <div className="mem-comment__meta">

@@ -76,6 +76,8 @@ function AccountDetailsModal({
   const [stateBusy, setStateBusy] = useState(false);
   const [stateError, setStateError] = useState<string | null>(null);
   const logoUrl = detail?.organizer?.organization?.logoUrl;
+  const avatarUrl =
+    account.profilePhotoUrl ?? detail?.profilePhotoUrl ?? logoUrl;
 
   useEffect(() => {
     let active = true;
@@ -222,11 +224,11 @@ function AccountDetailsModal({
       >
         <div className="admin-detail-head">
           <span className="admin-detail-head__avatar" aria-hidden="true">
-            {logoUrl && failedLogoUrl !== logoUrl ? (
+            {avatarUrl && failedLogoUrl !== avatarUrl ? (
               <img
-                src={logoUrl}
+                src={avatarUrl}
                 alt=""
-                onError={() => setFailedLogoUrl(logoUrl)}
+                onError={() => setFailedLogoUrl(avatarUrl)}
               />
             ) : (
               getInitials(account.fullName)

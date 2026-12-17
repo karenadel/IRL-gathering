@@ -98,6 +98,7 @@ adminAccountsRouter.get(
       administrators: admins.map((user) => ({
         id: String(user.userId),
         fullName: user.fullName,
+        ...(user.profilePhotoUrl ? { profilePhotoUrl: user.profilePhotoUrl } : {}),
         email: user.email,
         accountState: user.accountState,
         deactivationReason: user.deactivationReason,
@@ -177,6 +178,7 @@ adminAccountsRouter.get(
       account: {
         id: String(user.userId),
         fullName: user.fullName,
+        ...(user.profilePhotoUrl ? { profilePhotoUrl: user.profilePhotoUrl } : {}),
         email: user.email,
         contact: user.contact,
         gender: user.gender,

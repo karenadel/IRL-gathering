@@ -30,6 +30,7 @@ administrationRouter.get(
           select: {
             userId: true,
             fullName: true,
+            profilePhotoUrl: true,
             email: true,
             accountState: true,
             emailVerifiedAt: true,
@@ -43,6 +44,9 @@ administrationRouter.get(
       requests: moderators.map((moderator) => ({
         userId: String(moderator.userId),
         fullName: moderator.user.fullName,
+        ...(moderator.user.profilePhotoUrl
+          ? { profilePhotoUrl: moderator.user.profilePhotoUrl }
+          : {}),
         email: moderator.user.email,
         accountState: moderator.user.accountState,
         status: moderator.approvalStatus,
