@@ -93,6 +93,13 @@ export interface AdministratorListResponse {
 export type AccountSanctionType = "warning" | "suspension" | "ban";
 
 export interface AdminStatistics {
+  confirmedAttendances: number;
+  averageAttendancePerCompletedOuting: number;
+  averageOutingBudget: number;
+  totalAcceptedCarpoolPassengers: number;
+  attendanceRate: number;
+  pendingParticipationRequests: number;
+  averageCapacityUtilization: number;
   verifiedStudents: number;
   averageOutingRating: number | null;
   unresolvedReports: number;
