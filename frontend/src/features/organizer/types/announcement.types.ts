@@ -25,6 +25,14 @@ export interface Announcement {
    * backend includes it, without inventing statistics.
    */
   saveCount?: number;
+  /**
+   * Optional future organizer DTO fields. The current API does not expose
+   * covers, views or comments yet, so the UI shows graceful fallbacks.
+   * TODO(backend): include imageUrl, viewCount and commentCount in the DTO.
+   */
+  imageUrl?: string | null;
+  viewCount?: number;
+  commentCount?: number;
 }
 
 export interface AnnouncementPayload {

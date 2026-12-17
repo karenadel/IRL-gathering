@@ -1,4 +1,26 @@
-import { useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type FormEvent,
+} from "react";
+import {
+  CalendarDays,
+  CheckCircle2,
+  Circle,
+  FileText,
+  ImagePlus,
+  Info,
+  Loader2,
+  LockKeyhole,
+  Megaphone,
+  Save,
+  Send,
+  Tag,
+  Trash2,
+  Upload,
+} from "lucide-react";
 
 import type {
   Announcement,
@@ -9,6 +31,11 @@ import {
   isoToLocalDateTime,
   localDateTimeToIso,
 } from "../utils/announcementDates";
+
+import AnnouncementPreview from "./AnnouncementPreview";
+import PageHeader from "./ui/PageHeader";
+import SectionCard from "./ui/SectionCard";
+import StatusBadge from "./ui/StatusBadge";
 
 import "./AnnouncementForm.css";
 
@@ -49,6 +76,9 @@ const EMPTY_VALUES: FormValues = {
   publishEndAt: "",
 };
 
+const COVER_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const COVER_MAX_BYTES = 5 * 1024 * 1024;
+
 function valuesFromAnnouncement(
   announcement: Announcement | null | undefined
 ): FormValues {
@@ -80,6 +110,37 @@ function looksLikeUrl(value: string): boolean {
   return /^(https?:\/\/|www\.)/i.test(value) || value.includes("://");
 }
 
+function CharacterCount({
+  value,
+  max,
+}: {
+  value: string;
+  max: number;
+}) {
+  return (
+    <span
+      className={`announcement-form__counter ${
+        value.length > max ? "is-over" : ""
+      }`}
+    >
+      {value.length.toLocaleString()} / {max.toLocaleString()}
+    </span>
+  );
+}
+
+function ChecklistItem({ ready, label }: { ready: boolean; label: string }) {
+  return (
+    <li className={ready ? "is-ready" : ""}>
+      {ready ? (
+        <CheckCircle2 size={15} aria-hidden="true" />
+      ) : (
+        <Circle size={15} aria-hidden="true" />
+      )}
+      <span>{label}</span>
+    </li>
+  );
+}
+
 function AnnouncementForm({
   mode,
   initialAnnouncement,
@@ -95,6 +156,62 @@ function AnnouncementForm({
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [activeAction, setActiveAction] = useState<ActiveAction>(null);
+  const [baseline] = useState<FormValues>(() =>
+    valuesFromAnnouncement(initialAnnouncement)
+  );
+
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [coverError, setCoverError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const coverUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (coverUrlRef.current) URL.revokeObjectURL(coverUrlRef.current);
+    };
+  }, []);
+
+  function replaceCoverPreview(next: string | null) {
+    if (coverUrlRef.current) URL.revokeObjectURL(coverUrlRef.current);
+    coverUrlRef.current = next;
+    setCoverPreview(next);
+  }
+
+  function pickCover(file: File | undefined) {
+    if (!file) return;
+
+    if (!COVER_TYPES.includes(file.type)) {
+      setCoverError("Use a PNG, JPG or WebP image.");
+      return;
+    }
+
+    if (file.size > COVER_MAX_BYTES) {
+      setCoverError("Keep the cover image under 5 MB.");
+      return;
+    }
+
+    setCoverError(null);
+    // TODO(backend): upload this cover with the announcement once the API
+    // exposes an image field. Until then the preview is local only.
+    replaceCoverPreview(URL.createObjectURL(file));
+  }
+
+  function handleDragOver(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDragging(true);
+  }
+
+  function handleDragLeave(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDragging(false);
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDragging(false);
+    pickCover(event.dataTransfer.files?.[0]);
+  }
 
   function handleChange(field: keyof FormValues, value: string) {
     setValues((prev) => ({
@@ -242,262 +359,480 @@ function AnnouncementForm({
   }
 
   const saveLabel =
-    mode === "create" || canPublish ? "Save as draft" : "Save changes";
+    mode === "create" || canPublish ? "Save draft" : "Save changes";
+  const isDirty =
+    JSON.stringify(values) !== JSON.stringify(baseline) || coverPreview !== null;
+
+  const checklist = {
+    details:
+      Boolean(values.title.trim()) &&
+      Boolean(values.description.trim()) &&
+      Boolean(values.category.trim()),
+    schedule:
+      Boolean(localDateTimeToIso(values.publishStartAt)) &&
+      Boolean(localDateTimeToIso(values.publishEndAt)),
+    links: true,
+  };
 
   return (
     <form className="announcement-form" onSubmit={handleSave} noValidate>
-      <header className="announcement-form__head">
-        <div>
-          <span className="announcement-form__eyebrow">
-            {mode === "create" ? "New announcement" : "Edit announcement"}
-          </span>
+      <PageHeader
+        eyebrow={mode === "create" ? "New announcement" : "Edit announcement"}
+        title={
+          mode === "create" ? (
+            <>
+              Create an <em>announcement</em>
+            </>
+          ) : (
+            <>
+              Edit <em>announcement</em>
+            </>
+          )
+        }
+        description="Share an offer, event or update with students. Drafts stay private until you publish them."
+      />
 
-          <h1>
-            {mode === "create" ? (
-              <>
-                Create an <em>announcement</em>
-              </>
-            ) : (
-              <>
-                Edit <em>announcement</em>
-              </>
+      <div className="announcement-form__layout">
+        <div className="announcement-form__main">
+          <SectionCard
+            title="Details"
+            description="The information students see first when browsing."
+            icon={FileText}
+            className="announcement-form__section"
+          >
+            <div className="announcement-form__grid">
+              <div className="announcement-form__field announcement-form__field--full">
+                <div className="announcement-form__label-row">
+                  <label htmlFor="announcement-title">Title</label>
+                  <CharacterCount value={values.title} max={200} />
+                </div>
+
+                <input
+                  id="announcement-title"
+                  value={values.title}
+                  onChange={(e) => handleChange("title", e.target.value)}
+                  aria-invalid={Boolean(errorFor("title"))}
+                  aria-describedby={
+                    errorFor("title") ? "announcement-title-error" : undefined
+                  }
+                  placeholder="e.g. Summer design workshop"
+                />
+
+                {errorFor("title") ? (
+                  <span
+                    id="announcement-title-error"
+                    className="announcement-form__error"
+                    role="alert"
+                  >
+                    {errorFor("title")}
+                  </span>
+                ) : (
+                  <span className="announcement-form__helper">
+                    A clear, specific title works best — around 60 characters.
+                  </span>
+                )}
+              </div>
+
+              <div className="announcement-form__field">
+                <div className="announcement-form__label-row">
+                  <label htmlFor="announcement-category">Category</label>
+                  <CharacterCount value={values.category} max={80} />
+                </div>
+
+                <input
+                  id="announcement-category"
+                  value={values.category}
+                  onChange={(e) => handleChange("category", e.target.value)}
+                  aria-invalid={Boolean(errorFor("category"))}
+                  placeholder="e.g. Workshop, offer, event"
+                />
+
+                {errorFor("category") && (
+                  <span className="announcement-form__error" role="alert">
+                    {errorFor("category")}
+                  </span>
+                )}
+              </div>
+
+              <div className="announcement-form__field announcement-form__field--full">
+                <div className="announcement-form__label-row">
+                  <label htmlFor="announcement-description">Description</label>
+                  <CharacterCount value={values.description} max={10000} />
+                </div>
+
+                <textarea
+                  id="announcement-description"
+                  rows={6}
+                  value={values.description}
+                  onChange={(e) => handleChange("description", e.target.value)}
+                  aria-invalid={Boolean(errorFor("description"))}
+                  placeholder="Tell students what this announcement is about."
+                />
+
+                {errorFor("description") ? (
+                  <span className="announcement-form__error" role="alert">
+                    {errorFor("description")}
+                  </span>
+                ) : (
+                  <span className="announcement-form__helper">
+                    Explain the who, what and why in a few friendly sentences.
+                  </span>
+                )}
+              </div>
+            </div>
+          </SectionCard>
+
+          <SectionCard
+            title="Media"
+            description="Add a cover image to make your announcement stand out."
+            icon={ImagePlus}
+            className="announcement-form__section"
+          >
+            <div
+              className={`announcement-form__dropzone ${
+                isDragging ? "is-dragging" : ""
+              } ${coverPreview ? "has-preview" : ""}`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+            >
+              {coverPreview ? (
+                <div className="announcement-form__cover-preview">
+                  <img src={coverPreview} alt="Selected cover preview" />
+                  <div className="announcement-form__cover-actions">
+                    <button
+                      type="button"
+                      className="org-btn org-btn--secondary org-btn--sm"
+                      onClick={() => coverInputRef.current?.click()}
+                      disabled={isSaving}
+                    >
+                      <Upload size={14} aria-hidden="true" />
+                      Replace
+                    </button>
+                    <button
+                      type="button"
+                      className="org-btn org-btn--ghost org-btn--sm"
+                      onClick={() => {
+                        replaceCoverPreview(null);
+                        setCoverError(null);
+                      }}
+                      disabled={isSaving}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="announcement-form__dropzone-trigger"
+                  onClick={() => coverInputRef.current?.click()}
+                  disabled={isSaving}
+                >
+                  <span className="announcement-form__dropzone-icon" aria-hidden="true">
+                    <ImagePlus size={24} strokeWidth={1.8} />
+                  </span>
+                  <strong>Drop a cover image here or click to browse</strong>
+                  <span>PNG, JPG or WebP, up to 5 MB.</span>
+                </button>
+              )}
+
+              <input
+                ref={coverInputRef}
+                type="file"
+                accept={COVER_TYPES.join(",")}
+                hidden
+                onChange={(event) => {
+                  pickCover(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+                aria-label="Announcement cover image"
+              />
+            </div>
+
+            {coverError && (
+              <span className="announcement-form__error" role="alert">
+                {coverError}
+              </span>
             )}
-          </h1>
 
-          <p>
-            Share an offer, event, or update with students. Drafts stay private
-            until you publish them.
-          </p>
+            <p className="announcement-form__media-note">
+              <Info size={14} aria-hidden="true" />
+              Cover selection previews locally for now. Image uploads will be
+              stored once the announcement API supports media.
+            </p>
+          </SectionCard>
+
+          <SectionCard
+            title="Schedule"
+            description="When the announcement becomes visible and when it ends."
+            icon={CalendarDays}
+            className="announcement-form__section"
+          >
+            <div className="announcement-form__grid">
+              <div className="announcement-form__field">
+                <label htmlFor="announcement-start">Start date &amp; time</label>
+                <input
+                  id="announcement-start"
+                  type="datetime-local"
+                  value={values.publishStartAt}
+                  onChange={(e) => handleChange("publishStartAt", e.target.value)}
+                  aria-invalid={Boolean(errorFor("publishStartAt"))}
+                />
+                {errorFor("publishStartAt") ? (
+                  <span className="announcement-form__error" role="alert">
+                    {errorFor("publishStartAt")}
+                  </span>
+                ) : (
+                  <span className="announcement-form__helper">
+                    Students can see the announcement from this moment.
+                  </span>
+                )}
+              </div>
+
+              <div className="announcement-form__field">
+                <label htmlFor="announcement-end">End date &amp; time</label>
+                <input
+                  id="announcement-end"
+                  type="datetime-local"
+                  value={values.publishEndAt}
+                  onChange={(e) => handleChange("publishEndAt", e.target.value)}
+                  aria-invalid={Boolean(errorFor("publishEndAt"))}
+                />
+                {errorFor("publishEndAt") ? (
+                  <span className="announcement-form__error" role="alert">
+                    {errorFor("publishEndAt")}
+                  </span>
+                ) : (
+                  <span className="announcement-form__helper">
+                    Publishing requires the end date to be in the future.
+                  </span>
+                )}
+              </div>
+            </div>
+          </SectionCard>
+
+          <SectionCard
+            title="Promo & Links"
+            description="Optional perks, promo codes and where students should go next."
+            icon={Tag}
+            className="announcement-form__section"
+          >
+            <div className="announcement-form__grid">
+              <div className="announcement-form__field">
+                <div className="announcement-form__label-row">
+                  <label htmlFor="announcement-promo-code">Promo code</label>
+                  <CharacterCount value={values.promoCode} max={100} />
+                </div>
+                <input
+                  id="announcement-promo-code"
+                  value={values.promoCode}
+                  onChange={(e) => handleChange("promoCode", e.target.value)}
+                  aria-invalid={Boolean(errorFor("promoCode"))}
+                  placeholder="Optional — e.g. IRL20"
+                />
+                {errorFor("promoCode") && (
+                  <span className="announcement-form__error" role="alert">
+                    {errorFor("promoCode")}
+                  </span>
+                )}
+              </div>
+
+              <div className="announcement-form__field">
+                <label htmlFor="announcement-location">Location or link</label>
+                <input
+                  id="announcement-location"
+                  value={values.locationOrLink}
+                  onChange={(e) => handleChange("locationOrLink", e.target.value)}
+                  aria-invalid={Boolean(errorFor("locationOrLink"))}
+                  placeholder="Place name or https://..."
+                />
+                {errorFor("locationOrLink") ? (
+                  <span className="announcement-form__error" role="alert">
+                    {errorFor("locationOrLink")}
+                  </span>
+                ) : (
+                  <span className="announcement-form__helper">
+                    A room, campus spot or a link students can open.
+                  </span>
+                )}
+              </div>
+
+              <div className="announcement-form__field announcement-form__field--full">
+                <label htmlFor="announcement-registration-link">
+                  Registration link
+                </label>
+                <input
+                  id="announcement-registration-link"
+                  type="url"
+                  value={values.registrationLink}
+                  onChange={(e) =>
+                    handleChange("registrationLink", e.target.value)
+                  }
+                  aria-invalid={Boolean(errorFor("registrationLink"))}
+                  placeholder="https://..."
+                />
+                {errorFor("registrationLink") ? (
+                  <span className="announcement-form__error" role="alert">
+                    {errorFor("registrationLink")}
+                  </span>
+                ) : (
+                  <span className="announcement-form__helper">
+                    Must be a full http(s) link, e.g. https://forms.gle/...
+                  </span>
+                )}
+              </div>
+
+              <div className="announcement-form__field announcement-form__field--full">
+                <div className="announcement-form__label-row">
+                  <label htmlFor="announcement-offer-details">Offer details</label>
+                  <CharacterCount value={values.offerDetails} max={10000} />
+                </div>
+                <textarea
+                  id="announcement-offer-details"
+                  rows={4}
+                  value={values.offerDetails}
+                  onChange={(e) => handleChange("offerDetails", e.target.value)}
+                  aria-invalid={Boolean(errorFor("offerDetails"))}
+                  placeholder="What is included, eligibility, pricing, or other details."
+                />
+                {errorFor("offerDetails") ? (
+                  <span className="announcement-form__error" role="alert">
+                    {errorFor("offerDetails")}
+                  </span>
+                ) : (
+                  <span className="announcement-form__helper">
+                    Optional. Spell out exactly what students get.
+                  </span>
+                )}
+              </div>
+            </div>
+          </SectionCard>
+
+          <SectionCard
+            title="Visibility"
+            description="How this announcement appears to students."
+            icon={LockKeyhole}
+            className="announcement-form__section"
+          >
+            <div className="announcement-form__visibility">
+              <div className="announcement-form__visibility-status">
+                <span className="announcement-form__visibility-label">
+                  Current status
+                </span>
+                {initialAnnouncement ? (
+                  <StatusBadge state={initialAnnouncement.lifecycleState} />
+                ) : (
+                  <StatusBadge state="draft" />
+                )}
+                <p>
+                  {initialAnnouncement?.lifecycleState === "published"
+                    ? "Changes go live as soon as you save them."
+                    : "Drafts stay private. Publish when you are ready for students to see it."}
+                </p>
+              </div>
+
+              <ul className="announcement-form__checklist" aria-label="Publish readiness">
+                <ChecklistItem
+                  ready={checklist.details}
+                  label="Title, category and description are filled in"
+                />
+                <ChecklistItem
+                  ready={checklist.schedule}
+                  label="Start and end dates are set"
+                />
+                <ChecklistItem
+                  ready={checklist.links}
+                  label="Links are optional and checked before saving"
+                />
+              </ul>
+            </div>
+          </SectionCard>
         </div>
-      </header>
 
-      <section
-        className="announcement-form__row"
-        aria-labelledby="announcement-details-heading"
-      >
-        <div className="announcement-form__row-label">
-          <h2 id="announcement-details-heading">Details</h2>
-          <p>The information students will see when they browse your post.</p>
-        </div>
+        <div className="announcement-form__aside">
+          <AnnouncementPreview
+            title={values.title}
+            description={values.description}
+            category={values.category}
+            locationOrLink={values.locationOrLink}
+            offerDetails={values.offerDetails}
+            promoCode={values.promoCode}
+            publishStartAt={values.publishStartAt}
+            publishEndAt={values.publishEndAt}
+            coverPreview={coverPreview}
+          />
 
-        <div className="announcement-form__grid">
-          <div className="announcement-form__field announcement-form__field--full">
-            <label htmlFor="announcement-title">Title</label>
-
-            <input
-              id="announcement-title"
-              value={values.title}
-              onChange={(e) => handleChange("title", e.target.value)}
-              aria-invalid={Boolean(errorFor("title"))}
-              placeholder="e.g. Summer design workshop"
-            />
-
-            {errorFor("title") && (
-              <span className="announcement-form__error">
-                {errorFor("title")}
+          <div className="announcement-form__tip">
+            <Megaphone size={17} aria-hidden="true" />
+            <div>
+              <strong>Make it easy to act on</strong>
+              <span>
+                A clear title, one strong call to action and a specific date
+                range help students decide faster.
               </span>
-            )}
-          </div>
-
-          <div className="announcement-form__field">
-            <label htmlFor="announcement-category">Category</label>
-
-            <input
-              id="announcement-category"
-              value={values.category}
-              onChange={(e) => handleChange("category", e.target.value)}
-              aria-invalid={Boolean(errorFor("category"))}
-              placeholder="e.g. Workshop, offer, event"
-            />
-
-            {errorFor("category") && (
-              <span className="announcement-form__error">
-                {errorFor("category")}
-              </span>
-            )}
-          </div>
-
-          <div className="announcement-form__field">
-            <label htmlFor="announcement-promo-code">Promo code</label>
-
-            <input
-              id="announcement-promo-code"
-              value={values.promoCode}
-              onChange={(e) => handleChange("promoCode", e.target.value)}
-              aria-invalid={Boolean(errorFor("promoCode"))}
-              placeholder="Optional"
-            />
-
-            {errorFor("promoCode") && (
-              <span className="announcement-form__error">
-                {errorFor("promoCode")}
-              </span>
-            )}
-          </div>
-
-          <div className="announcement-form__field announcement-form__field--full">
-            <label htmlFor="announcement-description">Description</label>
-
-            <textarea
-              id="announcement-description"
-              rows={6}
-              value={values.description}
-              onChange={(e) => handleChange("description", e.target.value)}
-              aria-invalid={Boolean(errorFor("description"))}
-              placeholder="Tell students what this announcement is about."
-            />
-
-            {errorFor("description") && (
-              <span className="announcement-form__error">
-                {errorFor("description")}
-              </span>
-            )}
-          </div>
-
-          <div className="announcement-form__field">
-            <label htmlFor="announcement-location">Location or link</label>
-
-            <input
-              id="announcement-location"
-              value={values.locationOrLink}
-              onChange={(e) => handleChange("locationOrLink", e.target.value)}
-              aria-invalid={Boolean(errorFor("locationOrLink"))}
-              placeholder="Place name or https://..."
-            />
-
-            {errorFor("locationOrLink") && (
-              <span className="announcement-form__error">
-                {errorFor("locationOrLink")}
-              </span>
-            )}
-          </div>
-
-          <div className="announcement-form__field">
-            <label htmlFor="announcement-registration-link">
-              Registration link
-            </label>
-
-            <input
-              id="announcement-registration-link"
-              type="url"
-              value={values.registrationLink}
-              onChange={(e) =>
-                handleChange("registrationLink", e.target.value)
-              }
-              aria-invalid={Boolean(errorFor("registrationLink"))}
-              placeholder="https://..."
-            />
-
-            {errorFor("registrationLink") && (
-              <span className="announcement-form__error">
-                {errorFor("registrationLink")}
-              </span>
-            )}
-          </div>
-
-          <div className="announcement-form__field announcement-form__field--full">
-            <label htmlFor="announcement-offer-details">Offer details</label>
-
-            <textarea
-              id="announcement-offer-details"
-              rows={4}
-              value={values.offerDetails}
-              onChange={(e) => handleChange("offerDetails", e.target.value)}
-              aria-invalid={Boolean(errorFor("offerDetails"))}
-              placeholder="What is included, eligibility, pricing, or other details."
-            />
-
-            {errorFor("offerDetails") && (
-              <span className="announcement-form__error">
-                {errorFor("offerDetails")}
-              </span>
-            )}
+            </div>
           </div>
         </div>
-      </section>
-
-      <section
-        className="announcement-form__row announcement-form__row--last"
-        aria-labelledby="announcement-schedule-heading"
-      >
-        <div className="announcement-form__row-label">
-          <h2 id="announcement-schedule-heading">Schedule</h2>
-          <p>When the announcement becomes visible and when it expires.</p>
-        </div>
-
-        <div className="announcement-form__grid">
-          <div className="announcement-form__field">
-            <label htmlFor="announcement-start">Start date &amp; time</label>
-
-            <input
-              id="announcement-start"
-              type="datetime-local"
-              value={values.publishStartAt}
-              onChange={(e) => handleChange("publishStartAt", e.target.value)}
-              aria-invalid={Boolean(errorFor("publishStartAt"))}
-            />
-
-            {errorFor("publishStartAt") && (
-              <span className="announcement-form__error">
-                {errorFor("publishStartAt")}
-              </span>
-            )}
-          </div>
-
-          <div className="announcement-form__field">
-            <label htmlFor="announcement-end">End date &amp; time</label>
-
-            <input
-              id="announcement-end"
-              type="datetime-local"
-              value={values.publishEndAt}
-              onChange={(e) => handleChange("publishEndAt", e.target.value)}
-              aria-invalid={Boolean(errorFor("publishEndAt"))}
-            />
-
-            {errorFor("publishEndAt") && (
-              <span className="announcement-form__error">
-                {errorFor("publishEndAt")}
-              </span>
-            )}
-          </div>
-        </div>
-      </section>
+      </div>
 
       <div className="announcement-form__actions">
-        <button
-          type="button"
-          className="announcement-form__cancel"
-          disabled={isSaving}
-          onClick={onCancel}
-        >
-          Cancel
-        </button>
+        <div className="announcement-form__actions-status" aria-live="polite">
+          {isDirty ? (
+            <>
+              <span className="announcement-form__dirty-dot" aria-hidden="true" />
+              Unsaved changes
+            </>
+          ) : (
+            <>
+              <CheckCircle2 size={14} aria-hidden="true" />
+              No unsaved changes
+            </>
+          )}
+        </div>
 
-        <button
-          type="submit"
-          className={
-            canPublish
-              ? "announcement-form__draft"
-              : "announcement-form__save"
-          }
-          disabled={isSaving}
-        >
-          {isSaving && activeAction === "save" ? "Saving..." : saveLabel}
-        </button>
-
-        {canPublish && (
+        <div className="announcement-form__actions-buttons">
           <button
             type="button"
-            className="announcement-form__publish"
+            className="org-btn org-btn--ghost"
             disabled={isSaving}
-            onClick={() => void handlePublish()}
+            onClick={onCancel}
           >
-            {isSaving && activeAction === "publish"
-              ? "Publishing..."
-              : "Publish"}
+            Cancel
           </button>
-        )}
+
+          <button
+            type="submit"
+            className={`org-btn ${
+              canPublish ? "org-btn--secondary" : "org-btn--primary"
+            }`}
+            disabled={isSaving}
+          >
+            {isSaving && activeAction === "save" ? (
+              <Loader2 size={15} className="org-spin" aria-hidden="true" />
+            ) : (
+              <Save size={15} aria-hidden="true" />
+            )}
+            {isSaving && activeAction === "save" ? "Saving..." : saveLabel}
+          </button>
+
+          {canPublish && (
+            <button
+              type="button"
+              className="org-btn org-btn--primary"
+              disabled={isSaving}
+              onClick={() => void handlePublish()}
+            >
+              {isSaving && activeAction === "publish" ? (
+                <Loader2 size={15} className="org-spin" aria-hidden="true" />
+              ) : (
+                <Send size={15} aria-hidden="true" />
+              )}
+              {isSaving && activeAction === "publish" ? "Publishing..." : "Publish"}
+            </button>
+          )}
+        </div>
       </div>
     </form>
   );

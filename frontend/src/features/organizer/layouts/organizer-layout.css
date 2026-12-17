@@ -29,6 +29,68 @@
     "Helvetica Neue", Arial, sans-serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
+  /* Organizer UI system tokens (used by redesigned organizer pages/forms) */
+  --org-maroon: #7c0e44;
+  --org-maroon-soft: #a83b6b;
+  --org-maroon-deep: #5c1c41;
+  --org-plum: #43142c;
+  --org-plum-dark: #25111e;
+  --org-pink: #ffc0de;
+  --org-pink-soft: #f3dfe9;
+  --org-blush: #f9eaf1;
+  --org-lavender: #eee7f2;
+  --org-lavender-strong: #c9b5e0;
+  --org-cream: #fbf7ef;
+  --org-cream-deep: #fff4de;
+  --org-surface: #faf7f5;
+  --org-surface-warm: #fdf9f5;
+  --org-card: #ffffff;
+  --org-ink: #281421;
+  --org-ink-soft: #55414c;
+  --org-muted: #6b5a63;
+  --org-border: rgba(72, 32, 57, 0.1);
+  --org-border-strong: rgba(72, 32, 57, 0.18);
+  --org-success: #2f7a5a;
+  --org-success-bg: #e3f1ea;
+  --org-success-strong: #1e6a4a;
+  --org-lavender-text: #5b4a9e;
+  --org-lavender-text-strong: #4d3d8c;
+  --org-warning: #b7791f;
+  --org-warning-bg: #fff4de;
+  --org-warning-strong: #8a5a10;
+  --org-danger: #b3261e;
+  --org-danger-bg: #f9dedc;
+  --org-radius-xs: 10px;
+  --org-radius-sm: 14px;
+  --org-radius-md: 18px;
+  --org-radius-lg: 24px;
+  --org-radius-xl: 30px;
+  --org-radius-pill: 999px;
+  --org-shadow-xs: 0 1px 2px rgba(40, 20, 33, 0.04);
+  --org-shadow-card:
+    0 1px 2px rgba(40, 20, 33, 0.04),
+    0 10px 28px rgba(40, 20, 33, 0.055);
+  --org-shadow-lift:
+    0 4px 10px rgba(40, 20, 33, 0.06),
+    0 22px 46px rgba(40, 20, 33, 0.11);
+  --org-shadow-hero:
+    0 18px 42px rgba(67, 20, 44, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --org-space-1: 4px;
+  --org-space-2: 8px;
+  --org-space-3: 12px;
+  --org-space-4: 16px;
+  --org-space-5: 20px;
+  --org-space-6: 24px;
+  --org-space-8: 32px;
+  --org-space-10: 40px;
+  --org-space-12: 48px;
+  --org-font-display: "Newsreader", "Source Serif 4", Georgia, "Times New Roman", serif;
+  --org-font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --org-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --org-transition: 200ms var(--org-ease);
+
   display: flex;
   align-items: stretch;
   min-height: 100vh;
@@ -49,8 +111,6 @@
    navigation looks identical across every workspace. */
 
 /* HEADER (dark plum with brand stripe) */
-
-
 
 .organizer-topbar {
   position: sticky;
@@ -107,6 +167,25 @@
     0 2px 6px rgba(67, 20, 44, 0.18);
 }
 
+.organizer-topbar__account {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.organizer-topbar__role {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 244, 222, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 244, 222, 0.1);
+  color: rgba(255, 244, 222, 0.92);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
 .organizer-topbar__title {
   margin: 0;
   font-family: var(--font-display);
@@ -146,6 +225,12 @@
   transition:
     background 0.25s var(--ease-out),
     transform 0.25s var(--ease-out);
+}
+
+.organizer-profile-link .profile-avatar {
+  border: 2px solid rgba(255, 244, 222, 0.92);
+  box-shadow: 0 0 0 3px rgba(255, 192, 222, 0.42),
+    0 4px 12px rgba(37, 17, 30, 0.28);
 }
 
 .organizer-profile-link:hover {
