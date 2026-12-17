@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
-import { RotateCcw } from "lucide-react";
 
 import { useAuth } from "../../auth/hooks/useAuth";
 import Logo from "../../../shared/components/Logo";
@@ -27,13 +26,9 @@ export default function LandingPage() {
   });
 
   const finishIntro = useCallback(() => {
+    sessionStorage.setItem(INTRO_SESSION_KEY, "true");
     setShowIntro(false);
   }, []);
-
-  const replayIntro = () => {
-    sessionStorage.removeItem(INTRO_SESSION_KEY);
-    setShowIntro(true);
-  };
 
   const isVerifiedStudent = Boolean(
     user && user.role === "student" && user.emailVerified,
@@ -41,8 +36,6 @@ export default function LandingPage() {
 
   return (
     <main className="irl-landing">
-      {showIntro && <IntroOverlay onComplete={finishIntro} />}
-
       <LandingNavbar
         user={user}
         introActive={showIntro}
@@ -52,8 +45,9 @@ export default function LandingPage() {
       {/* HERO — FIRST CONTACT */}
       <section className="landing-hero landing-hero--refined" id="home">
         <div className="landing-hero-glow" aria-hidden="true" />
+        {showIntro && <IntroOverlay onComplete={finishIntro} />}
 
-        {/* CINEMATIC HUMAN + HOLOGRAPHIC HANDS EXPERIENCE */}
+        {/* Human and virtual hands meet, then gently transition. */}
         <div className="landing-hands-scene" aria-hidden="true">
           <div className="landing-hands-composition">
             {/* Real human hand entering from the left */}
@@ -72,22 +66,6 @@ export default function LandingPage() {
               draggable="false"
             />
 
-            {/* Holographic energy around the virtual hand */}
-            <img
-              src="/images/effect_of_virtual_hand.webp"
-              alt=""
-              className="landing-hand-effect landing-virtual-effect"
-              draggable="false"
-            />
-
-            {/* Magical shadow when both hands touch */}
-            <img
-              src="/images/magic_shadow_effect_of_virtual_hand_before_transition.webp"
-              alt=""
-              className="landing-hand-effect landing-contact-shadow"
-              draggable="false"
-            />
-
             {/* Virtual hand transforming into a real human hand */}
             <img
               src="/images/virtual_hand_after_being_real_hand.webp"
@@ -96,44 +74,10 @@ export default function LandingPage() {
               draggable="false"
             />
 
-            {/* Magical sparks and bubbles */}
-            <img
-              src="/images/spark_buble_magic_effect.webp"
-              alt=""
-              className="landing-hand-effect landing-magic-sparks"
-              draggable="false"
-            />
-
-            {/* Expanding energy waves */}
-            <img
-              src="/images/wave_circle_pulses.webp"
-              alt=""
-              className="landing-hand-effect landing-energy-waves"
-              draggable="false"
-            />
           </div>
 
-          {/* Central energy glow */}
+          {/* A soft highlight where the fingertips meet. */}
           <div className="landing-energy-core" />
-
-          {/* Expanding energy rings */}
-          <div className="landing-energy-ring landing-energy-ring-one" />
-          <div className="landing-energy-ring landing-energy-ring-two" />
-
-          {/* Floating magical particles */}
-          <div className="landing-particles">
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-          </div>
-
-          {/* Ambient light beam */}
-          <div className="landing-light-beam" />
         </div>
 
         <div className="landing-hero-content">
@@ -163,16 +107,6 @@ export default function LandingPage() {
             )}
           </div>
 
-          <div className="landing-hero-meta-row">
-            <button
-              type="button"
-              className="landing-replay-intro-btn"
-              onClick={replayIntro}
-            >
-              <RotateCcw size={13} aria-hidden="true" />
-              <span>Replay intro</span>
-            </button>
-          </div>
         </div>
       </section>
 
@@ -202,13 +136,6 @@ export default function LandingPage() {
           <a href="#about">About</a>
           <Link to="/login">Login</Link>
           <Link to="/signup">Join IRL</Link>
-          <button
-            type="button"
-            className="landing-footer__replay"
-            onClick={replayIntro}
-          >
-            Replay Intro
-          </button>
         </nav>
 
         <div className="landing-copyright landing-copyright--complete">
