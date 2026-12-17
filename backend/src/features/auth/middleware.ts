@@ -24,6 +24,13 @@ export const requireAuth: RequestHandler = async (
   next: NextFunction,
 ) => {
   try {
+    // Several routers mounted under /api/outings and /api/admin have guards
+    // before their own routes. Authentication already validated for this exact
+    // Express request need not re-query the same session in later guards.
+    if (request.auth) {
+      next();
+      return;
+    }
     const token = sessionTokenFrom(request.headers.cookie);
     if (!token) {
       throw new AppError(401, "UNAUTHENTICATED", "Authentication required");
