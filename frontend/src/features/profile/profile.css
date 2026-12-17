@@ -707,7 +707,8 @@
     transform 180ms var(--ease-out);
 }
 
-.profile-button:hover {
+.profile-button:hover:not(:disabled),
+.profile-button:focus-visible:not(:disabled) {
   border-color: rgba(255, 192, 222, 0.55);
   background: rgba(255, 255, 255, 0.18);
   transform: translateY(-1px);
@@ -727,7 +728,10 @@
     0 10px 26px rgba(255, 192, 222, 0.22);
 }
 
-.profile-button--primary:hover {
+.profile-button--primary:hover:not(:disabled),
+.profile-button--primary:focus-visible:not(:disabled) {
+  background: linear-gradient(135deg, #ffd4e8 0%, #ffc0de 48%, #ded0ef 100%);
+  border-color: var(--pink-300);
   color: var(--plum-900);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.6),

@@ -141,6 +141,13 @@
   color: var(--white);
 }
 
+.outing-details-save-btn.is-saved:hover:not(:disabled),
+.outing-details-save-btn.is-saved:focus-visible:not(:disabled) {
+  background: var(--pink-100);
+  border-color: var(--berry-500);
+  color: var(--berry-700);
+}
+
 .outing-details-save-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;

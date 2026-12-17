@@ -474,6 +474,13 @@
   color: var(--white);
 }
 
+.discover-save-button.is-saved:hover:not(:disabled),
+.discover-save-button.is-saved:focus-visible:not(:disabled) {
+  background: var(--pink-100);
+  border-color: var(--berry-500);
+  color: var(--berry-700);
+}
+
 .discover-save-button:disabled {
   opacity: 0.65;
   cursor: wait;
