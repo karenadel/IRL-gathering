@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
-import SidebarIcon from "../../../shared/components/Sidebar/SidebarIcon";
+import StatisticsDashboard from "../components/StatisticsDashboard";
 import {
   getAdminStatistics, getModerationArchive, getOutingActivityReport,
   getParticipationReport, getQuestPerformanceReport, getReviewActivityReport,
@@ -84,17 +83,6 @@ const SANCTION_COLUMNS: DataTableColumn<ModerationSanctionRecord>[] = [
   { key: "revoker", header: "Revoked by ID", width: "9%", minWidth: 110, render: (row) => row.revokedByUserId ?? "—" },
 ];
 
-const STATISTICS = [
-  { label: "Email-confirmed students", icon: "users", key: "verifiedStudents" },
-  { label: "Average outing rating", icon: "star", key: "averageOutingRating" },
-  { label: "Unresolved reports", icon: "flag", key: "unresolvedReports" },
-  { label: "Completed outings", icon: "check", key: "completedOutings" },
-  { label: "Email-confirmed organizers", icon: "users", key: "verifiedOrganizers" },
-  { label: "Published announcements (current)", icon: "flag", key: "publishedAnnouncements" },
-  { label: "Reviews written", icon: "star", key: "reviewsWritten" },
-  { label: "Quest completions", icon: "check", key: "questCompletions" },
-  { label: "Unique badges awarded", icon: "check", key: "badgesAwarded" },
-] as const;
 
 const QUEST_COLUMNS: DataTableColumn<QuestReportRow>[] = [
   { key: "name", header: "Quest", width: "26%", minWidth: 180, render: (row) => row.name },
@@ -112,50 +100,6 @@ const REVIEW_COLUMNS: DataTableColumn<ReviewReportRow>[] = [
   { key: "memories", header: "Memories", width: "16%", nowrap: true, render: (row) => row.memoryCount },
 ];
 
-function StatIcon({ kind }: { kind: (typeof STATISTICS)[number]["icon"] }) {
-  const props = {
-    width: 18,
-    height: 18,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-  };
-
-  switch (kind) {
-    case "users":
-      return (
-        <svg {...props}>
-          <circle cx="9" cy="8" r="3.2" />
-          <path d="M3.5 20c0-3.1 2.4-5.3 5.5-5.3s5.5 2.2 5.5 5.3" />
-          <path d="M16 5.2a3 3 0 0 1 0 5.6" />
-          <path d="M17.5 14.8c1.9.6 3 2.2 3 4.2" />
-        </svg>
-      );
-    case "check":
-      return (
-        <svg {...props}>
-          <circle cx="12" cy="12" r="9" />
-          <path d="m8.5 12.5 2.5 2.5 4.5-5" />
-        </svg>
-      );
-    case "star":
-      return (
-        <svg {...props}>
-          <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z" />
-        </svg>
-      );
-    case "flag":
-      return (
-        <svg {...props}>
-          <path d="M5 21V4" />
-          <path d="M5 4h11l-2 3.5L16 11H5" />
-        </svg>
-      );
-  }
-}
 
 function StatisticsPage() {
   const [tab, setTab] = useState<StatisticsTab>("participation");
@@ -371,32 +315,15 @@ function StatisticsPage() {
     },
   ];
 
-  const statValue = (key: (typeof STATISTICS)[number]["key"]) => {
-    if (statisticsLoading || !statistics) return "—";
-    if (key === "averageOutingRating") {
-      return statistics.averageOutingRating === null
-        ? "No reviews yet"
-        : statistics.averageOutingRating.toFixed(2);
-    }
-    return statistics[key] ?? "—";
-  };
-
-  const value = (next: number | undefined) =>
-    isLoading || next === undefined ? "—" : next;
 
   return (
     <section className="admin-page stats-page">
       <AdminPageHeader
+        actions={<button type="button" className="admin-button" disabled={statisticsLoading || isLoading} onClick={() => { refetch(); setStatisticsRefresh(value => value + 1); }}>Refresh overview</button>}
         title={
           <>
             Reports &amp; <em>statistics</em>
           </>
-        }
-        description={
-          <p>
-            Live platform statistics with participation, attendance and outing
-            activity reports, plus moderation, quest and community detail.
-          </p>
         }
       />
 
@@ -421,175 +348,18 @@ function StatisticsPage() {
         </Notice>
       )}
 
-      <section className="stats-section">
+      <StatisticsDashboard
+        statistics={statistics}
+        snapshot={snapshot}
+        loading={statisticsLoading}
+        snapshotLoading={isLoading}
+        refreshKey={statisticsRefresh}
+        onReport={setTab}
+      />
+
+      <section className="stats-section" id="statistics-reports">
         <div className="stats-section__head">
           <div>
-            <span className="stats-section__eyebrow">Live overview</span>
-            <h2 className="stats-section__title">Platform snapshot</h2>
-          </div>
-        </div>
-
-        <div
-          className="stats-grid"
-          aria-label="Live platform and moderation statistics"
-        >
-          <div className="admin-stat admin-stat--live">
-          <div className="admin-stat__top">
-            <span className="admin-stat__label">Community accounts</span>
-            <span className="admin-stat__icon" aria-hidden="true">
-              <SidebarIcon name="users" />
-            </span>
-          </div>
-          <strong className="admin-stat__value">
-            {value(snapshot?.totalAccounts)}
-          </strong>
-          <div className="admin-stat__live-row">
-            <span className="admin-stat__pill">
-              <strong>{value(snapshot?.students)}</strong> students
-            </span>
-            <span className="admin-stat__pill admin-stat__pill--lavender">
-              <strong>{value(snapshot?.organizers)}</strong> organizers
-            </span>
-          </div>
-        </div>
-
-        <div className="admin-stat admin-stat--live admin-stat--success">
-          <div className="admin-stat__top">
-            <span className="admin-stat__label">Administrators</span>
-            <span className="admin-stat__icon" aria-hidden="true">
-              <SidebarIcon name="staff" />
-            </span>
-          </div>
-          <strong className="admin-stat__value">
-            {value(snapshot?.administrators)}
-          </strong>
-          <div className="admin-stat__live-row">
-            <span className="admin-stat__pill admin-stat__pill--success">
-              <strong>{value(snapshot?.moderators)}</strong> moderators
-            </span>
-          </div>
-        </div>
-
-        <div className="admin-stat admin-stat--live admin-stat--danger">
-          <div className="admin-stat__top">
-            <span className="admin-stat__label">Restricted accounts</span>
-            <span className="admin-stat__icon" aria-hidden="true">
-              <SidebarIcon name="profile" />
-            </span>
-          </div>
-          <strong className="admin-stat__value">
-            {value(snapshot?.restrictedAccounts)}
-          </strong>
-          <div className="admin-stat__live-row">
-            <span className="admin-stat__pill admin-stat__pill--danger">
-              Suspended or banned
-            </span>
-          </div>
-        </div>
-
-        <div className="admin-stat admin-stat--live admin-stat--warning">
-          <div className="admin-stat__top">
-            <span className="admin-stat__label">Active sanctions</span>
-            <span className="admin-stat__icon" aria-hidden="true">
-              <SidebarIcon name="reports" />
-            </span>
-          </div>
-          <strong className="admin-stat__value">
-            {value(snapshot?.activeSanctions)}
-          </strong>
-          <div className="admin-stat__live-row">
-            <span className="admin-stat__pill admin-stat__pill--cream">
-              <strong>{value(snapshot?.warnings)}</strong> warnings
-            </span>
-            <span className="admin-stat__pill admin-stat__pill--danger">
-              <strong>{value(snapshot?.suspensions)}</strong> suspensions
-            </span>
-            <span className="admin-stat__pill admin-stat__pill--danger">
-              <strong>{value(snapshot?.bans)}</strong> bans
-            </span>
-          </div>
-          <div className="admin-stat__footer">
-            <Link to="/admin/reports" className="admin-stat__link">
-              Open sanction history →
-            </Link>
-          </div>
-        </div>
-        <div className="admin-stat">
-          <div className="admin-stat__top">
-            <span className="admin-stat__label">Pending applications</span>
-            <span className="admin-stat__icon" aria-hidden="true">
-              <SidebarIcon name="staff" />
-            </span>
-          </div>
-          <strong className="admin-stat__value">
-            {value(snapshot?.pendingApplications)}
-          </strong>
-          <div className="admin-stat__footer">
-            <Link to="/admin/staff" className="admin-stat__link">
-              Review staff queue →
-            </Link>
-          </div>
-        </div>
-
-        <div className="admin-stat">
-          <div className="admin-stat__top">
-            <span className="admin-stat__label">Sanctions recorded</span>
-            <span className="admin-stat__icon" aria-hidden="true">
-              <SidebarIcon name="reports" />
-            </span>
-          </div>
-          <strong className="admin-stat__value">
-            {value(snapshot?.totalSanctions)}
-          </strong>
-          <div className="admin-stat__live-row">
-            <span className="admin-stat__pill">
-              <strong>{value(snapshot?.revokedSanctions)}</strong> revoked
-            </span>
-          </div>
-          <div className="admin-stat__footer">
-            <Link to="/admin/reports" className="admin-stat__link">
-              Open reports &amp; moderation →
-            </Link>
-          </div>
-        </div>
-        </div>
-      </section>
-
-      <section className="stats-section">
-        <div className="stats-section__head">
-          <div>
-            <span className="stats-section__eyebrow">Managerial</span>
-            <h2 className="stats-section__title">Platform performance</h2>
-          </div>
-        </div>
-        <div className="stats-grid" aria-label="Managerial statistics">
-        {STATISTICS.map((statistic) => (
-          <div className="admin-stat" key={statistic.label}>
-            <div className="admin-stat__top">
-              <span className="admin-stat__label">{statistic.label}</span>
-              <span className="admin-stat__icon" aria-hidden="true">
-                <StatIcon kind={statistic.icon} />
-              </span>
-            </div>
-            <strong className="admin-stat__value">{statValue(statistic.key)}</strong>
-            <div className="admin-stat__footer">
-              <StatusBadge tone="neutral">
-                {statisticsError
-                    ? "Unavailable"
-                    : statisticsLoading
-                      ? "Loading"
-                      : "Live database"}
-              </StatusBadge>
-            </div>
-          </div>
-        ))}
-        </div>
-      </section>
-
-      <section className="stats-section">
-        <div className="stats-section__head">
-          <div>
-            <span className="stats-section__eyebrow">Breakdown</span>
             <h2 className="stats-section__title">Detailed reports</h2>
           </div>
         </div>

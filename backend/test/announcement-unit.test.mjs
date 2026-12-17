@@ -5,6 +5,7 @@ import "dotenv/config";
 const {
   announcementBrowseFilters,
   announcementCreatePayload,
+  announcementImageUrlFrom,
   announcementIdFrom,
   announcementStateFrom,
   announcementUpdatePayload,
@@ -12,6 +13,30 @@ const {
   "../dist/src/features/announcements/announcement.validation.js"
 );
 const { openApiDocument } = await import("../dist/src/openapi.js");
+const { validAnnouncementImage } = await import("../dist/src/features/announcements/announcement-image.service.js");
+
+test("cover URL validation, preservation and removal", () => {
+  assert.equal(announcementImageUrlFrom(undefined), null);
+  assert.equal(announcementImageUrlFrom(null), null);
+  assert.equal(announcementImageUrlFrom(" https://example.com/cover.png "), "https://example.com/cover.png");
+  for (const value of ["", "http://example.com/a", "javascript:alert(1)", "https://user:secret@example.com/a", 42]) {
+    assert.throws(() => announcementImageUrlFrom(value));
+  }
+  const dates = { publishStartAt: new Date("2026-12-01"), publishEndAt: new Date("2026-12-02") };
+  assert.equal("imageUrl" in announcementUpdatePayload({ title: "Updated" }, dates), false);
+  assert.equal(announcementUpdatePayload({ imageUrl: null }, dates).imageUrl, null);
+  assert.equal(announcementUpdatePayload({ imageUrl: "https://example.com/a.png" }, dates).imageUrl, "https://example.com/a.png");
+});
+
+test("cover uploads require matching supported image signatures", () => {
+  const png = Buffer.from([137,80,78,71,13,10,26,10]);
+  assert.equal(validAnnouncementImage({ mimetype: "image/png", buffer: png }), true);
+  assert.equal(validAnnouncementImage({ mimetype: "image/jpeg", buffer: png }), false);
+  assert.equal(validAnnouncementImage({ mimetype: "image/png", buffer: Buffer.from("fake image") }), false);
+  assert.equal(validAnnouncementImage({ mimetype: "image/svg+xml", buffer: Buffer.from("<svg/>") }), false);
+  assert.equal(validAnnouncementImage({ mimetype: "image/jpeg", buffer: Buffer.from([255,216,255]) }), true);
+  assert.equal(validAnnouncementImage({ mimetype: "image/webp", buffer: Buffer.from("RIFF0000WEBP") }), true);
+});
 
 test("announcement create input parses valid publication dates", () => {
   const payload = announcementCreatePayload({
@@ -104,6 +129,8 @@ test("student announcement browse filters are trimmed and constrained", () => {
 
 test("Swagger exposes organizer and saved announcement endpoints", () => {
   const expected = [
+    "/api/organizer/announcements/statistics",
+    "/api/organizer/announcements/image",
     "/api/organizer/announcements",
     "/api/organizer/announcements/{id}",
     "/api/organizer/announcements/{id}/publish",

@@ -9,6 +9,7 @@ export interface AuthContextType {
   authError: ApiError | null;
   login: (credentials: LoginCredentials) => Promise<void>;
   logout: () => Promise<void>;
+  clearSession: () => void;
   refreshUser: () => Promise<void>;
   applyUser: (user: CurrentUser) => void;
 }

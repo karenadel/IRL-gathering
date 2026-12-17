@@ -460,6 +460,7 @@ model Announcement {
   title            String  @db.VarChar(200)
   description      String  @db.Text
   category         String  @db.VarChar(80)
+  imageUrl         String? @db.Text
   locationOrLink   String? @db.Text
   registrationLink String? @db.Text
   offerDetails     String? @db.Text

@@ -9,6 +9,7 @@ export const ANNOUNCEMENT_STATES = [
 ] as const;
 
 export type AnnouncementPayload = {
+  imageUrl: string | null;
   title: string;
   description: string;
   category: string;
@@ -21,6 +22,7 @@ export type AnnouncementPayload = {
 };
 
 const FIELD_NAMES = [
+  "imageUrl",
   "title",
   "description",
   "category",
@@ -31,6 +33,20 @@ const FIELD_NAMES = [
   "publishStartAt",
   "publishEndAt",
 ] as const;
+
+export function announcementImageUrlFrom(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string" || !value.trim() || value.trim().length > 2048) {
+    throw new AppError(400, "VALIDATION_ERROR", "imageUrl must be an HTTPS URL or null");
+  }
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:" || url.username || url.password) throw new Error();
+  } catch {
+    throw new AppError(400, "VALIDATION_ERROR", "imageUrl must be an HTTPS URL or null");
+  }
+  return value.trim();
+}
 
 function dateFrom(value: unknown, field: string): Date {
   const isoDateTime =
@@ -71,6 +87,7 @@ export function announcementCreatePayload(
   ensureDateOrder(publishStartAt, publishEndAt);
 
   return {
+    imageUrl: announcementImageUrlFrom(input.imageUrl),
     title: requiredString(input.title, "title", 200),
     description: requiredString(input.description, "description", 10_000),
     category: requiredString(input.category, "category", 80),
@@ -97,6 +114,7 @@ export function announcementUpdatePayload(
   }
 
   const data: Partial<AnnouncementPayload> = {};
+  if ("imageUrl" in input) data.imageUrl = announcementImageUrlFrom(input.imageUrl);
   if ("title" in input) data.title = requiredString(input.title, "title", 200);
   if ("description" in input) {
     data.description = requiredString(input.description, "description", 10_000);

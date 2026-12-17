@@ -1,7 +1,7 @@
-import { Outlet, Link } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 
 import GenericSidebar from "../../../shared/components/Sidebar/GenericSidebar";
-import ProfileAvatar from "../../../shared/components/ProfileAvatar";
+import WorkspaceActions from "../../notifications/WorkspaceActions";
 import {
   organizerNavItems,
   organizerWorkspaceLabel,
@@ -38,21 +38,8 @@ function OrganizerLayout() {
           </div>
 
           <div className="organizer-topbar__account">
-            <span className="organizer-topbar__role">
-              {role}
-            </span>
-
-            <Link
-              to="/profile"
-              className="organizer-profile-link"
-              aria-label="Go to your profile"
-              title="Your profile"
-            >
-              <ProfileAvatar
-                name={user?.fullName}
-                imageUrl={user?.profilePhotoUrl}
-              />
-            </Link>
+            <span className="organizer-topbar__role">{role}</span>
+            <WorkspaceActions tone="dark" />
           </div>
         </header>
 

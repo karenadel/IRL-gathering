@@ -3,10 +3,8 @@ import {
   Archive,
   Bookmark,
   CalendarClock,
-  Eye,
   Loader2,
   Megaphone,
-  MessageCircle,
   Pencil,
   Send,
   Sparkles,
@@ -192,12 +190,6 @@ function OrganizerAnnouncementCard({
             icon={Bookmark}
             label="Saves"
             value={announcement.saveCount}
-          />
-          <Metric icon={Eye} label="Views" value={announcement.viewCount} />
-          <Metric
-            icon={MessageCircle}
-            label="Comments"
-            value={announcement.commentCount}
           />
         </div>
 

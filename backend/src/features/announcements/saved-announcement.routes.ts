@@ -32,6 +32,7 @@ const currentlyVisible = (now: Date) => ({
 function toSavedAnnouncementDto(saved: {
   savedAt: Date;
   announcement: {
+    imageUrl: string | null;
     announcementId: number;
     organizationId: number;
     title: string;
@@ -48,6 +49,7 @@ function toSavedAnnouncementDto(saved: {
 }) {
   const { announcement } = saved;
   return {
+    imageUrl: announcement.imageUrl,
     id: String(announcement.announcementId),
     organization: {
       id: String(announcement.organizationId),
@@ -67,6 +69,7 @@ function toSavedAnnouncementDto(saved: {
 }
 
 function toStudentAnnouncementDto(announcement: {
+  imageUrl: string | null;
   announcementId: number;
   organizationId: number;
   title: string;
@@ -84,6 +87,7 @@ function toStudentAnnouncementDto(announcement: {
 }) {
   const saved = announcement.savedByStudents[0];
   return {
+    imageUrl: announcement.imageUrl,
     id: String(announcement.announcementId),
     organization: {
       id: String(announcement.organizationId),

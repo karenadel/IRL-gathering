@@ -49,6 +49,13 @@ interface PlatformStatisticsResponse {
 
 interface OutingStatisticsResponse {
   completedOutings: number;
+  confirmedAttendances: number;
+  averageAttendancePerCompletedOuting: number;
+  averageOutingBudget: number;
+  totalAcceptedCarpoolPassengers: number;
+  attendanceRate: number;
+  pendingParticipationRequests: number;
+  averageCapacityUtilization: number;
 }
 
 export const getAdminStatistics = async (): Promise<AdminStatistics> => {
@@ -58,7 +65,7 @@ export const getAdminStatistics = async (): Promise<AdminStatistics> => {
   ]);
   return {
     ...statisticsResponse.data,
-    completedOutings: outingStatisticsResponse.data.completedOutings,
+    ...outingStatisticsResponse.data,
   };
 };
 

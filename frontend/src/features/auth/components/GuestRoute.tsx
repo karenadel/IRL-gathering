@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { postLoginDestination } from "../utils/postLoginDestination";
 import { nextAuthStep } from "../utils/nextAuthStep";
 import { LoadingState } from "../../../shared/components/PageState";
 
@@ -36,23 +37,7 @@ function GuestRoute() {
       );
     }
 
-    const pathname = from?.pathname;
-    const isTransientAuthStep =
-      pathname === "/change-password" ||
-      pathname === "/verify-email" ||
-      pathname === "/awaiting-approval" ||
-      pathname === "/moderator-rejected" ||
-      pathname?.startsWith("/onboarding");
-
-    const target =
-      pathname &&
-      pathname.startsWith("/") &&
-      !pathname.startsWith("//") &&
-      !isTransientAuthStep
-        ? `${pathname}${from?.search ?? ""}${from?.hash ?? ""}`
-        : "/";
-
-    return <Navigate to={target} replace />;
+    return <Navigate to={postLoginDestination(from)} replace />;
   }
 
   return <Outlet />;

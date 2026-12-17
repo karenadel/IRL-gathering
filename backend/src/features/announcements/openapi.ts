@@ -40,6 +40,7 @@ const transitionOperation = (summary: string, description: string) => ({
 });
 
 const announcementFields = {
+  imageUrl: { type: "string", format: "uri", nullable: true, maxLength: 2048, description: "HTTPS cover URL. Omit on update to preserve the image; null removes it." },
   title: { type: "string", minLength: 1, maxLength: 200 },
   description: { type: "string", minLength: 1, maxLength: 10_000 },
   category: { type: "string", minLength: 1, maxLength: 80 },
@@ -55,6 +56,8 @@ export const announcementOpenApiSchemas = {
   Announcement: {
     type: "object",
     required: [
+      "imageUrl",
+      "saveCount",
       "id",
       "organizationId",
       "title",
@@ -69,6 +72,7 @@ export const announcementOpenApiSchemas = {
     properties: {
       id: { type: "string", readOnly: true },
       organizationId: { type: "string", readOnly: true },
+      saveCount: { type: "integer", minimum: 0, readOnly: true, description: "Current saves by all students." },
       ...announcementFields,
       lifecycleState: {
         type: "string",
@@ -100,6 +104,7 @@ export const announcementOpenApiSchemas = {
   StudentAnnouncement: {
     type: "object",
     required: [
+      "imageUrl",
       "id",
       "organization",
       "title",
@@ -138,6 +143,7 @@ export const announcementOpenApiSchemas = {
   SavedAnnouncement: {
     type: "object",
     required: [
+      "imageUrl",
       "id",
       "organization",
       "title",
@@ -164,6 +170,44 @@ export const announcementOpenApiSchemas = {
 } as const;
 
 export const announcementOpenApiPaths = {
+  "/api/organizer/announcements/statistics": {
+    get: {
+      tags: ["Organizer announcements"],
+      summary: "Statistics across all non-deleted announcements owned by the signed-in organizer",
+      description: "totalSaves counts current saved records, including closed, expired and withdrawn announcements; deleted announcements are excluded. publishedAnnouncements counts only currently live published announcements.",
+      security: [{ cookieAuth: [] }],
+      responses: {
+        "200": { description: "Organizer statistics", ...jsonContent({
+          type: "object", required: ["totalAnnouncements", "totalSaves", "publishedAnnouncements"],
+          properties: {
+            totalAnnouncements: { type: "integer", minimum: 0 },
+            totalSaves: { type: "integer", minimum: 0 },
+            publishedAnnouncements: { type: "integer", minimum: 0 },
+          },
+        }) },
+        "401": organizerErrors["401"], "403": organizerErrors["403"],
+      },
+    },
+  },
+  "/api/organizer/announcements/image": {
+    post: {
+      tags: ["Organizer announcements"],
+      summary: "Upload an announcement cover image",
+      description: "JPEG, PNG or WebP; maximum 5 MB. Upload first, then send the returned imageUrl in announcement create/edit. Does not create an announcement.",
+      security: [{ cookieAuth: [] }],
+      requestBody: { required: true, content: { "multipart/form-data": { schema: {
+        type: "object", required: ["image"], properties: { image: { type: "string", format: "binary" } },
+      } } } },
+      responses: {
+        "201": { description: "Image uploaded", ...jsonContent({ type: "object", required: ["imageUrl"], properties: { imageUrl: { type: "string", format: "uri" } } }) },
+        "400": errorResponse("IMAGE_REQUIRED, INVALID_IMAGE_TYPE, IMAGE_TOO_LARGE or INVALID_IMAGE_UPLOAD"),
+        "401": organizerErrors["401"], "403": organizerErrors["403"],
+        "409": errorResponse("ORGANIZATION_REQUIRED"),
+        "502": errorResponse("IMAGE_UPLOAD_FAILED"),
+        "503": errorResponse("IMAGE_STORAGE_UNAVAILABLE"),
+      },
+    },
+  },
   "/api/organizer/announcements": {
     get: {
       tags: ["Organizer announcements"],
@@ -184,8 +228,9 @@ export const announcementOpenApiPaths = {
           description: "Announcement list",
           ...jsonContent({
             type: "object",
-            required: ["announcements"],
+            required: ["announcements", "totalSaves"],
             properties: {
+              totalSaves: { type: "integer", minimum: 0, description: "Current saves across all owned non-deleted announcements, independent of the state filter." },
               announcements: {
                 type: "array",
                 items: { $ref: "#/components/schemas/Announcement" },

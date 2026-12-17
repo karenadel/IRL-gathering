@@ -217,7 +217,9 @@ function App() {
         </Route>
 
         <Route path="/profile" element={<LiveProfilePage />} />
-        <Route path="/invitations" element={<InvitationsPage />} />
+        <Route element={<AuthLayout />}>
+          <Route path="/invitations" element={<InvitationsPage />} />
+        </Route>
 
         {/* Admin routes */}
         <Route element={<RoleRoute allowedRoles={["administrator"]} />}>
