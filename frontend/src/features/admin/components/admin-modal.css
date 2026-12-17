@@ -887,3 +887,35 @@
     transition: none;
   }
 }
+
+/* Copyable email inside dark detail headers and compact metadata rows. */
+.admin-detail-head__meta > .ws-email {
+  display: inline-flex;
+  margin-top: 4px;
+  color: rgba(251, 247, 239, 0.82);
+  font-size: 13px;
+}
+
+.admin-detail-head__meta > .ws-email .ws-email__icon {
+  color: #ffc0de;
+  opacity: 0.9;
+}
+
+.admin-detail-head__meta > .ws-email .ws-email__text {
+  color: inherit;
+}
+
+.admin-detail-head__meta > .ws-email .ws-copy-button {
+  color: rgba(251, 247, 239, 0.78);
+}
+
+.admin-detail-head__meta > .ws-email .ws-copy-button:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.admin-detail__value .ws-email,
+.admin-preview-fact dd .ws-email,
+.admin-table__secondary .ws-email {
+  font-size: inherit;
+}

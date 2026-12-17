@@ -12,11 +12,15 @@ import {
   type ReportDetail,
   type ReportFilters,
   type ReportPage,
-  type ReportSeverity,
   type ReportStatus,
 } from "../api/reports.api";
 import Notice from "../../admin/components/Notice";
 import { StatusBadge } from "../../admin/components/StatusBadge";
+import {
+  Avatar,
+  EmailCell,
+  SeverityBadge,
+} from "../../admin/components/WorkspaceUI";
 import "../reports.css";
 
 const targetNames = {
@@ -25,11 +29,6 @@ const targetNames = {
   announcement: "Announcement",
 };
 
-const SEVERITY_TONES: Record<ReportSeverity, "success" | "warning" | "danger"> = {
-  low: "success",
-  medium: "warning",
-  high: "danger",
-};
 
 const EMPTY_FILTERS: ReportFilters = {
   targetType: "all",
@@ -267,18 +266,6 @@ export default function ReportQueuePage() {
             ))}
           </div>
           <div className="report-queue__filter-actions">
-            <span
-              className={`report-queue__access ${
-                canDecide ? "report-queue__access--decide" : ""
-              }`}
-              title={
-                canDecide
-                  ? "Decisions and removals are available."
-                  : "Decisions and removals require an approved, email-verified moderator."
-              }
-            >
-              {canDecide ? "Decision access" : "Read-only access"}
-            </span>
             {hasFilters && (
               <button
                 type="button"
@@ -423,9 +410,7 @@ export default function ReportQueuePage() {
                         <span className="report-card__top">
                           <span className="report-card__id">#{report.id}</span>
                           <span className="report-card__badges">
-                            <StatusBadge tone={SEVERITY_TONES[report.severity]}>
-                              {report.severity}
-                            </StatusBadge>
+                            <SeverityBadge severity={report.severity} />
                             <StatusBadge tone={meta.tone}>
                               {meta.label}
                             </StatusBadge>
@@ -436,7 +421,14 @@ export default function ReportQueuePage() {
                           {report.target?.label ?? `#${report.targetId}`}
                         </span>
                         <span className="report-card__meta">
-                          <span>
+                          <Avatar
+                            name={
+                              report.reporter?.fullName ??
+                              `Student #${report.submittedByStudentId}`
+                            }
+                            size="sm"
+                          />
+                          <span className="report-card__reporter">
                             {report.reporter?.fullName ??
                               `Student #${report.submittedByStudentId}`}
                           </span>
@@ -493,16 +485,21 @@ export default function ReportQueuePage() {
             aria-label={`Report ${selected.id} details`}
           >
             <header className="report-detail__hero">
+              <span className="report-detail__hero-avatar" aria-hidden="true">
+                <Avatar
+                  name={selected.target.title}
+                  size="lg"
+                  rounded
+                />
+              </span>
               <div className="report-detail__hero-copy">
                 <span className="report-detail__eyebrow">
                   {targetNames[selected.target.type]} report · #{selected.id}
                 </span>
                 <h3>{selected.target.title}</h3>
               </div>
-              <div className="admin-badge-row">
-                <StatusBadge tone={SEVERITY_TONES[selected.severity]}>
-                  {selected.severity} severity
-                </StatusBadge>
+              <div className="admin-badge-row report-detail__hero-badges">
+                <SeverityBadge severity={selected.severity} />
                 {selectedDecision && (
                   <StatusBadge tone={selectedDecision.tone}>
                     {selectedDecision.label}
@@ -525,7 +522,7 @@ export default function ReportQueuePage() {
                 </div>
                 <div>
                   <dt>Email</dt>
-                  <dd>{selected.reporter.email}</dd>
+                  <dd><EmailCell email={selected.reporter.email} /></dd>
                 </div>
                 <div>
                   <dt>Submitted</dt>
@@ -599,7 +596,7 @@ export default function ReportQueuePage() {
                   </div>
                   <div>
                     <dt>Email</dt>
-                    <dd>{selected.target.user?.email ?? "—"}</dd>
+                    <dd>{selected.target.user?.email ? <EmailCell email={selected.target.user.email} /> : "—"}</dd>
                   </div>
                   <div>
                     <dt>Role</dt>

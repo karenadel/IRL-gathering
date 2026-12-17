@@ -16,6 +16,7 @@ import useAccountSanctions from "../hooks/useAccountSanctions";
 import CollapsibleSection from "./CollapsibleSection";
 import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
+import { EmailCell } from "./WorkspaceUI";
 import Notice from "./Notice";
 import SanctionList from "./SanctionList";
 import { AccountStateBadge, ApprovalBadge, StatusBadge } from "./StatusBadge";
@@ -150,7 +151,7 @@ function ModeratorDetailsModal({
           </span>
           <div className="admin-detail-head__meta">
             <strong>{request.fullName}</strong>
-            <span>{request.email}</span>
+            <EmailCell email={request.email} />
           </div>
           <div className="admin-badge-row">
             <StatusBadge tone="info">Moderator</StatusBadge>

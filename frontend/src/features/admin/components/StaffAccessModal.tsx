@@ -2,6 +2,7 @@ import { getInitials } from "../../../shared/utils/initials";
 import type { AdministratorEntry } from "../types/admin.types";
 import { formatAdminDate } from "../utils/formatAdminDate";
 import Modal from "./Modal";
+import { EmailCell } from "./WorkspaceUI";
 import { AccountStateBadge } from "./StatusBadge";
 
 import "./admin-workflows.css";
@@ -37,7 +38,7 @@ function StaffAccessModal({
         </span>
         <div className="admin-detail-head__meta">
           <strong>{administrator.fullName}</strong>
-          <span>{administrator.email}</span>
+          <EmailCell email={administrator.email} />
         </div>
         <div className="admin-badge-row">
           <AccountStateBadge state={administrator.accountState} />
@@ -50,7 +51,7 @@ function StaffAccessModal({
         <dl className="admin-preview-facts">
           <div className="admin-preview-fact">
             <dt>Email</dt>
-            <dd>{administrator.email}</dd>
+            <dd><EmailCell email={administrator.email} /></dd>
           </div>
           <div className="admin-preview-fact">
             <dt>Account state</dt>

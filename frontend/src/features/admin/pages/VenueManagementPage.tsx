@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { MapPin } from "lucide-react";
-
 import { createAdminVenue, setAdminVenueAvailability } from "../api/admin.api";
 import AdminPageHeader from "../components/AdminPageHeader";
 import CollapsibleSection from "../components/CollapsibleSection";
 import ConfirmDialog from "../components/ConfirmDialog";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
+import { IdentityCell } from "../components/WorkspaceUI";
 import Modal from "../components/Modal";
 import Notice from "../components/Notice";
 import { StatusBadge } from "../components/StatusBadge";
@@ -14,10 +14,8 @@ import type { AdminVenue, CreateVenueInput } from "../types/admin.types";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getInitials } from "../../../shared/utils/initials";
 import { formatAdminDate } from "../utils/formatAdminDate";
-
 import "../components/admin-workflows.css";
 import "./admin-pages.css";
-
 interface VenueFormState {
   name: string;
   generalArea: string;
@@ -194,9 +192,10 @@ function VenueManagementPage() {
       width: "21%",
       minWidth: 160,
       render: (venue) => (
-        <span className="admin-table__primary" title={venue.name}>
-          {venue.name}{!venue.isActive && " · Inactive"}
-        </span>
+        <IdentityCell
+          name={venue.name}
+          secondary={`${venue.generalArea ?? "Area not set"}${!venue.isActive ? " · Inactive" : ""}`}
+        />
       ),
     },
     {
@@ -263,7 +262,7 @@ function VenueManagementPage() {
   ];
 
   return (
-    <section className="admin-page">
+    <section className="admin-page workspace-page">
       <AdminPageHeader
         title={
           <>
@@ -364,7 +363,6 @@ function VenueManagementPage() {
       {selectedVenue && (
         <Modal
           title={selectedVenue.name}
-          description={selectedVenue.generalArea ?? "Venue details"}
           size="lg"
           onClose={() => setSelectedId(null)}
           footer={
@@ -454,7 +452,6 @@ function VenueManagementPage() {
       {createOpen && (
         <Modal
           title="Add venue"
-          description="Create a venue in the shared catalog."
           size="lg"
           onClose={closeCreate}
           footer={

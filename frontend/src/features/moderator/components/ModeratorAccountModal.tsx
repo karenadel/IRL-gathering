@@ -10,6 +10,7 @@ import {
 import ConfirmDialog from "../../admin/components/ConfirmDialog";
 import CollapsibleSection from "../../admin/components/CollapsibleSection";
 import Modal from "../../admin/components/Modal";
+import { EmailCell } from "../../admin/components/WorkspaceUI";
 import Notice from "../../admin/components/Notice";
 import SanctionList from "../../admin/components/SanctionList";
 import {
@@ -156,7 +157,7 @@ function ModeratorAccountModal({
           </span>
           <div className="admin-detail-head__meta">
             <strong>{account.fullName}</strong>
-            <span>{account.email}</span>
+            <EmailCell email={account.email} />
           </div>
           <div className="admin-badge-row">
             <StatusBadge tone="info">{ROLE_LABELS[account.role]}</StatusBadge>
@@ -179,7 +180,7 @@ function ModeratorAccountModal({
 
             <div className="admin-detail">
               <span className="admin-detail__label">Email</span>
-              <span className="admin-detail__value">{account.email}</span>
+              <span className="admin-detail__value"><EmailCell email={account.email} /></span>
             </div>
 
             <div className="admin-detail">

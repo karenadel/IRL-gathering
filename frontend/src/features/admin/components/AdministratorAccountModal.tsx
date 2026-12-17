@@ -10,6 +10,7 @@ import CollapsibleSection from "./CollapsibleSection";
 import DeleteAccountDialog from "./DeleteAccountDialog";
 import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
+import { EmailCell } from "./WorkspaceUI";
 import Notice from "./Notice";
 import { AccountStateBadge, StatusBadge } from "./StatusBadge";
 
@@ -129,7 +130,7 @@ function AdministratorAccountModal({
           </span>
           <div className="admin-detail-head__meta">
             <strong>{administrator.fullName}</strong>
-            <span>{administrator.email}</span>
+            <EmailCell email={administrator.email} />
           </div>
           <div className="admin-badge-row">
             <StatusBadge tone="info">

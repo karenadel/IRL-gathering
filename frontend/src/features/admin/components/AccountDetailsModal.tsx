@@ -29,6 +29,7 @@ import Modal from "./Modal";
 import Notice from "./Notice";
 import SanctionList from "./SanctionList";
 import { AccountStateBadge, ApprovalBadge, StatusBadge } from "./StatusBadge";
+import { EmailCell } from "./WorkspaceUI";
 
 import "./admin-modal.css";
 
@@ -237,7 +238,7 @@ function AccountDetailsModal({
 
           <div className="admin-detail-head__meta">
             <strong>{account.fullName}</strong>
-            <span>{account.email}</span>
+            <EmailCell email={account.email} />
           </div>
           <div className="admin-badge-row">
             <StatusBadge tone="info">{ROLE_LABELS[account.role]}</StatusBadge>
@@ -575,32 +576,6 @@ function AccountDetailsModal({
             </form>
           )}
 
-          {!account.deletedAt && (detail?.accountState ?? account.accountState) === "active" && (
-            <div className="admin-modal-form__actions">
-              <span className="admin-muted">
-                Direct deactivation signs this account out everywhere and blocks
-                sign-in until an administrator reactivates it. Sanctions remain
-                separate from this action.
-              </span>
-              <button
-                type="button"
-                className="admin-button admin-button--danger"
-                disabled={stateBusy}
-                onClick={() => {
-                  setStateError(null);
-                  setDeactivateReason("");
-                  setDeactivateOpen(true);
-                }}
-              >
-                Deactivate account
-              </button>
-            </div>
-          )}
-
-          {stateError && !deactivateOpen && (
-            <Notice tone="error">{stateError}</Notice>
-          )}
-
           {((detail?.accountState ?? account.accountState) === "suspended" ||
             (detail?.accountState ?? account.accountState) === "banned") && !account.deletedAt && (
             <p className="admin-muted">
@@ -647,6 +622,30 @@ function AccountDetailsModal({
             >
               Delete account
             </button>
+            {(detail?.accountState ?? account.accountState) === "active" && (
+              <div className="admin-modal-form__actions">
+                <span className="admin-muted">
+                  Direct deactivation signs this account out everywhere and
+                  blocks sign-in until an administrator reactivates it.
+                  Sanctions remain separate from this action.
+                </span>
+                <button
+                  type="button"
+                  className="admin-button admin-button--danger"
+                  disabled={stateBusy}
+                  onClick={() => {
+                    setStateError(null);
+                    setDeactivateReason("");
+                    setDeactivateOpen(true);
+                  }}
+                >
+                  Deactivate account
+                </button>
+              </div>
+            )}
+            {stateError && !deactivateOpen && (
+              <Notice tone="error">{stateError}</Notice>
+            )}
           </section>
         )}
       </Modal>

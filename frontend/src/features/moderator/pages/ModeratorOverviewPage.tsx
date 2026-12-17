@@ -1,14 +1,16 @@
 import { Link } from "react-router-dom";
-
+import { ShieldCheck, UserCheck, UsersRound } from "lucide-react";
 import SidebarIcon from "../../../shared/components/Sidebar/SidebarIcon";
+import { useAuth } from "../../auth/hooks/useAuth";
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
 import Notice from "../../admin/components/Notice";
+import { getInitials } from "../../../shared/utils/initials";
 import { moderatorPages } from "../config/ModeratorSidebar";
 import useModeratorOverviewStats from "../hooks/useModeratorOverviewStats";
-
 import "../../admin/pages/admin-pages.css";
 
 function ModeratorOverviewPage() {
+  const { user } = useAuth();
   const { stats, isLoading, error, refetch } = useModeratorOverviewStats();
 
   const sections = moderatorPages.filter(
@@ -16,7 +18,7 @@ function ModeratorOverviewPage() {
   );
 
   return (
-    <section className="admin-page">
+    <section className="admin-page workspace-page">
       <AdminPageHeader
         title={
           <>
@@ -25,66 +27,93 @@ function ModeratorOverviewPage() {
         }
       />
 
+      <section className="ws-hero" aria-label="Welcome back">
+        <div className="ws-hero__intro">
+          <span className="ws-hero__avatar" aria-hidden="true">
+            {user?.profilePhotoUrl ? (
+              <img src={user.profilePhotoUrl} alt="" />
+            ) : (
+              getInitials(user?.fullName ?? "Moderator", "MO")
+            )}
+          </span>
+          <div>
+            <h2 className="ws-hero__title">
+              Welcome back, <em>{user?.fullName?.split(" ")[0] ?? "Moderator"}</em>
+            </h2>
+            <p className="ws-hero__meta">
+              <span className="ws-hero__role">Moderator</span>
+            </p>
+          </div>
+        </div>
+
+      </section>
+
       <div
         className="admin-overview__stats"
         aria-label="Moderation statistics"
       >
-        <div className="admin-stat">
-          <div className="admin-stat__top">
-            <span className="admin-stat__label">Accounts in directory</span>
-            <span className="admin-stat__icon" aria-hidden="true">
-              <SidebarIcon name="users" />
+        <article className="ws-kpi ws-kpi--lavender">
+          <div className="ws-kpi__top">
+            <span className="ws-kpi__label">Accounts in directory</span>
+            <span className="ws-kpi__icon" aria-hidden="true">
+              <UsersRound size={19} />
             </span>
           </div>
-          <strong className="admin-stat__value">
+          <strong className="ws-kpi__value">
             {isLoading || !stats ? "—" : stats.totalAccounts}
           </strong>
-          <div className="admin-stat__footer">
-            <Link
-              to="/moderator/sanctions"
-              className="admin-stat__link"
-            >
+          <div className="ws-kpi__footer">
+            <span className="ws-kpi__pill ws-kpi__pill--lavender">
+              Full directory
+            </span>
+            <Link to="/moderator/sanctions" className="ws-kpi__link">
               Review accounts →
             </Link>
           </div>
-        </div>
+        </article>
 
-        <div className="admin-stat admin-stat--danger">
-          <div className="admin-stat__top">
-            <span className="admin-stat__label">Restricted accounts</span>
-            <span className="admin-stat__icon" aria-hidden="true">
-              <SidebarIcon name="profile" />
+        <article className="ws-kpi ws-kpi--rose">
+          <div className="ws-kpi__top">
+            <span className="ws-kpi__label">Restricted accounts</span>
+            <span className="ws-kpi__icon" aria-hidden="true">
+              <ShieldCheck size={19} />
             </span>
           </div>
-          <strong className="admin-stat__value">
+          <strong className="ws-kpi__value">
             {isLoading || !stats ? "—" : stats.restrictedAccounts}
           </strong>
-          <div className="admin-stat__footer">
-            <span className="admin-stat__pill admin-stat__pill--danger">
+          <div className="ws-kpi__footer">
+            <span className="ws-kpi__pill ws-kpi__pill--rose">
               Suspended or banned
             </span>
+            <Link to="/moderator/sanctions" className="ws-kpi__link">
+              View accounts →
+            </Link>
           </div>
-        </div>
+        </article>
 
-        <div className="admin-stat admin-stat--warning">
-          <div className="admin-stat__top">
-            <span className="admin-stat__label">Active sanctions</span>
-            <span className="admin-stat__icon" aria-hidden="true">
-              <SidebarIcon name="reports" />
+        <article className="ws-kpi ws-kpi--amber">
+          <div className="ws-kpi__top">
+            <span className="ws-kpi__label">Active sanctions</span>
+            <span className="ws-kpi__icon" aria-hidden="true">
+              <UserCheck size={19} />
             </span>
           </div>
-          <strong className="admin-stat__value">
+          <strong className="ws-kpi__value">
             {isLoading || !stats ? "—" : stats.activeSanctions}
           </strong>
-          <div className="admin-stat__footer">
+          <div className="ws-kpi__footer">
+            <span className="ws-kpi__pill ws-kpi__pill--amber">
+              Currently in force
+            </span>
             <Link
               to="/moderator/reports?tab=history"
-              className="admin-stat__link"
+              className="ws-kpi__link"
             >
               Review sanctions →
             </Link>
           </div>
-        </div>
+        </article>
       </div>
 
       {error && (
@@ -101,7 +130,10 @@ function ModeratorOverviewPage() {
       )}
 
       <div className="admin-overview__heading">
-        <h2>Moderation sections</h2>
+        <div>
+          <span className="admin-overview__eyebrow">Workspace</span>
+          <h2>Moderation sections</h2>
+        </div>
       </div>
 
       <div className="admin-overview__links">
@@ -116,6 +148,7 @@ function ModeratorOverviewPage() {
             </span>
             <span className="admin-link-card__copy">
               <strong>{page.title}</strong>
+              <span>{page.description}</span>
             </span>
             <span className="admin-link-card__arrow" aria-hidden="true">
               →

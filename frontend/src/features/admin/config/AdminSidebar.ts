@@ -86,7 +86,7 @@ export const adminNavItems: NavItem[] = adminPages.map((page) => ({
   end: page.path !== "/admin/quests",
 }));
 
-export const adminWorkspaceLabel = "ADMIN WORKSPACE";
+export const adminWorkspaceLabel = "Admin Workspace";
 
 const FALLBACK_PAGE: AdminPageConfig = {
   path: "/admin/overview",

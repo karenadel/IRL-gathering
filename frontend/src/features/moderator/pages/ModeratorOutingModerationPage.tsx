@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
 import CollapsibleSection from "../../admin/components/CollapsibleSection";
 import DataTable, {
@@ -8,6 +7,7 @@ import DataTable, {
 import Modal from "../../admin/components/Modal";
 import Notice from "../../admin/components/Notice";
 import { StatusBadge } from "../../admin/components/StatusBadge";
+import { IdentityCell } from "../../admin/components/WorkspaceUI";
 import { formatAdminDate } from "../../admin/utils/formatAdminDate";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getInitials } from "../../../shared/utils/initials";
@@ -22,11 +22,8 @@ import {
   type ModeratorOutingPage,
   type ModeratorOutingStateFilter,
 } from "../api/moderator.api";
-
 import "../../admin/pages/admin-pages.css";
-
 type RemoveTarget = { id: string; title: string } | null;
-
 function ModeratorOutingModerationPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ModeratorOutingStateFilter>("all");
@@ -44,7 +41,6 @@ function ModeratorOutingModerationPage() {
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
   const debouncedSearch = useDebouncedValue(search, 300);
 
   useEffect(() => {
@@ -137,7 +133,10 @@ function ModeratorOutingModerationPage() {
       width: "20%",
       minWidth: 170,
       render: (outing) => (
-        <span className="admin-table__primary">{outing.title}</span>
+        <IdentityCell
+          name={outing.title}
+          secondary={`Host: ${outing.host.fullName}`}
+        />
       ),
     },
     {
@@ -191,7 +190,17 @@ function ModeratorOutingModerationPage() {
       width: "9%",
       nowrap: true,
       render: (outing) => (
-        <StatusBadge tone={outing.removed ? "danger" : "neutral"}>
+        <StatusBadge
+          tone={
+            outing.removed
+              ? "danger"
+              : outing.state === "open"
+                ? "success"
+                : outing.state === "cancelled"
+                  ? "warning"
+                  : "neutral"
+          }
+        >
           {outing.state}
         </StatusBadge>
       ),
@@ -213,18 +222,12 @@ function ModeratorOutingModerationPage() {
   ];
 
   return (
-    <section className="admin-page">
+    <section className="admin-page workspace-page">
       <AdminPageHeader
         title={
           <>
             Outing <em>moderation</em>
           </>
-        }
-        description={
-          <p>
-            Monitor all outings without student audience filters, inspect the
-            host and venue, and remove content with an auditable reason.
-          </p>
         }
       />
 
@@ -347,7 +350,6 @@ function ModeratorOutingModerationPage() {
       {selected && !detailLoading && (
         <Modal
           title={selected.title}
-          description={`${selected.venue.name} · ${selected.interest.name}`}
           onClose={() => setSelected(null)}
           size="lg"
           footer={
@@ -507,7 +509,6 @@ function ModeratorOutingModerationPage() {
       {removeTarget && (
         <Modal
           title={`Remove “${removeTarget.title}”?`}
-          description="The outing is hidden from discovery and new joins are rejected. Its history is kept."
           tone="danger"
           onClose={() => {
             if (!actionBusy) setRemoveTarget(null);

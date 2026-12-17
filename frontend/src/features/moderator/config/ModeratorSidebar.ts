@@ -58,7 +58,7 @@ export const moderatorNavItems: NavItem[] = moderatorPages.map((page) => ({
   icon: page.icon,
 }));
 
-export const moderatorWorkspaceLabel = "MODERATOR WORKSPACE";
+export const moderatorWorkspaceLabel = "Moderator Workspace";
 
 const FALLBACK_PAGE: AdminPageConfig = {
   path: "/moderator/overview",

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
 import CollapsibleSection from "../../admin/components/CollapsibleSection";
 import DataTable, {
@@ -8,6 +7,7 @@ import DataTable, {
 import Modal from "../../admin/components/Modal";
 import Notice from "../../admin/components/Notice";
 import { StatusBadge } from "../../admin/components/StatusBadge";
+import { IdentityCell } from "../../admin/components/WorkspaceUI";
 import { formatAdminDate } from "../../admin/utils/formatAdminDate";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getInitials } from "../../../shared/utils/initials";
@@ -18,9 +18,7 @@ import {
   type ModeratorVenuePage,
   type VenueSourceFilter,
 } from "../api/moderator.api";
-
 import "../../admin/pages/admin-pages.css";
-
 function ModeratorVenueManagementPage() {
   const [search, setSearch] = useState("");
   const [source, setSource] = useState<VenueSourceFilter>("student");
@@ -69,7 +67,10 @@ function ModeratorVenueManagementPage() {
       width: "21%",
       minWidth: 160,
       render: (venue) => (
-        <span className="admin-table__primary">{venue.name}</span>
+        <IdentityCell
+          name={venue.name}
+          secondary={venue.generalArea ?? undefined}
+        />
       ),
     },
     {
@@ -138,18 +139,12 @@ function ModeratorVenueManagementPage() {
   ];
 
   return (
-    <section className="admin-page">
+    <section className="admin-page workspace-page">
       <AdminPageHeader
         title={
           <>
             Venue <em>management</em>
           </>
-        }
-        description={
-          <p>
-            Read-only venue catalog for moderators. Filter to student-suggested
-            venues to inspect what was added during outing creation.
-          </p>
         }
       />
 
@@ -242,7 +237,6 @@ function ModeratorVenueManagementPage() {
       {selected && (
         <Modal
           title={selected.name}
-          description={selected.generalArea ?? "Venue details"}
           size="lg"
           onClose={() => setSelected(null)}
           footer={

@@ -11,7 +11,7 @@ function AdminComingSoonPage() {
   const page = getAdminPageMeta(location.pathname);
 
   return (
-    <section className="admin-page">
+    <section className="admin-page workspace-page">
       <AdminPageHeader title={page.title} />
 
       <div className="admin-coming-soon">
