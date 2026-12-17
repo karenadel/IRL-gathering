@@ -786,7 +786,11 @@ function StudentQuestsPage() {
                           )}
                         </div>
                         <span className="podium-card__avatar" aria-hidden="true">
-                          {getInitials(row.student.fullName, "ST")}
+                          {row.student.profilePhotoUrl ? (
+                            <img src={row.student.profilePhotoUrl} alt="" />
+                          ) : (
+                            getInitials(row.student.fullName, "ST")
+                          )}
                         </span>
                         <Link
                           to={`/student/profiles/${row.student.id}`}
@@ -826,7 +830,11 @@ function StudentQuestsPage() {
                             className="lb-row__avatar"
                             aria-hidden="true"
                           >
-                            {getInitials(row.student.fullName, "ST")}
+                            {row.student.profilePhotoUrl ? (
+                              <img src={row.student.profilePhotoUrl} alt="" />
+                            ) : (
+                              getInitials(row.student.fullName, "ST")
+                            )}
                           </span>
                           <div className="lb-row__student">
                             <Link
@@ -857,7 +865,11 @@ function StudentQuestsPage() {
                   <div className="lb-me">
                     <span className="lb-row__rank">#{myRank.rank}</span>
                     <span className="lb-row__avatar" aria-hidden="true">
-                      {getInitials(myRank.student.fullName, "ME")}
+                      {myRank.student.profilePhotoUrl ? (
+                        <img src={myRank.student.profilePhotoUrl} alt="" />
+                      ) : (
+                        getInitials(myRank.student.fullName, "ME")
+                      )}
                     </span>
                     <div className="lb-row__student">
                       <strong>Your spot</strong>

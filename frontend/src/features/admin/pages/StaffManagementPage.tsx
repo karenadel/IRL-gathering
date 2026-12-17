@@ -749,7 +749,11 @@ function StaffManagementPage() {
         <div className="admin-staff-admin">
           <div className="admin-staff-admin__current">
             <span className="admin-staff-admin__avatar" aria-hidden="true">
-              {user?.fullName?.charAt(0).toUpperCase() ?? "A"}
+              {user?.profilePhotoUrl ? (
+                <img src={user.profilePhotoUrl} alt="" />
+              ) : (
+                (user?.fullName?.charAt(0).toUpperCase() ?? "A")
+              )}
             </span>
 
             <div>

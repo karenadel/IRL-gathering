@@ -111,6 +111,7 @@ function StudentPublicProfilePage() {
               <section className="student-profile-banner">
                 <ProfileAvatar
                   name={profile.fullName}
+                  imageUrl={profile.profilePhotoUrl}
                   className="student-profile-avatar-lg"
                 />
                 <div className="student-profile-banner__copy">

@@ -399,6 +399,7 @@
   place-items: center;
   width: 50px;
   height: 50px;
+  overflow: hidden;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #ffd6e8 0%, var(--pink-300) 70%, var(--berry-500) 140%);
   color: var(--plum-700);
@@ -406,6 +407,12 @@
   box-shadow:
     0 0 0 3px rgba(255, 255, 255, 0.9),
     0 4px 12px rgba(124, 14, 68, 0.16);
+}
+
+.admin-staff-admin__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .admin-staff-admin__current > div {

@@ -226,7 +226,7 @@ export const questOpenApiPaths = {
         "200": { description: "Leaderboard", content: { "application/json": { schema: { type: "object", properties: {
           leaderboard: { type: "array", items: { type: "object", properties: {
             rank: { type: "integer" },
-            student: { type: "object", properties: { id: { type: "string" }, fullName: { type: "string" } } },
+            student: { type: "object", properties: { id: { type: "string" }, fullName: { type: "string" }, profilePhotoUrl: { type: "string", format: "uri", nullable: true } } },
             points: { type: "integer" },
             badges: { type: "integer" },
             ...levelFields,

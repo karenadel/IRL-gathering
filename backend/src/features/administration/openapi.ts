@@ -57,6 +57,7 @@ export const administrationOpenApiPaths = {
                   properties: {
                     id: { type: "string" },
                     fullName: { type: "string" },
+                    profilePhotoUrl: { type: "string", format: "uri", nullable: true },
                     email: { type: "string" },
                      accountState: { type: "string" },
                      deletedAt: { type: "string", format: "date-time", nullable: true },
@@ -106,6 +107,7 @@ export const administrationOpenApiPaths = {
                 properties: {
                   id: { type: "string" },
                   fullName: { type: "string" },
+                  profilePhotoUrl: { type: "string", format: "uri", nullable: true },
                   email: { type: "string" },
                   contact: { type: "string" },
                   gender: { type: "string" },
@@ -244,6 +246,7 @@ export const administrationOpenApiPaths = {
                   properties: {
                     userId: { type: "string" },
                     fullName: { type: "string" },
+                    profilePhotoUrl: { type: "string", format: "uri", nullable: true },
                     email: { type: "string" },
                     accountState: { type: "string" },
                     deactivationReason: { type: "string", nullable: true },

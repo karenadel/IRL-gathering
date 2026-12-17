@@ -78,6 +78,7 @@ export interface OutingSummary {
   host: {
     id: string;
     name: string;
+    profilePhotoUrl?: string | null;
   };
   interest: {
     id: string;
@@ -205,6 +206,7 @@ export interface OutingDetailResponse extends DiscoverOutingItem {
   participants: Array<{
     id: string | null;
     fullName: string;
+    profilePhotoUrl?: string | null;
   }>;
   venue: {
     id: string;
@@ -246,6 +248,7 @@ export interface UpdateOutingPayload {
 export interface ParticipationRequestItem {
   studentId: string | null;
   fullName: string;
+  profilePhotoUrl?: string | null;
   academicYear: number | null;
   gender: string | null;
   requestedAt: string;
@@ -278,6 +281,7 @@ export interface SavedOutingsResponse {
 export interface PublicStudentProfile {
   id: string;
   fullName: string;
+  profilePhotoUrl?: string | null;
   academicYear: number;
   hostedOutingsCount: number;
   interests: Array<{
