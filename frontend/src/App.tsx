@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import AuthPage from "./features/auth/pages/AuthPage";
@@ -6,9 +7,9 @@ import { useAuth } from "./features/auth/hooks/useAuth";
 import { nextAuthStep } from "./features/auth/utils/nextAuthStep";
 import { accountRestrictionInfo } from "./features/auth/utils/accountRestriction";
 import RestrictedAccountPage from "./features/auth/pages/RestrictedAccountPage";
-import StudentQuestsPage from "./features/quests/pages/StudentQuestsPage";
-import InvitationRedirect from "./features/invitations/InvitationRedirect";
-import StaffSignupPage from "./features/auth/pages/StaffSignupPage";
+const StudentQuestsPage = lazy(() => import("./features/quests/pages/StudentQuestsPage"));
+const InvitationRedirect = lazy(() => import("./features/invitations/InvitationRedirect"));
+const StaffSignupPage = lazy(() => import("./features/auth/pages/StaffSignupPage"));
 import { LoadingState } from "./shared/components/PageState";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RoleRoute from "./features/auth/components/RoleRoute";
@@ -16,52 +17,52 @@ import VerifyEmailRoute from "./features/auth/components/VerifyEmailRoute";
 import GuestRoute from "./features/auth/components/GuestRoute";
 
 import OnboardingRoute from "./features/onboarding/components/OnboardingRoute";
-import InterestsOnboardingPage from "./features/onboarding/pages/InterestsOnboardingPage";
-import OrganizationSetupPage from "./features/onboarding/pages/OrganizationSetupPage";
-import AwaitingApprovalPage from "./features/onboarding/pages/AwaitingApprovalPage";
-import LiveProfilePage from "./features/profile/pages/LiveProfilePage";
-import ProfilePreviewPage from "./features/profile/pages/ProfilePreviewPage";
-import ModeratorRejectedPage from "./features/onboarding/pages/ModeratorRejectedPage";
+const InterestsOnboardingPage = lazy(() => import("./features/onboarding/pages/InterestsOnboardingPage"));
+const OrganizationSetupPage = lazy(() => import("./features/onboarding/pages/OrganizationSetupPage"));
+const AwaitingApprovalPage = lazy(() => import("./features/onboarding/pages/AwaitingApprovalPage"));
+const LiveProfilePage = lazy(() => import("./features/profile/pages/LiveProfilePage"));
+const ProfilePreviewPage = lazy(() => import("./features/profile/pages/ProfilePreviewPage"));
+const ModeratorRejectedPage = lazy(() => import("./features/onboarding/pages/ModeratorRejectedPage"));
 
-import ChangePasswordPage from "./features/auth/pages/ChangePasswordPage";
-import PasswordResetPage from "./features/auth/pages/PasswordResetPage";
+const ChangePasswordPage = lazy(() => import("./features/auth/pages/ChangePasswordPage"));
+const PasswordResetPage = lazy(() => import("./features/auth/pages/PasswordResetPage"));
 
-import OrganizerLayout from "./features/organizer/layouts/OrganizerLayout";
-import MyAnnouncementsPage from "./features/organizer/pages/MyAnnouncementsPage";
-import AddAnnouncementPage from "./features/organizer/pages/AddAnnouncementPage";
-import EditAnnouncementPage from "./features/organizer/pages/EditAnnouncementPage";
-import OrganizationProfilePage from "./features/organizer/pages/OrganizationProfilePage";
-import AdminLayout from "./features/admin/layouts/AdminLayout";
-import AdminOverviewPage from "./features/admin/pages/AdminOverviewPage";
-import AccountManagementPage from "./features/admin/pages/AccountManagementPage";
-import StaffManagementPage from "./features/admin/pages/StaffManagementPage";
-import ReportsModerationPage from "./features/admin/pages/ReportsModerationPage";
-import InterestManagementPage from "./features/admin/pages/InterestManagementPage";
-import VenueManagementPage from "./features/admin/pages/VenueManagementPage";
-import QuestsBadgesPage from "./features/admin/pages/QuestsBadgesPage";
-import StatisticsPage from "./features/admin/pages/StatisticsPage";
+const OrganizerLayout = lazy(() => import("./features/organizer/layouts/OrganizerLayout"));
+const MyAnnouncementsPage = lazy(() => import("./features/organizer/pages/MyAnnouncementsPage"));
+const AddAnnouncementPage = lazy(() => import("./features/organizer/pages/AddAnnouncementPage"));
+const EditAnnouncementPage = lazy(() => import("./features/organizer/pages/EditAnnouncementPage"));
+const OrganizationProfilePage = lazy(() => import("./features/organizer/pages/OrganizationProfilePage"));
+const AdminLayout = lazy(() => import("./features/admin/layouts/AdminLayout"));
+const AdminOverviewPage = lazy(() => import("./features/admin/pages/AdminOverviewPage"));
+const AccountManagementPage = lazy(() => import("./features/admin/pages/AccountManagementPage"));
+const StaffManagementPage = lazy(() => import("./features/admin/pages/StaffManagementPage"));
+const ReportsModerationPage = lazy(() => import("./features/admin/pages/ReportsModerationPage"));
+const InterestManagementPage = lazy(() => import("./features/admin/pages/InterestManagementPage"));
+const VenueManagementPage = lazy(() => import("./features/admin/pages/VenueManagementPage"));
+const QuestsBadgesPage = lazy(() => import("./features/admin/pages/QuestsBadgesPage"));
+const StatisticsPage = lazy(() => import("./features/admin/pages/StatisticsPage"));
 
-import ModeratorLayout from "./features/moderator/layouts/ModeratorLayout";
-import ModeratorOverviewPage from "./features/moderator/pages/ModeratorOverviewPage";
-import ModeratorVenueManagementPage from "./features/moderator/pages/ModeratorVenueManagementPage";
-import ModeratorAnnouncementReviewPage from "./features/moderator/pages/ModeratorAnnouncementReviewPage";
-import ModeratorOutingModerationPage from "./features/moderator/pages/ModeratorOutingModerationPage";
-import ModeratorReportsModerationPage from "./features/moderator/pages/ModeratorReportsModerationPage";
-import ModeratorAccountSanctionsPage from "./features/moderator/pages/ModeratorAccountSanctionsPage";
+const ModeratorLayout = lazy(() => import("./features/moderator/layouts/ModeratorLayout"));
+const ModeratorOverviewPage = lazy(() => import("./features/moderator/pages/ModeratorOverviewPage"));
+const ModeratorVenueManagementPage = lazy(() => import("./features/moderator/pages/ModeratorVenueManagementPage"));
+const ModeratorAnnouncementReviewPage = lazy(() => import("./features/moderator/pages/ModeratorAnnouncementReviewPage"));
+const ModeratorOutingModerationPage = lazy(() => import("./features/moderator/pages/ModeratorOutingModerationPage"));
+const ModeratorReportsModerationPage = lazy(() => import("./features/moderator/pages/ModeratorReportsModerationPage"));
+const ModeratorAccountSanctionsPage = lazy(() => import("./features/moderator/pages/ModeratorAccountSanctionsPage"));
 
-import StudentHomePage from "./features/student-home/pages/StudentHomePage";
-import CreateOutingPage from "./features/outings/pages/CreateOutingPage";
-import DiscoverOutingsPage from "./features/outings/pages/DiscoverOutingsPage";
-import OutingDetailsPage from "./features/outings/pages/OutingDetailsPage";
-import ManageOutingPage from "./features/outings/pages/ManageOutingPage";
-import EditOutingPage from "./features/outings/pages/EditOutingPage";
-import MyOutingsPage from "./features/outings/pages/MyOutingsPage";
-import SavedOutingsPage from "./features/outings/pages/SavedOutingsPage";
-import StudentPublicProfilePage from "./features/outings/pages/StudentPublicProfilePage";
-import AnnouncementsPage from "./features/announcements/pages/AnnouncementsPage";
-import MemoriesPage from "./features/memories/pages/MemoriesPage";
+const StudentHomePage = lazy(() => import("./features/student-home/pages/StudentHomePage"));
+const CreateOutingPage = lazy(() => import("./features/outings/pages/CreateOutingPage"));
+const DiscoverOutingsPage = lazy(() => import("./features/outings/pages/DiscoverOutingsPage"));
+const OutingDetailsPage = lazy(() => import("./features/outings/pages/OutingDetailsPage"));
+const ManageOutingPage = lazy(() => import("./features/outings/pages/ManageOutingPage"));
+const EditOutingPage = lazy(() => import("./features/outings/pages/EditOutingPage"));
+const MyOutingsPage = lazy(() => import("./features/outings/pages/MyOutingsPage"));
+const SavedOutingsPage = lazy(() => import("./features/outings/pages/SavedOutingsPage"));
+const StudentPublicProfilePage = lazy(() => import("./features/outings/pages/StudentPublicProfilePage"));
+const AnnouncementsPage = lazy(() => import("./features/announcements/pages/AnnouncementsPage"));
+const MemoriesPage = lazy(() => import("./features/memories/pages/MemoriesPage"));
 
-import LandingPage from "./features/landing/pages/LandingPage";
+const LandingPage = lazy(() => import("./features/landing/pages/LandingPage"));
 /**
  * "/" resolves to the signed-in user's home. Onboarding and approval steps win
  * first so a user can never jump over them; signed-out visitors keep the public
@@ -104,6 +105,7 @@ function App() {
   }
 
   return (
+    <Suspense fallback={<LoadingState fullPage message="Loading…" />}>
     <Routes>
       <Route path="/" element={<RoleHome />} />
 
@@ -267,6 +269,7 @@ function App() {
         </Route>
       </Route>
     </Routes>
+    </Suspense>
   );
 }
 
