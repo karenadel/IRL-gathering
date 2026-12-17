@@ -33,6 +33,7 @@ const outingDetailsSelect = {
         select: {
           userId: true,
           fullName: true,
+          profilePhotoUrl: true,
         },
       },
     },
@@ -68,6 +69,7 @@ const outingDetailsSelect = {
               userId: true,
               fullName: true,
               deletedAt: true,
+              profilePhotoUrl: true,
             },
           },
         },
@@ -122,10 +124,16 @@ function outingDetailsDto(
     host: {
       id: String(outing.host.user.userId),
       name: outing.host.user.fullName,
+      ...(outing.host.user.profilePhotoUrl
+        ? { profilePhotoUrl: outing.host.user.profilePhotoUrl }
+        : {}),
     },
     participants: outing.participations.map((participation) => ({
       id: participation.student.user.deletedAt ? null : String(participation.student.user.userId),
       fullName: participation.student.user.deletedAt ? "Deleted account" : participation.student.user.fullName,
+      ...(!participation.student.user.deletedAt && participation.student.user.profilePhotoUrl
+        ? { profilePhotoUrl: participation.student.user.profilePhotoUrl }
+        : {}),
     })),
     interest: {
       id: String(outing.interest.interestId),

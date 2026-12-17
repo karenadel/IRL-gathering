@@ -29,7 +29,11 @@ function StaffAccessModal({
     >
       <div className="admin-detail-head">
         <span className="admin-detail-head__avatar" aria-hidden="true">
-          {getInitials(administrator.fullName)}
+          {administrator.profilePhotoUrl ? (
+            <img src={administrator.profilePhotoUrl} alt="" />
+          ) : (
+            getInitials(administrator.fullName)
+          )}
         </span>
         <div className="admin-detail-head__meta">
           <strong>{administrator.fullName}</strong>

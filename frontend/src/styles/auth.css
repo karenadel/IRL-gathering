@@ -84,9 +84,8 @@ select.auth-input{appearance:none;-webkit-appearance:none;
 select.auth-input option{color:#251521}
 .auth-input[aria-invalid="true"]{border-color:var(--auth-danger)}
 .auth-error{margin:6px 0 0;font-size:13px;color:var(--auth-danger)}
-.auth-alert{margin:0 0 16px;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,179,200,.5);
-  background:rgba(37,21,33,.3);color:var(--auth-danger);font-size:14px}
-.auth-alert--ok{border-color:rgba(240,180,204,.5);color:var(--auth-cream)}
+.auth-alert{margin:0 0 16px;color:var(--auth-danger);font-size:14px}
+.auth-alert--ok{color:var(--auth-cream)}
 .auth-pw{position:relative}.auth-pw .auth-input{padding-right:46px}
 .auth-pw .auth-input::-ms-reveal,.auth-pw .auth-input::-ms-clear{display:none}
 .auth-eye{all:unset;position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;

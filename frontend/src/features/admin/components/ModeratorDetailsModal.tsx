@@ -139,7 +139,14 @@ function ModeratorDetailsModal({
       >
         <div className="admin-detail-head">
           <span className="admin-detail-head__avatar" aria-hidden="true">
-            {getInitials(request.fullName)}
+            {request.profilePhotoUrl || detail?.profilePhotoUrl ? (
+              <img
+                src={request.profilePhotoUrl ?? detail?.profilePhotoUrl ?? ""}
+                alt=""
+              />
+            ) : (
+              getInitials(request.fullName)
+            )}
           </span>
           <div className="admin-detail-head__meta">
             <strong>{request.fullName}</strong>

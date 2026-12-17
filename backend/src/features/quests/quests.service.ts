@@ -583,15 +583,23 @@ export async function questLeaderboard(auth: AuthContext) {
         in: [...rows.map((row) => row.studentId), auth.user.userId],
       },
     },
-    select: { userId: true, fullName: true },
+    select: { userId: true, fullName: true, profilePhotoUrl: true },
   });
-  const names = new Map(users.map((user) => [user.userId, user.fullName]));
+  const byId = new Map(users.map((user) => [user.userId, user]));
+  const studentSummary = (studentId: number) => {
+    const user = byId.get(studentId);
+    return {
+      id: String(studentId),
+      fullName: user?.fullName ?? "Student",
+      ...(user?.profilePhotoUrl ? { profilePhotoUrl: user.profilePhotoUrl } : {}),
+    };
+  };
 
   const me = meRows[0];
   return {
     leaderboard: rows.map((row) => ({
       rank: row.rank,
-      student: { id: String(row.studentId), fullName: names.get(row.studentId) ?? "Student" },
+      student: studentSummary(row.studentId),
       points: row.points,
       badges: row.badges,
       ...levelForPoints(row.points),
@@ -601,7 +609,7 @@ export async function questLeaderboard(auth: AuthContext) {
           rank: me.rank,
           points: me.points,
           badges: me.badges,
-          student: { id: String(me.studentId), fullName: names.get(me.studentId) ?? "Student" },
+          student: studentSummary(me.studentId),
           ...levelForPoints(me.points),
         }
       : null,

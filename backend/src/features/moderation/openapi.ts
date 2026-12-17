@@ -512,6 +512,7 @@ export const moderationOpenApiPaths = {
                   properties: {
                     id: { type: "string" },
                     fullName: { type: "string" },
+                    profilePhotoUrl: { type: "string", format: "uri", nullable: true },
                     email: { type: "string" },
                     role: { type: "string", enum: ["student", "organizer", "moderator"] },
                     accountState: { type: "string" },
