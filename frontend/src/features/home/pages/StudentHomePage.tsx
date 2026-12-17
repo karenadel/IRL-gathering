@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useInvitations } from "../../invitations/invitation-context";
 
 import { useAuth } from "../../auth/hooks/useAuth";
 import OnboardingLayout from "../../onboarding/components/OnboardingLayout";
@@ -11,6 +12,7 @@ import "../../auth/components/AuthForm.css";
  * exist instead of inventing activity data.
  */
 function StudentHomePage() {
+  const openInvitations = useInvitations();
   const { user } = useAuth();
   const firstName =
     user?.fullName?.trim().split(/\s+/)[0] ?? "there";
@@ -32,9 +34,9 @@ function StudentHomePage() {
       </p>
 
       <p className="form-footer">
-        <Link to="/invitations" className="link">
+        <button type="button" onClick={openInvitations} className="link">
           Review staff invitations
-        </Link>
+        </button>
       </p>
 
       <p className="form-footer">

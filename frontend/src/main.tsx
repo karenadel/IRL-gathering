@@ -5,6 +5,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { AuthProvider } from "./features/auth/context/AuthContext";
 import NotificationsProvider from "./features/notifications/NotificationsProvider";
+import InvitationsProvider from "./features/invitations/InvitationsProvider";
 
 import "./styles/variables.css";
 import "./index.css";
@@ -15,7 +16,7 @@ ReactDOM.createRoot(
   <React.StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <NotificationsProvider><App /></NotificationsProvider>
+        <NotificationsProvider><InvitationsProvider><App /></InvitationsProvider></NotificationsProvider>
       </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>
