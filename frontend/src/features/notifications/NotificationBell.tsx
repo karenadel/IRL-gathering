@@ -2,9 +2,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Award, Bell, CheckCheck, ChevronRight, Mail, Trophy, X } from "lucide-react";
 import { useNotifications } from "./notification-context";
+import { useInvitations } from "../invitations/invitation-context";
 import "./notifications.css";
 
 export default function NotificationBell() {
+  const openInvitations = useInvitations();
   const { items, unread, loading, error, refresh, markRead } = useNotifications();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -27,7 +29,7 @@ export default function NotificationBell() {
       <div className="notification-list" aria-busy={loading}>
         {loading && items.length === 0 ? <p className="notification-empty" role="status">Loading updates…</p> : items.length === 0 ? <div className="notification-empty"><Bell size={28}/><strong>{error ? "Updates unavailable" : "No new updates"}</strong></div> : items.map(item => {
           const Icon = item.kind === "invitation" ? Mail : item.kind === "badge" ? Award : Trophy;
-          return <Link className={`notification-item ${unread.has(item.id) ? "is-unread" : ""}`} key={item.id} to={item.href} onClick={() => { markRead([item.id]); setOpen(false); }}><span className={`notification-item-icon notification-item-icon--${item.kind}`}><Icon size={19}/></span><span className="notification-item-copy"><strong>{item.title}</strong><span>{item.detail}</span>{item.date && <time dateTime={item.date}>{new Date(item.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</time>}</span><ChevronRight size={15}/></Link>;
+          return <Link className={`notification-item ${unread.has(item.id) ? "is-unread" : ""}`} key={item.id} to={item.href} onClick={(event) => { markRead([item.id]); setOpen(false); if (item.kind === "invitation") { event.preventDefault(); trigger.current?.focus(); openInvitations(); } }}><span className={`notification-item-icon notification-item-icon--${item.kind}`}><Icon size={19}/></span><span className="notification-item-copy"><strong>{item.title}</strong><span>{item.detail}</span>{item.date && <time dateTime={item.date}>{new Date(item.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</time>}</span><ChevronRight size={15}/></Link>;
         })}
       </div>
     </section>}

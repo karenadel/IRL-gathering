@@ -7,7 +7,7 @@ import { nextAuthStep } from "./features/auth/utils/nextAuthStep";
 import { accountRestrictionInfo } from "./features/auth/utils/accountRestriction";
 import RestrictedAccountPage from "./features/auth/pages/RestrictedAccountPage";
 import StudentQuestsPage from "./features/quests/pages/StudentQuestsPage";
-import InvitationsPage from "./features/invitations/pages/InvitationsPage";
+import InvitationRedirect from "./features/invitations/InvitationRedirect";
 import StaffSignupPage from "./features/auth/pages/StaffSignupPage";
 import { LoadingState } from "./shared/components/PageState";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
@@ -217,9 +217,7 @@ function App() {
         </Route>
 
         <Route path="/profile" element={<LiveProfilePage />} />
-        <Route element={<AuthLayout />}>
-          <Route path="/invitations" element={<InvitationsPage />} />
-        </Route>
+        <Route path="/invitations" element={<InvitationRedirect />} />
 
         {/* Admin routes */}
         <Route element={<RoleRoute allowedRoles={["administrator"]} />}>
