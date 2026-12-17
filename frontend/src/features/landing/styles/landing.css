@@ -2348,14 +2348,16 @@
 }
 
 .landing-hero--refined .landing-real-hand {
-    animation: landingLeftHandCycle var(--landing-hand-cycle) cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    animation: landingLeftHandCycle var(--landing-hand-cycle) ease-in-out infinite;
     /* The source image ends midway along the forearm; feather that edge. */
     -webkit-mask-image: linear-gradient(to right, transparent 0%, black 25%);
     mask-image: linear-gradient(to right, transparent 0%, black 25%);
 }
 
 .landing-hero--refined .landing-virtual-hand {
-    animation: landingVirtualHandCycle var(--landing-hand-cycle) cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    animation:
+        landingRightHandMotion var(--landing-hand-cycle) ease-in-out infinite,
+        landingHologramFade var(--landing-hand-cycle) linear infinite;
 }
 
 .landing-hero--refined .landing-virtual-effect {
@@ -2367,42 +2369,40 @@
 }
 
 .landing-hero--refined .landing-transformed-hand {
-    animation: landingRealHandCycle var(--landing-hand-cycle) cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    animation:
+        landingRightHandMotion var(--landing-hand-cycle) ease-in-out infinite,
+        landingRealHandReveal var(--landing-hand-cycle) linear infinite;
 }
 
 /* Hold the fingertips together from 48% to 74% (~2.3 seconds). */
 @keyframes landingLeftHandCycle {
     0% { transform: translate3d(-12%, 8%, 0) scale(0.94); }
-    20% { transform: translate3d(-9%, 6%, 0) scale(0.96); }
-    40% { transform: translate3d(-2.1%, 1.4%, 0) scale(0.993); }
-    48%, 74% { transform: translate3d(0, 0, 0) scale(1); }
-    82% { transform: translate3d(-2.5%, 1.7%, 0) scale(0.989); }
-    90% { transform: translate3d(-6.5%, 4.4%, 0) scale(0.97); }
+    /* The right-hand images now share a path, so align contact on the left. */
+    48%, 74% { transform: translate3d(2.5%, -1.6%, 0) scale(1); }
     100% { transform: translate3d(-12%, 8%, 0) scale(0.94); }
 }
 
-/* Both right-hand layers share the same retreat: the real hand withdraws
-   first, with the hologram returning only at the very end of the loop. */
-@keyframes landingVirtualHandCycle {
-    0% { transform: translate3d(12%, -8%, 0) scale(0.94); opacity: 1; }
-    20% { transform: translate3d(9%, -6%, 0) scale(0.96); opacity: 1; }
-    40% { transform: translate3d(2.1%, -1.4%, 0) scale(0.993); opacity: 1; }
-    48% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
-    60%, 74% { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
-    82% { transform: translate3d(2.5%, -1.7%, 0) scale(0.989); opacity: 0; }
-    90% { transform: translate3d(6.5%, -4.4%, 0) scale(0.97); opacity: 0; }
-    96% { transform: translate3d(11%, -7.4%, 0) scale(0.946); opacity: 0; }
-    100% { transform: translate3d(12%, -8%, 0) scale(0.94); opacity: 1; }
+/* Both images move together; only their opacity changes during the morph. */
+@keyframes landingRightHandMotion {
+    0% { transform: translate3d(12%, -8%, 0) scale(0.94); }
+    48%, 74% { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(12%, -8%, 0) scale(0.94); }
 }
 
-@keyframes landingRealHandCycle {
-    /* The real-hand image has a slightly different fingertip position. */
-    0%, 48% { transform: translate3d(-2.5%, 1.6%, 0) scale(1); opacity: 0; }
-    60%, 74% { transform: translate3d(-2.5%, 1.6%, 0) scale(1); opacity: 1; }
-    82% { transform: translate3d(1%, -0.8%, 0) scale(0.989); opacity: 1; }
-    90% { transform: translate3d(5.8%, -4%, 0) scale(0.97); opacity: 1; }
-    96% { transform: translate3d(11%, -7.4%, 0) scale(0.946); opacity: 1; }
-    100% { transform: translate3d(12%, -8%, 0) scale(0.94); opacity: 0; }
+@keyframes landingHologramFade {
+    0%, 44% { opacity: 1; }
+    52% { opacity: 0.85; }
+    60% { opacity: 0.35; }
+    68%, 92% { opacity: 0; }
+    100% { opacity: 1; }
+}
+
+@keyframes landingRealHandReveal {
+    0%, 44% { opacity: 0; }
+    52% { opacity: 0.15; }
+    60% { opacity: 0.65; }
+    68%, 92% { opacity: 1; }
+    100% { opacity: 0; }
 }
 
 .landing-hero--refined .landing-magic-sparks {
