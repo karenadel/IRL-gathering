@@ -524,6 +524,7 @@ function ManageOutingPage() {
                           <div className="manage-person-info">
                             <ProfileAvatar
                               name={req.fullName}
+                              imageUrl={req.profilePhotoUrl}
                               className="manage-person-avatar"
                             />
                             <div className="manage-person-meta">
@@ -621,6 +622,7 @@ function ManageOutingPage() {
                           <div className="manage-person-info">
                             <ProfileAvatar
                               name={participant.fullName}
+                              imageUrl={participant.profilePhotoUrl}
                               className="manage-person-avatar"
                             />
                             <div className="manage-person-meta">

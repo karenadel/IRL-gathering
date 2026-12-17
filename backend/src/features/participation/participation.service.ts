@@ -342,6 +342,7 @@ export async function getParticipationRequests(
               gender: true,
               contact: true,
               deletedAt: true,
+              profilePhotoUrl: true,
             },
           },
         },
@@ -353,6 +354,9 @@ export async function getParticipationRequests(
     requests: requests.map((request) => ({
       studentId: request.student.user.deletedAt ? null : String(request.studentId),
       fullName: request.student.user.deletedAt ? "Deleted account" : request.student.user.fullName,
+      ...(!request.student.user.deletedAt && request.student.user.profilePhotoUrl
+        ? { profilePhotoUrl: request.student.user.profilePhotoUrl }
+        : {}),
       academicYear: request.student.user.deletedAt ? null : request.student.academicYear,
       gender: request.student.user.deletedAt ? null : request.student.user.gender,
       requestedAt: request.requestedAt,

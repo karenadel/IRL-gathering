@@ -21,6 +21,7 @@ export type ModeratorStatusFilter = ModeratorApprovalStatus | "all";
 export interface AccountDirectoryEntry {
   id: string;
   fullName: string;
+  profilePhotoUrl?: string | null;
   email: string;
   role: DirectoryRole;
   accountState: AccountState;
@@ -36,6 +37,7 @@ export interface AccountDirectoryEntry {
 export interface AccountDetail {
   id: string;
   fullName: string;
+  profilePhotoUrl?: string | null;
   email: string;
   deletedAt: string | null;
   contact: string;
@@ -74,6 +76,7 @@ export interface AccountDetail {
 export interface AdministratorEntry {
   id: string;
   fullName: string;
+  profilePhotoUrl?: string | null;
   email: string;
   accountState: AccountState;
   deletedAt: string | null;
@@ -185,6 +188,7 @@ export interface AccountSanction {
 export interface ModeratorRequest {
   userId: string;
   fullName: string;
+  profilePhotoUrl?: string | null;
   email: string;
   accountState: AccountState;
   status: ModeratorApprovalStatus;

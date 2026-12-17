@@ -51,6 +51,7 @@ export async function getPublicStudentProfile(
       user: {
         select: {
           fullName: true,
+          profilePhotoUrl: true,
         },
       },
       selectedInterests: {
@@ -86,6 +87,7 @@ export async function getPublicStudentProfile(
   return {
     id: String(student.userId),
     fullName: student.user.fullName,
+    ...(student.user.profilePhotoUrl ? { profilePhotoUrl: student.user.profilePhotoUrl } : {}),
     academicYear: student.academicYear,
     hostedOutingsCount: student._count.hostedOutings,
     interests: student.selectedInterests.map((selection) => ({

@@ -156,6 +156,7 @@ accountRestrictionsRouter.get(
       users: users.map((user) => ({
         id: String(user.userId),
         fullName: user.fullName,
+        ...(user.profilePhotoUrl ? { profilePhotoUrl: user.profilePhotoUrl } : {}),
         email: user.email,
         role: user.role,
         accountState: user.accountState,

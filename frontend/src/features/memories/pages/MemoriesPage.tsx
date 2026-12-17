@@ -648,11 +648,19 @@ function MemoriesPage() {
                           className={`mem-avatar mem-avatar--${authorTone}`}
                           aria-label={`View ${memory.author.fullName}'s profile`}
                         >
-                          {getInitials(memory.author.fullName, "ST")}
+                          {memory.author.profilePhotoUrl ? (
+                            <img src={memory.author.profilePhotoUrl} alt="" />
+                          ) : (
+                            getInitials(memory.author.fullName, "ST")
+                          )}
                         </Link>
                       ) : (
                         <span className={`mem-avatar mem-avatar--${authorTone}`}>
-                          {getInitials(memory.author.fullName, "?")}
+                          {memory.author.profilePhotoUrl ? (
+                            <img src={memory.author.profilePhotoUrl} alt="" />
+                          ) : (
+                            getInitials(memory.author.fullName, "?")
+                          )}
                         </span>
                       )}
                       <div className="mem-author__copy">
@@ -779,7 +787,11 @@ function MemoriesPage() {
                               )}`}
                               aria-hidden="true"
                             >
-                              {getInitials(comment.author.fullName, "?")}
+                              {comment.author.profilePhotoUrl ? (
+                                <img src={comment.author.profilePhotoUrl} alt="" />
+                              ) : (
+                                getInitials(comment.author.fullName, "?")
+                              )}
                             </span>
                             <div className="mem-comment__bubble">
                               <div className="mem-comment__meta">

@@ -83,7 +83,7 @@ export interface EarnedBadge extends QuestBadge {
 
 export interface LeaderboardRow extends LevelProgress {
   rank: number;
-  student: { id: string; fullName: string };
+  student: { id: string; fullName: string; profilePhotoUrl?: string | null };
   points: number;
   badges: number;
 }
