@@ -1,5 +1,6 @@
 
 import type { OutingFormData } from "../types/outing.types";
+import { outingEndDateTime } from "../utils/outingSchedule";
 
 interface DateTimeStepProps {
   formData: OutingFormData;
@@ -34,9 +35,7 @@ function DateTimeStep({
 
     onChange(
       "endAt",
-      newDate && endTime ? `${newDate}T${endTime}` : newDate
-        ? `${newDate}T`
-        : "",
+      outingEndDateTime(newDate, startTime, endTime),
     );
   };
 
@@ -45,12 +44,13 @@ function DateTimeStep({
       "startAt",
       newTime ? `${date}T${newTime}` : date ? `${date}T` : "",
     );
+    onChange("endAt", outingEndDateTime(date, newTime, endTime));
   };
 
   const handleEndTimeChange = (newTime: string) => {
     onChange(
       "endAt",
-      newTime ? `${date}T${newTime}` : date ? `${date}T` : "",
+      outingEndDateTime(date, startTime, newTime),
     );
   };
 
@@ -132,7 +132,14 @@ function DateTimeStep({
               handleEndTimeChange(event.target.value)
             }
             aria-invalid={Boolean(errors.endTime)}
+            aria-describedby={date && formData.endAt.split("T")[0] > date ? "outing-next-day" : undefined}
           />
+
+          {date && endTime && formData.endAt.split("T")[0] > date && (
+            <span id="outing-next-day" className="outing-next-day" role="status">
+              Ends the next day · {new Date(`${formData.endAt.split("T")[0]}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+            </span>
+          )}
 
           {errors.endTime && (
             <span className="outing-field-error">

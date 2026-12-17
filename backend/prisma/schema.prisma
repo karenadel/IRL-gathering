@@ -353,6 +353,7 @@ model Participation {
   requestedAt           DateTime @default(now()) @db.Timestamptz(6)
   joinStatus            String   @default("pending") @db.VarChar(20)
   attendanceStatus      String   @default("not_recorded") @db.VarChar(20)
+  decisionAt            DateTime? @db.Timestamptz(6)
   studentContactConsent Boolean  @default(false)
   hostContactConsent    Boolean  @default(false)
 

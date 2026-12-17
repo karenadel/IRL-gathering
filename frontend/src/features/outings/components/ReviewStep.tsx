@@ -133,6 +133,7 @@ function ReviewStep({ formData, interestName, venueName }: ReviewStepProps) {
               <strong>
                 {formatTime(formData.startAt)}
                 {formData.endAt && ` – ${formatTime(formData.endAt)}`}
+                {formData.endAt.split("T")[0] > formData.startAt.split("T")[0] && ` (${formatDate(formData.endAt)})`}
               </strong>
             </div>
 
