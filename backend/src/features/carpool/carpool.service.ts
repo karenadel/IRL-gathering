@@ -28,8 +28,12 @@ async function outingMembershipFrom(
   studentId: number,
   outingId: number,
 ) {
-  const outing = await client.outing.findUnique({
-    where: { outingId },
+  const outing = await client.outing.findFirst({
+    where: {
+      outingId,
+      removedAt: null,
+      host: { user: { deletedAt: null } },
+    },
     select: {
       outingId: true,
       hostStudentId: true,
@@ -133,7 +137,7 @@ export async function getRides(
     ...(query.status === "all" ? {} : { rideStatus: query.status }),
   } satisfies Prisma.CarpoolRideWhereInput;
 
-  const [totalItems, rides] = await prisma.$transaction([
+  const [totalItems, rides] = await Promise.all([
     prisma.carpoolRide.count({ where }),
     prisma.carpoolRide.findMany({
       where,
@@ -148,7 +152,16 @@ export async function getRides(
         seatCapacity: true,
         rideStatus: true,
         driver: {
-          select: { user: { select: { userId: true, fullName: true, contact: true } } },
+          select: {
+            user: {
+              select: {
+                userId: true,
+                fullName: true,
+                contact: true,
+                deletedAt: true,
+              },
+            },
+          },
         },
         requests: {
           where: { studentId },
@@ -169,7 +182,9 @@ export async function getRides(
   return {
     rides: rides.map((ride) => {
       const ownRequest = ride.requests[0];
+      const driverDeleted = Boolean(ride.driver.user.deletedAt);
       const revealDriverContact =
+        !driverDeleted &&
         ride.rideStatus !== "cancelled" &&
         ownRequest?.requestStatus === "accepted" &&
         ownRequest.passengerContactConsent &&
@@ -183,8 +198,8 @@ export async function getRides(
         availableSeats: Math.max(0, ride.seatCapacity - ride._count.requests),
         rideStatus: ride.rideStatus,
         driver: {
-          id: String(ride.driver.user.userId),
-          name: ride.driver.user.fullName,
+          id: driverDeleted ? null : String(ride.driver.user.userId),
+          name: driverDeleted ? "Deleted account" : ride.driver.user.fullName,
         },
         isDriver: ride.driverStudentId === studentId,
         myRequestStatus: ownRequest?.requestStatus ?? null,
@@ -205,10 +220,11 @@ export async function getMyCarpools(
   const joined = {
     requests: { some: { studentId, requestStatus: { in: ["pending", "accepted"] } } },
   };
-  // Match the outing carpool membership rule, and never expose removed outings.
+  // Match the outing carpool membership rule, and never expose removed outings or deleted hosts.
   const tabWhere: Prisma.CarpoolRideWhereInput = {
     outing: {
       removedAt: null,
+      host: { user: { deletedAt: null } },
       OR: [
         { hostStudentId: studentId },
         { participations: { some: { studentId, joinStatus: "accepted" } } },
@@ -222,7 +238,7 @@ export async function getMyCarpools(
     ...tabWhere,
     ...(query.outingId === undefined ? {} : { outingId: query.outingId }),
   };
-  const [totalItems, rides, outingOptions] = await prisma.$transaction([
+  const [totalItems, rides, outingOptions] = await Promise.all([
     prisma.carpoolRide.count({ where }),
     prisma.carpoolRide.findMany({
       where,
@@ -237,7 +253,18 @@ export async function getMyCarpools(
         seatCapacity: true,
         rideStatus: true,
         outing: { select: { outingId: true, title: true, status: true, startAt: true, endAt: true } },
-        driver: { select: { user: { select: { userId: true, fullName: true, contact: true } } } },
+        driver: {
+          select: {
+            user: {
+              select: {
+                userId: true,
+                fullName: true,
+                contact: true,
+                deletedAt: true,
+              },
+            },
+          },
+        },
         requests: {
           where: { studentId },
           select: { requestStatus: true, passengerContactConsent: true, driverContactConsent: true },
@@ -257,9 +284,13 @@ export async function getMyCarpools(
   return {
     rides: rides.map((ride) => {
       const ownRequest = ride.requests[0];
-      const revealDriverContact = ride.rideStatus !== "cancelled"
-        && ownRequest?.requestStatus === "accepted"
-        && ownRequest.passengerContactConsent && ownRequest.driverContactConsent;
+      const driverDeleted = Boolean(ride.driver.user.deletedAt);
+      const revealDriverContact =
+        !driverDeleted &&
+        ride.rideStatus !== "cancelled" &&
+        ownRequest?.requestStatus === "accepted" &&
+        ownRequest.passengerContactConsent &&
+        ownRequest.driverContactConsent;
       return {
         id: String(ride.rideId),
         outing: {
@@ -272,7 +303,10 @@ export async function getMyCarpools(
         acceptedPassengers: ride._count.requests,
         availableSeats: Math.max(0, ride.seatCapacity - ride._count.requests),
         rideStatus: ride.rideStatus,
-        driver: { id: String(ride.driver.user.userId), name: ride.driver.user.fullName },
+        driver: {
+          id: driverDeleted ? null : String(ride.driver.user.userId),
+          name: driverDeleted ? "Deleted account" : ride.driver.user.fullName,
+        },
         isDriver: ride.driverStudentId === studentId,
         myRequestStatus: ownRequest?.requestStatus ?? null,
         passengerContactConsent: ownRequest?.passengerContactConsent ?? false,
@@ -554,7 +588,7 @@ export async function getRideRequests(
     rideId,
     ...(query.status === "all" ? {} : { requestStatus: query.status }),
   } satisfies Prisma.CarpoolRequestWhereInput;
-  const [totalItems, requests] = await prisma.$transaction([
+  const [totalItems, requests] = await Promise.all([
     prisma.carpoolRequest.count({ where }),
     prisma.carpoolRequest.findMany({
       where,
@@ -567,26 +601,30 @@ export async function getRideRequests(
         requestStatus: true,
         passengerContactConsent: true,
         driverContactConsent: true,
-        student: { select: { user: { select: { fullName: true, contact: true } } } },
+        student: { select: { user: { select: { fullName: true, contact: true, deletedAt: true } } } },
       },
     }),
   ]);
   return {
-    requests: requests.map((request) => ({
-      studentId: String(request.studentId),
-      fullName: request.student.user.fullName,
-      requestedAt: request.requestedAt,
-      requestStatus: request.requestStatus,
-      passengerContactConsent: request.passengerContactConsent,
-      driverContactConsent: request.driverContactConsent,
-      passengerContact:
-        ride.rideStatus !== "cancelled" &&
-        request.requestStatus === "accepted" &&
-        request.passengerContactConsent &&
-        request.driverContactConsent
-          ? request.student.user.contact
-          : null,
-    })),
+    requests: requests.map((request) => {
+      const passengerDeleted = Boolean(request.student.user.deletedAt);
+      return {
+        studentId: passengerDeleted ? null : String(request.studentId),
+        fullName: passengerDeleted ? "Deleted account" : request.student.user.fullName,
+        requestedAt: request.requestedAt,
+        requestStatus: request.requestStatus,
+        passengerContactConsent: request.passengerContactConsent,
+        driverContactConsent: request.driverContactConsent,
+        passengerContact:
+          !passengerDeleted &&
+          ride.rideStatus !== "cancelled" &&
+          request.requestStatus === "accepted" &&
+          request.passengerContactConsent &&
+          request.driverContactConsent
+            ? request.student.user.contact
+            : null,
+      };
+    }),
     pagination: pagination(query.page, totalItems),
   };
 }
@@ -711,7 +749,7 @@ export async function setPassengerContactConsent(
         select: {
           outingId: true,
           rideStatus: true,
-          driver: { select: { user: { select: { contact: true } } } },
+          driver: { select: { user: { select: { contact: true, deletedAt: true } } } },
         },
       },
     },
@@ -735,7 +773,9 @@ export async function setPassengerContactConsent(
     passengerContactConsent: consent,
     driverContactConsent: request.driverContactConsent,
     driverContact:
-      consent && request.driverContactConsent
+      !request.ride.driver.user.deletedAt &&
+      consent &&
+      request.driverContactConsent
         ? request.ride.driver.user.contact
         : null,
   };
@@ -759,7 +799,7 @@ export async function setDriverContactConsent(
     select: {
       requestStatus: true,
       passengerContactConsent: true,
-      student: { select: { user: { select: { contact: true } } } },
+      student: { select: { user: { select: { contact: true, deletedAt: true } } } },
     },
   });
   if (!request) {
@@ -782,7 +822,9 @@ export async function setDriverContactConsent(
     passengerContactConsent: request.passengerContactConsent,
     driverContactConsent: consent,
     passengerContact:
-      consent && request.passengerContactConsent
+      !request.student.user.deletedAt &&
+      consent &&
+      request.passengerContactConsent
         ? request.student.user.contact
         : null,
   };

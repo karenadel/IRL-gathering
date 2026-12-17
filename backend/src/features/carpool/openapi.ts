@@ -77,7 +77,7 @@ export const carpoolOpenApiSchemas = {
       driver: {
         type: "object",
         required: ["id", "name"],
-        properties: { id: { type: "string" }, name: { type: "string" } },
+        properties: { id: { type: "string", nullable: true }, name: { type: "string" } },
       },
       isDriver: { type: "boolean" },
       myRequestStatus: {
@@ -101,7 +101,7 @@ export const carpoolOpenApiSchemas = {
       "driverContactConsent",
     ],
     properties: {
-      studentId: { type: "string" },
+      studentId: { type: "string", nullable: true },
       fullName: { type: "string" },
       requestedAt: { type: "string", format: "date-time" },
       requestStatus: {
