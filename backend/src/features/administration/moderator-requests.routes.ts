@@ -22,7 +22,8 @@ administrationRouter.get(
     const moderators = await prisma.moderator.findMany({
       where: {
         ...(statusRaw === "all" ? {} : { approvalStatus: statusRaw }),
-        user: { emailVerifiedAt: { not: null }, deletedAt: null },
+        // Staff promotions preserve subtype history; list only current moderators.
+        user: { role: "moderator", emailVerifiedAt: { not: null }, deletedAt: null },
       },
       orderBy: { requestedAt: "asc" },
       include: {
