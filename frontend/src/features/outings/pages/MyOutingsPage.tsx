@@ -9,6 +9,7 @@ import "../styles/student-outings.css";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError, type ApiError } from "../../../shared/utils/getErrorMessage";
 import {
+  completeOuting,
   getHostedOutings,
   getOutingHistory,
   getParticipatingOutings,
@@ -24,6 +25,11 @@ import {
 } from "../utils/outingFormatters";
 import { getOutingCoverSrc, handleOutingImageError } from "../utils/outingMedia";
 
+import OutingSaveIcons from "../components/OutingSaveIcons";
+import HostRequestsDialog from "../components/HostRequestsDialog";
+import Modal from "../../admin/components/Modal";
+import { refreshNotifications } from "../../notifications/notification-context";
+import "../styles/outing-actions.css";
 type OutingsTab = "hosting" | "participating" | "history";
 type HostScope = "all" | "upcoming" | "completed" | "cancelled";
 type ParticipatingScope = "all" | "accepted" | "pending";
@@ -41,12 +47,27 @@ function MyOutingsPage() {
   const canLoad =
     !authLoading && Boolean(user && user.role === "student" && user.emailVerified);
 
+  const [retryCount, setRetryCount] = useState(0);
+  const [requestsId, setRequestsId] = useState<string | null>(null);
+  const [completeTarget, setCompleteTarget] = useState<HostedOutingItem | null>(null);
+  const [completing, setCompleting] = useState(false);
+  const [completeError, setCompleteError] = useState("");
+  const requestTarget = searchParams.get("requests") ?? requestsId;
+  const closeRequests = () => { setRequestsId(null); setSearchParams(params => { const next = new URLSearchParams(params); next.delete("requests"); return next; }, { replace: true }); };
+  async function finishOuting() {
+    if (!completeTarget || completing) return;
+    setCompleting(true); setCompleteError("");
+    try { await completeOuting(completeTarget.id); setCompleteTarget(null); setRetryCount(x => x + 1); refreshNotifications(); }
+    catch (e) { setCompleteError(getApiError(e).message); }
+    finally { setCompleting(false); }
+  }
   const tab = parseTab(searchParams.get("tab"));
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => { const timer = window.setInterval(() => { setNow(Date.now()); setRetryCount(x => x + 1); }, 30_000); return () => clearInterval(timer); }, []);
   const [hostScope, setHostScope] = useState<HostScope>("all");
   const [participatingScope, setParticipatingScope] =
     useState<ParticipatingScope>("all");
   const [page, setPage] = useState(1);
-  const [retryCount, setRetryCount] = useState(0);
 
   const fetchKey = `${tab}|h=${hostScope}|p=${participatingScope}|page=${page}|retry=${retryCount}`;
 
@@ -132,6 +153,12 @@ function MyOutingsPage() {
 
   const isLoading = authLoading || (canLoad && listState.key !== fetchKey);
 
+  const updateSaved = (id: string, isSaved: boolean, reminderEnabled: boolean) => setListState(old => ({
+    ...old,
+    hosted: old.hosted.map(item => item.id === id ? { ...item, isSaved, reminderEnabled } : item),
+    participating: old.participating.map(item => item.id === id ? { ...item, isSaved, reminderEnabled } : item),
+    history: old.history.map(item => item.id === id ? { ...item, isSaved, reminderEnabled } : item),
+  }));
   const handleSelectTab = (nextTab: OutingsTab) => {
     setPage(1);
     setSearchParams(nextTab === "hosting" ? {} : { tab: nextTab });
@@ -150,6 +177,8 @@ function MyOutingsPage() {
   return (
     <div className="student-home-layout">
       <StudentSidebar />
+      {requestTarget && <HostRequestsDialog outingId={requestTarget} onClose={closeRequests} onChanged={() => setRetryCount(x => x + 1)} />}
+      {completeTarget && <Modal title="Complete outing?" onClose={() => { if (!completing) setCompleteTarget(null); }}><p>Mark “{completeTarget.title}” as completed?</p>{completeError && <p role="alert">{completeError}</p>}<button type="button" className="admin-button" disabled={completing} onClick={() => setCompleteTarget(null)}>Back</button><button type="button" className="admin-button admin-button--primary" disabled={completing} onClick={() => void finishOuting()}>{completing ? "Completing…" : "Complete outing"}</button></Modal>}
 
       <main className="student-home-main">
         <div className="student-outings-page">
@@ -293,6 +322,7 @@ function MyOutingsPage() {
                       }}
                     >
                       <div className="discover-card__cover">
+                        <OutingSaveIcons outing={outing} onChanged={(saved, enabled) => updateSaved(outing.id, saved, enabled)} />
                         <Link
                           to={detailPath}
                           className="discover-card__cover-link"
@@ -354,6 +384,8 @@ function MyOutingsPage() {
 
                         <div className="discover-card__footer">
                           <div className="student-outings-card-actions">
+                            <button type="button" className="outing-reminder-toggle" onClick={() => setRequestsId(outing.id)}>Requests · {outing.pendingRequests}</button>
+                            {outing.status === "open" && new Date(outing.endAt).getTime() <= now && <button type="button" className="admin-button admin-button--primary" onClick={() => { setCompleteError(""); setCompleteTarget(outing); }}>Complete outing</button>}
                             <Link
                               to={managePath}
                               className="discover-details-link"
@@ -402,6 +434,7 @@ function MyOutingsPage() {
                       }}
                     >
                       <div className="discover-card__cover">
+                        <OutingSaveIcons outing={outing} onChanged={(saved, enabled) => updateSaved(outing.id, saved, enabled)} />
                         <Link
                           to={detailPath}
                           className="discover-card__cover-link"
@@ -500,6 +533,7 @@ function MyOutingsPage() {
                     }}
                   >
                     <div className="discover-card__cover">
+                        <OutingSaveIcons outing={outing} onChanged={(saved, enabled) => updateSaved(outing.id, saved, enabled)} />
                       <Link
                         to={detailPath}
                         className="discover-card__cover-link"

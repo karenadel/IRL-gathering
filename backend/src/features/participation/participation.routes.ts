@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { prisma } from "../../config/prisma";
 import type { AuthContext } from "../auth/middleware";
 import {
   requireAuth,
@@ -25,6 +26,16 @@ import {
 } from "./participation.validation";
 
 export const participationRouter = Router();
+
+participationRouter.get("/participation/notifications", requireAuth, requireRole("student"), requireVerifiedEmail, async (request, response) => {
+  const auth = request.auth as AuthContext;
+  const rows = await prisma.participation.findMany({
+    where: { joinStatus: "pending", student: { user: { deletedAt: null } }, outing: { hostStudentId: auth.user.userId, removedAt: null, status: "open", startAt: { gt: new Date() } } },
+    orderBy: [{ requestedAt: "desc" }, { studentId: "desc" }], take: 100,
+    select: { studentId: true, outingId: true, requestedAt: true, student: { select: { user: { select: { fullName: true } } } }, outing: { select: { title: true } } },
+  });
+  response.json({ notifications: rows.map(row => ({ id: `join:${row.outingId}:${row.studentId}:${row.requestedAt.toISOString()}`, kind: "join_request", title: "New join request", detail: `${row.student.user.fullName} wants to join ${row.outing.title}`, href: `/student/outings?requests=${row.outingId}`, date: row.requestedAt.toISOString() })) });
+});
 
 participationRouter.post(
   "/:outingId/participation",

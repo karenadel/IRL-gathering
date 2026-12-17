@@ -4,7 +4,6 @@ import { identityInclude, type UserWithIdentity } from "../auth/identity";
 
 export type ProfileUpdate = {
   fullName?: string;
-  gender?: string;
   contact?: string;
   academicYear?: number;
 };
@@ -107,7 +106,7 @@ export async function updateOwnProfile(
     await tx.$executeRaw`CALL "irl_update_profile"(
       ${userId}::integer,
       ${update.fullName ?? null}::text,
-      ${update.gender ?? null}::text,
+      ${null}::text,
       ${update.contact ?? null}::text,
       ${update.academicYear ?? null}::integer
     )`;

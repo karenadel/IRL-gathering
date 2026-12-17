@@ -1,4 +1,5 @@
 
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bookmark, Calendar, MapPin, UserRound } from "lucide-react";
 
@@ -11,6 +12,7 @@ import {
 } from "../utils/outingFormatters";
 import { getOutingCoverSrc, handleOutingImageError } from "../utils/outingMedia";
 
+import ReminderButton from "./ReminderButton";
 export interface OutingCardItem {
   id?: string;
   title: string;
@@ -33,6 +35,7 @@ export interface OutingCardItem {
   minAcademicYear?: number | null;
   maxAcademicYear?: number | null;
   isSaved?: boolean;
+  reminderEnabled?: boolean;
 }
 
 interface OutingCardProps {
@@ -41,6 +44,7 @@ interface OutingCardProps {
   linkState?: unknown;
   onToggleSave?: () => void;
   isSaving?: boolean;
+  onReminderChanged?: (saved: boolean, enabled: boolean) => void;
 }
 
 function OutingCard({
@@ -49,8 +53,10 @@ function OutingCard({
   linkState,
   onToggleSave,
   isSaving = false,
+  onReminderChanged,
 }: OutingCardProps) {
   const navigate = useNavigate();
+  const [reminderBusy, setReminderBusy] = useState(false);
   const isFull = outing.availablePlaces <= 0;
   const hasAudience = Boolean(outing.audienceGender);
   const hasYearLimit =
@@ -89,6 +95,8 @@ function OutingCard({
           {outing.interest.category ? ` · ${outing.interest.category}` : ""}
         </span>
 
+        <div className="outing-card-icons">
+        {onToggleSave && outing.id && <ReminderButton outing={{ ...outing, id: outing.id, isSaved: Boolean(outing.isSaved), reminderEnabled: Boolean(outing.reminderEnabled) }} onChanged={onReminderChanged} disabled={isSaving || reminderBusy} onBusyChange={setReminderBusy} />}
         {onToggleSave && (
           <button
             type="button"
@@ -110,9 +118,11 @@ function OutingCard({
             />
           </button>
         )}
+        </div>
       </div>
 
       <div className="discover-card__body">
+
         {(hasAudience || hasYearLimit) && (
           <div className="discover-card__badges">
             {outing.audienceGender && (

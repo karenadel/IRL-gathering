@@ -40,7 +40,6 @@ function ProfilePreviewPage() {
       const nextProfile = {
         ...current.profile,
         fullName: update.fullName,
-        gender: update.gender,
         contact: update.contact,
         academicYear:
           role === "student"

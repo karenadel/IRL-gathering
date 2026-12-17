@@ -20,7 +20,7 @@ export interface OwnProfile {
 
 export type OwnProfileUpdate = Pick<
   OwnProfile,
-  "fullName" | "gender" | "contact"
+  "fullName" | "contact"
 > & {
   academicYear?: number;
 };

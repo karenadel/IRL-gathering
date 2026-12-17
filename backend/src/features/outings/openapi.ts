@@ -177,6 +177,14 @@ export const outingOpenApiPaths = {
       },
     },
   },
+  "/api/outings/participation/notifications": {
+    get: {
+      tags: ["Participation"], summary: "Pending join requests for my hosted outings",
+      description: "Up to 100 newest pending requests for non-removed, open, upcoming outings owned by the signed-in host. Includes stable id, kind=join_request, title, detail, href and date. Accepted/rejected requests disappear.",
+      security: [{ cookieAuth: [] }],
+      responses: { "200": { description: "Object containing notifications array" }, "401": { description: "Authentication required" }, "403": { description: "Verified student required" } },
+    },
+  },
   "/api/outings/{outingId}/participation/requests": {
     get: {
       tags: ["Outings"],
