@@ -1,6 +1,15 @@
 {
   "scripts": {
-    "dev": "node scripts/dev.mjs"
+    "dev": "node scripts/dev.mjs",
+    "test:all": "node scripts/test-project.mjs --all",
+    "test:unit": "node scripts/test-project.mjs --unit",
+    "test:student": "node scripts/test-project.mjs --role student",
+    "test:organizer": "node scripts/test-project.mjs --role organizer",
+    "test:moderator": "node scripts/test-project.mjs --role moderator",
+    "test:admin": "node scripts/test-project.mjs --role admin",
+    "test:absolute-admin": "node scripts/test-project.mjs --role absolute-admin",
+    "test:plan": "node scripts/test-project.mjs --all --plan",
+    "test:prepare": "node scripts/prepare-test-db.mjs"
   },
   "dependencies": {
     "axios": "^1.21.1"
