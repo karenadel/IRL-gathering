@@ -9,6 +9,7 @@ import type {
   HostedOutingsResponse,
   OutingDetailResponse,
   OutingHistoryResponse,
+  OwnParticipationResponse,
   ParticipatingOutingsResponse,
   ParticipationActionResponse,
   ParticipationRequestsResponse,
@@ -19,6 +20,8 @@ import type {
   ReportOutingPayload,
   SaveOutingResponse,
   SavedOutingsResponse,
+  StudentContactConsentResponse,
+  HostContactConsentResponse,
   UpdateOutingPayload,
 } from "../types/outing.types";
 
@@ -317,6 +320,41 @@ export const getPublicStudentProfile = async (
 export const getPublicOutings = async (): Promise<PublicOutingsResponse> => {
   const response = await api.get<PublicOutingsResponse>(
     ENDPOINTS.OUTINGS.PUBLIC,
+  );
+
+  return response.data;
+};
+
+export const getOwnOutingParticipation = async (
+  outingId: string,
+): Promise<OwnParticipationResponse> => {
+  const response = await api.get<OwnParticipationResponse>(
+    `${outingPath(outingId)}/participation`,
+  );
+
+  return response.data;
+};
+
+export const setStudentParticipationContactConsent = async (
+  outingId: string,
+  consent: boolean,
+): Promise<StudentContactConsentResponse> => {
+  const response = await api.patch<StudentContactConsentResponse>(
+    `${outingPath(outingId)}/participation/contact-consent`,
+    { consent },
+  );
+
+  return response.data;
+};
+
+export const setHostParticipationContactConsent = async (
+  outingId: string,
+  studentId: string,
+  consent: boolean,
+): Promise<HostContactConsentResponse> => {
+  const response = await api.patch<HostContactConsentResponse>(
+    `${outingPath(outingId)}/participation/${encodeURIComponent(studentId)}/contact-consent`,
+    { consent },
   );
 
   return response.data;

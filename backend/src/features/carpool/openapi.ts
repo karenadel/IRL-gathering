@@ -46,6 +46,8 @@ export const carpoolOpenApiSchemas = {
               id: { type: "string" }, title: { type: "string" }, status: { type: "string" },
               startAt: { type: "string", format: "date-time" },
               endAt: { type: "string", format: "date-time" },
+              venueName: { type: "string" },
+              generalArea: { type: "string", nullable: true },
             },
           },
         },
@@ -143,16 +145,25 @@ export const carpoolOpenApiPaths = {
             properties: {
               rides: { type: "array", items: { $ref: "#/components/schemas/MyCarpoolRide" } },
               outingOptions: {
-                type: "array", items: {
-                  type: "object", required: ["id", "title"],
-                  properties: { id: { type: "string" }, title: { type: "string" } },
+                type: "array",
+                items: {
+                  type: "object",
+                  required: ["id", "title", "startAt"],
+                  properties: {
+                    id: { type: "string" },
+                    title: { type: "string" },
+                    startAt: { type: "string", format: "date-time" },
+                  },
                 },
               },
               pagination: {
-                type: "object", required: ["page", "pageSize", "totalItems", "totalPages"],
+                type: "object",
+                required: ["page", "pageSize", "totalItems", "totalPages"],
                 properties: {
-                  page: { type: "integer", minimum: 1 }, pageSize: { type: "integer", enum: [20] },
-                  totalItems: { type: "integer", minimum: 0 }, totalPages: { type: "integer", minimum: 0 },
+                  page: { type: "integer", minimum: 1 },
+                  pageSize: { type: "integer", enum: [20] },
+                  totalItems: { type: "integer", minimum: 0 },
+                  totalPages: { type: "integer", minimum: 0 },
                 },
               },
             },

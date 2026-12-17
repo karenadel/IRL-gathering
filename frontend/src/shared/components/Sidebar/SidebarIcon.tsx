@@ -153,6 +153,17 @@ function SidebarIcon({ name }: SidebarIconProps) {
             <rect x="18" y="5" width="2.5" height="12" rx="0.6" />
           </svg>
         );
+
+      case "carpool":
+        return (
+          <svg {...commonProps}>
+            <path d="M5 13 7 7.5A2 2 0 0 1 8.85 6h6.3A2 2 0 0 1 17 7.5L19 13" />
+            <rect x="3.5" y="12.5" width="17" height="5" rx="1.5" />
+            <path d="M6.5 17.5V19M17.5 17.5V19" />
+            <circle cx="7.5" cy="15" r="0.9" fill="currentColor" stroke="none" />
+            <circle cx="16.5" cy="15" r="0.9" fill="currentColor" stroke="none" />
+          </svg>
+        );
   }
 }
 
