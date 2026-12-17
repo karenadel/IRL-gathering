@@ -1,5 +1,6 @@
 import { prisma } from "../../config/prisma";
 import { sendMail } from "../auth/mailer";
+import { renderReminderEmail } from "./reminder-email.template";
 
 const REMINDER_WINDOW_MS = 24 * 60 * 60 * 1000;
 const SCHEDULER_INTERVAL_MS = 15 * 60 * 1000;
@@ -78,6 +79,13 @@ export async function processOutingReminders(): Promise<void> {
       await sendMail({
         to: candidate.student.user.email,
         subject: `Reminder: ${candidate.outing.title}`,
+        html: renderReminderEmail({
+          studentName: candidate.student.user.fullName,
+          title: candidate.outing.title,
+          startAt: candidate.outing.startAt,
+          venueName: candidate.outing.venue.venueName,
+          generalArea: candidate.outing.venue.generalArea,
+        }),
         text: reminderText({
           studentName: candidate.student.user.fullName,
           title: candidate.outing.title,

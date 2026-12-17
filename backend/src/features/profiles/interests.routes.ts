@@ -8,7 +8,6 @@ import {
   academicYearFrom,
   contactFrom,
   fullNameFrom,
-  genderFrom,
   interestIdsFrom,
 } from "../auth/validation";
 import {
@@ -75,7 +74,7 @@ profileRouter.get("/me", requireAuth, (request, response) => {
 profileRouter.patch("/me", requireAuth, async (request, response) => {
   const auth = request.auth as AuthContext;
   const data = (request.body as Record<string, unknown> | undefined) ?? {};
-  const allowedFields = new Set(["fullName", "gender", "contact", "academicYear"]);
+  const allowedFields = new Set(["fullName", "contact", "academicYear"]);
 
   if (Object.keys(data).some((field) => !allowedFields.has(field))) {
     throw new AppError(400, "VALIDATION_ERROR", "Only profile fields can be edited");
@@ -89,7 +88,6 @@ profileRouter.patch("/me", requireAuth, async (request, response) => {
 
   const update: ProfileUpdate = {
     ...(data.fullName !== undefined ? { fullName: fullNameFrom(data.fullName) } : {}),
-    ...(data.gender !== undefined ? { gender: genderFrom(data.gender) } : {}),
     ...(data.contact !== undefined ? { contact: contactFrom(data.contact) } : {}),
     ...(data.academicYear !== undefined
       ? { academicYear: academicYearFrom(data.academicYear) }

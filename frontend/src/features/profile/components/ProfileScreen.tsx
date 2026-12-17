@@ -61,6 +61,13 @@ function ProfileScreen({
   // remaining cards are rebalanced: settings move beside personal information
   // and the side column keeps the action card and flourish.
   const isModerator = profile.role === "moderator";
+  const isOrganizer = profile.role === "organizer";
+  const flourish = (
+    <div className="profile-flourish" aria-hidden="true">
+      <span className="profile-flourish__orb" />
+      <p>In real life,<br /><em>together.</em></p>
+    </div>
+  );
 
   return (
     <div className="profile-screen">
@@ -167,16 +174,10 @@ function ProfileScreen({
               isSigningOut={isSigningOut}
             />
 
-            <div className="profile-flourish" aria-hidden="true">
-              <span className="profile-flourish__orb" />
-              <p>
-                In real life,
-                <br />
-                <em>together.</em>
-              </p>
-            </div>
+            {!isOrganizer && flourish}
           </aside>
         </div>
+        {isOrganizer && <div className="profile-flourish-row">{flourish}</div>}
       </main>
 
       <footer className="profile-footer">

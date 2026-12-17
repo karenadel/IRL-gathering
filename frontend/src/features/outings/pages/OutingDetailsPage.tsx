@@ -25,6 +25,7 @@ import Toast from "../../../shared/components/Toast";
 import ProfileAvatar from "../../../shared/components/ProfileAvatar";
 import Modal from "../../admin/components/Modal";
 import {
+  completeOuting,
   getOutingDetails,
   reportOuting,
   requestJoinOuting,
@@ -43,6 +44,7 @@ import {
 import { getOutingCoverSrc, handleOutingImageError } from "../utils/outingMedia";
 import OutingMemoriesSection from "../../memories/components/OutingMemoriesSection";
 
+import ReminderButton from "../components/ReminderButton";
 interface DetailsLocationState {
   fromDiscover?: string;
 }
@@ -60,6 +62,11 @@ function OutingDetailsPage() {
   const canLoad =
     !authLoading && Boolean(user && user.role === "student" && user.emailVerified);
 
+  const [completeOpen, setCompleteOpen] = useState(false);
+  const [completeBusy, setCompleteBusy] = useState(false);
+  const [completeError, setCompleteError] = useState("");
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(timer); }, []);
   const [retryCount, setRetryCount] = useState(0);
   const [actionBusy, setActionBusy] = useState(false);
   const [saveBusy, setSaveBusy] = useState(false);
@@ -141,7 +148,7 @@ function OutingDetailsPage() {
 
       setDetailState((prev) => ({
         ...prev,
-        outing: prev.outing ? { ...prev.outing, isSaved: nextSaved } : null,
+        outing: prev.outing ? { ...prev.outing, isSaved: nextSaved, reminderEnabled: nextSaved ? prev.outing.reminderEnabled : false } : null,
       }));
       setToast({
         label: nextSaved ? "Saved" : "Removed",
@@ -250,6 +257,16 @@ function OutingDetailsPage() {
     }
   };
 
+  async function handleComplete() {
+    if (!outing || completeBusy) return;
+    setCompleteBusy(true); setCompleteError("");
+    try {
+      await completeOuting(outing.id);
+      setCompleteOpen(false); setRetryCount(x => x + 1);
+      setToast({ label: "Outing completed", message: "Your outing has been marked as completed." });
+    } catch (e) { setCompleteError(getApiError(e).message); }
+    finally { setCompleteBusy(false); }
+  }
   const renderActionSection = (item: OutingDetailResponse) => {
     const hasStarted = detailState.hasStarted;
     const isFull = item.availablePlaces <= 0;
@@ -262,9 +279,11 @@ function OutingDetailsPage() {
               <strong>You are hosting this outing.</strong>
               <p>
                 Review incoming join requests, update details, record attendance,
-                or complete and cancel the outing from Manage Outing.
+                or complete your outing here after its end time.
               </p>
             </div>
+            <div className="outing-host-actions">
+            {item.status === "open" && <button type="button" className="outing-btn outing-btn--primary" disabled={new Date(item.endAt).getTime() > now} title={new Date(item.endAt).getTime() > now ? "Available after the outing ends" : "Mark outing as completed"} onClick={() => { setCompleteError(""); setCompleteOpen(true); }}><CheckCircle2 size={16} />Complete outing</button>}
             <Link
               to={`/student/outings/${item.id}/manage`}
               className="outing-btn outing-btn--primary"
@@ -272,6 +291,7 @@ function OutingDetailsPage() {
               <Settings size={16} aria-hidden="true" />
               Manage Outing
             </Link>
+            </div>
           </div>
         </section>
       );
@@ -487,6 +507,7 @@ function OutingDetailsPage() {
                   </div>
 
                   <div className="outing-details-top-actions">
+                    {outing.status === "open" && <ReminderButton outing={outing} onChanged={(isSaved, reminderEnabled) => setDetailState(old => ({ ...old, outing: old.outing ? { ...old.outing, isSaved, reminderEnabled } : null }))} />}
                     <button
                       type="button"
                       className={`outing-details-save-btn ${
@@ -870,6 +891,7 @@ function OutingDetailsPage() {
         </Modal>
       )}
 
+      {completeOpen && <Modal title="Complete outing?" onClose={() => { if (!completeBusy) setCompleteOpen(false); }}><p>Mark “{outing?.title}” as completed?</p>{completeError && <p role="alert" className="outing-inline-error">{completeError}</p>}<div className="outing-host-actions"><button type="button" className="admin-button" disabled={completeBusy} onClick={() => setCompleteOpen(false)}>Back</button><button type="button" className="admin-button admin-button--primary" disabled={completeBusy} onClick={() => void handleComplete()}>{completeBusy ? "Completing…" : "Complete outing"}</button></div></Modal>}
       {toast && (
         <Toast
           label={toast.label}

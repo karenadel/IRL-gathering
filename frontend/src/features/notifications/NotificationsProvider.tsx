@@ -38,11 +38,13 @@ export default function NotificationsProvider({ children }: { children: ReactNod
       role === "student" ? getStudentQuests() : Promise.resolve(null),
       role === "student" ? getEarnedBadges() : Promise.resolve([]),
       role === "student" ? api.get<{ notifications: WorkspaceNotification[] }>("/outings/memories/notifications").then(response => response.data.notifications) : Promise.resolve([]),
+      role === "student" ? api.get<{ notifications: WorkspaceNotification[] }>("/outings/participation/notifications").then(response => response.data.notifications) : Promise.resolve([]),
     ]);
     if (request !== version.current) return;
     setNow(Date.now());
     const items: WorkspaceNotification[] = [];
-    const [invitations, quests, badges, memories] = results;
+    const [invitations, quests, badges, memories, joins] = results;
+    if (joins.status === "fulfilled") items.push(...joins.value);
     if (memories.status === "fulfilled") items.push(...memories.value);
     if (invitations.status === "fulfilled") for (const invite of invitations.value) {
       if (invite.status !== "pending") continue;

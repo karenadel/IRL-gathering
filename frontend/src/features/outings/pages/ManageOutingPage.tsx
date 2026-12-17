@@ -5,7 +5,6 @@ import {
   Calendar,
   Car,
   Check,
-  CheckCircle2,
   Clock,
   ExternalLink,
   MapPin,
@@ -223,9 +222,6 @@ function ManageOutingPage() {
   const canEdit = Boolean(
     outing && outing.status === "open" && !pageState.hasStarted,
   );
-  const canComplete = Boolean(
-    outing && outing.status === "open" && pageState.hasEnded,
-  );
   const canCancel = Boolean(
     outing && outing.status !== "cancelled" && outing.status !== "completed",
   );
@@ -436,23 +432,7 @@ function ManageOutingPage() {
                     </button>
                   )}
 
-                  <button
-                    type="button"
-                    className="outing-btn outing-btn--success"
-                    disabled={!canComplete}
-                    onClick={() => {
-                      setLifecycleError("");
-                      setConfirmAction("complete");
-                    }}
-                    title={
-                      canComplete
-                        ? "Mark this outing as completed"
-                        : "Outing can be completed once its end time has passed."
-                    }
-                  >
-                    <CheckCircle2 size={15} aria-hidden="true" />
-                    Complete Outing
-                  </button>
+
 
                   <button
                     type="button"

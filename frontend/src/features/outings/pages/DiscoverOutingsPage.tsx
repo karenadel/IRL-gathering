@@ -329,7 +329,7 @@ function DiscoverOutingsPage() {
       setDiscoverState((prev) => ({
         ...prev,
         outings: prev.outings.map((item) =>
-          item.id === outing.id ? { ...item, isSaved: nextSaved } : item,
+          item.id === outing.id ? { ...item, isSaved: nextSaved, reminderEnabled: nextSaved ? item.reminderEnabled : false } : item,
         ),
       }));
 
@@ -742,6 +742,7 @@ function DiscoverOutingsPage() {
                     detailTo={`/student/outings/${outing.id}`}
                     linkState={{ fromDiscover: location.search }}
                     onToggleSave={() => handleToggleSave(outing)}
+                    onReminderChanged={(isSaved, reminderEnabled) => setDiscoverState(old => ({ ...old, outings: old.outings.map(item => item.id === outing.id ? { ...item, isSaved, reminderEnabled } : item) }))}
                     isSaving={Boolean(savingOutingIds[outing.id])}
                   />
                 ))}

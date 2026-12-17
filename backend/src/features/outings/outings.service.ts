@@ -417,16 +417,18 @@ export async function discoverOutings(
       ...budgetConditions,
       ...(query.audience ? [{ audienceGender: query.audience }] : []),
       {
-        OR: [{ audienceGender: "all" }, { audienceGender: auth.user.gender }],
+        OR: [{ hostStudentId: auth.user.userId }, { audienceGender: "all" }, { audienceGender: auth.user.gender }],
       },
       {
         OR: [
+          { hostStudentId: auth.user.userId },
           { minAcademicYear: null },
           { minAcademicYear: { lte: student.academicYear } },
         ],
       },
       {
         OR: [
+          { hostStudentId: auth.user.userId },
           { maxAcademicYear: null },
           { maxAcademicYear: { gte: student.academicYear } },
         ],
@@ -560,38 +562,13 @@ export async function recommendOutings(
     },
   });
 
-  if (selectedInterests.length === 0) {
-    return {
-      recommendations: [],
-      pagination: {
-        page: query.page,
-        pageSize: PAGE_SIZE,
-        total: 0,
-        totalPages: 0,
-      },
-    };
-  }
-
   const where = {
     status: "open",
     removedAt: null,
     startAt: {
       gt: new Date(),
     },
-    hostStudentId: {
-      not: auth.user.userId,
-    },
-    interestId: {
-      in: selectedInterests.map((interest) => interest.interestId),
-    },
-    ...(student.budgetPreference !== null
-      ? {
-        OR: [
-          { budgetPerPerson: null },
-          { budgetPerPerson: { lte: student.budgetPreference } },
-        ],
-      }
-      : {}),
+    OR: [{ hostStudentId: auth.user.userId }, { interestId: { in: selectedInterests.map(interest => interest.interestId) } }],
     host: {
       user: {
         deletedAt: null,
@@ -608,17 +585,20 @@ export async function recommendOutings(
       },
     },
     AND: [
+      ...(student.budgetPreference !== null ? [{ OR: [{ hostStudentId: auth.user.userId }, { budgetPerPerson: null }, { budgetPerPerson: { lte: student.budgetPreference } }] }] : []),
       {
-        OR: [{ audienceGender: "all" }, { audienceGender: auth.user.gender }],
+        OR: [{ hostStudentId: auth.user.userId }, { audienceGender: "all" }, { audienceGender: auth.user.gender }],
       },
       {
         OR: [
+          { hostStudentId: auth.user.userId },
           { minAcademicYear: null },
           { minAcademicYear: { lte: student.academicYear } },
         ],
       },
       {
         OR: [
+          { hostStudentId: auth.user.userId },
           { maxAcademicYear: null },
           { maxAcademicYear: { gte: student.academicYear } },
         ],
@@ -832,12 +812,14 @@ export function visibleOutingWhere(auth: AuthContext): Prisma.OutingWhereInput {
           },
           {
             OR: [
+              { hostStudentId: auth.user.userId },
               { minAcademicYear: null },
               { minAcademicYear: { lte: student.academicYear } },
             ],
           },
           {
             OR: [
+              { hostStudentId: auth.user.userId },
               { maxAcademicYear: null },
               { maxAcademicYear: { gte: student.academicYear } },
             ],

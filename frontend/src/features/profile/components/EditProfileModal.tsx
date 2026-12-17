@@ -1,10 +1,8 @@
 import { useId, useState, type FormEvent } from "react";
 
 import Modal from "../../admin/components/Modal";
-import type { Gender } from "../../auth/types/auth.types";
 import {
   ACADEMIC_YEAR_OPTIONS,
-  GENDER_OPTIONS,
   ROLE_PRESENTATION,
 } from "../config/profilePresentation";
 import type {
@@ -25,7 +23,6 @@ interface EditProfileModalProps {
 
 interface FormValues {
   fullName: string;
-  gender: Gender;
   contact: string;
   academicYear: number;
 }
@@ -39,7 +36,6 @@ function EditProfileModal({
 
   const [values, setValues] = useState<FormValues>(() => ({
     fullName: profile.fullName,
-    gender: profile.gender,
     contact: profile.contact,
     academicYear: profile.academicYear ?? 1,
   }));
@@ -76,9 +72,6 @@ function EditProfileModal({
         "Enter a valid phone number, for example +201012345678.";
     }
 
-    if (values.gender !== "male" && values.gender !== "female") {
-      problems.gender = "Select a gender.";
-    }
 
     setErrors(problems);
 
@@ -91,7 +84,6 @@ function EditProfileModal({
 
     const payload: OwnProfileUpdate = {
       fullName: values.fullName.trim().replace(/\s+/g, " "),
-      gender: values.gender,
       contact: values.contact.trim(),
     };
 
@@ -183,31 +175,7 @@ function EditProfileModal({
             )}
           </label>
 
-          <label className="admin-field">
-            <span>Gender</span>
-            <select
-              value={values.gender}
-              onChange={(event) =>
-                update("gender", event.target.value as Gender)
-              }
-              aria-invalid={Boolean(errors.gender)}
-              disabled={isSaving}
-            >
-              {values.gender !== "male" && values.gender !== "female" && (
-                <option value={values.gender} disabled>
-                  Select a gender
-                </option>
-              )}
-              {GENDER_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            {errors.gender && (
-              <small className="profile-field__error">{errors.gender}</small>
-            )}
-          </label>
+
 
           <label className="admin-field">
             <span>Contact number</span>

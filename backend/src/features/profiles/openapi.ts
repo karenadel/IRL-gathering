@@ -36,10 +36,6 @@ export const profileOpenApiSchemas = {
     additionalProperties: false,
     properties: {
       fullName: { type: "string", minLength: 2, maxLength: 150 },
-      gender: {
-        type: "string",
-        enum: ["female", "male"],
-      },
       contact: { type: "string" },
       academicYear: {
         type: "integer",

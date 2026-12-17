@@ -321,6 +321,32 @@ after(async () => {
   await prisma.$disconnect();
 });
 
+test("Host privacy, fixed gender and pending request notifications", async () => {
+  const own = await seedOuting({ title: `Own opposite audience ${run}`, audienceGender: "male", minAcademicYear: 4, maxAcademicYear: 5 });
+  const discovery = await call(`/api/outings?search=${encodeURIComponent(own.title)}`, { cookie: cookies.host });
+  assert.equal(discovery.status, 200);
+  assert.ok(discovery.json.outings.some(row => row.id === String(own.outingId)));
+  const saved = await call(`/api/outings/${own.outingId}/save`, { method: "PUT", cookie: cookies.host });
+  assert.equal(saved.status, 200);
+  const reminder = await call(`/api/outings/${own.outingId}/save/reminder`, { method: "PATCH", cookie: cookies.host, body: { enabled: true } });
+  assert.equal(reminder.status, 200);
+  assert.equal(reminder.json.reminderEnabled, true);
+  const reloaded = await call(`/api/outings/${own.outingId}`, { cookie: cookies.host });
+  assert.equal(reloaded.json.reminderEnabled, true);
+  const other = await call(`/api/outings?search=${encodeURIComponent(own.title)}`, { cookie: cookies.viewer });
+  assert.equal(other.json.outings.length, 0);
+  const genderChange = await call("/api/profile/me", { method: "PATCH", cookie: cookies.host, body: { gender: "male" } });
+  assert.equal(genderChange.status, 400);
+  assert.equal((await prisma.user.findUnique({ where: { userId: students.host.userId } })).gender, "female");
+  const request = await prisma.participation.create({ data: { studentId: students.other.userId, outingId: own.outingId, joinStatus: "pending" } });
+  const events = await call("/api/outings/participation/notifications", { cookie: cookies.host });
+  assert.equal(events.status, 200);
+  assert.ok(events.json.notifications.some(row => row.href.endsWith(`requests=${own.outingId}`)));
+  const unrelated = await call("/api/outings/participation/notifications", { cookie: cookies.viewer });
+  assert.equal(unrelated.json.notifications.length, 0);
+  await prisma.participation.delete({ where: { studentId_outingId: { studentId: request.studentId, outingId: own.outingId } } });
+});
+
 test("Pair A outing endpoints", async (t) => {
   await t.test("image upload rejects missing and invalid image input", async () => {
     const missing = await call("/api/outings/image", {
@@ -466,7 +492,8 @@ test("Pair A outing endpoints", async (t) => {
     const ids = result.json.recommendations.map((outing) => outing.id);
     assert.ok(ids.includes(String(near.outingId)));
     assert.ok(ids.includes(String(free.outingId)));
-    for (const outing of [highBudget, wrongInterest, own, wrongGender, wrongYear, blocked]) {
+    assert.ok(ids.includes(String(own.outingId)));
+    for (const outing of [highBudget, wrongInterest, wrongGender, wrongYear, blocked]) {
       assert.ok(!ids.includes(String(outing.outingId)));
     }
     const starts = result.json.recommendations.map((outing) => Date.parse(outing.startAt));

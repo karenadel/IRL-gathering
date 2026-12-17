@@ -740,6 +740,15 @@
 
 /* ---------- page grid ---------- */
 
+.profile-flourish-row {
+  margin-top: 24px;
+}
+
+.profile-flourish-row .profile-flourish {
+  min-height: 174px;
+  padding: 28px 30px;
+}
+
 .profile-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);

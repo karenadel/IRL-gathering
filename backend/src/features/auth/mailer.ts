@@ -5,6 +5,7 @@ export type MailMessage = {
   to: string;
   subject: string;
   text: string;
+  html?: string;
 };
 
 type MailjetResponse = {
@@ -57,6 +58,7 @@ export async function sendMail(message: MailMessage): Promise<void> {
           To: [{ Email: message.to }],
           Subject: message.subject,
           TextPart: message.text,
+          ...(message.html ? { HTMLPart: message.html } : {}),
         },
       ],
     }),
