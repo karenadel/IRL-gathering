@@ -1,7 +1,7 @@
-import { Outlet, useLocation, Link } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 
 import GenericSidebar from "../../../shared/components/Sidebar/GenericSidebar";
-import ProfileAvatar from "../../../shared/components/ProfileAvatar";
+import WorkspaceActions from "../../notifications/WorkspaceActions";
 import {
   getOrganizerPageMeta,
   organizerNavItems,
@@ -11,7 +11,7 @@ import { useAuth } from "../../auth/hooks/useAuth";
 import "./organizer-layout.css";
 
 function OrganizerLayout() {
-  const { logout, user } = useAuth();
+  const { logout } = useAuth();
   const location = useLocation();
 
   const currentPage = getOrganizerPageMeta(location.pathname);
@@ -31,14 +31,7 @@ function OrganizerLayout() {
             <b>{currentPage.title}</b>
           </div>
 
-          <Link
-            to="/profile"
-            className="organizer-profile-link"
-            aria-label="Go to your profile"
-            title="Your profile"
-          >
-            <ProfileAvatar name={user?.fullName} imageUrl={user?.profilePhotoUrl} />
-          </Link>
+          <WorkspaceActions tone="dark" />
         </header>
 
         <main className="organizer-content">

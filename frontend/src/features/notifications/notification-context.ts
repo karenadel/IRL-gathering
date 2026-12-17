@@ -1,0 +1,27 @@
+import { createContext, useContext } from "react";
+
+export interface WorkspaceNotification {
+  id: string;
+  kind: "invitation" | "quest" | "badge";
+  title: string;
+  detail: string;
+  href: string;
+  date: string | null;
+}
+export interface NotificationState {
+  items: WorkspaceNotification[];
+  unread: Set<string>;
+  loading: boolean;
+  error: string | null;
+  refresh: () => void;
+  markRead: (ids: string[]) => void;
+}
+export const NotificationContext = createContext<NotificationState | null>(null);
+export function useNotifications() {
+  const context = useContext(NotificationContext);
+  if (!context) throw new Error("NotificationsProvider is required");
+  return context;
+}
+export function refreshNotifications() {
+  window.dispatchEvent(new Event("irl:notifications-refresh"));
+}

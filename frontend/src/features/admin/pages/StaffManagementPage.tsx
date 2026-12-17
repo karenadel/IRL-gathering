@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Mail, RefreshCw } from "lucide-react";
+import "./staff-invitations.css";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 
@@ -657,12 +659,6 @@ function StaffManagementPage() {
             Staff <em>management</em>
           </>
         }
-        description={
-          <p>
-            Review moderator applications, manage moderators and administrators,
-            and invite existing users or new people by email.
-          </p>
-        }
         actions={
           <>
             <button
@@ -828,47 +824,19 @@ function StaffManagementPage() {
           <p className="admin-muted">Manage account state or delete a regular administrator if authorized. Personal details belong to the account owner; account email cannot be changed.</p>
         </div>
       ) : (
-        <div className="admin-staff-admin">
-          <div className="admin-invite-card">
-            <span className="admin-invite-card__eyebrow">
-              Invitation workflow
-            </span>
-            <h2>Move an existing account into a staff role</h2>
-            <p>
-              Invitations keep the person&apos;s current role until they accept.
-              Acceptance switches their active role and requires a fresh login.
-              Pending invitations stay visible here for administrators.
-            </p>
-            <ul className="admin-invite-card__steps">
-              <li>
-                <span>1</span>
-                Invite by email
-              </li>
-              <li>
-                <span>2</span>
-                They accept or decline
-              </li>
-              <li>
-                <span>3</span>
-                Role switches on next login
-              </li>
-            </ul>
-            <div className="admin-preview-actions">
-              <button
-                type="button"
-                className="admin-button admin-button--primary"
-                onClick={() => setInviteOpen(true)}
-              >
-                Invite staff member
-              </button>
+        <div className="admin-staff-admin staff-invitations-pane">
+          <div className="staff-invitations-overview">
+            <span className="staff-invitations-symbol"><Mail size={24}/></span>
+            <div className="staff-invitations-summary">
+              <h2>Staff invitations</h2>
+              <div className="staff-invitations-totals">
+                <span><strong>{invitationsLoading ? "—" : invitations.filter(item => item.status === "pending").length}</strong> pending</span>
+                <span><strong>{invitationsLoading ? "—" : invitations.filter(item => item.status === "accepted").length}</strong> accepted</span>
+                <span><strong>{invitationsLoading ? "—" : newStaffInvitations.filter(item => item.status === "pending").length}</strong> signup links</span>
+              </div>
             </div>
+            <button type="button" className="admin-button admin-button--small" disabled={invitationsLoading} onClick={() => void loadInvitations()}><RefreshCw size={14}/>Refresh</button>
           </div>
-
-          <Notice tone="info" title="Old activity stays intact">
-            Invitations never change a role by themselves. After acceptance,
-            earlier outings and organizations stay recorded, but only the new
-            role has access. The recipient must sign in again.
-          </Notice>
 
           {invitationsError && (
             <Notice tone="error" title="Couldn't load invitations">
@@ -884,17 +852,13 @@ function StaffManagementPage() {
             rows={invitations}
             getRowKey={(invitation) => invitation.id}
             isLoading={invitationsLoading}
-            caption="Staff invitations"
+            caption="Existing-account invitations"
             emptyTitle="No invitations yet"
-            emptyMessage="Use “Invite staff” to invite an existing account."
+            emptyMessage="Invite a staff member to get started."
             minWidth={940}
           />
 
-          <h2 className="admin-section-title">New-account signup invitations</h2>
-          <p className="admin-muted">
-            New people receive an email signup link, verify their address, then
-            accept the staff role at <code>/invitations</code>.
-          </p>
+          <h2 className="admin-section-title">Email signup links</h2>
           <DataTable
             columns={signupInvitationColumns}
             rows={newStaffInvitations}
@@ -902,7 +866,7 @@ function StaffManagementPage() {
             isLoading={invitationsLoading}
             caption="New-account signup invitations"
             emptyTitle="No signup invitations yet"
-            emptyMessage="Choose “New person — email signup link” when inviting staff."
+            emptyMessage="Send a signup link using Invite staff."
             minWidth={860}
           />
         </div>

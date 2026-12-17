@@ -112,6 +112,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setAuthError(null);
   };
 
+  // The server already revoked this session after an accepted role invitation.
+  const clearSession = useCallback(() => {
+    handlingExpiryRef.current = true;
+    setUser(null);
+    setAuthError(null);
+  }, []);
+
   const logout = async () => {
     try {
       await logoutUser();
@@ -137,6 +144,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     authError,
     login,
     logout,
+    clearSession,
     refreshUser,
     applyUser,
   };

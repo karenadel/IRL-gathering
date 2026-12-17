@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
+import NotificationBell from "../../notifications/NotificationBell";
 import Logo from "../../../shared/components/Logo";
 import { ROLE_PRESENTATION } from "../config/profilePresentation";
 import type {
@@ -78,6 +79,7 @@ function ProfileScreen({
         </Link>
 
         <div className="profile-topbar__right">
+          {!preview && <NotificationBell />}
           {preview && (
             <span className="profile-topbar__preview">Dev preview</span>
           )}

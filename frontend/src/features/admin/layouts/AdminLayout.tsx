@@ -1,8 +1,8 @@
-import { Link, Outlet } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 
 import GenericSidebar from "../../../shared/components/Sidebar/GenericSidebar";
 import type { NavItem } from "../../../shared/components/Sidebar/sidebar.types";
-import ProfileAvatar from "../../../shared/components/ProfileAvatar";
+import WorkspaceActions from "../../notifications/WorkspaceActions";
 import { useAuth } from "../../auth/hooks/useAuth";
 import {
   adminNavItems,
@@ -21,7 +21,7 @@ function AdminLayout({
   navItems = adminNavItems,
   workspaceLabel = adminWorkspaceLabel,
 }: AdminLayoutProps = {}) {
-  const { logout, user } = useAuth();
+  const { logout } = useAuth();
   const topbarLabel =
     workspaceLabel.charAt(0).toUpperCase() +
     workspaceLabel.slice(1).toLowerCase();
@@ -41,14 +41,7 @@ function AdminLayout({
             <b>{topbarLabel}</b>
           </div>
 
-          <Link
-            to="/profile"
-            className="admin-profile-link"
-            aria-label="Go to your profile"
-            title="Your profile"
-          >
-            <ProfileAvatar name={user?.fullName} imageUrl={user?.profilePhotoUrl} />
-          </Link>
+          <WorkspaceActions tone="dark" />
         </header>
 
         <main className="admin-content">
