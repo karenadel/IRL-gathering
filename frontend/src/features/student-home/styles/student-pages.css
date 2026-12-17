@@ -216,6 +216,7 @@
 
 .sp-button--ghost-on-dark:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.18);
+  color: var(--cream-50);
 }
 
 .sp-text-button {
@@ -280,6 +281,11 @@
   background: var(--plum-900);
   color: var(--cream-50);
   box-shadow: 0 6px 14px rgba(40, 20, 33, 0.2);
+}
+
+.sp-tab.is-active:hover:not(:disabled) {
+  background: var(--plum-700);
+  color: var(--cream-50);
 }
 
 .sp-tab__count {
