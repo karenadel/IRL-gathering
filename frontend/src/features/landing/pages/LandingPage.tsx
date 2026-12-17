@@ -76,8 +76,6 @@ export default function LandingPage() {
 
           </div>
 
-          {/* A soft highlight where the fingertips meet. */}
-          <div className="landing-energy-core" />
         </div>
 
         <div className="landing-hero-content">

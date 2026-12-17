@@ -2348,10 +2348,13 @@
 
 .landing-hero--refined .landing-real-hand {
     animation: realHandApproach 8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    /* The source image ends midway along the forearm; feather that edge. */
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 25%);
+    mask-image: linear-gradient(to right, transparent 0%, black 25%);
 }
 
 .landing-hero--refined .landing-virtual-hand {
-    animation: virtualHandApproach 8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    animation: landingVirtualHandCycle 8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
 }
 
 .landing-hero--refined .landing-virtual-effect {
@@ -2363,7 +2366,30 @@
 }
 
 .landing-hero--refined .landing-transformed-hand {
-    animation: transformedHandAnimation 8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    animation: landingRealHandCycle 8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+/* Both right-hand layers share the same retreat: the real hand withdraws
+   first, with the hologram returning only at the very end of the loop. */
+@keyframes landingVirtualHandCycle {
+    0% { transform: translate3d(12%, -8%, 0) scale(0.94); opacity: 1; }
+    20% { transform: translate3d(9%, -6%, 0) scale(0.96); opacity: 1; }
+    40% { transform: translate3d(2.1%, -1.4%, 0) scale(0.993); opacity: 1; }
+    48% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+    60% { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
+    68% { transform: translate3d(2.5%, -1.7%, 0) scale(0.989); opacity: 0; }
+    80% { transform: translate3d(6.5%, -4.4%, 0) scale(0.97); opacity: 0; }
+    96% { transform: translate3d(11%, -7.4%, 0) scale(0.946); opacity: 0; }
+    100% { transform: translate3d(12%, -8%, 0) scale(0.94); opacity: 1; }
+}
+
+@keyframes landingRealHandCycle {
+    0%, 48% { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
+    60% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+    68% { transform: translate3d(2.5%, -1.7%, 0) scale(0.989); opacity: 1; }
+    80% { transform: translate3d(6.5%, -4.4%, 0) scale(0.97); opacity: 1; }
+    96% { transform: translate3d(11%, -7.4%, 0) scale(0.946); opacity: 1; }
+    100% { transform: translate3d(12%, -8%, 0) scale(0.94); opacity: 0; }
 }
 
 .landing-hero--refined .landing-magic-sparks {
@@ -2372,18 +2398,6 @@
 
 .landing-hero--refined .landing-energy-waves {
     animation: energyWavesAnimation 5.3s cubic-bezier(0.37, 0, 0.63, 1) infinite;
-}
-
-.landing-hero--refined .landing-energy-core {
-    width: 8px;
-    height: 8px;
-    box-shadow: 0 0 18px 5px rgba(244, 183, 210, 0.36);
-    animation: landingContactGlow 8s ease-in-out infinite;
-}
-
-@keyframes landingContactGlow {
-    0%, 38%, 75%, 100% { opacity: 0; }
-    49%, 58% { opacity: 0.65; }
 }
 
 .landing-hero--refined .landing-energy-ring {
@@ -2974,6 +2988,11 @@
     .landing-hero--refined .landing-hands-composition {
         animation: none !important;
         transform: rotate(-37deg) scale(1.22);
+    }
+
+    .landing-hero--refined .landing-transformed-hand {
+        opacity: 1;
+        transform: none;
     }
 
     .landing-hero--refined .landing-hands-composition img,
