@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { prisma } from "../../config/prisma";
+import { visibleOutingWhere } from "../outings/outings.service";
 import type { AuthContext } from "../auth/middleware";
 import {
   requireAuth,
@@ -34,7 +35,27 @@ participationRouter.get("/participation/notifications", requireAuth, requireRole
     orderBy: [{ requestedAt: "desc" }, { studentId: "desc" }], take: 100,
     select: { studentId: true, outingId: true, requestedAt: true, student: { select: { user: { select: { fullName: true } } } }, outing: { select: { title: true } } },
   });
-  response.json({ notifications: rows.map(row => ({ id: `join:${row.outingId}:${row.studentId}:${row.requestedAt.toISOString()}`, kind: "join_request", title: "New join request", detail: `${row.student.user.fullName} wants to join ${row.outing.title}`, href: `/student/outings?requests=${row.outingId}`, date: row.requestedAt.toISOString() })) });
+  const decisions = await prisma.participation.findMany({
+    where: {
+      studentId: auth.user.userId,
+      joinStatus: { in: ["accepted", "rejected"] },
+      decisionAt: { not: null },
+      outing: { ...visibleOutingWhere(auth), removedAt: null },
+    },
+    orderBy: [{ decisionAt: "desc" }, { outingId: "desc" }], take: 100,
+    select: { outingId: true, joinStatus: true, decisionAt: true, outing: { select: { title: true } } },
+  });
+  const notifications = [
+    ...rows.map(row => ({ id: `join:${row.outingId}:${row.studentId}:${row.requestedAt.toISOString()}`, kind: "join_request", title: "New join request", detail: `${row.student.user.fullName} wants to join ${row.outing.title}`, href: `/student/outings?requests=${row.outingId}`, date: row.requestedAt.toISOString() })),
+    ...decisions.map(row => ({
+      id: `join-decision:${row.outingId}:${row.joinStatus}:${row.decisionAt!.toISOString()}`,
+      kind: row.joinStatus === "accepted" ? "join_accepted" : "join_rejected",
+      title: row.joinStatus === "accepted" ? "You're going! Request accepted" : "Join request declined",
+      detail: `Your request to join ${row.outing.title} was ${row.joinStatus === "accepted" ? "accepted" : "declined"}.`,
+      href: `/student/outings/${row.outingId}`, date: row.decisionAt!.toISOString(),
+    })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+  response.json({ notifications });
 });
 
 participationRouter.post(

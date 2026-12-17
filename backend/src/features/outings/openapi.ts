@@ -179,8 +179,8 @@ export const outingOpenApiPaths = {
   },
   "/api/outings/participation/notifications": {
     get: {
-      tags: ["Participation"], summary: "Pending join requests for my hosted outings",
-      description: "Up to 100 newest pending requests for non-removed, open, upcoming outings owned by the signed-in host. Includes stable id, kind=join_request, title, detail, href and date. Accepted/rejected requests disappear.",
+      tags: ["Participation"], summary: "Incoming join requests and decisions on my own requests",
+      description: "Up to 100 pending requests for my hosted upcoming outings and 100 accepted/rejected decisions on my own requests, newest first. Kinds: join_request, join_accepted, join_rejected. Decisions include their actual decision time and link to outing detail. Historical decisions without a known timestamp are excluded. Reapplying clears the old decision; a new decision gets a new notification ID. Existing participation state in outing detail is unchanged. Only accessible, non-removed outings are returned for student decisions.",
       security: [{ cookieAuth: [] }],
       responses: { "200": { description: "Object containing notifications array" }, "401": { description: "Authentication required" }, "403": { description: "Verified student required" } },
     },
