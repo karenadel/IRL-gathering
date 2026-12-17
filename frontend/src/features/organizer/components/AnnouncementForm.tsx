@@ -8,12 +8,10 @@ import {
 import {
   CalendarDays,
   CheckCircle2,
-  Circle,
   FileText,
   ImagePlus,
   Info,
   Loader2,
-  LockKeyhole,
   Megaphone,
   Save,
   Send,
@@ -36,7 +34,6 @@ import {
 import AnnouncementPreview from "./AnnouncementPreview";
 import PageHeader from "./ui/PageHeader";
 import SectionCard from "./ui/SectionCard";
-import StatusBadge from "./ui/StatusBadge";
 
 import "./AnnouncementForm.css";
 
@@ -129,18 +126,6 @@ function CharacterCount({
   );
 }
 
-function ChecklistItem({ ready, label }: { ready: boolean; label: string }) {
-  return (
-    <li className={ready ? "is-ready" : ""}>
-      {ready ? (
-        <CheckCircle2 size={15} aria-hidden="true" />
-      ) : (
-        <Circle size={15} aria-hidden="true" />
-      )}
-      <span>{label}</span>
-    </li>
-  );
-}
 
 function AnnouncementForm({
   mode,
@@ -425,16 +410,6 @@ function AnnouncementForm({
     JSON.stringify(values) !== JSON.stringify(baseline) ||
     uploadedImageUrl !== undefined;
 
-  const checklist = {
-    details:
-      Boolean(values.title.trim()) &&
-      Boolean(values.description.trim()) &&
-      Boolean(values.category.trim()),
-    schedule:
-      Boolean(localDateTimeToIso(values.publishStartAt)) &&
-      Boolean(localDateTimeToIso(values.publishEndAt)),
-    links: true,
-  };
 
   return (
     <form className="announcement-form" onSubmit={handleSave} noValidate>
@@ -781,45 +756,6 @@ function AnnouncementForm({
             </div>
           </SectionCard>
 
-          <SectionCard
-            title="Visibility"
-            description="How this announcement appears to students."
-            icon={LockKeyhole}
-            className="announcement-form__section"
-          >
-            <div className="announcement-form__visibility">
-              <div className="announcement-form__visibility-status">
-                <span className="announcement-form__visibility-label">
-                  Current status
-                </span>
-                {initialAnnouncement ? (
-                  <StatusBadge state={initialAnnouncement.lifecycleState} />
-                ) : (
-                  <StatusBadge state="draft" />
-                )}
-                <p>
-                  {initialAnnouncement?.lifecycleState === "published"
-                    ? "Changes go live as soon as you save them."
-                    : "Drafts stay private. Publish when you are ready for students to see it."}
-                </p>
-              </div>
-
-              <ul className="announcement-form__checklist" aria-label="Publish readiness">
-                <ChecklistItem
-                  ready={checklist.details}
-                  label="Title, category and description are filled in"
-                />
-                <ChecklistItem
-                  ready={checklist.schedule}
-                  label="Start and end dates are set"
-                />
-                <ChecklistItem
-                  ready={checklist.links}
-                  label="Links are optional and checked before saving"
-                />
-              </ul>
-            </div>
-          </SectionCard>
         </div>
 
         <div className="announcement-form__aside">
