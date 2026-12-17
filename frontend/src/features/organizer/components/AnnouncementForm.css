@@ -703,3 +703,13 @@
     animation: none;
   }
 }
+
+.announcement-form__uploading {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  color: var(--org-maroon);
+  font-size: 11.5px;
+  font-weight: 600;
+}

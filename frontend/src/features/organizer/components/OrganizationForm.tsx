@@ -17,8 +17,6 @@ import {
   Pencil,
   Phone,
   Share2,
-  Sparkles,
-  Trophy,
   Upload,
   UsersRound,
 } from "lucide-react";
@@ -35,7 +33,6 @@ import { ORGANIZATION_TYPES } from "../../onboarding/config/organizationTypes";
 
 import OrganizerAnnouncementCard from "./OrganizerAnnouncementCard";
 import SectionCard from "./ui/SectionCard";
-import StatCard from "./ui/StatCard";
 
 import "./OrganizationForm.css";
 
@@ -309,19 +306,6 @@ function OrganizationForm({
     return grouped;
   }, [announcements, now]);
 
-  const totalAnnouncements = announcements.length;
-  const saveCountsAvailable = announcements.every(
-    (announcement) => typeof announcement.saveCount === "number"
-  );
-  const totalSaves =
-    announcements.length === 0
-      ? 0
-      : saveCountsAvailable
-        ? announcements.reduce(
-            (sum, announcement) => sum + (announcement.saveCount ?? 0),
-            0
-          )
-        : null;
 
   const visibleProfileAnnouncements = profileAnnouncements[profileTab];
 
@@ -428,50 +412,6 @@ function OrganizationForm({
           </div>
         </div>
       </header>
-
-      {/* ---------- stat cards ---------- */}
-      <div
-        className="org-profile-stats"
-        aria-label="Organization statistics"
-      >
-        <StatCard
-          tone="hero"
-          label="Total announcements"
-          value={totalAnnouncements}
-          note="Every announcement shared by your organization."
-          icon={Megaphone}
-          sparkline={[
-            profileAnnouncements.active.length,
-            profileAnnouncements.upcoming.length,
-            profileAnnouncements.drafts.length,
-            Math.max(profileAnnouncements.past.length, 1),
-          ]}
-        />
-        <StatCard
-          label="Student Reach"
-          value="—"
-          note="Follower counts are not exposed by the organizer API yet."
-          icon={UsersRound}
-        />
-        <StatCard
-          label="Total Engagement"
-          value={totalSaves ?? "—"}
-          note={
-            totalSaves === null
-              ? "Save counts are not exposed by the organizer API yet."
-              : "Total saves across your announcements."
-          }
-          icon={Sparkles}
-          tone="success"
-        />
-        <StatCard
-          label="Organizer Tier"
-          value="—"
-          note="Organizer tier will appear once activity data is available."
-          icon={Trophy}
-          tone="amber"
-        />
-      </div>
 
       {/* ---------- two-column body ---------- */}
       <div className="organization-form__layout">

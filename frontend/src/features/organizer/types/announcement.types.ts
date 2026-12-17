@@ -19,23 +19,21 @@ export interface Announcement {
   lifecycleState: AnnouncementLifecycleState;
   createdAt: string;
   updatedAt: string;
+  /** Current saves across all non-deleted announcements owned by the organizer. */
+  saveCount: number;
+  /** Stored HTTPS cover image URL, or null when no cover is set. */
+  imageUrl: string | null;
   /**
-   * The current organizer announcement DTO does not expose save counts yet.
-   * This optional field lets the UI use the value automatically once the
-   * backend includes it, without inventing statistics.
+   * Engagement counters are not part of the organizer DTO yet.
+   * TODO(backend): include viewCount and commentCount in the DTO.
    */
-  saveCount?: number;
-  /**
-   * Optional future organizer DTO fields. The current API does not expose
-   * covers, views or comments yet, so the UI shows graceful fallbacks.
-   * TODO(backend): include imageUrl, viewCount and commentCount in the DTO.
-   */
-  imageUrl?: string | null;
   viewCount?: number;
   commentCount?: number;
 }
 
 export interface AnnouncementPayload {
+  /** Omit on edit to leave an existing cover unchanged; null removes it. */
+  imageUrl?: string | null;
   title: string;
   description: string;
   category: string;
@@ -48,7 +46,18 @@ export interface AnnouncementPayload {
 }
 
 export interface AnnouncementListResponse {
+  totalSaves: number;
   announcements: Announcement[];
+}
+
+export interface AnnouncementStatisticsResponse {
+  totalAnnouncements: number;
+  totalSaves: number;
+  publishedAnnouncements: number;
+}
+
+export interface AnnouncementImageUploadResponse {
+  imageUrl: string;
 }
 
 export interface AnnouncementResponse {

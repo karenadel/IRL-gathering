@@ -104,7 +104,7 @@ function Metric({
       title={
         available
           ? `${label}: ${value}`
-          : `${label} counts are not exposed by the current organizer API yet.`
+          : `${label} counts are not available yet.`
       }
     >
       <Icon size={14} strokeWidth={2} aria-hidden="true" />

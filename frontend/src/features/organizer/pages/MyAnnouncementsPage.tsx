@@ -61,6 +61,7 @@ function timestamp(value: string): number {
 function MyAnnouncementsPage() {
   const {
     announcements,
+    totalSaves,
     isLoading,
     error,
     notice,
@@ -108,18 +109,6 @@ function MyAnnouncementsPage() {
   }, [announcements]);
 
   const totalAnnouncements = announcements.length;
-  const saveCountsAvailable = announcements.every(
-    (announcement) => typeof announcement.saveCount === "number"
-  );
-  const totalSaves =
-    announcements.length === 0
-      ? 0
-      : saveCountsAvailable
-        ? announcements.reduce(
-            (sum, announcement) => sum + (announcement.saveCount ?? 0),
-            0
-          )
-        : null;
 
   const visibleAnnouncements = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -269,12 +258,8 @@ function MyAnnouncementsPage() {
         />
         <StatCard
           label="Total saves"
-          value={totalSaves ?? "—"}
-          note={
-            totalSaves === null
-              ? "Not exposed by the organizer API yet."
-              : "Saves across all announcements."
-          }
+          value={totalSaves}
+          note="Current saves across all announcements."
           icon={Bookmark}
         />
         <StatCard

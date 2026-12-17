@@ -22,6 +22,7 @@ import {
   Upload,
 } from "lucide-react";
 
+import { uploadAnnouncementImage } from "../api/announcements.api";
 import type {
   Announcement,
   AnnouncementPayload,
@@ -160,11 +161,22 @@ function AnnouncementForm({
     valuesFromAnnouncement(initialAnnouncement)
   );
 
-  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const initialImageUrl = initialAnnouncement?.imageUrl ?? null;
+
+  // `null` means "removed", a string is the uploaded URL, and `undefined`
+  // means "unchanged" (edit requests then omit imageUrl).
+  const [uploadedImageUrl, setUploadedImageUrl] = useState<
+    string | null | undefined
+  >(undefined);
+  const [coverPreview, setCoverPreview] = useState<string | null>(
+    initialImageUrl
+  );
   const [coverError, setCoverError] = useState<string | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const coverUrlRef = useRef<string | null>(null);
+  const uploadRequestRef = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -178,7 +190,7 @@ function AnnouncementForm({
     setCoverPreview(next);
   }
 
-  function pickCover(file: File | undefined) {
+  async function pickCover(file: File | undefined) {
     if (!file) return;
 
     if (!COVER_TYPES.includes(file.type)) {
@@ -191,10 +203,40 @@ function AnnouncementForm({
       return;
     }
 
+    const previousPreview =
+      uploadedImageUrl === undefined ? initialImageUrl : uploadedImageUrl;
+    const requestId = uploadRequestRef.current + 1;
+    uploadRequestRef.current = requestId;
+
     setCoverError(null);
-    // TODO(backend): upload this cover with the announcement once the API
-    // exposes an image field. Until then the preview is local only.
+    setIsUploadingImage(true);
     replaceCoverPreview(URL.createObjectURL(file));
+
+    try {
+      const imageUrl = await uploadAnnouncementImage(file);
+      if (uploadRequestRef.current !== requestId) return;
+      setUploadedImageUrl(imageUrl);
+    } catch (err) {
+      if (uploadRequestRef.current !== requestId) return;
+      replaceCoverPreview(previousPreview);
+      setCoverError(
+        err instanceof Error
+          ? err.message
+          : "Image upload failed. Please try again."
+      );
+    } finally {
+      if (uploadRequestRef.current === requestId) {
+        setIsUploadingImage(false);
+      }
+    }
+  }
+
+  function removeCover() {
+    uploadRequestRef.current += 1;
+    setIsUploadingImage(false);
+    setCoverError(null);
+    setUploadedImageUrl(null);
+    replaceCoverPreview(null);
   }
 
   function handleDragOver(event: DragEvent<HTMLDivElement>) {
@@ -321,7 +363,7 @@ function AnnouncementForm({
 
     if (!publishStartAt || !publishEndAt) return null;
 
-    return {
+    const payload: AnnouncementPayload = {
       title: values.title.trim(),
       description: values.description.trim(),
       category: values.category.trim(),
@@ -332,10 +374,23 @@ function AnnouncementForm({
       publishStartAt,
       publishEndAt,
     };
+
+    if (mode === "create") {
+      payload.imageUrl = uploadedImageUrl === undefined ? null : uploadedImageUrl;
+    } else if (uploadedImageUrl !== undefined) {
+      payload.imageUrl = uploadedImageUrl;
+    }
+
+    return payload;
   }
 
   async function handleSave(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    if (isUploadingImage) {
+      setCoverError("Wait for the cover image upload to finish before saving.");
+      return;
+    }
 
     if (!validate(false)) return;
 
@@ -348,6 +403,11 @@ function AnnouncementForm({
   }
 
   async function handlePublish() {
+    if (isUploadingImage) {
+      setCoverError("Wait for the cover image upload to finish before publishing.");
+      return;
+    }
+
     if (!validate(true)) return;
 
     const payload = buildPayload();
@@ -358,10 +418,12 @@ function AnnouncementForm({
     setActiveAction(null);
   }
 
+  const busy = isSaving || isUploadingImage;
   const saveLabel =
     mode === "create" || canPublish ? "Save draft" : "Save changes";
   const isDirty =
-    JSON.stringify(values) !== JSON.stringify(baseline) || coverPreview !== null;
+    JSON.stringify(values) !== JSON.stringify(baseline) ||
+    uploadedImageUrl !== undefined;
 
   const checklist = {
     details:
@@ -504,7 +566,7 @@ function AnnouncementForm({
                       type="button"
                       className="org-btn org-btn--secondary org-btn--sm"
                       onClick={() => coverInputRef.current?.click()}
-                      disabled={isSaving}
+                      disabled={busy}
                     >
                       <Upload size={14} aria-hidden="true" />
                       Replace
@@ -512,11 +574,8 @@ function AnnouncementForm({
                     <button
                       type="button"
                       className="org-btn org-btn--ghost org-btn--sm"
-                      onClick={() => {
-                        replaceCoverPreview(null);
-                        setCoverError(null);
-                      }}
-                      disabled={isSaving}
+                      onClick={removeCover}
+                      disabled={busy}
                     >
                       <Trash2 size={14} aria-hidden="true" />
                       Remove
@@ -528,7 +587,7 @@ function AnnouncementForm({
                   type="button"
                   className="announcement-form__dropzone-trigger"
                   onClick={() => coverInputRef.current?.click()}
-                  disabled={isSaving}
+                  disabled={busy}
                 >
                   <span className="announcement-form__dropzone-icon" aria-hidden="true">
                     <ImagePlus size={24} strokeWidth={1.8} />
@@ -557,10 +616,22 @@ function AnnouncementForm({
               </span>
             )}
 
+            {isUploadingImage && (
+              <span
+                className="announcement-form__uploading"
+                role="status"
+                aria-live="polite"
+              >
+                <Loader2 size={14} className="org-spin" aria-hidden="true" />
+                Uploading cover image…
+              </span>
+            )}
+
             <p className="announcement-form__media-note">
               <Info size={14} aria-hidden="true" />
-              Cover selection previews locally for now. Image uploads will be
-              stored once the announcement API supports media.
+              JPEG, PNG or WebP up to 5 MB. Uploading a cover requires an
+              organization profile. The uploaded image is saved when you save
+              or publish this announcement.
             </p>
           </SectionCard>
 
@@ -796,7 +867,7 @@ function AnnouncementForm({
           <button
             type="button"
             className="org-btn org-btn--ghost"
-            disabled={isSaving}
+            disabled={busy}
             onClick={onCancel}
           >
             Cancel
@@ -807,7 +878,7 @@ function AnnouncementForm({
             className={`org-btn ${
               canPublish ? "org-btn--secondary" : "org-btn--primary"
             }`}
-            disabled={isSaving}
+            disabled={busy}
           >
             {isSaving && activeAction === "save" ? (
               <Loader2 size={15} className="org-spin" aria-hidden="true" />
@@ -821,7 +892,7 @@ function AnnouncementForm({
             <button
               type="button"
               className="org-btn org-btn--primary"
-              disabled={isSaving}
+              disabled={busy}
               onClick={() => void handlePublish()}
             >
               {isSaving && activeAction === "publish" ? (

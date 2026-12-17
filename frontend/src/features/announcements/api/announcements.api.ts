@@ -15,6 +15,7 @@ export interface StudentAnnouncement {
   registrationLink: string | null;
   offerDetails: string | null;
   promoCode: string | null;
+  imageUrl: string | null;
   publishStartAt: string;
   publishEndAt: string;
   isSaved: boolean;

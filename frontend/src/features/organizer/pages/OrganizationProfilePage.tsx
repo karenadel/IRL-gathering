@@ -36,14 +36,6 @@ function OrganizationProfilePage() {
           aria-label="Loading organization profile"
         >
           <div className="org-skeleton organization-profile__skeleton-hero" />
-          <div className="organization-profile__skeleton-stats">
-            {[0, 1, 2, 3].map((item) => (
-              <div
-                className="org-skeleton organization-profile__skeleton-stat"
-                key={item}
-              />
-            ))}
-          </div>
           <div className="organization-profile__skeleton-body">
             <div className="org-skeleton organization-profile__skeleton-card" />
             <div className="org-skeleton organization-profile__skeleton-card" />
