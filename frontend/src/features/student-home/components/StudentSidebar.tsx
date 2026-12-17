@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import GenericSidebar from "../../../shared/components/Sidebar/GenericSidebar";
 import type { NavItem } from "../../../shared/components/Sidebar/sidebar.types";
+import WorkspaceActions from "../../notifications/WorkspaceActions";
 import { useAuth } from "../../auth/hooks/useAuth";
 
 const studentNavItems: NavItem[] = [
@@ -33,12 +34,15 @@ function StudentSidebar() {
   };
 
   return (
+    <>
     <GenericSidebar
       navItems={studentNavItems}
       workspaceLabel="STUDENT WORKSPACE"
       onSignOut={() => void handleSignOut()}
       resizable
     />
+    <div className="student-workspace-toolbar"><WorkspaceActions /></div>
+    </>
   );
 }
 

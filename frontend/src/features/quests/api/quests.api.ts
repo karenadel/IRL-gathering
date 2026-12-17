@@ -1,4 +1,5 @@
 import api from "../../../api/client";
+import { refreshNotifications } from "../../notifications/notification-context";
 
 export type QuestType =
   | "outings_attended"
@@ -188,6 +189,7 @@ export const completeQuest = async (questId: string): Promise<QuestCompletion> =
   const response = await api.post<QuestCompletion>(
     `/quests/${encodeURIComponent(questId)}/complete`
   );
+  refreshNotifications();
   return response.data;
 };
 

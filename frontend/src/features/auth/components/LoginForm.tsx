@@ -19,6 +19,7 @@ interface Props {
 interface LoginRouterState {
   passwordReset?: boolean;
   sessionExpired?: boolean;
+  roleChanged?: boolean;
   from?: { pathname?: string; search?: string; hash?: string };
 }
 
@@ -28,11 +29,14 @@ function LoginForm({ onLogin }: Props) {
   const routerState = location.state as LoginRouterState | null;
   const resetSuccess = Boolean(routerState?.passwordReset);
   const sessionExpired = Boolean(routerState?.sessionExpired);
+  const roleChanged = Boolean(routerState?.roleChanged);
   const nextState = routerState?.from ? { from: routerState.from } : undefined;
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(
-    resetSuccess
+    roleChanged
+      ? { kind: "ok", text: "Invitation accepted. Sign in to open your new workspace." }
+      : resetSuccess
       ? {
           kind: "ok",
           text: "Your password has been reset. Log in with your new password.",
@@ -51,17 +55,18 @@ function LoginForm({ onLogin }: Props) {
   // have been read so refreshes and later visits do not repeat them, while
   // keeping `from` so a successful login can still return to the intended page.
   useEffect(() => {
-    if (!resetSuccess && !sessionExpired) return;
+    if (!resetSuccess && !sessionExpired && !roleChanged) return;
 
     const rest: Record<string, unknown> = { ...(routerState ?? {}) };
     delete rest.passwordReset;
     delete rest.sessionExpired;
+    delete rest.roleChanged;
 
     navigate(location.pathname, {
       replace: true,
       state: Object.keys(rest).length > 0 ? rest : null,
     });
-  }, [resetSuccess, sessionExpired, routerState, navigate, location.pathname]);
+  }, [resetSuccess, sessionExpired, roleChanged, routerState, navigate, location.pathname]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
