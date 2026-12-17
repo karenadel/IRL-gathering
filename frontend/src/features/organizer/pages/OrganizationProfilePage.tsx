@@ -1,7 +1,8 @@
 import useOrganization from "../hooks/useOrganization";
+import useAnnouncements from "../hooks/useAnnouncements";
 import OrganizationForm from "../components/OrganizationForm";
 
-import { ErrorState, LoadingState } from "../../../shared/components/PageState";
+import { ErrorState } from "../../../shared/components/PageState";
 
 import "./OrganizationProfilePage.css";
 
@@ -20,8 +21,28 @@ function OrganizationProfilePage() {
     refetch,
   } = useOrganization();
 
+  const {
+    announcements,
+    isLoading: announcementsLoading,
+    error: announcementsError,
+  } = useAnnouncements();
+
   if (isLoading) {
-    return <LoadingState message="Loading organization profile…" />;
+    return (
+      <section className="organization-profile" aria-busy="true">
+        <div
+          className="organization-profile__skeleton"
+          role="status"
+          aria-label="Loading organization profile"
+        >
+          <div className="org-skeleton organization-profile__skeleton-hero" />
+          <div className="organization-profile__skeleton-body">
+            <div className="org-skeleton organization-profile__skeleton-card" />
+            <div className="org-skeleton organization-profile__skeleton-card" />
+          </div>
+        </div>
+      </section>
+    );
   }
 
   if (!organization) {
@@ -42,6 +63,12 @@ function OrganizationProfilePage() {
         </div>
       )}
 
+      {announcementsError && !announcementsLoading && (
+        <div className="organization-profile__error" role="alert">
+          {announcementsError}
+        </div>
+      )}
+
       <OrganizationForm
         organization={organization}
         isSaving={isSaving}
@@ -51,6 +78,8 @@ function OrganizationProfilePage() {
         onSave={saveOrganization}
         onUploadLogo={uploadLogo}
         onRemoveLogo={removeLogo}
+        announcements={announcements}
+        announcementsLoading={announcementsLoading}
       />
     </section>
   );

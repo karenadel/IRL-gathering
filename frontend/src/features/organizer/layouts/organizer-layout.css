@@ -29,6 +29,68 @@
     "Helvetica Neue", Arial, sans-serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
+  /* Organizer UI system tokens (used by redesigned organizer pages/forms) */
+  --org-maroon: #7c0e44;
+  --org-maroon-soft: #a83b6b;
+  --org-maroon-deep: #5c1c41;
+  --org-plum: #43142c;
+  --org-plum-dark: #25111e;
+  --org-pink: #ffc0de;
+  --org-pink-soft: #f3dfe9;
+  --org-blush: #f9eaf1;
+  --org-lavender: #eee7f2;
+  --org-lavender-strong: #c9b5e0;
+  --org-cream: #fbf7ef;
+  --org-cream-deep: #fff4de;
+  --org-surface: #faf7f5;
+  --org-surface-warm: #fdf9f5;
+  --org-card: #ffffff;
+  --org-ink: #281421;
+  --org-ink-soft: #55414c;
+  --org-muted: #6b5a63;
+  --org-border: rgba(72, 32, 57, 0.1);
+  --org-border-strong: rgba(72, 32, 57, 0.18);
+  --org-success: #2f7a5a;
+  --org-success-bg: #e3f1ea;
+  --org-success-strong: #1e6a4a;
+  --org-lavender-text: #5b4a9e;
+  --org-lavender-text-strong: #4d3d8c;
+  --org-warning: #b7791f;
+  --org-warning-bg: #fff4de;
+  --org-warning-strong: #8a5a10;
+  --org-danger: #b3261e;
+  --org-danger-bg: #f9dedc;
+  --org-radius-xs: 10px;
+  --org-radius-sm: 14px;
+  --org-radius-md: 18px;
+  --org-radius-lg: 24px;
+  --org-radius-xl: 30px;
+  --org-radius-pill: 999px;
+  --org-shadow-xs: 0 1px 2px rgba(40, 20, 33, 0.04);
+  --org-shadow-card:
+    0 1px 2px rgba(40, 20, 33, 0.04),
+    0 10px 28px rgba(40, 20, 33, 0.055);
+  --org-shadow-lift:
+    0 4px 10px rgba(40, 20, 33, 0.06),
+    0 22px 46px rgba(40, 20, 33, 0.11);
+  --org-shadow-hero:
+    0 18px 42px rgba(67, 20, 44, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --org-space-1: 4px;
+  --org-space-2: 8px;
+  --org-space-3: 12px;
+  --org-space-4: 16px;
+  --org-space-5: 20px;
+  --org-space-6: 24px;
+  --org-space-8: 32px;
+  --org-space-10: 40px;
+  --org-space-12: 48px;
+  --org-font-display: "Newsreader", "Source Serif 4", Georgia, "Times New Roman", serif;
+  --org-font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --org-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --org-transition: 200ms var(--org-ease);
+
   display: flex;
   align-items: stretch;
   min-height: 100vh;
@@ -48,126 +110,12 @@
 /* The sidebar intentionally uses the shared GenericSidebar styling so
    navigation looks identical across every workspace. */
 
-/* HEADER (dark plum with brand stripe) */
-
-
-
-.organizer-topbar {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-navbar, 10);
-  min-height: 76px;
-  padding: 14px 48px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  box-sizing: border-box;
-  border-radius: 0px;
-  color: var(--cream-100);
-
-  background:
-    /* soft mauve light bloom, upper right */
-    radial-gradient(
-      ellipse 22% 140% at 72% 0%,
-      rgba(216, 101, 150, 0.32) 0%,
-      rgba(216, 101, 150, 0.12) 50%,
-      rgba(216, 101, 150, 0) 100%
-    ),
-    /* berry glow hugging the right edge */
-    radial-gradient(
-      ellipse 30% 160% at 100% 60%,
-      rgba(150, 40, 90, 0.75) 0%,
-      rgba(124, 14, 68, 0.35) 55%,
-      rgba(124, 14, 68, 0) 100%
-    ),
-    /* faint top sheen for the glass feel */
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.07) 0%,
-      rgba(255, 255, 255, 0) 45%
-    ),
-    /* dark plum-burgundy base */
-    linear-gradient(
-      100deg,
-      #5c1c41 0%,
-      #561a3c 55%,
-      #4d1736 100%
-    );
-
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
-
-  /* thin light edge */
-  border: 1px solid rgba(255, 192, 222, 0.45);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
-    0 10px 28px rgba(67, 20, 44, 0.28),
-    0 2px 6px rgba(67, 20, 44, 0.18);
-}
-
-.organizer-topbar__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.75rem;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: var(--cream-100);
-}
-
-.organizer-topbar__avatar {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 1rem;
-  color: var(--plum-900);
-  background: radial-gradient(circle at 35% 30%, #ffd6e8 0%, var(--pink-300) 100%);
-  box-shadow: 0 2px 8px rgba(37, 17, 30, 0.3);
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .organizer-topbar {
-    background: linear-gradient(100deg, #5c1c41, #561a3c 60%, #7a2653);
-  }
-}
-
-/* PROFILE ICON (top-right, links to the account page) */
-
-.organizer-profile-link {
-  flex-shrink: 0;
-  display: inline-flex;
-  border-radius: 50%;
-  text-decoration: none;
-  transition:
-    background 0.25s var(--ease-out),
-    transform 0.25s var(--ease-out);
-}
-
-.organizer-profile-link:hover {
-  transform: translateY(-1px);
-}
-
-.organizer-profile-link:hover .profile-avatar {
-  background: var(--lavender-400);
-}
-
-.organizer-profile-link:focus-visible {
-  outline: none;
-  border-radius: 50%;
-  box-shadow: 0 0 0 3px rgba(216, 101, 150, 0.55);
-}
-
 /* PAGE CONTENT */
 
 .organizer-content {
   flex: 1;
   min-width: 0;
-  padding: 48px 48px 72px;
+  padding: 92px 48px 72px;
   box-sizing: border-box;
   background: #ffffff;
 }
@@ -195,13 +143,8 @@
 /* RESPONSIVE */
 
 @media (max-width: 960px) {
-  .organizer-topbar {
-    min-height: 68px;
-    padding: 12px 20px;
-  }
-
   .organizer-content {
-    padding: 32px 20px 48px;
+    padding: 82px 20px 48px;
   }
 
   .organizer-footer {

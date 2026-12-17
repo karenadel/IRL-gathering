@@ -1,20 +1,17 @@
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 
 import GenericSidebar from "../../../shared/components/Sidebar/GenericSidebar";
 import WorkspaceActions from "../../notifications/WorkspaceActions";
 import {
-  getOrganizerPageMeta,
   organizerNavItems,
   organizerWorkspaceLabel,
 } from "../config/OrganizerSidebar";
 import { useAuth } from "../../auth/hooks/useAuth";
+import "../components/ui/organizer-ui.css";
 import "./organizer-layout.css";
 
 function OrganizerLayout() {
   const { logout } = useAuth();
-  const location = useLocation();
-
-  const currentPage = getOrganizerPageMeta(location.pathname);
 
   return (
     <div className="organizer-layout">
@@ -25,15 +22,11 @@ function OrganizerLayout() {
         resizable
       />
 
+      <div className="workspace-header-toolbar student-workspace-toolbar">
+        <WorkspaceActions />
+      </div>
+
       <div className="organizer-main">
-        <header className="organizer-topbar">
-          <div className="organizer-topbar__crumb">
-            <b>{currentPage.title}</b>
-          </div>
-
-          <WorkspaceActions tone="dark" />
-        </header>
-
         <main className="organizer-content">
           <Outlet />
         </main>

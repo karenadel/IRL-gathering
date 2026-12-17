@@ -1,14 +1,20 @@
 import { Link } from "react-router-dom";
-
+import {
+  CheckCircle2,
+  Clock3,
+  XCircle,
+} from "lucide-react";
 import SidebarIcon from "../../../shared/components/Sidebar/SidebarIcon";
+import { useAuth } from "../../auth/hooks/useAuth";
 import AdminPageHeader from "../components/AdminPageHeader";
 import Notice from "../components/Notice";
+import { getInitials } from "../../../shared/utils/initials";
 import { adminPages } from "../config/AdminSidebar";
 import useModeratorRequests from "../hooks/useModeratorRequests";
-
 import "./admin-pages.css";
 
 function AdminOverviewPage() {
+  const { user } = useAuth();
   const {
     requests,
     isLoading,
@@ -31,7 +37,7 @@ function AdminOverviewPage() {
   );
 
   return (
-    <section className="admin-page">
+    <section className="admin-page workspace-page">
       <AdminPageHeader
         title={
           <>
@@ -40,55 +46,87 @@ function AdminOverviewPage() {
         }
       />
 
+      <section className="ws-hero" aria-label="Welcome back">
+        <div className="ws-hero__intro">
+          <span className="ws-hero__avatar" aria-hidden="true">
+            {user?.profilePhotoUrl ? (
+              <img src={user.profilePhotoUrl} alt="" />
+            ) : (
+              getInitials(user?.fullName ?? "Admin", "AD")
+            )}
+          </span>
+          <div>
+            <h2 className="ws-hero__title">
+              Welcome back, <em>{user?.fullName?.split(" ")[0] ?? "Admin"}</em>
+            </h2>
+            <p className="ws-hero__meta">
+              <span className="ws-hero__role">Administrator</span>
+            </p>
+          </div>
+        </div>
+
+      </section>
+
       <div className="admin-overview__stats" aria-label="Moderator statistics">
-        <div className="admin-stat admin-stat--warning">
-          <div className="admin-stat__top">
-            <span className="admin-stat__label">Pending applications</span>
-            <span className="admin-stat__icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3 2" />
-              </svg>
+        <article className="ws-kpi ws-kpi--amber">
+          <div className="ws-kpi__top">
+            <span className="ws-kpi__label">Pending applications</span>
+            <span className="ws-kpi__icon" aria-hidden="true">
+              <Clock3 size={19} />
             </span>
           </div>
-          <strong className="admin-stat__value">
+          <strong className="ws-kpi__value">
             {isLoading ? "—" : pendingCount}
           </strong>
-          <div className="admin-stat__footer">
-            <Link to="/admin/staff" className="admin-stat__link">
+          <div className="ws-kpi__footer">
+            <span className="ws-kpi__pill ws-kpi__pill--amber">
+              Awaiting review
+            </span>
+            <Link to="/admin/staff" className="ws-kpi__link">
               Review queue →
             </Link>
           </div>
-        </div>
+        </article>
 
-        <div className="admin-stat admin-stat--success">
-          <div className="admin-stat__top">
-            <span className="admin-stat__label">Approved moderators</span>
-            <span className="admin-stat__icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
+        <article className="ws-kpi ws-kpi--green">
+          <div className="ws-kpi__top">
+            <span className="ws-kpi__label">Approved moderators</span>
+            <span className="ws-kpi__icon" aria-hidden="true">
+              <CheckCircle2 size={19} />
             </span>
           </div>
-          <strong className="admin-stat__value">
+          <strong className="ws-kpi__value">
             {isLoading ? "—" : approvedCount}
           </strong>
-        </div>
+          <div className="ws-kpi__footer">
+            <span className="ws-kpi__pill ws-kpi__pill--green">
+              Approved staff
+            </span>
+            <Link to="/admin/staff" className="ws-kpi__link">
+              View staff →
+            </Link>
+          </div>
+        </article>
 
-        <div className="admin-stat admin-stat--danger">
-          <div className="admin-stat__top">
-            <span className="admin-stat__label">Rejected applications</span>
-            <span className="admin-stat__icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="9" />
-                <path d="m15 9-6 6M9 9l6 6" />
-              </svg>
+        <article className="ws-kpi ws-kpi--rose">
+          <div className="ws-kpi__top">
+            <span className="ws-kpi__label">Rejected applications</span>
+            <span className="ws-kpi__icon" aria-hidden="true">
+              <XCircle size={19} />
             </span>
           </div>
-          <strong className="admin-stat__value">
+          <strong className="ws-kpi__value">
             {isLoading ? "—" : rejectedCount}
           </strong>
-        </div>
+          <div className="ws-kpi__footer">
+            <span className="ws-kpi__pill ws-kpi__pill--rose">
+              Not approved
+            </span>
+            <Link to="/admin/staff" className="ws-kpi__link">
+              Review history →
+            </Link>
+          </div>
+        </article>
       </div>
 
       {error && (
@@ -105,7 +143,10 @@ function AdminOverviewPage() {
       )}
 
       <div className="admin-overview__heading">
-        <h2>Management sections</h2>
+        <div>
+          <span className="admin-overview__eyebrow">Workspace</span>
+          <h2>Management sections</h2>
+        </div>
       </div>
 
       <div className="admin-overview__links">
@@ -116,6 +157,7 @@ function AdminOverviewPage() {
             </span>
             <span className="admin-link-card__copy">
               <strong>{page.title}</strong>
+              <span>{page.description}</span>
             </span>
             <span className="admin-link-card__arrow" aria-hidden="true">
               →

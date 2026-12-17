@@ -25,7 +25,11 @@ interface DataTableProps<T> {
   emptyMessage?: string;
   caption: string;
   minWidth?: number;
+  /** Optional custom empty-state icon. */
+  emptyIcon?: ReactNode;
 }
+
+const SKELETON_ROWS = 5;
 
 function DataTable<T>({
   columns,
@@ -37,12 +41,19 @@ function DataTable<T>({
   emptyMessage = "Try changing your search or filters.",
   caption,
   minWidth = 720,
+  emptyIcon,
 }: DataTableProps<T>) {
   const showEmpty = !isLoading && rows.length === 0;
 
   return (
     <div
-      className={`admin-table-wrap ${isRefreshing ? "is-refreshing" : ""}`}
+      className={[
+        "admin-table-wrap",
+        "ws-table-card",
+        isRefreshing ? "is-refreshing" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       aria-busy={isLoading || isRefreshing}
     >
       <table
@@ -71,18 +82,42 @@ function DataTable<T>({
 
         <tbody>
           {isLoading ? (
-            <tr>
-              <td colSpan={columns.length}>
-                <div className="admin-table__state" role="status">
-                  <span className="admin-spinner" aria-hidden="true" />
-                  <p>Loading…</p>
-                </div>
-              </td>
-            </tr>
+            Array.from({ length: SKELETON_ROWS }, (_, rowIndex) => (
+              <tr
+                key={`skeleton-${rowIndex}`}
+                className="ws-skeleton-row"
+                aria-hidden={rowIndex > 0 ? "true" : undefined}
+              >
+                {columns.map((column, columnIndex) => (
+                  <td
+                    key={column.key}
+                    className={column.className}
+                    style={{ minWidth: column.minWidth }}
+                  >
+                    <span
+                      className="ws-skeleton"
+                      style={{
+                        width:
+                          columnIndex === 0
+                            ? "72%"
+                            : column.nowrap
+                              ? "54px"
+                              : `${52 + ((rowIndex + columnIndex) % 3) * 12}%`,
+                      }}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))
           ) : showEmpty ? (
             <tr>
               <td colSpan={columns.length}>
                 <div className="admin-table__state">
+                  {emptyIcon && (
+                    <span className="admin-table__state-icon" aria-hidden="true">
+                      {emptyIcon}
+                    </span>
+                  )}
                   <h3>{emptyTitle}</h3>
                   <p>{emptyMessage}</p>
                 </div>

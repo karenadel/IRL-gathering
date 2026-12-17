@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Mail, RefreshCw } from "lucide-react";
 import "./staff-invitations.css";
-
 import { getApiError } from "../../../shared/utils/getErrorMessage";
-
 import Toast from "../../../shared/components/Toast";
 import { useAuth } from "../../auth/hooks/useAuth";
 import AdminPageHeader from "../components/AdminPageHeader";
@@ -14,6 +12,11 @@ import DataTable, { type DataTableColumn } from "../components/DataTable";
 import ModeratorDecisionModal from "../components/ModeratorDecisionModal";
 import ModeratorDetailsModal from "../components/ModeratorDetailsModal";
 import Notice from "../components/Notice";
+import {
+  EmailCell,
+  IdentityCell,
+  RoleBadge,
+} from "../components/WorkspaceUI";
 import StaffInviteModal from "../components/StaffInviteModal";
 import {
   AccountStateBadge,
@@ -42,7 +45,6 @@ import type {
   ModeratorStatusFilter,
 } from "../types/admin.types";
 import { formatAdminDate } from "../utils/formatAdminDate";
-
 import "../components/admin-workflows.css";
 import "./admin-pages.css";
 
@@ -213,7 +215,11 @@ function StaffManagementPage() {
       width: "20%",
       minWidth: 160,
       render: (admin) => (
-        <span className="admin-table__primary">{admin.fullName}</span>
+        <IdentityCell
+          name={admin.fullName}
+          src={admin.profilePhotoUrl}
+          secondary={admin.isAbsolute ? "Absolute administrator" : "Administrator"}
+        />
       ),
     },
     {
@@ -221,9 +227,7 @@ function StaffManagementPage() {
       header: "Email",
       width: "24%",
       minWidth: 200,
-      render: (admin) => (
-        <span className="admin-table__secondary">{admin.email}</span>
-      ),
+      render: (admin) => <EmailCell email={admin.email} />,
     },
     {
       key: "state",
@@ -338,10 +342,10 @@ function StaffManagementPage() {
       width: "25%",
       minWidth: 190,
       render: (invitation) => (
-        <div>
-          <span className="admin-table__primary">{invitation.invitedUser.fullName}</span>
-          <span className="admin-table__secondary">{invitation.invitedUser.email}</span>
-        </div>
+        <IdentityCell
+          name={invitation.invitedUser.fullName}
+          secondary={<EmailCell email={invitation.invitedUser.email} />}
+        />
       ),
     },
     {
@@ -418,9 +422,7 @@ function StaffManagementPage() {
       header: "Recipient email",
       width: "28%",
       minWidth: 200,
-      render: (invitation) => (
-        <span className="admin-table__primary">{invitation.email}</span>
-      ),
+      render: (invitation) => <EmailCell email={invitation.email} />,
     },
     {
       key: "role",
@@ -522,9 +524,7 @@ function StaffManagementPage() {
       width: "19%",
       minWidth: 160,
       render: (request) => (
-        <span className="admin-table__primary" title={request.fullName}>
-          {request.fullName}
-        </span>
+        <IdentityCell name={request.fullName} src={request.profilePhotoUrl} />
       ),
     },
     {
@@ -532,18 +532,14 @@ function StaffManagementPage() {
       header: "Email",
       width: "22%",
       minWidth: 200,
-      render: (request) => (
-        <span className="admin-table__secondary" title={request.email}>
-          {request.email}
-        </span>
-      ),
+      render: (request) => <EmailCell email={request.email} />,
     },
     {
       key: "role",
       header: "Role",
       width: "10%",
       nowrap: true,
-      render: () => <span className="admin-table__role">Moderator</span>,
+      render: () => <RoleBadge role="moderator" />,
     },
     {
       key: "status",
@@ -652,7 +648,7 @@ function StaffManagementPage() {
   }
 
   return (
-    <section className="admin-page">
+    <section className="admin-page workspace-page">
       <AdminPageHeader
         title={
           <>
@@ -757,7 +753,7 @@ function StaffManagementPage() {
                 Signed in as
               </span>
               <strong>{user?.fullName ?? "Administrator preview"}</strong>
-              <span>{user?.email ?? "Preview session"}</span>
+              {user?.email ? <EmailCell email={user.email} /> : <span>Preview session</span>}
             </div>
 
             {user && <AccountStateBadge state={user.accountState} />}

@@ -44,6 +44,7 @@ function AnnouncementCard({
   const isPost = variant === "post";
   const showDetails = isPost || expanded;
   const theme = announcementTheme(announcement.category || "campus");
+  const coverUrl = safeHttpUrl(announcement.imageUrl);
   const locationUrl = safeHttpUrl(announcement.locationOrLink);
   const registrationUrl = safeHttpUrl(announcement.registrationLink);
   const hasDetails = Boolean(
@@ -71,6 +72,12 @@ function AnnouncementCard({
         showDetails ? "is-open" : ""
       } ${highlighted ? "ann-card--highlighted" : ""}`}
     >
+      {coverUrl ? (
+        <div className="ann-card__cover">
+          <img src={coverUrl} alt="" loading="lazy" />
+        </div>
+      ) : null}
+
       <div className="ann-card__top">
         <span className="ann-card__org-mark" aria-hidden="true">
           {getInitials(announcement.organization.name, "IR")}

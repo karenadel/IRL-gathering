@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { Sparkles } from "lucide-react";
-
 import AdminPageHeader from "../components/AdminPageHeader";
 import CollapsibleSection from "../components/CollapsibleSection";
 import ConfirmDialog from "../components/ConfirmDialog";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
+import { IdentityCell } from "../components/WorkspaceUI";
 import Modal from "../components/Modal";
 import Notice from "../components/Notice";
 import { StatusBadge } from "../components/StatusBadge";
@@ -13,15 +13,11 @@ import { interestEmoji } from "../../interests/utils/interestCategoryEmoji";
 import useInterests from "../hooks/useInterests";
 import type { AdminInterest } from "../types/admin.types";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
-
 import "../components/admin-workflows.css";
 import "./admin-pages.css";
-
 type InterestSourceFilter = "all" | "official" | "custom";
-
 function InterestManagementPage() {
   const { interests, isLoading, isRefreshing, error, refetch } = useInterests();
-
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [source, setSource] = useState<InterestSourceFilter>("all");
@@ -112,9 +108,10 @@ function InterestManagementPage() {
       width: "36%",
       minWidth: 190,
       render: (interest) => (
-        <span className="admin-table__primary" title={interest.name}>
-          {interest.name}{!interest.isActive && " · Inactive"}
-        </span>
+        <IdentityCell
+          name={interest.name}
+          secondary={`${interest.category ?? "Uncategorized"}${!interest.isActive ? " · Inactive" : ""}`}
+        />
       ),
     },
     {
@@ -162,14 +159,13 @@ function InterestManagementPage() {
   ];
 
   return (
-    <section className="admin-page">
+    <section className="admin-page workspace-page">
       <AdminPageHeader
         title={
           <>
             Interest <em>management</em>
           </>
         }
-        description="Review the catalog and add official interests for students and outings."
         actions={
           <button
             type="button"
@@ -262,7 +258,6 @@ function InterestManagementPage() {
       {createOpen && (
         <Modal
           title="Add official interest"
-          description="Available to students immediately after it is added."
           size="lg"
           onClose={() => { if (!submitting) setCreateOpen(false); }}
           footer={
@@ -360,7 +355,6 @@ function InterestManagementPage() {
       {selectedInterest && (
         <Modal
           title={selectedInterest.name}
-          description={selectedInterest.category ?? "Uncategorized"}
           size="lg"
           onClose={() => setSelectedId(null)}
           footer={

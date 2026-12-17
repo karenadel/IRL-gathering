@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import BadgeFormModal from "../components/BadgeFormModal";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
+import { IdentityCell } from "../components/WorkspaceUI";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
 import Notice from "../components/Notice";
@@ -17,7 +17,6 @@ import {
   type QuestType,
 } from "../../quests/api/quests.api";
 import { formatAdminDate } from "../utils/formatAdminDate";
-
 import "./admin-pages.css";
 
 type QuestsTab = "quests" | "badges";
@@ -102,9 +101,10 @@ function QuestsBadgesPage() {
       width: "24%",
       minWidth: 180,
       render: (quest) => (
-        <span className="admin-table__primary" title={quest.description ?? undefined}>
-          {quest.name}
-        </span>
+        <IdentityCell
+          name={quest.name}
+          secondary={quest.description ?? undefined}
+        />
       ),
     },
     {
@@ -154,7 +154,9 @@ function QuestsBadgesPage() {
       header: "Badge name",
       width: "19%",
       minWidth: 150,
-      render: (badge) => <span className="admin-table__primary">{badge.name}</span>,
+      render: (badge) => (
+        <IdentityCell name={badge.name} src={badge.imageUrl} />
+      ),
     },
     {
       key: "description",
@@ -178,16 +180,9 @@ function QuestsBadgesPage() {
   ];
 
   return (
-    <section className="admin-page">
+    <section className="admin-page workspace-page">
       <AdminPageHeader
         title={tab === "badges" ? <>Badge <em>management</em></> : <>Quest <em>management</em></>}
-        description={
-          <p>
-            Define quests, their derived progress targets and the badges they
-            award. Student progress comes from real completed outings and
-            attendance records.
-          </p>
-        }
         actions={
           <button type="button" className="admin-button admin-button--primary"
             onClick={() => (tab === "badges" ? setBadgeOpen(true) : setQuestOpen(true))}>

@@ -1,5 +1,4 @@
 import { useState } from "react";
-
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
 import DataTable, {
   type DataTableColumn,
@@ -9,7 +8,11 @@ import {
   AccountStateBadge,
   ApprovalBadge,
 } from "../../admin/components/StatusBadge";
-import { ROLE_LABELS } from "../../admin/config/adminPresentation";
+import {
+  EmailCell,
+  IdentityCell,
+  RoleBadge,
+} from "../../admin/components/WorkspaceUI";
 import type {
   AccountDirectoryEntry,
   AccountStateFilter,
@@ -18,9 +21,7 @@ import useModeratorAccounts, {
   type ModeratorRoleFilter,
 } from "../hooks/useModeratorAccounts";
 import ModeratorAccountModal from "../components/ModeratorAccountModal";
-
 import "../../admin/pages/admin-pages.css";
-
 /**
  * Standalone sanctions directory. It intentionally lives outside the report
  * queue: `/moderation/users` is the full non-admin directory, not a report feed.
@@ -56,9 +57,11 @@ function ModeratorAccountSanctionsPage() {
       width: "21%",
       minWidth: 160,
       render: (account) => (
-        <span className="admin-table__primary" title={account.fullName}>
-          {account.fullName}
-        </span>
+        <IdentityCell
+          name={account.fullName}
+          src={account.profilePhotoUrl}
+          secondary={account.deletedAt ? "Deleted account" : undefined}
+        />
       ),
     },
     {
@@ -66,20 +69,14 @@ function ModeratorAccountSanctionsPage() {
       header: "Email",
       width: "24%",
       minWidth: 200,
-      render: (account) => (
-        <span className="admin-table__secondary" title={account.email}>
-          {account.email}
-        </span>
-      ),
+      render: (account) => <EmailCell email={account.email} />,
     },
     {
       key: "role",
       header: "Role",
       width: "12%",
       nowrap: true,
-      render: (account) => (
-        <span className="admin-table__role">{ROLE_LABELS[account.role]}</span>
-      ),
+      render: (account) => <RoleBadge role={account.role} />,
     },
     {
       key: "status",
@@ -119,19 +116,12 @@ function ModeratorAccountSanctionsPage() {
   ];
 
   return (
-    <section className="admin-page">
+    <section className="admin-page workspace-page">
       <AdminPageHeader
         title={
           <>
             Account <em>sanctions</em>
           </>
-        }
-        description={
-          <p>
-            Search the full account directory and issue a standalone sanction.
-            Reports about accounts are reviewed in Reports &amp; moderation;
-            revoking a sanction still requires an administrator.
-          </p>
         }
       />
 

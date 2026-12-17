@@ -1,12 +1,10 @@
 import { useState } from "react";
-
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
 import AdminTabs from "../../admin/components/AdminTabs";
 import ReportQueuePage from "../../reports/pages/ReportQueuePage";
 import SanctionsHistoryPanel from "../../admin/components/SanctionsHistoryPanel";
 import usePlatformSanctions from "../../admin/hooks/usePlatformSanctions";
 import { useAuth } from "../../auth/hooks/useAuth";
-
 import "../../admin/pages/admin-pages.css";
 
 type ModerationTab = "reports" | "history";
@@ -22,19 +20,12 @@ function ModeratorReportsModerationPage() {
   const { sanctions, isLoading, error, refetch } = usePlatformSanctions();
 
   return (
-    <section className="admin-page">
+    <section className="admin-page workspace-page">
       <AdminPageHeader
         title={
           <>
             Reports &amp; <em>moderation</em>
           </>
-        }
-        description={
-          <p>
-            Review user reports for accounts, outings and announcements, then
-            follow the platform sanction history. Standalone sanctions live in
-            the Account sanctions section.
-          </p>
         }
       />
 

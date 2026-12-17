@@ -1,12 +1,10 @@
 import { useState } from "react";
-
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
 import ReportQueuePage from "../../reports/pages/ReportQueuePage";
 import SanctionsHistoryPanel from "../components/SanctionsHistoryPanel";
 import usePlatformSanctions from "../hooks/usePlatformSanctions";
 import { useAuth } from "../../auth/hooks/useAuth";
-
 import "./admin-pages.css";
 
 type ReportsTab = "reports" | "sanctions";
@@ -17,18 +15,12 @@ function ReportsModerationPage() {
   const { sanctions, isLoading, error, refetch } = usePlatformSanctions();
 
   return (
-    <section className="admin-page">
+    <section className="admin-page workspace-page">
       <AdminPageHeader
         title={
           <>
             Reports &amp; <em>moderation</em>
           </>
-        }
-        description={
-          <p>
-            Review user reports, follow the sanction audit trail and keep the
-            platform safe.
-          </p>
         }
       />
 

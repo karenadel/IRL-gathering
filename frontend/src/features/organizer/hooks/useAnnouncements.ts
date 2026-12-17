@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   closeAnnouncement,
   deleteAnnouncement,
-  getAnnouncements,
+  getAnnouncementsOverview,
   publishAnnouncement,
   withdrawAnnouncement,
 } from "../api/announcements.api";
@@ -37,6 +37,7 @@ const ACTION_PAST_TENSE: Record<
 
 function useAnnouncements(state?: AnnouncementLifecycleState) {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [totalSaves, setTotalSaves] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -52,11 +53,12 @@ function useAnnouncements(state?: AnnouncementLifecycleState) {
       setError(null);
 
       try {
-        const data = await getAnnouncements(
+        const data = await getAnnouncementsOverview(
           state ? { state } : undefined
         );
 
-        setAnnouncements(data);
+        setAnnouncements(data.announcements);
+        setTotalSaves(data.totalSaves);
       } catch (err) {
         setError(getApiError(err).message);
       } finally {
@@ -148,6 +150,7 @@ function useAnnouncements(state?: AnnouncementLifecycleState) {
 
   return {
     announcements,
+    totalSaves,
     isLoading,
     error,
     notice,

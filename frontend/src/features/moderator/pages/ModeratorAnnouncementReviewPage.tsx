@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
 import CollapsibleSection from "../../admin/components/CollapsibleSection";
 import DataTable, {
@@ -8,6 +7,7 @@ import DataTable, {
 import Modal from "../../admin/components/Modal";
 import Notice from "../../admin/components/Notice";
 import { StatusBadge } from "../../admin/components/StatusBadge";
+import { IdentityCell } from "../../admin/components/WorkspaceUI";
 import { formatAdminDate } from "../../admin/utils/formatAdminDate";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getInitials } from "../../../shared/utils/initials";
@@ -20,9 +20,7 @@ import {
   type ModeratorAnnouncementDetail,
   type ModeratorAnnouncementPage,
 } from "../api/moderator.api";
-
 import "../../admin/pages/admin-pages.css";
-
 function ModeratorAnnouncementReviewPage() {
   const [search, setSearch] = useState("");
   const [state, setState] = useState<AnnouncementStateFilter>("all");
@@ -34,7 +32,6 @@ function ModeratorAnnouncementReviewPage() {
   const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState<ModeratorAnnouncementDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
-
   const debouncedSearch = useDebouncedValue(search, 300);
 
   useEffect(() => {
@@ -86,7 +83,10 @@ function ModeratorAnnouncementReviewPage() {
       width: "21%",
       minWidth: 170,
       render: (announcement) => (
-        <span className="admin-table__primary">{announcement.title}</span>
+        <IdentityCell
+          name={announcement.title}
+          secondary={`By ${announcement.organizationName}`}
+        />
       ),
     },
     {
@@ -115,7 +115,19 @@ function ModeratorAnnouncementReviewPage() {
       width: "10%",
       nowrap: true,
       render: (announcement) => (
-        <StatusBadge tone={announcement.removed ? "danger" : "neutral"}>
+        <StatusBadge
+          tone={
+            announcement.removed
+              ? "danger"
+              : announcement.state === "published"
+                ? "success"
+                : announcement.state === "closed"
+                  ? "warning"
+                  : announcement.state === "draft"
+                    ? "info"
+                    : "neutral"
+          }
+        >
           {announcement.state}
         </StatusBadge>
       ),
@@ -160,18 +172,12 @@ function ModeratorAnnouncementReviewPage() {
   ];
 
   return (
-    <section className="admin-page">
+    <section className="admin-page workspace-page">
       <AdminPageHeader
         title={
           <>
             Announcement <em>moderation</em>
           </>
-        }
-        description={
-          <p>
-            Review every announcement, inspect the organizer and its reports.
-            Content is removed from the report that flags it.
-          </p>
         }
       />
 
@@ -283,7 +289,6 @@ function ModeratorAnnouncementReviewPage() {
       {selected && !detailLoading && (
         <Modal
           title={selected.title}
-          description={`${selected.organization.name} · ${selected.category}`}
           onClose={() => setSelected(null)}
           size="lg"
           footer={

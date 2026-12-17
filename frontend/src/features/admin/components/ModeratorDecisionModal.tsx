@@ -3,6 +3,7 @@ import type {
   ModeratorStaff,
 } from "../types/admin.types";
 import Modal from "./Modal";
+import { EmailCell } from "./WorkspaceUI";
 import Notice from "./Notice";
 
 import "./admin-modal.css";
@@ -35,7 +36,7 @@ function ModeratorDecisionModal({
   return (
     <Modal
       title={isApprove ? "Approve moderator application" : "Reject moderator application"}
-      description={`${request.fullName} · ${request.email}`}
+      description={<>{request.fullName} · <EmailCell email={request.email} /></>}
       tone={isApprove ? "default" : "danger"}
       onClose={onClose}
       footer={
@@ -75,7 +76,7 @@ function ModeratorDecisionModal({
 
         <div className="admin-confirm__summary">
           <strong>Applicant</strong>
-          {request.fullName} ({request.email})
+          {request.fullName} (<EmailCell email={request.email} />)
         </div>
       </div>
 

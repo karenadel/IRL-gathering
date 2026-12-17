@@ -1,22 +1,24 @@
 
 import { useState } from "react";
-
 import Toast from "../../../shared/components/Toast";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AccountDetailsModal from "../components/AccountDetailsModal";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Notice from "../components/Notice";
+import TableToolbar from "../components/TableToolbar";
 import { AccountStateBadge, StatusBadge } from "../components/StatusBadge";
-import { ROLE_LABELS } from "../config/adminPresentation";
+import {
+  EmailCell,
+  IdentityCell,
+  RoleBadge,
+} from "../components/WorkspaceUI";
 import useAccounts from "../hooks/useAccounts";
 import type {
   AccountDirectoryEntry,
   AccountRoleFilter,
   AccountStateFilter,
 } from "../types/admin.types";
-
 import "./admin-pages.css";
-
 function AccountManagementPage() {
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<AccountRoleFilter>("all");
@@ -46,9 +48,11 @@ function AccountManagementPage() {
       width: "22%",
       minWidth: 170,
       render: (account) => (
-        <span className="admin-table__primary" title={account.fullName}>
-          {account.fullName}
-        </span>
+        <IdentityCell
+          name={account.fullName}
+          src={account.profilePhotoUrl}
+          secondary={account.deletedAt ? "Deleted account" : undefined}
+        />
       ),
     },
     {
@@ -56,22 +60,14 @@ function AccountManagementPage() {
       header: "Email",
       width: "28%",
       minWidth: 220,
-      render: (account) => (
-        <span className="admin-table__secondary" title={account.email}>
-          {account.email}
-        </span>
-      ),
+      render: (account) => <EmailCell email={account.email} />,
     },
     {
       key: "role",
       header: "Role",
       width: "13%",
       nowrap: true,
-      render: (account) => (
-        <span className="admin-table__role">
-          {ROLE_LABELS[account.role]}
-        </span>
-      ),
+      render: (account) => <RoleBadge role={account.role} />,
     },
     {
       key: "status",
@@ -106,17 +102,16 @@ function AccountManagementPage() {
   ];
 
   return (
-    <section className="admin-page">
+    <section className="admin-page workspace-page">
       <AdminPageHeader
         title={
           <>
             Account <em>management</em>
           </>
         }
-        description="Find student, organizer and moderator accounts, review their sanction history and manage restrictions. Deleted accounts are read-only audit records."
       />
 
-      <div className="admin-toolbar">
+      <TableToolbar caption="Account directory filters">
         <label className="admin-field">
           <span>Search accounts</span>
           <input
@@ -160,7 +155,7 @@ function AccountManagementPage() {
             <option value="deleted">Deleted (archive)</option>
           </select>
         </label>
-      </div>
+      </TableToolbar>
 
       {error && (
         <Notice tone="error" title="Couldn't load accounts">
