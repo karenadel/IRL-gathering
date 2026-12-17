@@ -3,6 +3,7 @@ import { env } from "../../config/env";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import { sendMail, verificationEmail } from "./mailer";
+import { renderOtpEmail } from "./otp-email.template";
 import { hmacHex } from "./tokens";
 
 function hashCode(userId: number, challengeId: string, email: string, code: string): string {
@@ -81,6 +82,7 @@ export async function issueVerificationCode(user: {
             to: user.email,
             subject: "Your IRL verification code",
             text: verificationEmail(code),
+            html: renderOtpEmail({ code, expiresInMinutes: env.otp.ttlMinutes, purpose: "verification" }),
         });
     } catch (error) {
         // Only invalidate this particular challenge; a concurrent newer resend

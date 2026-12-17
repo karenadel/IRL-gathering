@@ -3,6 +3,7 @@ import { env } from "../../config/env";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import { passwordResetEmail, sendMail } from "./mailer";
+import { renderOtpEmail } from "./otp-email.template";
 import { hmacHex, randomToken, sha256Hex } from "./tokens";
 
 function codeHash(userId: number, email: string, code: string): string {
@@ -69,6 +70,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
       to: user.email,
       subject: "Reset your IRL password",
       text: passwordResetEmail(code),
+      html: renderOtpEmail({ code, expiresInMinutes: env.otp.ttlMinutes, purpose: "password-reset" }),
     });
   } catch (error) {
     await prisma.passwordReset.updateMany({
