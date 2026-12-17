@@ -148,6 +148,7 @@ function pickLatestHosted(outings: HostedOutingItem[]): HostedOutingItem | null 
 
 function StudentHomePage() {
   const { user, isLoading: authLoading } = useAuth();
+  const userId = user?.id;
   const canLoadStudentData =
     !authLoading && Boolean(user && user.role === "student" && user.emailVerified);
 
@@ -185,7 +186,7 @@ function StudentHomePage() {
           getHostedOutings("all", 1),
           getParticipatingOutings("accepted", 1),
           getOutingHistory(1),
-          getStudentQuests(),
+            getStudentQuests(userId!),
         ]);
 
       if (cancelled) return;
@@ -356,7 +357,7 @@ function StudentHomePage() {
     return () => {
       cancelled = true;
     };
-  }, [authLoading, canLoadStudentData, user?.id, retryCount]);
+  }, [authLoading, canLoadStudentData, userId, retryCount]);
 
   const handleRetry = () => {
     setRecommendedState((prev) => ({ ...prev, loading: true, error: null }));
@@ -553,7 +554,7 @@ function StudentHomePage() {
 
             <div className="hero-image-wrap" aria-hidden="true">
               <img
-                src="/images/hands-community.webp"
+                 src="/images/hands-community.webp?v=2"
                 alt=""
                 className="hero-image"
               />
