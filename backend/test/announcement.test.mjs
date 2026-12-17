@@ -190,6 +190,7 @@ test("organizer lifecycle controls student visibility and saved announcements", 
     cookie: organizerCookie,
     body: {
       title: "Backend integration fair",
+      imageUrl: "https://example.com/announcement-cover.png",
       description: "Visible only after publication",
       category: "event",
       publishStartAt: start,
@@ -198,6 +199,8 @@ test("organizer lifecycle controls student visibility and saved announcements", 
   });
   assert.equal(created.status, 201, JSON.stringify(created.json));
   const announcementId = created.json.announcement.id;
+  assert.equal(created.json.announcement.saveCount, 0);
+  assert.equal(created.json.announcement.imageUrl, "https://example.com/announcement-cover.png");
 
   const hiddenDraft = await call("/api/announcements", {
     cookie: studentCookie,
@@ -228,6 +231,7 @@ test("organizer lifecycle controls student visibility and saved announcements", 
   assert.equal(browse.status, 200);
   assert.equal(browse.json.announcements.length, 1);
   assert.equal(browse.json.announcements[0].isSaved, false);
+  assert.equal(browse.json.announcements[0].imageUrl, created.json.announcement.imageUrl);
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const saved = await call(`/api/announcements/${announcementId}/save`, {
@@ -248,6 +252,27 @@ test("organizer lifecycle controls student visibility and saved announcements", 
   });
   assert.equal(savedList.status, 200);
   assert.equal(savedList.json.announcements.length, 1);
+  assert.equal(savedList.json.announcements[0].imageUrl, created.json.announcement.imageUrl);
+
+  const ownedDetail = await call(`/api/organizer/announcements/${announcementId}`, { cookie: organizerCookie });
+  assert.equal(ownedDetail.json.announcement.saveCount, 1, "Repeated saves must not inflate counts");
+  const filteredList = await call("/api/organizer/announcements?state=draft", { cookie: organizerCookie });
+  assert.equal(filteredList.json.announcements.length, 0);
+  assert.equal(filteredList.json.totalSaves, 1, "Total must be independent of list state filter");
+  const stats = await call("/api/organizer/announcements/statistics", { cookie: organizerCookie });
+  assert.equal(stats.status, 200);
+  assert.deepEqual(stats.json, { totalAnnouncements: 1, totalSaves: 1, publishedAnnouncements: 1 });
+  const otherStats = await call("/api/organizer/announcements/statistics", { cookie: otherOrganizerCookie });
+  assert.deepEqual(otherStats.json, { totalAnnouncements: 0, totalSaves: 0, publishedAnnouncements: 0 });
+
+  const preserved = await call(`/api/organizer/announcements/${announcementId}`, {
+    method: "PATCH", cookie: organizerCookie, body: { title: "Updated integration fair" },
+  });
+  assert.equal(preserved.json.announcement.imageUrl, created.json.announcement.imageUrl);
+  const removedCover = await call(`/api/organizer/announcements/${announcementId}`, {
+    method: "PATCH", cookie: organizerCookie, body: { imageUrl: null },
+  });
+  assert.equal(removedCover.json.announcement.imageUrl, null);
 
   const withdrawn = await call(
     `/api/organizer/announcements/${announcementId}/withdraw`,
@@ -271,4 +296,52 @@ test("organizer lifecycle controls student visibility and saved announcements", 
   });
   assert.equal(savedAfterWithdraw.status, 200);
   assert.equal(savedAfterWithdraw.json.announcements.length, 0);
+  const statsAfterWithdraw = await call("/api/organizer/announcements/statistics", { cookie: organizerCookie });
+  assert.deepEqual(statsAfterWithdraw.json, { totalAnnouncements: 1, totalSaves: 1, publishedAnnouncements: 0 });
+  const unsaved = await call(`/api/announcements/${announcementId}/save`, { method: "DELETE", cookie: studentCookie });
+  assert.equal(unsaved.status, 204);
+  const statsAfterUnsave = await call("/api/organizer/announcements/statistics", { cookie: organizerCookie });
+  assert.equal(statsAfterUnsave.json.totalSaves, 0);
+  // Existing saved records must not leak into totals after soft deletion.
+  await prisma.savedAnnouncement.create({ data: { studentId: student.userId, announcementId: Number(announcementId) } });
+  const deleted = await call(`/api/organizer/announcements/${announcementId}`, { method: "DELETE", cookie: organizerCookie });
+  assert.equal(deleted.status, 204);
+  const statsAfterDelete = await call("/api/organizer/announcements/statistics", { cookie: organizerCookie });
+  assert.deepEqual(statsAfterDelete.json, { totalAnnouncements: 0, totalSaves: 0, publishedAnnouncements: 0 });
+});
+
+test("cover upload enforces role, file type and size, and returns the stored URL", async () => {
+  const { cloudinary } = await import("../dist/src/config/cloudinary.js");
+  const { isCloudinaryConfigured } = await import("../dist/src/config/cloudinary.js");
+  const organizerCookie = await login(organizer);
+  const studentCookie = await login(student);
+  const png = Buffer.from([137,80,78,71,13,10,26,10]);
+  const upload = async (cookie, bytes, type) => {
+    const form = new FormData();
+    if (bytes) form.append("image", new Blob([bytes], { type }), "cover.png");
+    const res = await fetch(`${baseUrl}/api/organizer/announcements/image`, {
+      method: "POST", headers: { Cookie: cookie, Origin: baseUrl }, body: form,
+    });
+    return { status: res.status, json: await res.json() };
+  };
+  assert.equal((await upload(studentCookie, png, "image/png")).status, 403);
+  assert.equal((await upload(organizerCookie)).json.error.code, "IMAGE_REQUIRED");
+  assert.equal((await upload(organizerCookie, Buffer.from("not an image"), "image/png")).json.error.code, "INVALID_IMAGE_TYPE");
+  assert.equal((await upload(organizerCookie, Buffer.alloc(5 * 1024 * 1024 + 1), "image/png")).json.error.code, "IMAGE_TOO_LARGE");
+  const original = cloudinary.uploader.upload_stream;
+  try {
+    cloudinary.uploader.upload_stream = (_options, callback) => ({ end: () => callback(null, { secure_url: "https://example.com/uploaded-cover.png" }) });
+    const result = await upload(organizerCookie, png, "image/png");
+    if (isCloudinaryConfigured()) {
+      assert.equal(result.status, 201);
+      assert.equal(result.json.imageUrl, "https://example.com/uploaded-cover.png");
+      cloudinary.uploader.upload_stream = (_options, callback) => ({ end: () => callback(new Error("Storage failure")) });
+      assert.equal((await upload(organizerCookie, png, "image/png")).json.error.code, "IMAGE_UPLOAD_FAILED");
+    } else {
+      assert.equal(result.status, 503);
+      assert.equal(result.json.error.code, "IMAGE_STORAGE_UNAVAILABLE");
+    }
+  } finally {
+    cloudinary.uploader.upload_stream = original;
+  }
 });

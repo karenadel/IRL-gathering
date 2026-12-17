@@ -1,4 +1,9 @@
 import { Router } from "express";
+import multer from "multer";
+import {
+  uploadAnnouncementImage,
+  validAnnouncementImage,
+} from "./announcement-image.service";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
@@ -23,6 +28,8 @@ const organizerGuards = [
 ] as const;
 
 function toAnnouncementDto(announcement: {
+  imageUrl: string | null;
+  _count: { savedByStudents: number };
   announcementId: number;
   organizationId: number;
   title: string;
@@ -39,6 +46,8 @@ function toAnnouncementDto(announcement: {
   updatedAt: Date;
 }) {
   return {
+    imageUrl: announcement.imageUrl,
+    saveCount: announcement._count.savedByStudents,
     id: String(announcement.announcementId),
     organizationId: String(announcement.organizationId),
     title: announcement.title,
@@ -58,6 +67,7 @@ function toAnnouncementDto(announcement: {
 
 async function ownedAnnouncement(id: number, organizerId: number) {
   const announcement = await prisma.announcement.findFirst({
+    include: { _count: { select: { savedByStudents: true } } },
     where: {
       announcementId: id,
       createdByOrganizerId: organizerId,
@@ -76,17 +86,71 @@ organizerAnnouncementsRouter.get(
   async (request, response) => {
     const auth = request.auth as AuthContext;
     const state = announcementStateFrom(request.query.state);
-    const announcements = await prisma.announcement.findMany({
-      where: {
-        createdByOrganizerId: auth.user.userId,
-        deletedAt: null,
-        ...(state ? { lifecycleState: state } : {}),
-      },
-      orderBy: { updatedAt: "desc" },
-    });
+    const owner = { createdByOrganizerId: auth.user.userId, deletedAt: null };
+    const [announcements, totalSaves] = await prisma.$transaction([
+      prisma.announcement.findMany({
+        where: { ...owner, ...(state ? { lifecycleState: state } : {}) },
+        orderBy: { updatedAt: "desc" },
+        include: { _count: { select: { savedByStudents: true } } },
+      }),
+      prisma.savedAnnouncement.count({ where: { announcement: owner } }),
+    ]);
     response.status(200).json({
+      totalSaves,
       announcements: announcements.map(toAnnouncementDto),
     });
+  },
+);
+
+organizerAnnouncementsRouter.get(
+  "/statistics",
+  ...organizerGuards,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const where = { createdByOrganizerId: auth.user.userId, deletedAt: null };
+    const now = new Date();
+    const [totalAnnouncements, totalSaves, publishedAnnouncements] =
+      await prisma.$transaction([
+        prisma.announcement.count({ where }),
+        prisma.savedAnnouncement.count({ where: { announcement: where } }),
+        prisma.announcement.count({
+          where: {
+            ...where,
+            lifecycleState: "published",
+            publishStartAt: { lte: now },
+            publishEndAt: { gt: now },
+          },
+        }),
+      ]);
+    response.json({ totalAnnouncements, totalSaves, publishedAnnouncements });
+  },
+);
+
+const imageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0 },
+});
+organizerAnnouncementsRouter.post(
+  "/image",
+  ...organizerGuards,
+  imageUpload.single("image"),
+  async (request, response) => {
+    if (!request.file) {
+      throw new AppError(400, "IMAGE_REQUIRED", "Provide an image file");
+    }
+    if (!validAnnouncementImage(request.file)) {
+      throw new AppError(400, "INVALID_IMAGE_TYPE", "Use a JPEG, PNG or WebP image");
+    }
+    const auth = request.auth as AuthContext;
+    const organization = await prisma.organization.findUnique({
+      where: { organizerId: auth.user.userId },
+      select: { organizationId: true },
+    });
+    if (!organization) {
+      throw new AppError(409, "ORGANIZATION_REQUIRED", "Create an organization profile before uploading announcement images");
+    }
+    const imageUrl = await uploadAnnouncementImage(request.file.buffer);
+    response.status(201).json({ imageUrl });
   },
 );
 
@@ -124,6 +188,7 @@ organizerAnnouncementsRouter.post(
       (request.body as Record<string, unknown> | undefined) ?? {},
     );
     const announcement = await prisma.announcement.create({
+      include: { _count: { select: { savedByStudents: true } } },
       data: {
         ...data,
         organizationId: organization.organizationId,
