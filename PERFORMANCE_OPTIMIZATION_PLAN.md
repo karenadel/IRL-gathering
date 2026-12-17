@@ -112,7 +112,7 @@ For real integration checks use a separate migrated `TEST_DATABASE_URL` and `TES
 - Share only identical in-flight GETs within the current session. Key by session generation and resource, clear settled/rejected entries, and invalidate on claim, logout, role/user change or expiry. Avoid a permanent global cache. Check timing again after route splitting; if calls no longer overlap, use one session-owned loader for the initial snapshot.
 - **Pass:** one `/api/quests` on Home startup, one quests and one badges request on Quests startup. Failed requests can retry, claims refresh both consumers, and switching accounts never displays a previous user's data.
 
-#### [ ] 08 — Coalesce notification refreshes
+#### [x] 08 — Coalesce notification refreshes
 
 - **Scope:** `F/features/notifications/{NotificationsProvider.tsx,notification-context.ts}`.
 - A student refresh makes five GETs at mount, every visible minute, on focus and on `irl:notifications-refresh`. The version check discards stale results but does not stop the work. Coalesce overlapping triggers, suppress redundant focus bursts and queue one trailing refresh if a mutation occurs in flight. Preserve the existing hidden-tab guard, read expiry and cross-tab sync.
@@ -205,8 +205,8 @@ For real integration checks use a separate migrated `TEST_DATABASE_URL` and `TES
 | ID | Commit | Files / fixture | Before → after | Checks | Remaining risk / next |
 |---|---|---|---|---|---|
 | Investigation | `9a8f724` | Production build, synthetic routes, stubbed session reads | Baselines above | Build and browser probes completed | Real API and device traces: 00 |
-| 01–03 | pending | 20 image assets, landing, 1366×768 headless | strip 26.27 MB → 0.50 MB; hero 4.59 MB → 0.74 MB; banner 1.18 MB → 0.11 MB; 5 offscreen images → 0 before scroll; 20 hero animations → 0 under intro | file signatures, build, lint, screenshot | Mobile/GPU and full intro/replay checks pending: 00, 20 |
-| 04–05 | pending | `App.tsx`, production preview | entry JS 924 kB → 373 kB minified (before final rebuild), initial JS transferred ~138 kB guest / ~124 kB login uncompressed | build, lint, direct-route browser fixtures for guest/student/admin | All-role login/deep-link and cold-network waterfall pending: 00, 20 |
-| 06–07 | pending | Announcements, Quests, Home, production browser fixture | Announcements 4 → 2 board GETs; Home quests 2 → 1 GET | build, lint, authenticated page navigation | Full user-switch and slow-response fixtures pending: 00, 20 |
-| 09 | pending | Auth middleware and isolated unit test | Memory 2 → 1; admin 4 → 1 session lookups | backend build, auth unit tests, stubbed Express request counts | DB-backed permission regression suite pending: 20 |
-| 15 (partial) | pending | My Outings timer, Discover request signal | timer no longer invalidates list every 30 s | build, lint | Keep unchecked until live visibility/rapid-search test: 15 |
+| 01–03 | `41ab382`, `89077b6` | 20 image assets, landing, desktop/mobile headless | strip 26.27 MB → 0.50 MB; hero 4.59 MB → 0.74 MB; banner 1.18 MB → 0.11 MB; desktop offscreen images 5 → 0 before scroll; 20 hero animations → 0 under intro | file signatures, build, lint, desktop/mobile screenshots | Real-device GPU and full intro/replay checks pending: 00, 20 |
+| 04–05 | `5bd4295` | `App.tsx`, production preview | entry JS 924 kB → ~373 kB minified; initial JS transferred ~138 kB guest / ~124 kB login uncompressed | build, lint, direct-route browser fixtures for guest/student/admin/login | All-role login/deep-link and cold-network waterfall pending: 00, 20 |
+| 06–08 | `3c486dd`, `b595b7b` | Announcements, Quests, Home, notifications, production browser fixture | Announcements 4 → 2 board GETs; Home quests 2 → 1 GET; focus burst with queued mutation → 2 notification batches | build, lint, authenticated page navigation and delayed notification fixture | Full user-switch, hidden-tab and partial-failure fixtures pending: 00, 20 |
+| 09 | `59db5c3` | Auth middleware and isolated unit test | Memory 2 → 1; admin 4 → 1 session lookups | backend build, auth unit tests, stubbed Express request counts | DB-backed permission regression suite pending: 20 |
+| 15 (partial) | `358ca7d` | My Outings timer, Discover request signal | timer no longer invalidates list every 30 s | build, lint | Keep unchecked until live visibility/rapid-search test: 15 |
