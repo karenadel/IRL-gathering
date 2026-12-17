@@ -22,9 +22,6 @@ function AdminLayout({
   workspaceLabel = adminWorkspaceLabel,
 }: AdminLayoutProps = {}) {
   const { logout } = useAuth();
-  const topbarLabel =
-    workspaceLabel.charAt(0).toUpperCase() +
-    workspaceLabel.slice(1).toLowerCase();
 
   return (
     <div className="admin-layout">
@@ -35,15 +32,11 @@ function AdminLayout({
         resizable
       />
 
+      <div className="workspace-header-toolbar student-workspace-toolbar">
+        <WorkspaceActions />
+      </div>
+
       <div className="admin-main">
-        <header className="admin-topbar">
-          <div className="admin-topbar__crumb">
-            <b>{topbarLabel}</b>
-          </div>
-
-          <WorkspaceActions tone="dark" />
-        </header>
-
         <main className="admin-content">
           <Outlet />
         </main>

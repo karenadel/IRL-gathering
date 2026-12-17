@@ -110,149 +110,12 @@
 /* The sidebar intentionally uses the shared GenericSidebar styling so
    navigation looks identical across every workspace. */
 
-/* HEADER (dark plum with brand stripe) */
-
-.organizer-topbar {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-navbar, 10);
-  min-height: 76px;
-  padding: 14px 48px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  box-sizing: border-box;
-  border-radius: 0px;
-  color: var(--cream-100);
-
-  background:
-    /* soft mauve light bloom, upper right */
-    radial-gradient(
-      ellipse 22% 140% at 72% 0%,
-      rgba(216, 101, 150, 0.32) 0%,
-      rgba(216, 101, 150, 0.12) 50%,
-      rgba(216, 101, 150, 0) 100%
-    ),
-    /* berry glow hugging the right edge */
-    radial-gradient(
-      ellipse 30% 160% at 100% 60%,
-      rgba(150, 40, 90, 0.75) 0%,
-      rgba(124, 14, 68, 0.35) 55%,
-      rgba(124, 14, 68, 0) 100%
-    ),
-    /* faint top sheen for the glass feel */
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.07) 0%,
-      rgba(255, 255, 255, 0) 45%
-    ),
-    /* dark plum-burgundy base */
-    linear-gradient(
-      100deg,
-      #5c1c41 0%,
-      #561a3c 55%,
-      #4d1736 100%
-    );
-
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
-
-  /* thin light edge */
-  border: 1px solid rgba(255, 192, 222, 0.45);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
-    0 10px 28px rgba(67, 20, 44, 0.28),
-    0 2px 6px rgba(67, 20, 44, 0.18);
-}
-
-.organizer-topbar__account {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.organizer-topbar__role {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 10px;
-  border: 1px solid rgba(255, 244, 222, 0.28);
-  border-radius: 999px;
-  background: rgba(255, 244, 222, 0.1);
-  color: rgba(255, 244, 222, 0.92);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
-.organizer-topbar__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.75rem;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: var(--cream-100);
-}
-
-.organizer-topbar__avatar {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 1rem;
-  color: var(--plum-900);
-  background: radial-gradient(circle at 35% 30%, #ffd6e8 0%, var(--pink-300) 100%);
-  box-shadow: 0 2px 8px rgba(37, 17, 30, 0.3);
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .organizer-topbar {
-    background: linear-gradient(100deg, #5c1c41, #561a3c 60%, #7a2653);
-  }
-}
-
-/* PROFILE ICON (top-right, links to the account page) */
-
-.organizer-profile-link {
-  flex-shrink: 0;
-  display: inline-flex;
-  border-radius: 50%;
-  text-decoration: none;
-  transition:
-    background 0.25s var(--ease-out),
-    transform 0.25s var(--ease-out);
-}
-
-.organizer-profile-link .profile-avatar {
-  border: 2px solid rgba(255, 244, 222, 0.92);
-  box-shadow: 0 0 0 3px rgba(255, 192, 222, 0.42),
-    0 4px 12px rgba(37, 17, 30, 0.28);
-}
-
-.organizer-profile-link:hover {
-  transform: translateY(-1px);
-}
-
-.organizer-profile-link:hover .profile-avatar {
-  background: var(--lavender-400);
-}
-
-.organizer-profile-link:focus-visible {
-  outline: none;
-  border-radius: 50%;
-  box-shadow: 0 0 0 3px rgba(216, 101, 150, 0.55);
-}
-
 /* PAGE CONTENT */
 
 .organizer-content {
   flex: 1;
   min-width: 0;
-  padding: 48px 48px 72px;
+  padding: 92px 48px 72px;
   box-sizing: border-box;
   background: #ffffff;
 }
@@ -280,13 +143,8 @@
 /* RESPONSIVE */
 
 @media (max-width: 960px) {
-  .organizer-topbar {
-    min-height: 68px;
-    padding: 12px 20px;
-  }
-
   .organizer-content {
-    padding: 32px 20px 48px;
+    padding: 82px 20px 48px;
   }
 
   .organizer-footer {

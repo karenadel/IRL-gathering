@@ -5,8 +5,8 @@ import {
 } from "../config/ModeratorSidebar";
 
 /**
- * The moderator workspace reuses the admin shell (sidebar, topbar, footer and
- * content spacing) with moderator navigation.
+ * The moderator workspace reuses the admin shell (sidebar, floating toolbar,
+ * footer and content spacing) with moderator navigation.
  */
 function ModeratorLayout() {
   return (
