@@ -10,7 +10,7 @@ const comment = { type: "object", properties: {
 const memory = { type: "object", properties: {
   id: { type: "string" }, author, note: { type: "string", nullable: true },
   photoUrl: { type: "string", nullable: true }, createdAt: { type: "string", format: "date-time" },
-  reactionCount: { type: "integer" }, comments: { type: "array", items: comment },
+  reactionCount: { type: "integer" }, hasReacted: { type: "boolean", description: "Whether the signed-in student has reacted; preserved across refreshes." }, comments: { type: "array", items: comment },
 } };
 const common = {
   "400": { description: "Invalid ID or body" }, "401": { description: "Authentication required" },
@@ -19,6 +19,25 @@ const common = {
 };
 
 export const memoryOpenApiPaths = {
+  "/api/outings/memories/notifications": {
+    get: {
+      tags: ["Memories"], summary: "Recent comments and loves on my memories",
+      description: "Up to 100 current interactions, newest first. Excludes self-interactions, deleted actors, mutual blocks and inaccessible outings. Removed comments/reactions disappear. Historical reactions with unknown creation dates are excluded. Poll with the notification bell; read timestamps and five-minute dismissal are stored per account in the browser.",
+      security: [{ cookieAuth: [] }],
+      responses: {
+        "200": { description: "Memory notifications", content: { "application/json": { schema: {
+          type: "object", properties: { notifications: { type: "array", items: {
+            type: "object", properties: {
+              id: { type: "string" }, kind: { type: "string", enum: ["memory_love", "memory_comment"] },
+              title: { type: "string" }, detail: { type: "string" }, href: { type: "string" },
+              date: { type: "string", format: "date-time" },
+            },
+          } } },
+        } } } },
+        "401": common["401"], "403": common["403"],
+      },
+    },
+  },
   "/api/outings/{outingId}/memories/{memoryId}": {
     delete: {
       tags: ["Memories"], summary: "Remove my Memory and its comments/reactions",
@@ -82,14 +101,14 @@ export const memoryOpenApiPaths = {
       description: "Any verified student who can view the parent outing may react once. Repeating PUT does not duplicate a reaction.",
       security: [{ cookieAuth: [] }], parameters: [outingId, memoryId],
       responses: { "200": { description: "Aggregate", content: { "application/json": {
-        schema: { type: "object", properties: { reactionCount: { type: "integer" } } },
+        schema: { type: "object", properties: { reactionCount: { type: "integer" }, hasReacted: { type: "boolean" } } },
       } } }, ...common },
     },
     delete: {
       tags: ["Memories"], summary: "Remove own reaction (idempotent)",
       security: [{ cookieAuth: [] }], parameters: [outingId, memoryId],
       responses: { "200": { description: "Aggregate", content: { "application/json": {
-        schema: { type: "object", properties: { reactionCount: { type: "integer" } } },
+        schema: { type: "object", properties: { reactionCount: { type: "integer" }, hasReacted: { type: "boolean" } } },
       } } }, ...common },
     },
   },

@@ -650,6 +650,7 @@ model MemoryComment {
 model MemoryReaction {
   studentId Int
   memoryId  Int
+  createdAt DateTime? @default(now()) @db.Timestamptz(6)
 
   student Student @relation(fields: [studentId], references: [userId])
   memory  Memory  @relation(fields: [memoryId], references: [memoryId])

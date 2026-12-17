@@ -1,7 +1,7 @@
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
-import { getOutingDetails } from "../outings/outings.service";
+import { getOutingDetails, visibleOutingWhere } from "../outings/outings.service";
 
 export function positiveId(value: unknown): number {
   const id = typeof value === "string" && /^[1-9]\d*$/.test(value) ? Number(value) : NaN;
@@ -75,6 +75,7 @@ export async function listMemories(auth: AuthContext, outingId: number) {
         },
       },
       _count: { select: { reactions: true } },
+      reactions: { where: { studentId: auth.user.userId }, select: { studentId: true } },
     },
   });
   return rows.map((row) => ({
@@ -82,6 +83,7 @@ export async function listMemories(auth: AuthContext, outingId: number) {
     author: author(row.studentId, row.student.user),
     note: row.note, photoUrl: row.photoUrl, createdAt: row.createdAt,
     reactionCount: row._count.reactions,
+    hasReacted: row.reactions.length > 0,
     comments: row.comments.map((comment) => ({
       id: String(comment.commentId),
       author: author(comment.studentId, comment.student.user),
@@ -110,7 +112,7 @@ export async function createMemory(auth: AuthContext, outingId: number, input: R
     select: { memoryId: true, note: true, photoUrl: true, createdAt: true },
   });
   return { id: String(row.memoryId), author: { id: String(studentId), fullName: auth.user.fullName },
-    note: row.note, photoUrl: row.photoUrl, createdAt: row.createdAt, reactionCount: 0, comments: [] };
+    note: row.note, photoUrl: row.photoUrl, createdAt: row.createdAt, reactionCount: 0, hasReacted: false, comments: [] };
 }
 
 export async function addComment(auth: AuthContext, outingId: number, memoryId: number, content: string) {
@@ -133,7 +135,43 @@ export async function setReaction(auth: AuthContext, outingId: number, memoryId:
   } else {
     await prisma.memoryReaction.deleteMany({ where: { studentId: auth.user.userId, memoryId } });
   }
-  return { reactionCount: await prisma.memoryReaction.count({ where: { memoryId } }) };
+  return { reactionCount: await prisma.memoryReaction.count({ where: { memoryId } }), hasReacted: active };
+}
+
+export async function listMemoryNotifications(auth: AuthContext) {
+  const userId = auth.user.userId;
+  const blocks = await prisma.userBlock.findMany({
+    where: { OR: [{ blockingUserId: userId }, { blockedUserId: userId }] },
+    select: { blockingUserId: true, blockedUserId: true },
+  });
+  const excluded = [...new Set([userId, ...blocks.flatMap(b => [b.blockingUserId, b.blockedUserId])])];
+  const where = {
+    memory: { studentId: userId, outing: { ...visibleOutingWhere(auth), removedAt: null } },
+    studentId: { notIn: excluded },
+    student: { user: { deletedAt: null } },
+  };
+  const select = {
+    memoryId: true, studentId: true, createdAt: true,
+    student: { select: { user: { select: { fullName: true } } } },
+    memory: { select: { outingId: true, outing: { select: { title: true } } } },
+  };
+  const [comments, reactions] = await prisma.$transaction([
+    prisma.memoryComment.findMany({ where, select: { ...select, commentId: true }, orderBy: [{ createdAt: "desc" }, { commentId: "desc" }], take: 100 }),
+    prisma.memoryReaction.findMany({ where: { ...where, createdAt: { not: null } }, select, orderBy: [{ createdAt: "desc" }, { memoryId: "desc" }, { studentId: "desc" }], take: 100 }),
+  ]);
+  const candidates = [
+    ...comments.map(row => ({ ...row, id: `memory-comment:${row.commentId}`, kind: "memory_comment" as const })),
+    ...reactions.map(row => ({ ...row, id: `memory-love:${row.memoryId}:${row.studentId}:${row.createdAt!.toISOString()}`, kind: "memory_love" as const })),
+  ];
+  return candidates
+    .sort((a, b) => b.createdAt!.getTime() - a.createdAt!.getTime() || a.id.localeCompare(b.id))
+    .slice(0, 100).map(row => ({
+      id: row.id, kind: row.kind,
+      title: row.kind === "memory_love" ? "Your memory received love" : "New comment on your memory",
+      detail: `${row.student.user.fullName} ${row.kind === "memory_love" ? "loved" : "commented on"} your memory · ${row.memory.outing.title}`,
+      href: `/student/outings/${row.memory.outingId}#memory-${row.memoryId}`,
+      date: row.createdAt!.toISOString(),
+    }));
 }
 
 export async function removeOwnComment(auth: AuthContext, outingId: number, memoryId: number, commentId: number) {

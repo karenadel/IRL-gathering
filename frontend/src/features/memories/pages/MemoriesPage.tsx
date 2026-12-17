@@ -153,7 +153,6 @@ function MemoriesPage() {
   const [retryCount, setRetryCount] = useState(0);
   const [filter, setFilter] = useState<FeedFilter>("all");
   const [toast, setToast] = useState<ToastState>(null);
-  const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [busyLikes, setBusyLikes] = useState<Record<string, boolean>>({});
   const [pulseId, setPulseId] = useState<string | null>(null);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
@@ -241,7 +240,7 @@ function MemoriesPage() {
   const handleReaction = async (item: FeedItem) => {
     const key = feedKey(item.outing.id, item.memory.id);
     if (busyLikes[key]) return;
-    const wasLiked = likedIds.has(item.memory.id);
+    const wasLiked = item.memory.hasReacted;
 
     setBusyLikes((previous) => ({ ...previous, [key]: true }));
     try {
@@ -253,13 +252,8 @@ function MemoriesPage() {
       updateMemory(key, (memory) => ({
         ...memory,
         reactionCount: result.reactionCount,
+        hasReacted: result.hasReacted,
       }));
-      setLikedIds((previous) => {
-        const next = new Set(previous);
-        if (wasLiked) next.delete(item.memory.id);
-        else next.add(item.memory.id);
-        return next;
-      });
       if (!wasLiked) {
         setPulseId(key);
         window.setTimeout(() => {
@@ -630,7 +624,7 @@ function MemoriesPage() {
           {visibleFeed.map((item) => {
             const { memory, outing } = item;
             const key = feedKey(outing.id, memory.id);
-            const liked = likedIds.has(memory.id);
+            const liked = memory.hasReacted;
             const likeBusy = Boolean(busyLikes[key]);
             const commentBusy = Boolean(busyComments[key]);
             const draft = commentDrafts[key] ?? "";

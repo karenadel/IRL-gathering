@@ -721,6 +721,20 @@
   background: rgba(255, 255, 255, 0.22);
 }
 
+.mem-like.is-liked:hover:not(:disabled),
+.mem-like.is-liked:focus-visible {
+  background: #ffe1ee;
+  color: #a51d57;
+  border-color: #e25888;
+  box-shadow: 0 6px 14px rgba(199, 45, 104, 0.14);
+}
+
+.mem-like.is-liked:hover:not(:disabled) strong,
+.mem-like.is-liked:focus-visible strong {
+  background: #f8bfd6;
+  color: #861641;
+}
+
 .mem-like:disabled {
   opacity: 0.6;
   cursor: wait;
