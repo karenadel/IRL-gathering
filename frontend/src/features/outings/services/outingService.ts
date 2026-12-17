@@ -54,6 +54,7 @@ export const createOuting = async (
 
 export const discoverOutings = async (
   params: DiscoverOutingsParams = {},
+  signal?: AbortSignal,
 ): Promise<DiscoverOutingsResponse> => {
   const queryParams: Record<string, string | number | boolean> = {};
 
@@ -74,7 +75,7 @@ export const discoverOutings = async (
 
   const response = await api.get<DiscoverOutingsResponse>(
     ENDPOINTS.OUTINGS.LIST,
-    { params: queryParams },
+    { params: queryParams, signal },
   );
 
   return response.data;
