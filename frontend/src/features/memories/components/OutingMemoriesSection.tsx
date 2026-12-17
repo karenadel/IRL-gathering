@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useLocation } from "react-router-dom";
 import { Link } from "react-router-dom";
 import {
   Heart,
@@ -43,6 +44,8 @@ function OutingMemoriesSection({
   onToast,
 }: OutingMemoriesSectionProps) {
   const { user } = useAuth();
+  const { hash } = useLocation();
+  const scrolledTo = useRef("");
   const [retryCount, setRetryCount] = useState(0);
   const fetchKey = `${outingId}|${retryCount}`;
 
@@ -52,7 +55,6 @@ function OutingMemoriesSection({
     error: string | null;
   }>({ key: "", items: [], error: null });
 
-  const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [busyLikes, setBusyLikes] = useState<Record<string, boolean>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [busyComments, setBusyComments] = useState<Record<string, boolean>>({});
@@ -86,6 +88,14 @@ function OutingMemoriesSection({
   }, [outingId, fetchKey]);
 
   const isLoading = state.key !== fetchKey;
+  useEffect(() => {
+    if (isLoading || !/^#memory-[1-9]\d*$/.test(hash) || scrolledTo.current === `${outingId}${hash}`) return;
+    const target = document.getElementById(hash.slice(1));
+    if (!target) return;
+    target.scrollIntoView({ block: "center" });
+    target.focus({ preventScroll: true });
+    scrolledTo.current = `${outingId}${hash}`;
+  }, [hash, outingId, isLoading, state.items]);
 
   const updateMemory = (
     memoryId: string,
@@ -101,7 +111,7 @@ function OutingMemoriesSection({
 
   const handleReaction = async (memory: MemoryItem) => {
     if (busyLikes[memory.id]) return;
-    const wasLiked = likedIds.has(memory.id);
+    const wasLiked = memory.hasReacted;
     setBusyLikes((prev) => ({ ...prev, [memory.id]: true }));
 
     try {
@@ -109,13 +119,8 @@ function OutingMemoriesSection({
       updateMemory(memory.id, (current) => ({
         ...current,
         reactionCount: result.reactionCount,
+        hasReacted: result.hasReacted,
       }));
-      setLikedIds((prev) => {
-        const next = new Set(prev);
-        if (wasLiked) next.delete(memory.id);
-        else next.add(memory.id);
-        return next;
-      });
     } catch (error) {
       onToast({
         label: "Couldn't send love",
@@ -376,7 +381,7 @@ function OutingMemoriesSection({
       ) : (
         <div className="mem-grid">
           {state.items.map((memory) => {
-            const liked = likedIds.has(memory.id);
+            const liked = memory.hasReacted;
             const draft = commentDrafts[memory.id] ?? "";
             const commentBusy = Boolean(busyComments[memory.id]);
             const isOwnMemory =
@@ -387,6 +392,8 @@ function OutingMemoriesSection({
             return (
               <article
                 key={memory.id}
+                id={`memory-${memory.id}`}
+                tabIndex={-1}
                 className={`mem-card ${memory.photoUrl ? "mem-card--photo" : "mem-card--note"}`}
               >
                 {memory.photoUrl && (

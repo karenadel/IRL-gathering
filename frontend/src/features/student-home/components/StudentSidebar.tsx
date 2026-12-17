@@ -14,7 +14,6 @@ const studentNavItems: NavItem[] = [
   { label: "Memories", path: "/student/memories", icon: "community" },
   { label: "Announcements", path: "/student/announcements", icon: "announcements" },
   { label: "Quests", path: "/student/quests", icon: "quests" },
-  { label: "Profile", path: "/profile", icon: "profile" },
 ];
 
 function StudentSidebar() {

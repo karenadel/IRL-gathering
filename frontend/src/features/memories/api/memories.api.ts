@@ -20,6 +20,7 @@ export interface MemoryItem {
   photoUrl: string | null;
   createdAt: string;
   reactionCount: number;
+  hasReacted: boolean;
   comments: MemoryComment[];
 }
 
@@ -83,10 +84,10 @@ export const setMemoryReaction = async (
   outingId: string,
   memoryId: string,
   active: boolean,
-): Promise<{ reactionCount: number }> => {
+): Promise<{ reactionCount: number; hasReacted: boolean }> => {
   const url = `${memoriesPath(outingId)}/${encodeURIComponent(memoryId)}/reaction`;
   const response = active
-    ? await api.put<{ reactionCount: number }>(url)
-    : await api.delete<{ reactionCount: number }>(url);
+    ? await api.put<{ reactionCount: number; hasReacted: boolean }>(url)
+    : await api.delete<{ reactionCount: number; hasReacted: boolean }>(url);
   return response.data;
 };
