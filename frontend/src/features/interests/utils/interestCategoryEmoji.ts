@@ -60,8 +60,9 @@ export function interestCategoryEmoji(category: string | null | undefined): stri
 
 export function interestEmoji(
   name: string | null | undefined,
-  category?: string | null | undefined
+  category?: string | null | undefined,
+  icon?: string | null
 ): string {
   const key = name?.trim().toLowerCase() ?? "";
-  return interestEmojis.get(key) ?? interestCategoryEmoji(category);
+  return icon || (interestEmojis.get(key) ?? interestCategoryEmoji(category));
 }

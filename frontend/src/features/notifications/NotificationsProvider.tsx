@@ -164,8 +164,8 @@ export default function NotificationsProvider({
     }));
     const results = await Promise.allSettled([
       listMyStaffInvitations(),
-      role === "student" ? getStudentQuests() : Promise.resolve(null),
-      role === "student" ? getEarnedBadges() : Promise.resolve([]),
+      role === "student" ? getStudentQuests(id) : Promise.resolve(null),
+      role === "student" ? getEarnedBadges(id) : Promise.resolve([]),
       role === "student"
         ? api
             .get<{

@@ -183,7 +183,7 @@ function StudentPublicProfilePage() {
                   <div>
                     <div className="sp-section-header__title-row">
                       <h2 id="public-profile-interests-heading">Interests</h2>
-                      
+
                     </div>
                     <p className="sp-section-header__subtitle">
                       Topics and activities this student enjoys around campus.

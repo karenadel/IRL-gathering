@@ -28,7 +28,7 @@ import DeleteAccountDialog from "./DeleteAccountDialog";
 import Modal from "./Modal";
 import Notice from "./Notice";
 import SanctionList from "./SanctionList";
-import { AccountStateBadge, ApprovalBadge, StatusBadge } from "./StatusBadge";
+import { AccountStateBadge, StatusBadge } from "./StatusBadge";
 import { EmailCell } from "./WorkspaceUI";
 
 import "./admin-modal.css";
@@ -267,180 +267,11 @@ function AccountDetailsModal({
             </div>
           )}
 
-          <div className="admin-detail-grid">
-            <div className="admin-detail">
-              <span className="admin-detail__label">Account ID</span>
-              <span className="admin-detail__value">#{account.id}</span>
-            </div>
-            {detail && (
-              <>
-                {detail.deletedAt && (
-                  <>
-                    <div className="admin-detail">
-                      <span className="admin-detail__label">Deleted</span>
-                      <span className="admin-detail__value">
-                        {formatAdminDate(detail.deletedAt)}
-                      </span>
-                    </div>
-
-                    <div className="admin-detail">
-                      <span className="admin-detail__label">
-                        Deleted by admin
-                      </span>
-                      <span className="admin-detail__value">
-                        {detail.deletedByAdminId
-                          ? `#${detail.deletedByAdminId}`
-                          : "Unknown"}
-                      </span>
-                    </div>
-                  </>
-                )}
-                <div className="admin-detail">
-                  <span className="admin-detail__label">Contact</span>
-                  <span className="admin-detail__value">
-                    {detail.contact}
-                  </span>
-                </div>
-
-                <div className="admin-detail">
-                  <span className="admin-detail__label">Gender</span>
-                  <span className="admin-detail__value">
-                    {detail.gender}
-                  </span>
-                </div>
-
-                <div className="admin-detail">
-                  <span className="admin-detail__label">Created</span>
-                  <span className="admin-detail__value">
-                    {formatAdminDate(detail.createdAt)}
-                  </span>
-                </div>
-
-                <div className="admin-detail">
-                  <span className="admin-detail__label">
-                    Email verified
-                  </span>
-                  <span className="admin-detail__value">
-                    {detail.emailVerifiedAt ? "Yes" : "No"}
-                  </span>
-                </div>
-
-                {detail.student && (
-                  <>
-                    <div className="admin-detail">
-                      <span className="admin-detail__label">
-                        Academic year
-                      </span>
-                      <span className="admin-detail__value">
-                        {detail.student.academicYear}
-                      </span>
-                    </div>
-
-                    <div className="admin-detail">
-                      <span className="admin-detail__label">
-                        Budget preference
-                      </span>
-                      <span className="admin-detail__value">
-                        {detail.student.budgetPreference ?? "Not set"}
-                      </span>
-                    </div>
-
-                    <div className="admin-detail">
-                      <span className="admin-detail__label">
-                        Onboarding completed
-                      </span>
-                      <span className="admin-detail__value">
-                        {detail.student.onboardingCompletedAt
-                          ? formatAdminDate(
-                            detail.student.onboardingCompletedAt
-                          )
-                          : "Not yet"}
-                      </span>
-                    </div>
-                  </>
-                )}
-
-                {detail.organizer?.organization && (
-                  <>
-                    <div className="admin-detail">
-                      <span className="admin-detail__label">
-                        Organization
-                      </span>
-                      <span className="admin-detail__value">
-                        {detail.organizer.organization.name}
-                      </span>
-                    </div>
-
-                    <div className="admin-detail">
-                      <span className="admin-detail__label">
-                        Organization type
-                      </span>
-                      <span className="admin-detail__value">
-                        {detail.organizer.organization.type}
-                      </span>
-                    </div>
-                  </>
-                )}
-
-                {detail.moderator && (
-                  <>
-                    <div className="admin-detail">
-                      <span className="admin-detail__label">
-                        Moderator approval
-                      </span>
-                      <span className="admin-detail__value">
-                        <ApprovalBadge
-                          status={detail.moderator.approvalStatus}
-                        />
-                      </span>
-                    </div>
-
-                    <div className="admin-detail">
-                      <span className="admin-detail__label">
-                        Requested
-                      </span>
-                      <span className="admin-detail__value">
-                        {formatAdminDate(detail.moderator.requestedAt)}
-                      </span>
-                    </div>
-
-                    <div className="admin-detail">
-                      <span className="admin-detail__label">
-                        Decided
-                      </span>
-                      <span className="admin-detail__value">
-                        {formatAdminDate(detail.moderator.decidedAt)}
-                      </span>
-                    </div>
-
-                    <div className="admin-detail">
-                      <span className="admin-detail__label">
-                        Created by admin
-                      </span>
-                      <span className="admin-detail__value">
-                        {detail.moderator.createdByAdminId
-                          ? `#${detail.moderator.createdByAdminId}`
-                          : "Self-registered"}
-                      </span>
-                    </div>
-                  </>
-                )}
-
-                {detail.administrator && (
-                  <div className="admin-detail">
-                    <span className="admin-detail__label">
-                      Created by admin
-                    </span>
-                    <span className="admin-detail__value">
-                      {detail.administrator.createdByAdminId
-                        ? `#${detail.administrator.createdByAdminId}`
-                        : "Primary administrator"}
-                    </span>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
+          {detail && <div className="admin-detail-grid">
+            <div className="admin-detail"><span className="admin-detail__label">Contact</span><span className="admin-detail__value">{detail.contact || "Not provided"}</span></div>
+            <div className="admin-detail"><span className="admin-detail__label">Gender</span><span className="admin-detail__value">{detail.gender}</span></div>
+            <div className="admin-detail"><span className="admin-detail__label">Account created</span><span className="admin-detail__value">{formatAdminDate(detail.createdAt)}</span></div>
+          </div>}
         </CollapsibleSection>
 
         <CollapsibleSection title="Account activity" defaultOpen>

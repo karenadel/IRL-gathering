@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   CalendarCheck,
@@ -161,9 +161,17 @@ function tierLabel(tier: EarnedBadge["tier"]): string {
 
 function StudentQuestsPage() {
   const { user } = useAuth();
+  const userId = user?.id;
   const firstName = user?.fullName?.trim().split(/\s+/)[0] ?? "friend";
 
-  const [activeTab, setActiveTab] = useState<QuestsTab>("quests");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const activeTab: QuestsTab = requestedTab === "quests" || requestedTab === "badges" ? requestedTab : "leaderboard";
+  const setActiveTab = (tab: QuestsTab) => setSearchParams(previous => {
+    const next = new URLSearchParams(previous);
+    next.set("tab", tab);
+    return next;
+  }, { replace: true });
   const [quests, setQuests] = useState<StudentQuest[]>([]);
   const [badges, setBadges] = useState<EarnedBadge[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardRow[]>([]);
@@ -176,12 +184,13 @@ function StudentQuestsPage() {
   const [confetti, setConfetti] = useState<ConfettiPiece[] | null>(null);
 
   const load = useCallback(async () => {
+    if (!userId) return;
     setIsLoading(true);
     setError(null);
     try {
       const [nextQuests, nextBadges, nextLeaderboard] = await Promise.all([
-        getStudentQuests(),
-        getEarnedBadges(),
+        getStudentQuests(userId),
+        getEarnedBadges(userId),
         getQuestLeaderboard(),
       ]);
       setQuests(nextQuests.quests);
@@ -194,7 +203,7 @@ function StudentQuestsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     // Defer the first state update so the effect only schedules the fetch.
@@ -326,7 +335,7 @@ function StudentQuestsPage() {
             <br />
             <em>on a roll.</em>
           </h1>
-          
+
 
           {summary ? (
             <div className="quests-hero__pills">
@@ -431,6 +440,16 @@ function StudentQuestsPage() {
               <button
                 type="button"
                 role="tab"
+                aria-selected={activeTab === "leaderboard"}
+                className={`sp-tab ${activeTab === "leaderboard" ? "is-active" : ""}`}
+                onClick={() => setActiveTab("leaderboard")}
+              >
+                <Trophy size={14} aria-hidden="true" />
+                Leaderboard
+              </button>
+              <button
+                type="button"
+                role="tab"
                 aria-selected={activeTab === "quests"}
                 className={`sp-tab ${activeTab === "quests" ? "is-active" : ""}`}
                 onClick={() => setActiveTab("quests")}
@@ -449,16 +468,6 @@ function StudentQuestsPage() {
                 <Medal size={14} aria-hidden="true" />
                 Badges
                 <span className="sp-tab__count">{badges.length}</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "leaderboard"}
-                className={`sp-tab ${activeTab === "leaderboard" ? "is-active" : ""}`}
-                onClick={() => setActiveTab("leaderboard")}
-              >
-                <Trophy size={14} aria-hidden="true" />
-                Leaderboard
               </button>
             </div>
           </div>

@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 
 export interface WorkspaceNotification {
   id: string;
-  kind: "invitation" | "quest" | "badge" | "memory_love" | "memory_comment" | "join_request" | "join_accepted" | "join_rejected" | "moderator_request" | "moderation_report";
+  kind: "invitation" | "quest" | "badge" | "memory_love" | "memory_comment" | "join_request" | "join_accepted" | "join_rejected" | "moderator_request" | "moderation_report" | "announcement_report_decided" | "announcement_removed" | "student_venue_created" | "moderator_application_decided";
   title: string;
   detail: string;
   href: string;

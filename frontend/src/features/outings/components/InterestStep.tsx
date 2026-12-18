@@ -1,3 +1,4 @@
+import { interestEmoji } from "../../interests/utils/interestCategoryEmoji";
 
 import { useEffect, useState } from "react";
 
@@ -121,6 +122,7 @@ function InterestStep({
                 aria-pressed={isSelected}
               >
                 <span className="outing-interest-name">
+                  <span aria-hidden="true">{interestEmoji(interest.name, interest.category, interest.icon)}</span>{" "}
                   {interest.name}
                 </span>
 

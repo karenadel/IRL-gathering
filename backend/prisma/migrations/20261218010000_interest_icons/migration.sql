@@ -1,0 +1,1 @@
+ALTER TABLE "Interest" ADD COLUMN "icon" VARCHAR(16);

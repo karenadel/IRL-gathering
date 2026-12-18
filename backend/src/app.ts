@@ -1,5 +1,6 @@
 import express from "express";
 import { notificationReadsRouter } from "./features/notifications/notification-reads.routes";
+import { notificationFeedRouter } from "./features/notifications/event-feed.routes";
 import swaggerUi from "swagger-ui-express";
 import { env } from "./config/env";
 import { prisma } from "./config/prisma";
@@ -113,5 +114,6 @@ app.use("/api/staff-invitations", staffInvitationsRouter);
 app.use("/api/staff-signup", staffSignupRouter);
 
 app.use("/api/notifications", notificationReadsRouter);
+app.use("/api/notifications", notificationFeedRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);

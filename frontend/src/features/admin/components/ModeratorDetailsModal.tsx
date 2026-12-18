@@ -19,7 +19,7 @@ import Modal from "./Modal";
 import { EmailCell } from "./WorkspaceUI";
 import Notice from "./Notice";
 import SanctionList from "./SanctionList";
-import { AccountStateBadge, ApprovalBadge, StatusBadge } from "./StatusBadge";
+import { ApprovalBadge, StatusBadge } from "./StatusBadge";
 
 import "./admin-modal.css";
 
@@ -173,25 +173,6 @@ function ModeratorDetailsModal({
           )}
 
           <div className="admin-detail-grid">
-            <div className="admin-detail">
-              <span className="admin-detail__label">User ID</span>
-              <span className="admin-detail__value">#{request.userId}</span>
-            </div>
-
-            <div className="admin-detail">
-              <span className="admin-detail__label">Account state</span>
-              <span className="admin-detail__value">
-                <AccountStateBadge state={request.accountState} />
-              </span>
-            </div>
-
-            <div className="admin-detail">
-              <span className="admin-detail__label">Application status</span>
-              <span className="admin-detail__value">
-                <ApprovalBadge status={request.status} />
-              </span>
-            </div>
-
             {detail && (
               <>
                 <div className="admin-detail">
@@ -213,6 +194,7 @@ function ModeratorDetailsModal({
           </div>
         </CollapsibleSection>
 
+        {request.status !== "pending" && (<>
         <CollapsibleSection title="Sanctions & history" defaultOpen>
           <SanctionList
             sanctions={sanctions}
@@ -247,6 +229,7 @@ function ModeratorDetailsModal({
             </button>
           </div>
         </CollapsibleSection>
+        </>)}
       </Modal>
 
       {sanctionToRevoke && (

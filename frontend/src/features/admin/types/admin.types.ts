@@ -238,6 +238,7 @@ export type ModeratorDecision = "approved" | "rejected";
 export interface AdminInterest {
   id: string;
   name: string;
+  icon?: string | null;
   category: string | null;
   isCustom: boolean;
   canDelete: boolean;

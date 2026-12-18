@@ -8,6 +8,7 @@ export const getInterests = async (): Promise<Interest[]> => {
   return interests.filter((interest) => interest.isActive).map((interest) => ({
     id: String(interest.id),
     name: interest.name,
+    icon: interest.icon,
     category: interest.category,
     isCustom: interest.isCustom,
   }));

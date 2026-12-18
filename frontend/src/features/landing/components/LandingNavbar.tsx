@@ -12,7 +12,7 @@ interface LandingNavbarProps {
 }
 
 const SECTION_LINKS = [
-  { id: "discover", label: "Discover", prominent: true },
+  { id: "home", label: "Home", prominent: false },
   { id: "feature-strip", label: "Features", prominent: false },
   { id: "about", label: "About", prominent: false },
 ] as const;

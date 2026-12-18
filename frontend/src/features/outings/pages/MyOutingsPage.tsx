@@ -68,7 +68,12 @@ function MyOutingsPage() {
   const tab = parseTab(searchParams.get("tab"));
   const [now, setNow] = useState(Date.now);
   // Clock changes enable time-dependent actions without refetching the list.
-  useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(timer); }, []);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") setNow(Date.now());
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, []);
   useEffect(() => {
     if (!canLoad) return;
     const timer = window.setInterval(() => {

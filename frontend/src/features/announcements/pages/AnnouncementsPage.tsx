@@ -68,15 +68,15 @@ function AnnouncementsPage() {
 
   useEffect(() => {
     if (!canLoad) return;
-    let cancelled = false;
+    const controller = new AbortController();
 
-    getAnnouncements({ sort: "most_saved", limit: 3 })
+    getAnnouncements({ sort: "most_saved", limit: 3 }, controller.signal)
       .then((items) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setHottest({ key: hotFetchKey, items, error: null });
       })
       .catch((error) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setHottest({
           key: hotFetchKey,
           items: [],
@@ -84,74 +84,32 @@ function AnnouncementsPage() {
         });
       });
 
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [canLoad, hotRetryCount, hotFetchKey]);
 
   useEffect(() => {
     if (!canLoad) return;
-    let cancelled = false;
-
-    getAnnouncements()
-      .then((list) => {
-        if (cancelled) return;
-        const names = Array.from(
-          new Set(list.map((item) => item.category).filter(Boolean)),
-        ).sort((left, right) => left.localeCompare(right));
-        setCategories(names);
-      })
-      .catch(() => {
-        // Category chips are a convenience; the board still loads without them.
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [canLoad]);
-
-  useEffect(() => {
-    if (!canLoad) return;
-    let cancelled = false;
-
-    getAnnouncements({ sort: "most_saved", limit: 3 })
-      .then((items) => {
-        if (cancelled) return;
-        setHottest({ key: hotFetchKey, items, error: null });
-      })
-      .catch((error) => {
-        if (cancelled) return;
-        setHottest({
-          key: hotFetchKey,
-          items: [],
-          error: getApiError(error).message,
-        });
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [canLoad, hotRetryCount, hotFetchKey]);
-
-  useEffect(() => {
-    if (!canLoad) return;
-    let cancelled = false;
+    const controller = new AbortController();
 
     const request =
       view === "saved"
-        ? getSavedAnnouncements()
+        ? getSavedAnnouncements(controller.signal)
         : getAnnouncements({
             search: querySearch || undefined,
             category: queryCategory || undefined,
-          });
+          }, controller.signal);
 
     request
       .then((items) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setBoard({ key: fetchKey, items, error: null });
+        if (view === "all" && !querySearch && !queryCategory) {
+          setCategories(Array.from(new Set(items.map((item) => item.category).filter(Boolean)))
+            .sort((left, right) => left.localeCompare(right)));
+        }
       })
       .catch((error) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setBoard({
           key: fetchKey,
           items: [],
@@ -159,9 +117,7 @@ function AnnouncementsPage() {
         });
       });
 
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [canLoad, view, querySearch, queryCategory, retryCount, fetchKey]);
 
   const isLoading = authLoading || (canLoad && board.key !== fetchKey);

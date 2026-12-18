@@ -1,3 +1,4 @@
+import { INTEREST_ICONS } from "../catalog/interest-icons";
 import { Router } from "express";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
@@ -18,9 +19,9 @@ adminInterestsRouter.post(
       !body ||
       typeof body !== "object" ||
       Array.isArray(body) ||
-      Object.keys(body).some((key) => key !== "name" && key !== "category")
+      Object.keys(body).some((key) => key !== "name" && key !== "category" && key !== "icon")
     ) {
-      throw new AppError(400, "VALIDATION_ERROR", "Only name and category are allowed");
+      throw new AppError(400, "VALIDATION_ERROR", "Only name, category and icon are allowed");
     }
     const fields = body as Record<string, unknown>;
     const name = typeof fields.name === "string" ? fields.name.trim() : "";
@@ -35,22 +36,27 @@ adminInterestsRouter.post(
       throw new AppError(400, "VALIDATION_ERROR", "Category cannot exceed 100 characters");
     }
 
+    if (fields.icon !== undefined && (typeof fields.icon !== "string" || !(INTEREST_ICONS as readonly string[]).includes(fields.icon))) {
+      throw new AppError(400, "VALIDATION_ERROR", "Choose an icon from the supported interest icons");
+    }
     await assertInterestNameAvailable(name);
     const auth = request.auth as AuthContext;
     const interest = await prisma.interest.create({
       data: {
         interestName: name,
         interestCategory: category || null,
+        icon: typeof fields.icon === "string" ? fields.icon : null,
         isCustom: false,
         createdByAdminId: auth.user.userId,
       },
-      select: { interestId: true, interestName: true, interestCategory: true, isActive: true },
+      select: { icon: true, interestId: true, interestName: true, interestCategory: true, isActive: true },
     }).catch(rethrowInterestCreateError);
 
     response.status(201).json({
       id: String(interest.interestId),
       name: interest.interestName,
       category: interest.interestCategory,
+      icon: interest.icon,
       isCustom: false,
       canDelete: false,
       isActive: interest.isActive,
@@ -84,7 +90,7 @@ adminInterestsRouter.patch(
       throw error;
     });
     response.json({ id: String(updated.interestId), name: updated.interestName,
-      category: updated.interestCategory, isCustom: updated.isCustom,
+      category: updated.interestCategory, icon: updated.icon, isCustom: updated.isCustom,
       isActive: updated.isActive, canDelete: false });
   },
 );

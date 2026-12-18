@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { interestEmoji } from "../../interests/utils/interestCategoryEmoji";
 
 import { ORGANIZATION_TYPES } from "../../onboarding/config/organizationTypes";
 import { StatusBadge } from "../../admin/components/StatusBadge";
@@ -79,7 +80,7 @@ function StudentDetails({
         <ul className="profile-chips" aria-label="Selected interests">
           {extras.interests.map((interest) => (
             <li key={interest.id} className="profile-chip">
-              <span className="profile-chip__dot" aria-hidden="true" />
+              <span aria-hidden="true">{interestEmoji(interest.name, interest.category, interest.icon)}</span>
               {interest.name}
               {interest.category && (
                 <small>{interest.category}</small>
