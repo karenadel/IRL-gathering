@@ -177,26 +177,52 @@ export const updateAdminBadge = async (
   return response.data.badge;
 };
 
-export const getStudentQuests = async (): Promise<{
-  quests: StudentQuest[];
-  summary: QuestSummary;
-}> => {
-  const response = await api.get<{ quests: StudentQuest[]; summary: QuestSummary }>("/quests");
-  return response.data;
-};
+type StudentQuestsResponse = { quests: StudentQuest[]; summary: QuestSummary };
+const recentReads = new Map<string, { promise: Promise<unknown>; expiresAt: number }>();
+let generation = 0;
+
+/** Coalesce startup reads even when a fast response finishes before the second effect. */
+function once<T>(userId: string, resource: string, read: () => Promise<T>): Promise<T> {
+  const key = `${generation}:${userId}:${resource}`;
+  const existing = recentReads.get(key);
+  if (existing && existing.expiresAt > Date.now()) return existing.promise as Promise<T>;
+  const promise = read();
+  recentReads.set(key, { promise, expiresAt: Infinity });
+  void promise.then(
+    () => {
+      const entry = recentReads.get(key);
+      if (entry?.promise === promise) entry.expiresAt = Date.now() + 1_000;
+    },
+    () => { if (recentReads.get(key)?.promise === promise) recentReads.delete(key); },
+  );
+  return promise;
+}
+
+export function invalidateQuestReads(): void {
+  generation++;
+  recentReads.clear();
+}
+
+export const getStudentQuests = (userId: string): Promise<StudentQuestsResponse> =>
+  once(userId, "quests", async () => {
+    const response = await api.get<StudentQuestsResponse>("/quests");
+    return response.data;
+  });
 
 export const completeQuest = async (questId: string): Promise<QuestCompletion> => {
   const response = await api.post<QuestCompletion>(
     `/quests/${encodeURIComponent(questId)}/complete`
   );
+  invalidateQuestReads();
   refreshNotifications();
   return response.data;
 };
 
-export const getEarnedBadges = async (): Promise<EarnedBadge[]> => {
-  const response = await api.get<{ badges: EarnedBadge[] }>("/quests/badges");
-  return response.data.badges;
-};
+export const getEarnedBadges = (userId: string): Promise<EarnedBadge[]> =>
+  once(userId, "badges", async () => {
+    const response = await api.get<{ badges: EarnedBadge[] }>("/quests/badges");
+    return response.data.badges;
+  });
 
 export const getQuestLeaderboard = async (): Promise<{
   leaderboard: LeaderboardRow[];

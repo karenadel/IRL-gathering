@@ -19,6 +19,8 @@ export default function NotificationsProvider({ children }: { children: ReactNod
   const role = user?.role;
   const enabled = Boolean(id && user?.emailVerified && user.accountState === "active");
   const version = useRef(0);
+  const inFlight = useRef(false);
+  const queuedMutation = useRef(false);
   const invalidate = useCallback(() => { version.current++; }, []);
   const [now, setNow] = useState(Date.now);
   const [state, setState] = useState<{ owner?: string; items: WorkspaceNotification[]; seen: ReadNotifications; loading: boolean; error: string | null }>({ items: [], seen: {}, loading: false, error: null });
@@ -31,12 +33,14 @@ export default function NotificationsProvider({ children }: { children: ReactNod
   }, [state.seen, now]);
   const refresh = useCallback(async () => {
     if (!enabled || !id) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     const request = ++version.current;
     setState(old => ({ owner: id, items: old.owner === id ? old.items : [], seen: { ...readSeen(id), ...(old.owner === id ? old.seen : {}) }, loading: true, error: null }));
     const results = await Promise.allSettled([
       listMyStaffInvitations(),
-      role === "student" ? getStudentQuests() : Promise.resolve(null),
-      role === "student" ? getEarnedBadges() : Promise.resolve([]),
+      role === "student" ? getStudentQuests(id) : Promise.resolve(null),
+      role === "student" ? getEarnedBadges(id) : Promise.resolve([]),
       role === "student" ? api.get<{ notifications: WorkspaceNotification[] }>("/outings/memories/notifications").then(response => response.data.notifications) : Promise.resolve([]),
       role === "student" ? api.get<{ notifications: WorkspaceNotification[] }>("/outings/participation/notifications").then(response => response.data.notifications) : Promise.resolve([]),
     ]);
@@ -59,13 +63,22 @@ export default function NotificationsProvider({ children }: { children: ReactNod
     }
     items.sort((a, b) => (b.date ? new Date(b.date).getTime() : 0) - (a.date ? new Date(a.date).getTime() : 0) || a.id.localeCompare(b.id));
     setState(old => ({ owner: id, items, seen: { ...readSeen(id), ...(old.owner === id ? old.seen : {}) }, loading: false, error: results.some(result => result.status === "rejected") ? "Some notifications could not be loaded." : null }));
+    inFlight.current = false;
+    if (queuedMutation.current) {
+      queuedMutation.current = false;
+      window.dispatchEvent(new Event("irl:notifications-refresh"));
+    }
   }, [id, role, enabled]);
   useEffect(() => {
     const update = () => { if (document.visibilityState === "visible") void refresh(); };
     void Promise.resolve().then(update);
     const interval = window.setInterval(update, 60_000);
     window.addEventListener("focus", update);
-    window.addEventListener("irl:notifications-refresh", update);
+    const onMutation = () => {
+      if (inFlight.current) queuedMutation.current = true;
+      else update();
+    };
+    window.addEventListener("irl:notifications-refresh", onMutation);
     const storage = (event: StorageEvent) => {
       if (id && event.key === storageKey(id)) {
         setNow(Date.now());
@@ -73,7 +86,7 @@ export default function NotificationsProvider({ children }: { children: ReactNod
       }
     };
     window.addEventListener("storage", storage);
-    return () => { invalidate(); clearInterval(interval); window.removeEventListener("focus", update); window.removeEventListener("irl:notifications-refresh", update); window.removeEventListener("storage", storage); };
+    return () => { invalidate(); inFlight.current = false; queuedMutation.current = false; clearInterval(interval); window.removeEventListener("focus", update); window.removeEventListener("irl:notifications-refresh", onMutation); window.removeEventListener("storage", storage); };
   }, [id, refresh, invalidate]);
   const visible = enabled && state.owner === id;
   const items = visible ? state.items.filter(item => !notificationExpired(state.seen[item.id], now)) : [];

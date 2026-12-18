@@ -63,7 +63,12 @@ function MyOutingsPage() {
   }
   const tab = parseTab(searchParams.get("tab"));
   const [now, setNow] = useState(Date.now);
-  useEffect(() => { const timer = window.setInterval(() => { setNow(Date.now()); setRetryCount(x => x + 1); }, 30_000); return () => clearInterval(timer); }, []);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") setNow(Date.now());
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, []);
   const [hostScope, setHostScope] = useState<HostScope>("all");
   const [participatingScope, setParticipatingScope] =
     useState<ParticipatingScope>("all");

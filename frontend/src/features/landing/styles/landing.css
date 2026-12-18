@@ -2540,6 +2540,11 @@
     will-change: transform;
 }
 
+.irl-landing.is-hero-paused .landing-hands-scene *,
+.landing-feature-strip-track.is-paused {
+    animation-play-state: paused !important;
+}
+
 .landing-feature-strip-viewport:hover .landing-feature-strip-track {
     animation-play-state: paused;
 }

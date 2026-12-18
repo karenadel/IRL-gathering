@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { setSessionExpiredHandler } from "../../../api/client";
+import { invalidateQuestReads } from "../../quests/api/quests.api";
 import { loginUser, logoutUser, getCurrentUser } from "../api/auth.api";
 import type { CurrentUser, LoginCredentials } from "../types/auth.types";
 import {
@@ -76,6 +77,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       if (user === null) return;
 
       handlingExpiryRef.current = true;
+      invalidateQuestReads();
 
       // The server session is already invalid, so there is no /auth/logout
       // call: only the local authentication state is cleared.
@@ -100,6 +102,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   // Manual refresh (called from event handlers, so no lint issue)
   const refreshUser = useCallback(async () => {
     const result = await loadSession();
+    invalidateQuestReads();
     setUser(result.user);
     setAuthError(result.authError);
     setIsLoading(false);
@@ -107,6 +110,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const login = async (credentials: LoginCredentials) => {
     const response = await loginUser(credentials);
+    invalidateQuestReads();
     handlingExpiryRef.current = false;
     setUser(response.user);
     setAuthError(null);
@@ -114,6 +118,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   // The server already revoked this session after an accepted role invitation.
   const clearSession = useCallback(() => {
+    invalidateQuestReads();
     handlingExpiryRef.current = true;
     setUser(null);
     setAuthError(null);
@@ -125,6 +130,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     } catch {
       // The local session is cleared even when the server call fails.
     } finally {
+      invalidateQuestReads();
       handlingExpiryRef.current = false;
       setUser(null);
       setAuthError(null);
@@ -132,6 +138,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   };
 
   const applyUser = (user: CurrentUser) => {
+    invalidateQuestReads();
     handlingExpiryRef.current = false;
     setUser(user);
     setAuthError(null);

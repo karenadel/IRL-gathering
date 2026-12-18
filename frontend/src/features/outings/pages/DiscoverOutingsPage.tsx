@@ -206,7 +206,7 @@ function DiscoverOutingsPage() {
 
   useEffect(() => {
     if (!canLoad || hasValidationError) return;
-    let cancelled = false;
+    const controller = new AbortController();
 
     discoverOutings({
       search: urlSearch || undefined,
@@ -222,9 +222,9 @@ function DiscoverOutingsPage() {
       startDate: localDateToStartIso(startDate),
       endDate: localDateToEndIso(endDate),
       page,
-    })
+    }, controller.signal)
       .then((response) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setDiscoverState({
           key: fetchKey,
           outings: response.outings,
@@ -233,7 +233,7 @@ function DiscoverOutingsPage() {
         });
       })
       .catch((error) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setDiscoverState({
           key: fetchKey,
           outings: [],
@@ -242,9 +242,7 @@ function DiscoverOutingsPage() {
         });
       });
 
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [
     canLoad,
     hasValidationError,

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { RotateCcw } from "lucide-react";
 
@@ -16,6 +16,23 @@ const INTRO_SESSION_KEY = "irl-intro-seen";
 
 export default function LandingPage() {
   const { user } = useAuth();
+  const heroRef = useRef<HTMLElement>(null);
+  const [heroVisible, setHeroVisible] = useState(true);
+  const [documentVisible, setDocumentVisible] = useState(() => document.visibilityState === "visible");
+
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setHeroVisible(entry.isIntersecting));
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const update = () => setDocumentVisible(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
 
   const [showIntro, setShowIntro] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -40,7 +57,7 @@ export default function LandingPage() {
   );
 
   return (
-    <main className="irl-landing">
+    <main className={`irl-landing${showIntro || !heroVisible || !documentVisible ? " is-hero-paused" : ""}`}>
       {showIntro && <IntroOverlay onComplete={finishIntro} />}
 
       <LandingNavbar
@@ -50,7 +67,7 @@ export default function LandingPage() {
       />
 
       {/* HERO — FIRST CONTACT */}
-      <section className="landing-hero landing-hero--refined" id="home">
+      <section className="landing-hero landing-hero--refined" id="home" ref={heroRef}>
         <div className="landing-hero-glow" aria-hidden="true" />
 
         {/* CINEMATIC HUMAN + HOLOGRAPHIC HANDS EXPERIENCE */}
@@ -58,7 +75,7 @@ export default function LandingPage() {
           <div className="landing-hands-composition">
             {/* Real human hand entering from the left */}
             <img
-              src="/images/real_hand.webp"
+              src="/images/real_hand.webp?v=2"
               alt=""
               className="landing-hand landing-real-hand"
               draggable="false"
@@ -66,7 +83,7 @@ export default function LandingPage() {
 
             {/* Virtual holographic hand entering from the right */}
             <img
-              src="/images/virtual_hand.webp"
+              src="/images/virtual_hand.webp?v=2"
               alt=""
               className="landing-hand landing-virtual-hand"
               draggable="false"
@@ -74,7 +91,7 @@ export default function LandingPage() {
 
             {/* Holographic energy around the virtual hand */}
             <img
-              src="/images/effect_of_virtual_hand.webp"
+              src="/images/effect_of_virtual_hand.webp?v=2"
               alt=""
               className="landing-hand-effect landing-virtual-effect"
               draggable="false"
@@ -82,7 +99,7 @@ export default function LandingPage() {
 
             {/* Magical shadow when both hands touch */}
             <img
-              src="/images/magic_shadow_effect_of_virtual_hand_before_transition.webp"
+              src="/images/magic_shadow_effect_of_virtual_hand_before_transition.webp?v=2"
               alt=""
               className="landing-hand-effect landing-contact-shadow"
               draggable="false"
@@ -90,7 +107,7 @@ export default function LandingPage() {
 
             {/* Virtual hand transforming into a real human hand */}
             <img
-              src="/images/virtual_hand_after_being_real_hand.webp"
+              src="/images/virtual_hand_after_being_real_hand.webp?v=2"
               alt=""
               className="landing-hand landing-transformed-hand"
               draggable="false"
@@ -98,7 +115,7 @@ export default function LandingPage() {
 
             {/* Magical sparks and bubbles */}
             <img
-              src="/images/spark_buble_magic_effect.webp"
+              src="/images/spark_buble_magic_effect.webp?v=2"
               alt=""
               className="landing-hand-effect landing-magic-sparks"
               draggable="false"
@@ -106,7 +123,7 @@ export default function LandingPage() {
 
             {/* Expanding energy waves */}
             <img
-              src="/images/wave_circle_pulses.webp"
+              src="/images/wave_circle_pulses.webp?v=2"
               alt=""
               className="landing-hand-effect landing-energy-waves"
               draggable="false"

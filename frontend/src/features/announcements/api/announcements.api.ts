@@ -41,6 +41,7 @@ const announcementPath = (announcementId: string) =>
 
 export const getAnnouncements = async (
   filters: AnnouncementFilters = {},
+  signal?: AbortSignal,
 ): Promise<StudentAnnouncement[]> => {
   const params: Record<string, string | number> = {};
   if (filters.search?.trim()) params.search = filters.search.trim();
@@ -53,16 +54,17 @@ export const getAnnouncements = async (
 
   const response = await api.get<{ announcements: StudentAnnouncement[] }>(
     "/announcements",
-    { params },
+    { params, signal },
   );
   return response.data.announcements;
 };
 
-export const getSavedAnnouncements = async (): Promise<
+export const getSavedAnnouncements = async (signal?: AbortSignal): Promise<
   SavedAnnouncement[]
 > => {
   const response = await api.get<{ announcements: SavedAnnouncement[] }>(
     "/announcements/saved",
+    { signal },
   );
   return response.data.announcements;
 };
