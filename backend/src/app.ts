@@ -36,6 +36,7 @@ import { memoriesRouter } from "./features/memories/memories.routes";
 import { adminQuestsRouter, questsRouter } from "./features/quests/quests.routes";
 import { carpoolRouter, myCarpoolsRouter } from "./features/carpool/carpool.routes";
 import { reportingRouter } from "./features/reporting/reporting.routes";
+import { processOutingReminders } from "./features/saved-outings/reminder.scheduler";
 export const app = express();
 app.set("trust proxy", 1);
 
@@ -64,7 +65,12 @@ app.use("/api", (request, _response, next) => {
   }
   next();
 });
-app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
+if (process.env.VERCEL) {
+  // Vercel's Express runtime ignores the static files used by Swagger UI.
+  app.get("/api/docs", (_request, response) => response.json(openApiDocument));
+} else {
+  app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
+}
 
 app.get("/health", (_request, response) => {
   response.status(200).json({ status: "ok" });
@@ -77,6 +83,20 @@ app.get("/api/db-health", async (_request, response) => {
   } catch (error) {
     console.error("Database health check failed", error);
     response.status(503).json({ status: "database-unavailable" });
+  }
+});
+
+app.get("/api/internal/reminders", async (request, response, next) => {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || request.headers.authorization !== `Bearer ${secret}`) {
+    response.status(401).json({ error: { code: "UNAUTHENTICATED", message: "Unauthorized" } });
+    return;
+  }
+  try {
+    await processOutingReminders();
+    response.status(200).json({ status: "ok" });
+  } catch (error) {
+    next(error);
   }
 });
 
@@ -117,7 +137,7 @@ app.use("/api/staff-signup", staffSignupRouter);
 
 app.use("/api/notifications", notificationReadsRouter);
 app.use("/api/notifications", notificationFeedRouter);
-if (env.isProduction) {
+if (env.isProduction && !process.env.VERCEL) {
   // Keep the React app and cookie-authenticated API on one origin in deployment.
   const frontendDist = path.resolve(__dirname, "../../../frontend/dist");
   app.use(express.static(frontendDist));
@@ -133,3 +153,4 @@ if (env.isProduction) {
 }
 app.use(notFoundHandler);
 app.use(errorHandler);
+export default app;

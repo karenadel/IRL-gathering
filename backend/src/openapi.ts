@@ -65,6 +65,17 @@ export const openApiDocument = {
         },
       },
     },
+    "/api/internal/reminders": {
+      get: {
+        summary: "Process due outing reminders (scheduler only)",
+        security: [{ cronAuth: [] }],
+        responses: {
+          "200": { description: "Reminder scan completed" },
+          "401": { description: "Scheduler secret is absent or invalid" },
+          "500": { description: "Reminder scan failed" },
+        },
+      },
+    },
     ...authOpenApiPaths,
     ...profileOpenApiPaths,
     ...organizationOpenApiPaths,
@@ -89,6 +100,11 @@ export const openApiDocument = {
         type: "apiKey",
         in: "cookie",
         name: "irlg_session",
+      },
+      cronAuth: {
+        type: "http",
+        scheme: "bearer",
+        description: "Private scheduler credential",
       },
     },
     schemas: {

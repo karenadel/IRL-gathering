@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "express",
+  "buildCommand": "npm run build",
+  "schedules": {
+    "outing-reminders": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/internal/reminders",
+      "requestMethod": "GET"
+    }
+  }
+}
