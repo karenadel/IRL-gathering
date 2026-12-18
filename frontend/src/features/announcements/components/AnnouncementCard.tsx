@@ -7,6 +7,7 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  Flag,
   MapPin,
   Ticket,
 } from "lucide-react";
@@ -28,6 +29,7 @@ interface AnnouncementCardProps {
   busy?: boolean;
   variant?: "card" | "post";
   onToggleSave: (announcement: StudentAnnouncement) => void;
+  onReport?: (announcement: StudentAnnouncement) => void;
 }
 
 function AnnouncementCard({
@@ -37,6 +39,7 @@ function AnnouncementCard({
   busy = false,
   variant = "card",
   onToggleSave,
+  onReport,
 }: AnnouncementCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -189,39 +192,52 @@ function AnnouncementCard({
       ) : null}
 
       <div className="ann-card__footer">
-        {isPost ? (
-          <button
-            type="button"
-            className="sp-text-button"
-            onClick={() => onToggleSave(announcement)}
-            disabled={busy}
-          >
-            <Bookmark
-              size={14}
-              fill={announcement.isSaved ? "currentColor" : "none"}
-              aria-hidden="true"
-            />
-            {announcement.isSaved ? "Saved" : "Save post"}
-          </button>
-        ) : hasDetails ? (
-          <button
-            type="button"
-            className="sp-text-button"
-            onClick={() => setExpanded((value) => !value)}
-            aria-expanded={expanded}
-          >
-            {expanded ? "Show less" : "Peek inside"}
-            <ChevronDown
-              size={15}
-              className={expanded ? "is-rotated" : ""}
-              aria-hidden="true"
-            />
-          </button>
-        ) : (
-          <span className="ann-card__posted">
-            Posted {formatAnnouncementDate(announcement.publishStartAt)}
-          </span>
-        )}
+        <div className="ann-card__footer-main">
+          {isPost ? (
+            <button
+              type="button"
+              className="sp-text-button"
+              onClick={() => onToggleSave(announcement)}
+              disabled={busy}
+            >
+              <Bookmark
+                size={14}
+                fill={announcement.isSaved ? "currentColor" : "none"}
+                aria-hidden="true"
+              />
+              {announcement.isSaved ? "Saved" : "Save post"}
+            </button>
+          ) : hasDetails ? (
+            <button
+              type="button"
+              className="sp-text-button"
+              onClick={() => setExpanded((value) => !value)}
+              aria-expanded={expanded}
+            >
+              {expanded ? "Show less" : "Peek inside"}
+              <ChevronDown
+                size={15}
+                className={expanded ? "is-rotated" : ""}
+                aria-hidden="true"
+              />
+            </button>
+          ) : (
+            <span className="ann-card__posted">
+              Posted {formatAnnouncementDate(announcement.publishStartAt)}
+            </span>
+          )}
+
+          {onReport ? (
+            <button
+              type="button"
+              className="ann-report-button"
+              onClick={() => onReport(announcement)}
+            >
+              <Flag size={13} aria-hidden="true" />
+              Report
+            </button>
+          ) : null}
+        </div>
 
         {registrationUrl ? (
           <a

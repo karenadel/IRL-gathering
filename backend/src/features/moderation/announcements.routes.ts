@@ -3,9 +3,8 @@ import type { Prisma } from "../../../generated/prisma/client";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import {
-  requireApprovedModerator,
   requireAuth,
-  requireRole,
+  requireModerationActor,
   requireVerifiedEmail,
 } from "../auth/middleware";
 import {
@@ -22,8 +21,7 @@ export const moderatorAnnouncementsRouter = Router();
 
 moderatorAnnouncementsRouter.use(
   requireAuth,
-  requireRole("moderator"),
-  requireApprovedModerator,
+  requireModerationActor,
   requireVerifiedEmail,
 );
 

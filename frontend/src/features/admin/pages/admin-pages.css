@@ -680,12 +680,18 @@
   overflow-wrap: anywhere;
 }
 
-.admin-staff-admin__current div > span:not(.admin-staff-admin__eyebrow) {
+.admin-staff-admin__current div > span:not(.admin-staff-admin__eyebrow):not(.ws-email) {
   display: block;
   margin-top: 2px;
   font-size: 13px;
   color: var(--text-muted);
   overflow-wrap: anywhere;
+}
+
+.admin-staff-admin__current .ws-email {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 2px;
 }
 
 .admin-staff-admin__eyebrow {

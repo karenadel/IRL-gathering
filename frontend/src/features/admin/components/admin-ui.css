@@ -502,7 +502,9 @@
 
 .admin-field__hint {
   margin: 6px 0 12px;
-  font-size: 12px;
+  font: 400 12px/1.45 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--text-muted);
 }
 
@@ -1401,8 +1403,8 @@
 
 .workspace-page .admin-field { gap: 6px; }
 
-.workspace-page .admin-field > span,
-.admin-modal .admin-field > span {
+.workspace-page .admin-field > span:not(.admin-field__hint),
+.admin-modal .admin-field > span:not(.admin-field__hint) {
   font: 700 10.5px/1.2 var(--font-body);
   letter-spacing: 0.07em;
   text-transform: uppercase;

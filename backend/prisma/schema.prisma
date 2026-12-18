@@ -57,6 +57,7 @@ model User {
   deletedAnnouncements Announcement[]
   removedOutings       Outing[]          @relation("RemovedOutings")
   reportsAgainstUser   Report[]          @relation("TargetUser")
+  decidedReports       Report[]          @relation("DecidedReports")
   receivedSanctions    AccountSanction[] @relation("ReceivedSanctions")
   issuedSanctions      AccountSanction[] @relation("IssuedSanctions")
   revokedSanctions     AccountSanction[] @relation("RevokedSanctions")
@@ -121,7 +122,6 @@ model Moderator {
   createdByAdmin Administrator? @relation("CreatedModerators", fields: [createdByAdminId], references: [userId])
   decidedByAdmin Administrator? @relation("DecidedModeratorRequests", fields: [decidedByAdminId], references: [userId])
 
-  decidedReports Report[]
 
   @@index([createdByAdminId])
   @@index([decidedByAdminId])
@@ -420,6 +420,7 @@ model CarpoolRide {
   departureArea String   @db.VarChar(150)
   seatCapacity  Int
   rideStatus    String   @default("open") @db.VarChar(20)
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
 
   driver Student @relation(fields: [driverStudentId], references: [userId])
   outing Outing  @relation(fields: [outingId], references: [outingId])
@@ -435,10 +436,11 @@ model CarpoolRequest {
   studentId Int
   rideId    Int
 
-  requestedAt             DateTime @default(now()) @db.Timestamptz(6)
-  requestStatus           String   @default("pending") @db.VarChar(20)
-  passengerContactConsent Boolean  @default(false)
-  driverContactConsent    Boolean  @default(false)
+  requestedAt             DateTime  @default(now()) @db.Timestamptz(6)
+  requestStatus           String    @default("pending") @db.VarChar(20)
+  passengerContactConsent Boolean   @default(false)
+  driverContactConsent    Boolean   @default(false)
+  leftAt                  DateTime? @db.Timestamptz(6)
 
   student Student     @relation(fields: [studentId], references: [userId])
   ride    CarpoolRide @relation(fields: [rideId], references: [rideId])
@@ -535,7 +537,7 @@ model Report {
   targetUser         User?         @relation("TargetUser", fields: [targetUserId], references: [userId], onDelete: Restrict)
   targetOuting       Outing?       @relation(fields: [targetOutingId], references: [outingId], onDelete: Restrict)
   targetAnnouncement Announcement? @relation(fields: [targetAnnouncementId], references: [announcementId], onDelete: Restrict)
-  decidedBy          Moderator?    @relation(fields: [decidedByModeratorId], references: [userId], onDelete: Restrict)
+  decidedBy          User?         @relation("DecidedReports", fields: [decidedByModeratorId], references: [userId], onDelete: Restrict)
 
   sanctions AccountSanction[]
 

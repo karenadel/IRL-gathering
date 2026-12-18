@@ -3,7 +3,7 @@ import type { Prisma } from "../../../generated/prisma/client";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
-import { requireAuth, requireApprovedModerator, requireRole, requireVerifiedEmail } from "../auth/middleware";
+import { requireAuth, requireModerationActor, requireRole, requireVerifiedEmail } from "../auth/middleware";
 import { getOutingDetails } from "../outings/outings.service";
 import {
   MODERATION_PAGE_SIZE,
@@ -445,9 +445,7 @@ reportModerationRouter.get(
           },
         },
         decidedBy: {
-          select: {
-            user: { select: { userId: true, fullName: true } },
-          },
+          select: { userId: true, fullName: true },
         },
         sanctions: {
           orderBy: { issuedAt: "desc" },
@@ -548,8 +546,8 @@ reportModerationRouter.get(
         target,
         decidedBy: report.decidedBy
           ? {
-              id: String(report.decidedBy.user.userId),
-              fullName: report.decidedBy.user.fullName,
+              id: String(report.decidedBy.userId),
+              fullName: report.decidedBy.fullName,
             }
           : null,
         sanctions: report.sanctions.map((sanction) => ({
@@ -568,8 +566,7 @@ reportModerationRouter.get(
 reportModerationRouter.patch(
   "/:reportId/decision",
   requireAuth,
-  requireRole("moderator"),
-  requireApprovedModerator,
+  requireModerationActor,
   requireVerifiedEmail,
   async (request, response) => {
     const reportId = reportIdFrom(request.params.reportId);
@@ -596,12 +593,18 @@ reportModerationRouter.patch(
           moderator: { select: { approvalStatus: true } },
         },
       });
-      if (actor.role !== "moderator" || actor.accountState !== "active" || actor.deletedAt ||
-        !actor.emailVerifiedAt || actor.moderator?.approvalStatus !== "approved") {
-        throw new AppError(403, "ROLE_FORBIDDEN", "Approved active moderator required");
+      const canModerate =
+        actor.role === "administrator" ||
+        (actor.role === "moderator" && actor.moderator?.approvalStatus === "approved");
+      if (!canModerate || actor.accountState !== "active" || actor.deletedAt ||
+        !actor.emailVerifiedAt) {
+        throw new AppError(403, "ROLE_FORBIDDEN", "Approved active moderator or administrator required");
       }
       const available = await tx.report.findFirst({
-        where: { reportId, ...moderatorVisibleReports },
+        where: {
+          reportId,
+          ...(actor.role === "administrator" ? {} : moderatorVisibleReports),
+        },
         select: { reportId: true, decidedAt: true },
       });
       if (!available) throw new AppError(404, "REPORT_NOT_FOUND", "Report not found");
@@ -625,8 +628,7 @@ reportModerationRouter.patch(
 reportModerationRouter.patch(
   "/:reportId/remove-announcement",
   requireAuth,
-  requireRole("moderator"),
-  requireApprovedModerator,
+  requireModerationActor,
   requireVerifiedEmail,
   async (request, response) => {
     const reportId = reportIdFrom(request.params.reportId);
@@ -640,13 +642,18 @@ reportModerationRouter.patch(
           moderator: { select: { approvalStatus: true } },
         },
       });
-      if (actor.role !== "moderator" || actor.accountState !== "active" ||
-        actor.deletedAt || !actor.emailVerifiedAt ||
-        actor.moderator?.approvalStatus !== "approved") {
-        throw new AppError(403, "ROLE_FORBIDDEN", "Approved active moderator required");
+      const canModerate =
+        actor.role === "administrator" ||
+        (actor.role === "moderator" && actor.moderator?.approvalStatus === "approved");
+      if (!canModerate || actor.accountState !== "active" ||
+        actor.deletedAt || !actor.emailVerifiedAt) {
+        throw new AppError(403, "ROLE_FORBIDDEN", "Approved active moderator or administrator required");
       }
       const report = await tx.report.findFirst({
-        where: { reportId, ...moderatorVisibleReports },
+        where: {
+          reportId,
+          ...(actor.role === "administrator" ? {} : moderatorVisibleReports),
+        },
         select: { targetAnnouncementId: true, decisionType: true },
       });
       if (!report) throw new AppError(404, "REPORT_NOT_FOUND", "Report not found");

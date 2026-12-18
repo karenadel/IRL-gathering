@@ -28,6 +28,7 @@ test("deleted identities are admin-only and cannot recover or change moderation 
   let sanctionId;
   const reportIds = [];
   let announcementId;
+  let secondAnnouncementId;
   let organizationId;
   try {
     const create = async (role, name) => {
@@ -130,9 +131,11 @@ test("deleted identities are admin-only and cannot recover or change moderation 
     const queue = await call("/api/moderation/reports?status=pending", { cookie: moderatorCookie });
     assert.equal(queue.status, 200);
     assert.ok(reportIds.every((id) => queue.json.reports.some((report) => report.id === String(id))));
-    assert.equal((await call(`/api/moderation/reports/${reportIds[0]}/decision`, {
-      method: "PATCH", cookie: adminCookie, body: { decisionType: "dismissed" },
-    })).status, 403);
+    const adminDecision = await call(`/api/moderation/reports/${reportIds[1]}/decision`, {
+      method: "PATCH", cookie: adminCookie, body: { decisionType: "dismissed", reason: "Admin triage" },
+    });
+    assert.equal(adminDecision.status, 200, JSON.stringify(adminDecision.json));
+    assert.equal((await prisma.report.findUniqueOrThrow({ where: { reportId: reportIds[1] } })).decidedByModeratorId, admin.userId);
     assert.equal((await call(`/api/moderation/reports/${reportIds[0]}/decision`, {
       method: "PATCH", cookie: moderatorCookie, body: { decisionType: "invalid" },
     })).status, 400);
@@ -164,7 +167,7 @@ test("deleted identities are admin-only and cannot recover or change moderation 
     reportIds.push(contentReportId);
     const removalPath = `/api/moderation/reports/${contentReportId}/remove-announcement`;
     assert.equal((await call(removalPath, { method: "PATCH", cookie: moderatorCookie })).status, 409);
-    assert.equal((await call(removalPath, { method: "PATCH", cookie: adminCookie })).status, 403);
+    assert.equal((await call(removalPath, { method: "PATCH", cookie: adminCookie })).status, 409);
     assert.equal((await call(`/api/announcements/${announcementId}`, { cookie: viewerCookie })).status, 200);
     assert.equal((await call(`/api/moderation/reports/${contentReportId}/decision`, {
       method: "PATCH", cookie: moderatorCookie, body: { decisionType: "resolved", reason: "Remove misleading content" },
@@ -177,6 +180,38 @@ test("deleted identities are admin-only and cannot recover or change moderation 
     assert.ok(storedAnnouncement.deletedAt instanceof Date);
     assert.equal(await prisma.savedAnnouncement.count({ where: { announcementId } }), 1);
     assert.match(openApiDocument.paths["/api/moderation/reports/{reportId}/remove-announcement"].patch.description, /saved/i);
+
+    assert.equal((await call("/api/moderation/announcements", { cookie: adminCookie })).status, 200);
+    assert.equal((await call("/api/moderation/outings", { cookie: adminCookie })).status, 200);
+    const secondAnnouncement = await prisma.announcement.create({
+      data: {
+        organizationId, createdByOrganizerId: organizer.userId,
+        title: `Admin reported announcement ${suffix}`, description: "Removed by an administrator",
+        category: "events", lifecycleState: "published",
+        publishStartAt: new Date(Date.now() - 60_000),
+        publishEndAt: new Date(Date.now() + 86_400_000),
+      },
+    });
+    secondAnnouncementId = secondAnnouncement.announcementId;
+    const secondReport = await call("/api/reports", {
+      method: "POST", cookie: viewerCookie,
+      body: {
+        targetType: "announcement", targetId: secondAnnouncementId,
+        severity: "medium", reason: "Administrator should remove this announcement",
+      },
+    });
+    assert.equal(secondReport.status, 201, JSON.stringify(secondReport.json));
+    const secondReportId = Number(secondReport.json.id);
+    reportIds.push(secondReportId);
+    assert.equal((await call(`/api/moderation/reports/${secondReportId}/decision`, {
+      method: "PATCH", cookie: adminCookie, body: { decisionType: "resolved", reason: "Confirmed misleading" },
+    })).status, 200);
+    assert.equal((await call(`/api/moderation/reports/${secondReportId}/remove-announcement`, {
+      method: "PATCH", cookie: adminCookie,
+    })).status, 204);
+    const removedByAdmin = await prisma.announcement.findUniqueOrThrow({ where: { announcementId: secondAnnouncementId } });
+    assert.equal(removedByAdmin.deletedByUserId, admin.userId);
+    assert.ok(removedByAdmin.deletedAt instanceof Date);
 
     await prisma.user.update({
       where: { userId: target.userId },
@@ -242,9 +277,9 @@ test("deleted identities are admin-only and cannot recover or change moderation 
         { blockingUserId: { in: users } }, { blockedUserId: { in: users } },
       ] } });
       await prisma.report.deleteMany({ where: { reportId: { in: reportIds } } });
-      if (announcementId) {
-        await prisma.savedAnnouncement.deleteMany({ where: { announcementId } });
-        await prisma.announcement.delete({ where: { announcementId } });
+      for (const id of [announcementId, secondAnnouncementId].filter(Boolean)) {
+        await prisma.savedAnnouncement.deleteMany({ where: { announcementId: id } });
+        await prisma.announcement.delete({ where: { announcementId: id } });
       }
       if (organizationId) await prisma.organization.delete({ where: { organizationId } });
       if (sanctionId) await prisma.accountSanction.delete({ where: { sanctionId } });

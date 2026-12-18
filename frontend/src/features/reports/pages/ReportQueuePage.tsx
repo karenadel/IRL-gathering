@@ -52,16 +52,17 @@ function decisionMeta(report: Pick<Report, "decisionType" | "status">) {
   return { label: "Pending review", tone: "warning" as const };
 }
 
-/** Admins can inspect the audit queue; only approved moderators may decide/remove. */
+/** Verified administrators and approved moderators share the moderation queue. */
 export default function ReportQueuePage() {
   const { user } = useAuth();
   const location = useLocation();
-  const canDecide =
-    user?.role === "moderator" &&
-    user.moderatorApprovalStatus === "approved" &&
-    user.emailVerified;
-  const canRead =
-    canDecide || (user?.role === "administrator" && user.emailVerified);
+  const isApprovedModerator =
+    user?.role === "moderator" && user.moderatorApprovalStatus === "approved";
+  const isAdministrator = user?.role === "administrator";
+  const canDecide = Boolean(
+    user?.emailVerified && (isAdministrator || isApprovedModerator)
+  );
+  const canRead = canDecide;
 
   const [status, setStatus] = useState<ReportStatus>("pending");
   const [filters, setFilters] = useState<ReportFilters>(EMPTY_FILTERS);
@@ -188,6 +189,11 @@ export default function ReportQueuePage() {
     try {
       await removeReportedAnnouncement(selected.id);
       setRemovedIds((ids) => [...ids, selected.id]);
+      setSelected((current) =>
+        current
+          ? { ...current, target: { ...current.target, removed: true } }
+          : current
+      );
       setNotice(
         `Announcement #${selected.target.id} removed from student views. Its report remains in history.`
       );
@@ -201,9 +207,10 @@ export default function ReportQueuePage() {
     }
   }
 
-  const sanctionsPath = `${
-    location.pathname.startsWith("/preview") ? "/preview/moderator" : "/moderator"
-  }/sanctions`;
+  const previewPrefix = location.pathname.startsWith("/preview") ? "/preview" : "";
+  const sanctionsPath = isAdministrator
+    ? `${previewPrefix}/admin/accounts`
+    : `${previewPrefix}/moderator/sanctions`;
   const sanctionSearch = selected
     ? selected.target.type === "user"
       ? selected.target.user?.email ?? selected.target.title
@@ -619,7 +626,7 @@ export default function ReportQueuePage() {
                     {" "}
                     · {formatDate(selected.decidedAt)} by{" "}
                     {selected.decidedBy?.fullName ??
-                      `moderator #${selected.decidedByModeratorId}`}
+                      `staff #${selected.decidedByModeratorId}`}
                   </>
                 )}
               </p>
@@ -645,13 +652,15 @@ export default function ReportQueuePage() {
                 <Link
                   to={`${sanctionsPath}?search=${encodeURIComponent(sanctionSearch)}`}
                 >
-                  Sanction{" "}
+                  {isAdministrator ? "Manage sanctions for " : "Sanction "}
                   {selected.target.type === "user"
                     ? "this account"
                     : selected.target.type === "outing"
                       ? "this outing's host"
                       : "this announcement's organizer"}{" "}
-                  in the sanctions directory →
+                  {isAdministrator
+                    ? "in account management →"
+                    : "in the sanctions directory →"}
                 </Link>
               </p>
             )}
@@ -712,6 +721,7 @@ export default function ReportQueuePage() {
             {canDecide &&
               selected.target.type === "announcement" &&
               selected.decisionType === "resolved" &&
+              !selected.target.removed &&
               !removedIds.includes(selected.id) && (
                 <div className="report-detail__removal">
                   <p>

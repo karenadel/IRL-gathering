@@ -920,7 +920,11 @@
 }
 
 .mem-comment-form input::placeholder {
-  color: #a18e99;
+  color: #8a6579;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  opacity: 1;
 }
 
 .mem-comment-form__send {

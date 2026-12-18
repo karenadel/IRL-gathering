@@ -126,6 +126,41 @@ const standardErrors = {
 };
 
 export const carpoolOpenApiPaths = {
+  "/api/outings/carpool/notifications": {
+    get: {
+      ...secured,
+      summary: "List carpool notification feed events for the signed-in student",
+      description: "Up to 50 recent events per category, newest first: new rides offered in outings where the student is host or an accepted participant (excluding their own rides), pending seat requests on rides they drive, and passengers who left their rides. Cancelled rides, removed outings and deleted actors are excluded.",
+      responses: {
+        "200": {
+          description: "Carpool notifications",
+          ...jsonContent({
+            type: "object",
+            required: ["notifications"],
+            properties: {
+              notifications: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    id: { type: "string" },
+                    kind: { type: "string", enum: ["carpool_ride_offered", "carpool_request", "carpool_left"] },
+                    title: { type: "string" },
+                    detail: { type: "string" },
+                    href: { type: "string" },
+                    date: { type: "string", format: "date-time" },
+                  },
+                },
+              },
+            },
+          }),
+        },
+        "400": standardErrors["400"],
+        "401": standardErrors["401"],
+        "403": standardErrors["403"],
+      },
+    },
+  },
   "/api/carpools/mine": {
     get: {
       ...secured,

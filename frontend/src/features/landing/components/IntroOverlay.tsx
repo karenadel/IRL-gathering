@@ -6,7 +6,6 @@ interface IntroOverlayProps {
 
 export default function IntroOverlay({ onComplete }: IntroOverlayProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const layerRef = useRef<HTMLDivElement>(null);
   const finishedRef = useRef(false);
   const fadeTimerRef = useRef<number | null>(null);
 
@@ -57,15 +56,6 @@ export default function IntroOverlay({ onComplete }: IntroOverlayProps) {
     };
   }, [finishIntro]);
 
-  const revealPage = () => {
-    const video = videoRef.current;
-    const layer = layerRef.current;
-    if (!video || !layer || !Number.isFinite(video.duration) || video.duration <= 0) return;
-    // The film is a translucent layer over the hero, not a separate screen.
-    const progress = Math.min(video.currentTime / (video.duration * 0.88), 1);
-    layer.style.opacity = String(0.58 * (1 - progress));
-  };
-
   const handleManualPlay = () => {
     const video = videoRef.current;
     if (!video) {
@@ -79,8 +69,9 @@ export default function IntroOverlay({ onComplete }: IntroOverlayProps) {
   return (
     <div
       className={`irl-intro-overlay ${isLeaving ? "is-leaving" : ""}`}
+      onClick={finishIntro}
     >
-      <div className="irl-intro-film" ref={layerRef}>
+      <div className="irl-intro-film">
         <video
           ref={videoRef}
           className="irl-intro-video"
@@ -91,14 +82,16 @@ export default function IntroOverlay({ onComplete }: IntroOverlayProps) {
           preload="auto"
           aria-hidden="true"
           onPlaying={() => setAutoplayBlocked(false)}
-          onTimeUpdate={revealPage}
           onEnded={finishIntro}
           onError={finishIntro}
         />
       </div>
 
       {autoplayBlocked && (
-        <div className="irl-intro-fallback">
+        <div
+          className="irl-intro-fallback"
+          onClick={(event) => event.stopPropagation()}
+        >
           <p>See the first contact, or start exploring.</p>
           <div className="irl-intro-fallback__actions">
             <button

@@ -24,6 +24,7 @@
 .notification-item-icon--badge { background: var(--cream-100); }
 .notification-item-icon--join_accepted { background: #e1f1e9; color: #216348; }
 .notification-item-icon--join_rejected { background: #f9e3ec; color: #9a2855; }
+.notification-item-icon--carpool_ride_offered, .notification-item-icon--carpool_request, .notification-item-icon--carpool_left { background: #e6eefb; color: #28508f; }
 .notification-item-icon--quest { background: var(--lavender-100); }
 .notification-item-icon--moderator_request { background: var(--lavender-100); color: var(--plum-700); }
 .notification-item-icon--moderation_report { background: #fde8ec; color: #b3261e; }

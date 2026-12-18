@@ -114,14 +114,14 @@ export const moderationOpenApiPaths = {
         "200": { description: "Paginated venue catalog" },
         "400": errorResponse("Invalid filter"),
         "401": errorResponse("Authentication required"),
-        "403": errorResponse("Approved verified moderator required"),
+        "403": errorResponse("Approved verified moderator or administrator required"),
       },
     },
   },
   "/api/moderation/announcements": {
     get: {
       tags: ["Moderation"],
-      summary: "List announcements for moderator inspection",
+      summary: "List announcements for moderator or administrator inspection",
       security: [{ cookieAuth: [] }],
       parameters: [
         { in: "query", name: "state", schema: { type: "string", enum: ["draft", "published", "closed", "withdrawn", "removed", "all"], default: "all" } },
@@ -134,21 +134,21 @@ export const moderationOpenApiPaths = {
         "200": { description: "Paginated announcement catalog" },
         "400": errorResponse("Invalid filter"),
         "401": errorResponse("Authentication required"),
-        "403": errorResponse("Approved verified moderator required"),
+        "403": errorResponse("Approved verified moderator or administrator required"),
       },
     },
   },
   "/api/moderation/announcements/{announcementId}": {
     get: {
       tags: ["Moderation"],
-      summary: "Get moderator announcement details",
+      summary: "Get announcement moderation details",
       security: [{ cookieAuth: [] }],
       parameters: [{ in: "path", name: "announcementId", required: true, schema: { type: "integer", minimum: 1 } }],
       responses: {
         "200": { description: "Announcement, organizer, organization and moderation counts" },
         "400": errorResponse("Invalid announcement ID"),
         "401": errorResponse("Authentication required"),
-        "403": errorResponse("Approved verified moderator required"),
+        "403": errorResponse("Approved verified moderator or administrator required"),
         "404": errorResponse("Announcement not found"),
       },
     },
@@ -171,14 +171,14 @@ export const moderationOpenApiPaths = {
         "200": { description: "Paginated outing moderation catalog" },
         "400": errorResponse("Invalid filter"),
         "401": errorResponse("Authentication required"),
-        "403": errorResponse("Approved verified moderator required"),
+        "403": errorResponse("Approved verified moderator or administrator required"),
       },
     },
   },
   "/api/moderation/outings/{outingId}": {
     get: {
       tags: ["Moderation"],
-      summary: "Get moderator outing details",
+      summary: "Get outing moderation details",
       security: [{ cookieAuth: [] }],
       parameters: [{ in: "path", name: "outingId", required: true, schema: { type: "integer", minimum: 1 } }],
       responses: {
@@ -248,7 +248,7 @@ export const moderationOpenApiPaths = {
     get: {
       tags: ["Moderation"],
       summary: "Get full report details",
-      description: "Returns reporter identity, target-specific details, the deciding moderator and linked sanctions.",
+      description: "Returns reporter identity, target-specific details, the deciding moderator or administrator and linked sanctions.",
       security: [{ cookieAuth: [] }],
       parameters: [{ in: "path", name: "reportId", required: true, schema: { type: "integer", minimum: 1 } }],
       responses: {
@@ -263,8 +263,8 @@ export const moderationOpenApiPaths = {
   "/api/moderation/reports/{reportId}/decision": {
     patch: {
       tags: ["Moderation"],
-      summary: "Record one moderator decision",
-      description: "Approved, verified moderators may dismiss or resolve an undecided, visible report once. This records the decision only; it does not remove content or issue a sanction (those are separate slices). Administrators may read the queue but cannot write this moderator FK decision.",
+      summary: "Record one moderation decision",
+      description: "Approved, verified moderators and administrators may dismiss or resolve an undecided report once; administrators may also decide reports hidden from the moderator queue. This records the decision only; it does not remove content or issue a sanction (those are separate slices).",
       security: [{ cookieAuth: [] }],
       parameters: [{ in: "path", name: "reportId", required: true, schema: { type: "integer", minimum: 1 } }],
       requestBody: {
@@ -287,7 +287,7 @@ export const moderationOpenApiPaths = {
         },
         "400": errorResponse("Invalid report ID or decision"),
         "401": errorResponse("Authentication required"),
-        "403": errorResponse("Approved verified moderator required"),
+        "403": errorResponse("Approved verified moderator or administrator required"),
         "404": errorResponse("Report not found or deleted target is hidden"),
         "409": errorResponse("Report already decided"),
       },
@@ -297,14 +297,14 @@ export const moderationOpenApiPaths = {
     patch: {
       tags: ["Moderation"],
       summary: "Remove an announcement after resolving its report",
-      description: "An approved verified moderator may remove an announcement only through a resolved report about that announcement. The announcement, report and saved rows stay stored for audit; student browse, detail and saved views no longer show it. Repeated removal returns 409. Outing removal is a separate feature.",
+      description: "An approved verified moderator or administrator may remove an announcement only through a resolved report about that announcement. The announcement, report and saved rows stay stored for audit; student browse, detail and saved views no longer show it. Repeated removal returns 409. Outing removal is a separate feature.",
       security: [{ cookieAuth: [] }],
       parameters: [{ in: "path", name: "reportId", required: true, schema: { type: "integer", minimum: 1 } }],
       responses: {
         "204": { description: "Announcement hidden; history retained" },
         "400": errorResponse("Invalid report ID"),
         "401": errorResponse("Authentication required"),
-        "403": errorResponse("Approved verified moderator required"),
+        "403": errorResponse("Approved verified moderator or administrator required"),
         "404": errorResponse("Report not found or unavailable"),
         "409": errorResponse("Report is unresolved, wrong target or announcement already removed"),
       },

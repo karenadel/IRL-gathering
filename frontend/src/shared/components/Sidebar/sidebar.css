@@ -383,7 +383,9 @@
   min-height: 42px;
   padding: 0 12px;
   border: 1px solid transparent;
+  border-left: 3px solid transparent;
   border-radius: 12px;
+  box-sizing: border-box;
   background: transparent;
   color: var(--plum-700, #43142c);
   font-size: 13px;
@@ -521,4 +523,30 @@
   .sidebar-button-label {
     transition: none;
   }
+}
+/* FOOTER */
+.sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: auto;
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.sidebar-bottom-button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 13px;
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+}
+
+/* COLLAPSED FOOTER */
+.student-sidebar--collapsed .sidebar-bottom-button {
+  justify-content: center;
+  gap: 0;
+  padding: 0;
 }

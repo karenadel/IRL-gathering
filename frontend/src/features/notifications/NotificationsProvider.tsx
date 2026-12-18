@@ -180,6 +180,13 @@ export default function NotificationsProvider({
             }>("/outings/participation/notifications")
             .then((response) => response.data.notifications)
         : Promise.resolve([]),
+      role === "student"
+        ? api
+            .get<{
+              notifications: WorkspaceNotification[];
+            }>("/outings/carpool/notifications")
+            .then((response) => response.data.notifications)
+        : Promise.resolve([]),
       role === "administrator"
         ? listModeratorRequests("pending")
         : Promise.resolve([]),
@@ -195,6 +202,7 @@ export default function NotificationsProvider({
       badges,
       memories,
       joins,
+      carpool,
       modRequests,
       reports,
       receipt,
@@ -222,6 +230,7 @@ export default function NotificationsProvider({
     const merged = remember(remote.current.read);
     const items: WorkspaceNotification[] = [];
     if (joins.status === "fulfilled") items.push(...joins.value);
+    if (carpool.status === "fulfilled") items.push(...carpool.value);
     if (memories.status === "fulfilled") items.push(...memories.value);
     if (modRequests.status === "fulfilled")
       for (const modReq of modRequests.value) {

@@ -144,6 +144,28 @@
   color: var(--plum-950);
 }
 
+/* Invite staff form: plain sentence-case labels and hints instead of bold uppercase. */
+.admin-modal .staff-invite-form .admin-field > span:not(.admin-field__hint) {
+  font: 500 12.5px/1.25 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--plum-700);
+}
+
+.admin-modal .staff-invite-form .admin-field__hint {
+  margin: 0;
+  font: 400 12px/1.45 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-muted);
+}
+
+.admin-modal .staff-invite-form .admin-field select {
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .admin-preview-facts {
   display: grid;
   gap: 9px;

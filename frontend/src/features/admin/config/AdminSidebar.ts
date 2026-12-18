@@ -45,6 +45,22 @@ export const adminPages: AdminPageConfig[] = [
     icon: "reports",
   },
   {
+    path: "/admin/announcements",
+    title: "Announcement Moderation",
+    navLabel: "Announcement Review",
+    description:
+      "Inspect announcements, their lifecycle and reported content.",
+    icon: "announcements",
+  },
+  {
+    path: "/admin/outings",
+    title: "Outing Moderation",
+    navLabel: "Outing Moderation",
+    description:
+      "Review outings and remove or restore content that breaks community rules.",
+    icon: "outings",
+  },
+  {
     path: "/admin/interests",
     title: "Interest Management",
     navLabel: "Interest Management",

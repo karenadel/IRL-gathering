@@ -92,6 +92,29 @@ export const requireVerifiedEmail: RequestHandler = (request, _response, next) =
   next();
 };
 
+/** Moderation actions are available to administrators and approved moderators. */
+export const requireModerationActor: RequestHandler = (request, _response, next) => {
+  const user = request.auth?.user;
+  if (!user) {
+    next(new AppError(401, "UNAUTHENTICATED", "Authentication required"));
+    return;
+  }
+  if (
+    user.role === "administrator" ||
+    (user.role === "moderator" && user.moderator?.approvalStatus === "approved")
+  ) {
+    next();
+    return;
+  }
+  next(
+    new AppError(
+      403,
+      "ROLE_FORBIDDEN",
+      "Approved moderator or administrator required",
+    ),
+  );
+};
+
 /** Internal content requires an approved moderator, not merely the role. */
 export const requireApprovedModerator: RequestHandler = (request, _response, next) => {
   const moderator = request.auth?.user.moderator;

@@ -858,9 +858,9 @@ function MemoriesPage() {
                       void handleComment(item);
                     }}
                   >
-                    <label className="sr-only" htmlFor={`comment-${key}`}>
+                    {/* <label className="sr-only" htmlFor={`comment-${key}`}>
                       Add a comment
-                    </label>
+                    </label> */}
                     <input
                       id={`comment-${key}`}
                       type="text"

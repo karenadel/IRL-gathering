@@ -13,6 +13,7 @@ import {
   closeRide,
   createRide,
   getMyCarpools,
+  listCarpoolNotifications,
   getRideRequests,
   getRides,
   rejectSeatRequest,
@@ -50,6 +51,15 @@ myCarpoolsRouter.get("/mine", ...studentAccess, async (request, response) => {
   );
   response.status(200).json(result);
 });
+
+carpoolRouter.get(
+  "/carpool/notifications",
+  ...studentAccess,
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    response.json({ notifications: await listCarpoolNotifications(auth.user.userId) });
+  },
+);
 
 carpoolRouter.get(
   "/:outingId/carpool/rides",
