@@ -1,11 +1,32 @@
-
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Award,
+  Calendar,
+  CalendarCheck,
+  CalendarClock,
+  Clock,
+  Compass,
+  MapPin,
+  Plus,
+  Sparkles,
+  Trophy,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
+
 import StudentSidebar from "../components/StudentSidebar";
 import "../styles/student-home.css";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
-import { getHostedOutings, getOutingHistory, getParticipatingOutings, getRecommendedOutings } from "../../outings/services/outingService";
+import {
+  getHostedOutings,
+  getOutingHistory,
+  getParticipatingOutings,
+  getRecommendedOutings,
+} from "../../outings/services/outingService";
 import {
   getStudentQuests,
   type QuestSummary,
@@ -21,21 +42,21 @@ import {
   getOutingCoverSrc,
   handleOutingImageError,
 } from "../../outings/utils/outingMedia";
-import {
-  CalendarCheck,
-  UsersRound,
-  Megaphone,
-  type LucideIcon,
-} from "lucide-react";
 
-type Stat = {
+type StatTone = "pink" | "lavender" | "peach" | "burgundy";
+
+interface StatCardItem {
+  id: string;
   label: string;
   value: string;
+  isTextValue?: boolean;
   period: string;
   note: string;
-  icon: LucideIcon | string;
-  color: string;
-};
+  actionLabel: string;
+  to: string;
+  icon: LucideIcon;
+  tone: StatTone;
+}
 
 type SectionStatus<T> = {
   loading: boolean;
@@ -101,10 +122,14 @@ function formatTimeOnly(isoDate: string): string {
   });
 }
 
-function formatMonthDay(isoDate: string): { day: string; month: string } {
+function formatMonthDay(isoDate: string): {
+  day: string;
+  month: string;
+  weekday: string;
+} {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) {
-    return { day: "--", month: "---" };
+    return { day: "--", month: "---", weekday: "" };
   }
 
   return {
@@ -112,6 +137,7 @@ function formatMonthDay(isoDate: string): { day: string; month: string } {
     month: date
       .toLocaleDateString("en-US", { month: "short" })
       .toUpperCase(),
+    weekday: date.toLocaleDateString("en-US", { weekday: "short" }),
   };
 }
 
@@ -415,62 +441,84 @@ function StudentHomePage() {
         ? "—"
         : "00";
 
-  const stats: Stat[] = [
+  const questSummary = questsState.data?.summary ?? null;
+  const studentRank = questSummary?.rank ?? null;
+
+  const rankValue = isQuestsLoading
+    ? "..."
+    : questSummary
+      ? studentRank !== null
+        ? `#${studentRank}`
+        : "Unranked"
+      : "—";
+
+  const rankPeriod = isQuestsLoading
+    ? "LOADING"
+    : questSummary
+      ? studentRank !== null
+        ? "LEADERBOARD"
+        : "UNRANKED"
+      : canLoadStudentData
+        ? "UNAVAILABLE"
+        : "LEADERBOARD";
+
+  const rankNote = isQuestsLoading
+    ? "Checking your campus standing"
+    : questSummary
+      ? studentRank !== null
+        ? `${questSummary.totalPoints.toLocaleString("en-US")} quest pts · ${
+            questSummary.completedQuests
+          } ${questSummary.completedQuests === 1 ? "quest" : "quests"}`
+        : "Complete a quest to join the board"
+      : questsState.error
+        ? "Couldn't load student rank"
+        : "Complete quests to earn your rank";
+
+  const stats: StatCardItem[] = [
     {
+      id: "hosted",
       label: "Hosted outings",
       value: hostedValue,
       period: "ALL TIME",
       note: "Outings you organized",
+      actionLabel: "Open hosting",
+      to: "/student/outings?tab=hosting",
       icon: CalendarCheck,
-      color: "berry",
+      tone: "pink",
     },
     {
+      id: "joined",
       label: "Joined outings",
       value: joinedValue,
       period: joinedPeriod,
       note: "Memories made together",
+      actionLabel: "Joined & requested",
+      to: "/student/outings?tab=participating",
       icon: UsersRound,
-      color: "lavender",
+      tone: "lavender",
     },
     {
+      id: "upcoming",
       label: "Upcoming plans",
       value: upcomingValue,
       period: "UPCOMING",
       note: "Your next adventures",
-      icon: Megaphone,
-      color: "peach",
+      actionLabel: "View schedule",
+      to: "/student/outings",
+      icon: CalendarClock,
+      tone: "peach",
     },
     {
-      label: "Quest points",
-      value: isQuestsLoading
-        ? "..."
-        : questsState.data
-          ? questsState.data.summary.totalPoints < 10
-            ? formatStatCount(questsState.data.summary.totalPoints)
-            : questsState.data.summary.totalPoints.toLocaleString("en-US")
-          : canLoadStudentData
-            ? "—"
-            : "00",
-      period: isQuestsLoading
-        ? "LOADING"
-        : questsState.data
-          ? `LEVEL ${questsState.data.summary.level}`
-          : canLoadStudentData
-            ? "UNAVAILABLE"
-            : "LEVEL 1",
-      note: isQuestsLoading
-        ? "Checking your progress"
-        : questsState.data
-          ? `${questsState.data.summary.completedQuests} ${
-              questsState.data.summary.completedQuests === 1 ? "quest" : "quests"
-            } · ${questsState.data.summary.badges} ${
-              questsState.data.summary.badges === 1 ? "badge" : "badges"
-            }`
-          : questsState.error
-            ? "Couldn't load quest points"
-            : "Complete quests to earn points",
-      icon: "♛",
-      color: "plum",
+      id: "rank",
+      label: "Student rank",
+      value: rankValue,
+      isTextValue: questSummary !== null && studentRank === null && !isQuestsLoading,
+      period: rankPeriod,
+      note: rankNote,
+      actionLabel: "View quests & board",
+      to: "/student/quests",
+      icon: Trophy,
+      tone: "burgundy",
     },
   ];
 
@@ -481,12 +529,14 @@ function StudentHomePage() {
   const upcomingCandidates: Array<{
     outing: OutingSummary;
     tag: string;
+    roleKind: "hosting" | "joined";
   }> = [];
 
   if (hostedState.data?.nextUpcoming) {
     upcomingCandidates.push({
       outing: hostedState.data.nextUpcoming,
       tag: "NEXT UP · HOSTING",
+      roleKind: "hosting",
     });
   }
 
@@ -494,6 +544,7 @@ function StudentHomePage() {
     upcomingCandidates.push({
       outing: participatingState.data.nextUpcoming,
       tag: "NEXT UP · JOINED",
+      roleKind: "joined",
     });
   }
 
@@ -506,228 +557,503 @@ function StudentHomePage() {
   const nextUpcomingItem = upcomingCandidates[0] ?? null;
   const recommendations = recommendedState.data?.slice(0, 3) ?? [];
 
+  const questList = questsState.data?.quests ?? [];
+  const claimableCount = questList.filter((q) => q.canComplete).length;
+  const nextActiveQuest =
+    questList.find((q) => q.canComplete) ??
+    questList.find((q) => q.state === "active" && !q.completed) ??
+    null;
+  const levelPercent = questSummary
+    ? Math.max(
+        0,
+        Math.min(
+          100,
+          (questSummary.pointsIntoLevel / Math.max(1, questSummary.levelSpan)) *
+            100,
+        ),
+      )
+    : 0;
+  const ringDegrees = levelPercent * 3.6;
+
   return (
     <div className="student-home-layout">
       <StudentSidebar />
 
-      <main className="student-home-main">
-        <div className="student-dashboard">
-          <div className="dashboard-topline">
-            <div>
-              <span className="dashboard-eyebrow">
-                YOUR CAMPUS, YOUR PLANS
-              </span>
-              <p className="dashboard-date">Your student space</p>
+      <main className="student-home-main sh-main">
+        <div className="student-dashboard sh-dashboard">
+          {/* 1. HERO */}
+          <section className="sh-hero" aria-label="Welcome hero">
+            <div className="sh-hero-orb sh-hero-orb--one" aria-hidden="true" />
+            <div className="sh-hero-orb sh-hero-orb--two" aria-hidden="true" />
+            <div className="sh-hero-ring sh-hero-ring--one" aria-hidden="true" />
+            <div className="sh-hero-ring sh-hero-ring--two" aria-hidden="true" />
+
+            <div className="sh-hero-art" aria-hidden="true">
+              <div className="sh-hero-art-glow" />
+              <img
+                src="/images/hands-community.webp"
+                alt=""
+                className="sh-hero-art-img"
+              />
             </div>
-          </div>
 
-          {/* HERO */}
-          <section className="dashboard-hero">
-            <div className="hero-decoration hero-decoration-one" />
-            <div className="hero-decoration hero-decoration-two" />
+            <div className="sh-hero-content">
+              <span className="sh-hero-kicker sh-stagger sh-stagger--1">
+                <Sparkles size={12} aria-hidden="true" />
+                A LITTLE MORE LIFE, A LOT MORE IRL
+              </span>
 
-            <div className="hero-content">
-              <span className="hero-kicker">A LITTLE MORE LIFE, A LOT MORE IRL</span>
-
-              <h1>
+              <h1 className="sh-stagger sh-stagger--2">
                 Welcome back, {user?.fullName?.split(" ")[0] || "there"}!
                 <br />
                 <em>Ready to make new memories?</em>
               </h1>
 
-              <p>
+              <p className="sh-stagger sh-stagger--3">
                 Your next favorite campus story might be one outing away.
                 Find your people and make it happen.
               </p>
 
-              <div className="hero-actions">
-                <Link to="/student/discover" className="hero-primary-button">
-                  Discover outings <span>↗</span>
+              <div className="sh-hero-actions sh-stagger sh-stagger--4">
+                <Link to="/student/discover" className="sh-btn sh-btn--primary">
+                  <span>Discover outings</span>
+                  <ArrowUpRight size={16} className="sh-btn-arrow" aria-hidden="true" />
                 </Link>
 
-                <Link to="/student/outings/create" className="hero-secondary-button">
-                  + Host an outing
+                <Link to="/student/outings/create" className="sh-btn sh-btn--secondary">
+                  <Plus size={15} aria-hidden="true" />
+                  <span>Host an outing</span>
                 </Link>
               </div>
             </div>
-
-            <div className="hero-image-wrap" aria-hidden="true">
-              <img
-                src="/images/hands-community.webp"
-                alt=""
-                className="hero-image"
-              />
-            </div>
           </section>
 
-          {/* STATS */}
-          <section className="dashboard-section">
-            <div className="dashboard-section-heading">
+          {/* 2. COMING UP NEXT */}
+          <section
+            className="sh-section sh-upcoming-section sh-reveal sh-reveal--1"
+            aria-labelledby="coming-up-heading"
+          >
+            <div className="sh-section-head">
+              <div>
+                <span className="section-eyebrow">IT'S ALMOST TIME</span>
+                <h2 id="coming-up-heading">Coming up next</h2>
+              </div>
+              <Link to="/student/outings" className="sh-text-link">
+                <span>View my outings</span>
+                <ArrowRight size={14} className="sh-link-arrow" aria-hidden="true" />
+              </Link>
+            </div>
+
+            {upcomingLoading ? (
+              <div className="sh-skeleton-strip" role="status" aria-label="Loading upcoming plans">
+                <div className="sh-skeleton-pulse" />
+                <span>Loading your upcoming plans...</span>
+              </div>
+            ) : hostedState.error && participatingState.error ? (
+              <div className="dashboard-state-box dashboard-state-box--error" role="alert">
+                <span>We couldn&apos;t load your upcoming outings right now.</span>
+                <button
+                  type="button"
+                  className="dashboard-retry-button"
+                  onClick={handleRetry}
+                >
+                  Retry
+                </button>
+              </div>
+            ) : nextUpcomingItem ? (
+              (() => {
+                const { day, month, weekday } = formatMonthDay(
+                  nextUpcomingItem.outing.startAt,
+                );
+                const venueLabel =
+                  nextUpcomingItem.outing.venue.generalArea ||
+                  nextUpcomingItem.outing.venue.name;
+                return (
+                  <Link
+                    to={`/student/outings/${nextUpcomingItem.outing.id}`}
+                    className={`sh-upcoming-card sh-upcoming-card--${nextUpcomingItem.roleKind}`}
+                  >
+                    <div className="sh-upcoming-date" aria-hidden="true">
+                      <span className="sh-upcoming-weekday">{weekday}</span>
+                      <strong>{day}</strong>
+                      <span className="sh-upcoming-month">{month}</span>
+                    </div>
+
+                    <div className="sh-upcoming-body">
+                      <div className="sh-upcoming-badges">
+                        <span className="sh-upcoming-tag">{nextUpcomingItem.tag}</span>
+                        <span className="sh-upcoming-pill">
+                          {nextUpcomingItem.outing.interest.name}
+                        </span>
+                      </div>
+
+                      <h3>{nextUpcomingItem.outing.title}</h3>
+
+                      <div className="sh-upcoming-meta">
+                        <span>
+                          <Calendar size={14} aria-hidden="true" />
+                          {formatTimeOnly(nextUpcomingItem.outing.startAt)}
+                        </span>
+                        <span>
+                          <MapPin size={14} aria-hidden="true" />
+                          {venueLabel}
+                        </span>
+                        <span>
+                          <UsersRound size={14} aria-hidden="true" />
+                          {nextUpcomingItem.outing.availablePlaces}{" "}
+                          {nextUpcomingItem.outing.availablePlaces === 1
+                            ? "seat left"
+                            : "seats left"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="sh-upcoming-aside">
+                      <div className="sh-upcoming-thumb">
+                        <img
+                          src={getOutingCoverSrc(nextUpcomingItem.outing.imageUrl)}
+                          alt=""
+                          onError={handleOutingImageError}
+                        />
+                      </div>
+                      <span className="sh-upcoming-cta">
+                        <span>Open outing</span>
+                        <ArrowUpRight size={17} className="sh-card-arrow" aria-hidden="true" />
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })()
+            ) : (
+              <div className="sh-upcoming-empty">
+                <div className="sh-empty-graphic" aria-hidden="true">
+                  <svg viewBox="0 0 112 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect
+                      x="10"
+                      y="18"
+                      width="68"
+                      height="62"
+                      rx="16"
+                      fill="#FBF8EF"
+                      stroke="#D75B91"
+                      strokeOpacity="0.35"
+                      strokeWidth="2"
+                    />
+                    <rect x="10" y="18" width="68" height="20" rx="12" fill="#F5B8D1" />
+                    <circle cx="28" cy="18" r="4.5" fill="#351226" />
+                    <circle cx="60" cy="18" r="4.5" fill="#351226" />
+                    <path
+                      d="M28 53H60M28 64H48"
+                      stroke="#501333"
+                      strokeOpacity="0.45"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                    />
+                    <g transform="translate(66 36)">
+                      <rect
+                        width="38"
+                        height="44"
+                        rx="12"
+                        fill="#DCD0EB"
+                        stroke="#351226"
+                        strokeOpacity="0.16"
+                        strokeWidth="1.5"
+                      />
+                      <path
+                        d="M19 12L21.8 18.2L28 21L21.8 23.8L19 30L16.2 23.8L10 21L16.2 18.2L19 12Z"
+                        fill="#501333"
+                      />
+                    </g>
+                  </svg>
+                </div>
+
+                <div className="sh-empty-copy">
+                  <span className="sh-empty-pill">NO UPCOMING PLANS</span>
+                  <h3>Nothing scheduled yet</h3>
+                  <p>
+                    Your calendar is wide open. Gather friends around a new plan
+                    or browse outings happening across campus.
+                  </p>
+                </div>
+
+                <div className="sh-empty-actions">
+                  <Link to="/student/outings/create" className="sh-pill-btn sh-pill-btn--plum">
+                    <Plus size={15} aria-hidden="true" />
+                    <span>Host an outing</span>
+                  </Link>
+                  <Link to="/student/discover" className="sh-pill-btn sh-pill-btn--outline">
+                    <Compass size={15} aria-hidden="true" />
+                    <span>Explore outings</span>
+                  </Link>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* 3. YOUR ACTIVITY CARDS */}
+          <section
+            className="sh-section sh-stats-section sh-reveal sh-reveal--2"
+            aria-labelledby="activity-heading"
+          >
+            <div className="sh-section-head">
               <div>
                 <span className="section-eyebrow">THE BIG PICTURE</span>
-                <h2>Your activity</h2>
+                <h2 id="activity-heading">Your activity</h2>
               </div>
-              <span className="section-caption">A snapshot of your IRL journey</span>
             </div>
 
-            <div className="dashboard-stats-grid">
-              {stats.map((stat) => (
-                <article
-                  className={`dashboard-stat-card stat-${stat.color}`}
-                  key={stat.label}
-                >
-                  <div className="stat-card-top">
-                    <span className="stat-icon">
-                      {typeof stat.icon === "string" ? (
-                        stat.icon
-                      ) : (
-                        <stat.icon size={24} strokeWidth={1.8} />
-                      )}
+            <div className="sh-stats-grid">
+              {stats.map((stat) => {
+                const IconComponent = stat.icon;
+                return (
+                  <Link
+                    key={stat.id}
+                    to={stat.to}
+                    className={`sh-stat-card sh-stat-card--${stat.tone}`}
+                  >
+                    <span className="sh-stat-accent" aria-hidden="true" />
+                    <div className="sh-stat-top">
+                      <span className="sh-stat-icon" aria-hidden="true">
+                        <IconComponent size={20} strokeWidth={1.9} />
+                      </span>
+                      <span className="sh-stat-period">{stat.period}</span>
+                    </div>
+
+                    <div className="sh-stat-main">
+                      <strong
+                        className={`sh-stat-value ${stat.isTextValue ? "sh-stat-value--text" : ""}`}
+                      >
+                        {stat.value}
+                      </strong>
+                      <span className="sh-stat-label">{stat.label}</span>
+                      <span className="sh-stat-note">{stat.note}</span>
+                    </div>
+
+                    <span className="sh-stat-foot">
+                      <span>{stat.actionLabel}</span>
+                      <ArrowUpRight size={15} className="sh-card-arrow" aria-hidden="true" />
                     </span>
-                    <span className="stat-period">{stat.period}</span>
-                  </div>
-                  <strong className="stat-value">{stat.value}</strong>
-                  <span className="stat-label">{stat.label}</span>
-                  <span className="stat-note">{stat.note}</span>
-                </article>
-              ))}
+                  </Link>
+                );
+              })}
             </div>
           </section>
 
-          {/* ACTIVITY + QUEST */}
-          <section className="dashboard-middle-grid">
-            <article className="dashboard-panel activity-panel">
-              <div className="panel-heading">
-                <div>
-                  <span className="section-eyebrow">YOUR RECENT MOMENTS</span>
-                  <h2>Latest activity</h2>
-                </div>
-                <span className="panel-sparkle">✳</span>
+          {/* 4. LATEST ACTIVITY */}
+          <section
+            className="sh-section sh-latest-section sh-reveal sh-reveal--3"
+            aria-labelledby="latest-activity-heading"
+          >
+            <div className="sh-section-head">
+              <div>
+                <span className="section-eyebrow">YOUR RECENT MOMENTS</span>
+                <h2 id="latest-activity-heading">Latest activity</h2>
               </div>
-
-              <div className="activity-list">
-                <div className="activity-row">
-                  <span className="activity-icon activity-icon-joined">
-                    <UsersRound size={21} strokeWidth={1.8} />
-                  </span>
-                  <div className="activity-copy">
-                    <strong>Last joined outing</strong>
-                    <span>
-                      {isHistoryLoading || isParticipatingLoading
-                        ? "Loading..."
-                        : historyState.error && participatingState.error
-                          ? "Couldn't load joined activity"
-                          : lastJoinedOuting
-                            ? lastJoinedOuting.title
-                            : "No joined outings yet"}
-                    </span>
-                  </div>
-                  <time>
-                    {lastJoinedOuting
-                      ? formatShortDate(lastJoinedOuting.startAt)
-                      : "—"}
-                  </time>
-                </div>
-
-                <div className="activity-row">
-                  <span className="activity-icon activity-icon-hosted">
-                    <CalendarCheck size={21} strokeWidth={1.8} />
-                  </span>
-                  <div className="activity-copy">
-                    <strong>Last hosted outing</strong>
-                    <span>
-                      {isHostedLoading
-                        ? "Loading..."
-                        : hostedState.error
-                          ? "Couldn't load hosted activity"
-                          : lastHostedOuting
-                            ? lastHostedOuting.title
-                            : "No hosted outings yet"}
-                    </span>
-                  </div>
-                  <time>
-                    {lastHostedOuting
-                      ? formatShortDate(lastHostedOuting.startAt)
-                      : "—"}
-                  </time>
-                </div>
-              </div>
-
-              <Link to="/student/outings" className="text-link">
-                See your outings <span>→</span>
+              <Link to="/student/outings" className="sh-text-link">
+                <span>See your outings</span>
+                <ArrowRight size={14} className="sh-link-arrow" aria-hidden="true" />
               </Link>
-            </article>
+            </div>
 
-            {(() => {
-              const questSummary = questsState.data?.summary ?? null;
-              const questList = questsState.data?.quests ?? [];
-              const claimableCount = questList.filter((q) => q.canComplete).length;
-              const nextActiveQuest =
-                questList.find((q) => q.canComplete) ??
-                questList.find((q) => q.state === "active" && !q.completed) ??
-                null;
-              const levelPercent = questSummary
-                ? Math.max(
-                    0,
-                    Math.min(
-                      100,
-                      (questSummary.pointsIntoLevel /
-                        Math.max(1, questSummary.levelSpan)) *
-                        100,
-                    ),
-                  )
-                : 0;
-
-              return (
-                <article className="dashboard-quest">
-                  <div className="quest-topline">
-                    <span className="quest-badge-icon">♛</span>
-                    <span className="quest-status">
-                      {isQuestsLoading
-                        ? "LOADING QUESTS"
-                        : questSummary
-                          ? questSummary.rank !== null
-                            ? `RANK #${questSummary.rank}`
-                            : questSummary.levelTitle.toUpperCase()
-                          : "QUESTS"}
+            <div className="sh-moments-grid">
+              {lastJoinedOuting && !(isHistoryLoading || isParticipatingLoading) && !(historyState.error && participatingState.error) ? (
+                <Link
+                  to={`/student/outings/${lastJoinedOuting.id}`}
+                  className="sh-moment-card sh-moment-card--pink is-interactive"
+                >
+                  <div className="sh-moment-top">
+                    <span className="sh-moment-icon sh-moment-icon--pink" aria-hidden="true">
+                      <UsersRound size={20} strokeWidth={1.9} />
                     </span>
+                    <div className="sh-moment-tags">
+                      <span className="sh-moment-kicker">Last joined outing</span>
+                      <time dateTime={lastJoinedOuting.startAt}>
+                        {formatShortDate(lastJoinedOuting.startAt)}
+                      </time>
+                    </div>
                   </div>
+                  <h3>{lastJoinedOuting.title}</h3>
+                  <div className="sh-moment-bottom">
+                    <span>
+                      <MapPin size={13} aria-hidden="true" />
+                      {lastJoinedOuting.venue.generalArea || lastJoinedOuting.venue.name}
+                    </span>
+                    <ArrowUpRight size={16} className="sh-card-arrow" aria-hidden="true" />
+                  </div>
+                </Link>
+              ) : (
+                <article className="sh-moment-card sh-moment-card--pink">
+                  <div className="sh-moment-top">
+                    <span className="sh-moment-icon sh-moment-icon--pink" aria-hidden="true">
+                      <UsersRound size={20} strokeWidth={1.9} />
+                    </span>
+                    <div className="sh-moment-tags">
+                      <span className="sh-moment-kicker">Last joined outing</span>
+                      <span>—</span>
+                    </div>
+                  </div>
+                  <h3>
+                    {isHistoryLoading || isParticipatingLoading
+                      ? "Loading recent outings..."
+                      : historyState.error && participatingState.error
+                        ? "Couldn't load joined activity"
+                        : "No joined outings yet"}
+                  </h3>
+                  <div className="sh-moment-bottom">
+                    {!(isHistoryLoading || isParticipatingLoading) &&
+                    !(historyState.error && participatingState.error) ? (
+                      <Link to="/student/discover" className="sh-inline-cta">
+                        <span>Browse campus outings</span>
+                        <ArrowRight size={14} aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <span>Check back once your outings load.</span>
+                    )}
+                  </div>
+                </article>
+              )}
 
-                  <span className="quest-overline">
+              {lastHostedOuting && !isHostedLoading && !hostedState.error ? (
+                <Link
+                  to={`/student/outings/${lastHostedOuting.id}`}
+                  className="sh-moment-card sh-moment-card--lavender is-interactive"
+                >
+                  <div className="sh-moment-top">
+                    <span className="sh-moment-icon sh-moment-icon--lavender" aria-hidden="true">
+                      <CalendarCheck size={20} strokeWidth={1.9} />
+                    </span>
+                    <div className="sh-moment-tags">
+                      <span className="sh-moment-kicker">Last hosted outing</span>
+                      <time dateTime={lastHostedOuting.startAt}>
+                        {formatShortDate(lastHostedOuting.startAt)}
+                      </time>
+                    </div>
+                  </div>
+                  <h3>{lastHostedOuting.title}</h3>
+                  <div className="sh-moment-bottom">
+                    <span>
+                      <MapPin size={13} aria-hidden="true" />
+                      {lastHostedOuting.venue.generalArea || lastHostedOuting.venue.name}
+                    </span>
+                    <ArrowUpRight size={16} className="sh-card-arrow" aria-hidden="true" />
+                  </div>
+                </Link>
+              ) : (
+                <article className="sh-moment-card sh-moment-card--lavender">
+                  <div className="sh-moment-top">
+                    <span className="sh-moment-icon sh-moment-icon--lavender" aria-hidden="true">
+                      <CalendarCheck size={20} strokeWidth={1.9} />
+                    </span>
+                    <div className="sh-moment-tags">
+                      <span className="sh-moment-kicker">Last hosted outing</span>
+                      <span>—</span>
+                    </div>
+                  </div>
+                  <h3>
+                    {isHostedLoading
+                      ? "Loading hosted activity..."
+                      : hostedState.error
+                        ? "Couldn't load hosted activity"
+                        : "No hosted outings yet"}
+                  </h3>
+                  <div className="sh-moment-bottom">
+                    {!isHostedLoading && !hostedState.error ? (
+                      <Link to="/student/outings/create" className="sh-inline-cta">
+                        <span>Start your first plan</span>
+                        <ArrowRight size={14} aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <span>Check back once your outings load.</span>
+                    )}
+                  </div>
+                </article>
+              )}
+            </div>
+          </section>
+
+          {/* 5. QUESTS & BADGES */}
+          <section
+            className="sh-section sh-quests-section sh-reveal sh-reveal--4"
+            aria-labelledby="quests-heading"
+          >
+            <div className="sh-section-head">
+              <div>
+                <span className="section-eyebrow">QUESTS</span>
+                <h2 id="quests-heading">Quests &amp; badges</h2>
+              </div>
+              <Link to="/student/quests" className="sh-text-link">
+                <span>{claimableCount > 0 ? "Claim rewards" : "Open quests"}</span>
+                <ArrowRight size={14} className="sh-link-arrow" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <article className="sh-quests-banner">
+              <div className="sh-quests-glow sh-quests-glow--one" aria-hidden="true" />
+              <div className="sh-quests-glow sh-quests-glow--two" aria-hidden="true" />
+
+              <div className="sh-quests-copy">
+                <div className="sh-quests-pills">
+                  <span className="sh-quest-overline-pill">
+                    <Sparkles size={12} aria-hidden="true" />
                     {questSummary
                       ? `LEVEL ${questSummary.level} · ${questSummary.levelTitle.toUpperCase()}`
                       : "QUESTS & BADGES"}
                   </span>
-                  <h2>
-                    {isQuestsLoading
-                      ? "Loading your quests…"
-                      : questsState.error
-                        ? "Couldn't load quest progress"
-                        : claimableCount > 0
-                          ? `${claimableCount} ${
-                              claimableCount === 1 ? "quest" : "quests"
-                            } ready to claim!`
-                          : nextActiveQuest
-                            ? nextActiveQuest.name
-                            : `Level ${questSummary?.level ?? 1} · ${
-                                questSummary?.levelTitle ?? "Newcomer"
-                              }`}
-                  </h2>
-                  <p className="quest-description">
-                    {isQuestsLoading
-                      ? "Checking your active quests, points, and badge shelf."
-                      : questsState.error
-                        ? questsState.error
-                        : nextActiveQuest && !nextActiveQuest.canComplete
-                          ? `Progress: ${nextActiveQuest.progress} / ${nextActiveQuest.targetValue} (+${nextActiveQuest.rewardPoints} pts)`
-                          : questSummary
-                            ? `${questSummary.totalPoints.toLocaleString("en-US")} pts earned · ${questSummary.badges} ${
-                                questSummary.badges === 1 ? "badge" : "badges"
-                              } collected.`
-                            : "Join outings, host plans, and share memories to level up."}
-                  </p>
 
-                  <div className="quest-progress-heading">
+                  {!isQuestsLoading && questSummary && (
+                    <span className="sh-quest-chip">
+                      <Trophy size={12} aria-hidden="true" />
+                      {questSummary.rank !== null
+                        ? `Rank #${questSummary.rank}`
+                        : "Unranked"}
+                    </span>
+                  )}
+
+                  {!isQuestsLoading && questSummary && (
+                    <span className="sh-quest-chip sh-quest-chip--lavender">
+                      <Award size={12} aria-hidden="true" />
+                      {questSummary.badges}{" "}
+                      {questSummary.badges === 1 ? "badge" : "badges"}
+                    </span>
+                  )}
+                </div>
+
+                <h3>
+                  {isQuestsLoading
+                    ? "Loading your quests…"
+                    : questsState.error
+                      ? "Couldn't load quest progress"
+                      : claimableCount > 0
+                        ? `${claimableCount} ${
+                            claimableCount === 1 ? "quest" : "quests"
+                          } ready to claim!`
+                        : nextActiveQuest
+                          ? nextActiveQuest.name
+                          : `Level ${questSummary?.level ?? 1} · ${
+                              questSummary?.levelTitle ?? "Newcomer"
+                            }`}
+                </h3>
+
+                <p className="sh-quests-desc">
+                  {isQuestsLoading
+                    ? "Checking your active quests, points, and badge shelf."
+                    : questsState.error
+                      ? questsState.error
+                      : nextActiveQuest && !nextActiveQuest.canComplete
+                        ? `Active quest progress: ${nextActiveQuest.progress} / ${nextActiveQuest.targetValue} (+${nextActiveQuest.rewardPoints} pts reward)`
+                        : questSummary
+                          ? `${questSummary.totalPoints.toLocaleString("en-US")} total points · ${
+                              questSummary.completedQuests
+                            } ${
+                              questSummary.completedQuests === 1
+                                ? "quest"
+                                : "quests"
+                            } completed.`
+                          : "Join outings, host plans, and share memories to level up."}
+                </p>
+
+                <div className="sh-quests-progress-wrap">
+                  <div className="sh-quests-progress-head">
                     <span>
                       {questSummary
                         ? `Progress to level ${questSummary.level + 1}`
@@ -739,7 +1065,7 @@ function StudentHomePage() {
                   </div>
 
                   <div
-                    className="quest-progress-track"
+                    className="sh-quests-track"
                     role="progressbar"
                     aria-label="Quest level progress"
                     aria-valuenow={Math.round(levelPercent)}
@@ -749,7 +1075,7 @@ function StudentHomePage() {
                     <span style={{ width: `${levelPercent}%` }} />
                   </div>
 
-                  <div className="quest-footer">
+                  <div className="sh-quests-progress-foot">
                     <span>
                       {questSummary
                         ? `${questSummary.pointsToNextLevel} pts to level ${
@@ -757,93 +1083,62 @@ function StudentHomePage() {
                           }`
                         : "Earn points from quests"}
                     </span>
-                    <Link to="/student/quests" className="quest-link">
-                      {claimableCount > 0 ? "Claim reward →" : "Open quests →"}
-                    </Link>
+                    {questSummary && (
+                      <span>
+                        {questSummary.totalPoints.toLocaleString("en-US")} pts earned
+                      </span>
+                    )}
                   </div>
-                </article>
-              );
-            })()}
-          </section>
-
-          {/* UPCOMING */}
-          <section className="dashboard-section upcoming-section">
-            <div className="dashboard-section-heading">
-              <div>
-                <span className="section-eyebrow">IT'S ALMOST TIME</span>
-                <h2>Coming up next</h2>
+                </div>
               </div>
-              <Link to="/student/outings" className="text-link">
-                View my outings <span>→</span>
-              </Link>
-            </div>
 
-            {upcomingLoading ? (
-              <div className="dashboard-state-box" role="status">
-                <span>Loading your upcoming plans...</span>
-              </div>
-            ) : hostedState.error && participatingState.error ? (
-              <div className="dashboard-state-box dashboard-state-box--error" role="alert">
-                <span>We couldn't load your upcoming outings right now.</span>
-                <button
-                  type="button"
-                  className="dashboard-retry-button"
-                  onClick={handleRetry}
+              <div className="sh-quests-visual">
+                <div
+                  className="sh-level-ring"
+                  style={{
+                    background: `conic-gradient(#f5b8d1 ${ringDegrees}deg, rgba(255, 244, 222, 0.14) 0deg)`,
+                  }}
+                  aria-hidden="true"
                 >
-                  Retry
-                </button>
+                  <div className="sh-level-ring-inner">
+                    <span>LEVEL</span>
+                    <strong>{questSummary?.level ?? 1}</strong>
+                    <small>{questSummary?.levelTitle ?? "Newcomer"}</small>
+                  </div>
+                </div>
+
+                <Link to="/student/quests" className="sh-quests-cta">
+                  <span>{claimableCount > 0 ? "Claim reward" : "Open quests"}</span>
+                  <ArrowRight size={16} className="sh-btn-arrow" aria-hidden="true" />
+                </Link>
               </div>
-            ) : nextUpcomingItem ? (
-              <div className="upcoming-strip">
-                <div className="upcoming-date-block">
-                  <strong>{formatMonthDay(nextUpcomingItem.outing.startAt).day}</strong>
-                  <span>{formatMonthDay(nextUpcomingItem.outing.startAt).month}</span>
-                </div>
-                <div className="upcoming-details">
-                  <span className="upcoming-tag">{nextUpcomingItem.tag}</span>
-                  <h3>{nextUpcomingItem.outing.title}</h3>
-                  <p>
-                    {nextUpcomingItem.outing.interest.name} ·{" "}
-                    {formatTimeOnly(nextUpcomingItem.outing.startAt)} ·{" "}
-                    {nextUpcomingItem.outing.venue.generalArea ||
-                      nextUpcomingItem.outing.venue.name}
-                  </p>
-                </div>
-                <span className="upcoming-arrow">↗</span>
-              </div>
-            ) : (
-              <div className="upcoming-strip">
-                <div className="upcoming-date-block">
-                  <strong>--</strong>
-                  <span>SOON</span>
-                </div>
-                <div className="upcoming-details">
-                  <span className="upcoming-tag">NO UPCOMING PLANS</span>
-                  <h3>Nothing scheduled yet</h3>
-                  <p>Host an outing or explore recommendations below.</p>
-                </div>
-              </div>
-            )}
+            </article>
           </section>
 
-          {/* RECOMMENDED */}
-          <section className="dashboard-section recommended-section">
-            <div className="dashboard-section-heading">
+          {/* 6. OUTINGS PICKED FOR YOU */}
+          <section
+            className="sh-section sh-recommended-section sh-reveal sh-reveal--5"
+            aria-labelledby="recommended-heading"
+          >
+            <div className="sh-section-head">
               <div>
                 <span className="section-eyebrow">A FEW IDEAS FOR YOU</span>
-                <h2>Outings picked for you</h2>
-                <p className="recommended-subtitle">
+                <h2 id="recommended-heading">Outings picked for you</h2>
+                <p className="sh-section-sub">
                   A little inspiration for your next plan.
                 </p>
               </div>
-              <Link to="/student/discover" className="text-link">
-                View all <span>→</span>
+              <Link to="/student/discover" className="sh-text-link">
+                <span>View all</span>
+                <ArrowRight size={14} className="sh-link-arrow" aria-hidden="true" />
               </Link>
             </div>
 
             {isRecommendedLoading ? (
-              <div className="dashboard-state-box" role="status">
-                <span>Finding outings picked for you...</span>
+              <div className="sh-skeleton-grid" role="status" aria-label="Finding outings picked for you">
+                <div className="sh-skeleton-card" />
+                <div className="sh-skeleton-card" />
+                <div className="sh-skeleton-card" />
               </div>
             ) : recommendedState.error ? (
               <div className="dashboard-state-box dashboard-state-box--error" role="alert">
@@ -857,55 +1152,83 @@ function StudentHomePage() {
                 </button>
               </div>
             ) : recommendations.length === 0 ? (
-              <div className="dashboard-state-box">
-                <span>
-                  No recommended outings match your interests right now. Check back soon or host your own!
-                </span>
+              <div className="sh-recommended-empty">
+                <div className="sh-rec-empty-badge" aria-hidden="true">
+                  <Compass size={26} strokeWidth={1.7} />
+                </div>
+                <div className="sh-empty-copy">
+                  <h3>No matches on your radar yet</h3>
+                  <p>
+                    No recommended outings match your interests right now. Check
+                    back soon or host your own!
+                  </p>
+                </div>
+                <div className="sh-empty-actions">
+                  <Link to="/student/discover" className="sh-pill-btn sh-pill-btn--plum">
+                    <Compass size={15} aria-hidden="true" />
+                    <span>Explore all outings</span>
+                  </Link>
+                  <Link to="/student/outings/create" className="sh-pill-btn sh-pill-btn--outline">
+                    <Plus size={15} aria-hidden="true" />
+                    <span>Host an outing</span>
+                  </Link>
+                </div>
               </div>
             ) : (
-              <div className="recommended-grid">
-                {recommendations.map((outing) => (
+              <div className="sh-recommended-grid">
+                {recommendations.map((outing, index) => (
                   <Link
                     to={`/student/outings/${outing.id}`}
-                    className="recommended-card-link"
+                    className={`sh-rec-card sh-rec-card--${index % 3}`}
                     key={outing.id}
                   >
-                    <article className="recommended-card">
-                      <div className="recommended-cover">
-                        <img
-                          src={getOutingCoverSrc(outing.imageUrl)}
-                          alt={outing.title}
-                          className="recommended-cover-image"
-                          onError={handleOutingImageError}
-                        />
-                        <span className="recommended-category">
-                          {outing.interest.name}
+                    <div className="sh-rec-cover">
+                      <img
+                        src={getOutingCoverSrc(outing.imageUrl)}
+                        alt={outing.title}
+                        className="sh-rec-cover-img"
+                        onError={handleOutingImageError}
+                      />
+                      <span className="sh-rec-category">{outing.interest.name}</span>
+                      <span className="sh-rec-seats">
+                        {outing.availablePlaces}{" "}
+                        {outing.availablePlaces === 1 ? "seat left" : "seats left"}
+                      </span>
+                    </div>
+
+                    <div className="sh-rec-body">
+                      <h3>{outing.title}</h3>
+
+                      <div className="sh-rec-meta">
+                        <span>
+                          <Clock size={13} aria-hidden="true" />
+                          {formatCardDateTime(outing.startAt)}
+                        </span>
+                        <span>
+                          <MapPin size={13} aria-hidden="true" />
+                          {outing.venue.generalArea || outing.venue.name}
                         </span>
                       </div>
 
-                      <div className="recommended-card-body">
-                        <h3>{outing.title}</h3>
-                        <p className="recommended-date">
-                          {formatCardDateTime(outing.startAt)}
-                        </p>
-
-                        <div className="recommended-card-footer">
-                          <strong>{formatBudget(outing.budgetPerPerson)}</strong>
-                          <span>
-                            {outing.availablePlaces}{" "}
-                            {outing.availablePlaces === 1 ? "seat" : "seats"} left
-                          </span>
-                        </div>
+                      <div className="sh-rec-foot">
+                        <span className="sh-rec-budget">
+                          {formatBudget(outing.budgetPerPerson)}
+                        </span>
+                        <span className="sh-rec-more">
+                          <span>View outing</span>
+                          <ArrowRight size={14} className="sh-link-arrow" aria-hidden="true" />
+                        </span>
                       </div>
-                    </article>
+                    </div>
                   </Link>
                 ))}
               </div>
             )}
           </section>
 
-          <footer className="dashboard-footer">
-            <span>irl.</span>
+          {/* 7. FOOTER */}
+          <footer className="sh-footer">
+            <span className="sh-footer-brand">irl.</span>
             <p>Your real life is waiting. Go make it happen.</p>
           </footer>
         </div>
