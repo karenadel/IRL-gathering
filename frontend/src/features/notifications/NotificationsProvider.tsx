@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createRefreshCoordinator } from "../../shared/utils/refresh-coordinator";
 import { useAuth } from "../auth/hooks/useAuth";
 import { listMyStaffInvitations } from "../admin/api/staff-invitations.api";
 import { getEarnedBadges, getStudentQuests } from "../quests/api/quests.api";
 import { NotificationContext, type WorkspaceNotification } from "./notification-context";
-import { clearSharedReads, getSharedData } from "../../api/client";
+import api from "../../api/client";
 import { getNotificationReads, saveNotificationReads } from "./notification-reads.api";
 import { mergeReadNotifications, notificationExpired, notificationKey, parseReadNotifications, READ_NOTIFICATION_LIFETIME, unsyncedReads, type ReadNotifications } from "./notification-read";
 
@@ -64,9 +65,8 @@ export default function NotificationsProvider({ children }: { children: ReactNod
     return () => clearTimeout(timeout);
   }, [state.seen, now]);
 
-  const refresh = useCallback(async (force = false) => {
+  const refresh = useCallback(async () => {
     if (!enabled || !id || owner.current !== id) return;
-    if (force) clearSharedReads();
     const request = ++version.current;
     const seen = remember();
     setState(old => ({ owner: id, items: old.owner === id ? old.items : [], seen, loading: true, error: null }));
@@ -74,8 +74,8 @@ export default function NotificationsProvider({ children }: { children: ReactNod
       listMyStaffInvitations(),
       role === "student" ? getStudentQuests() : Promise.resolve(null),
       role === "student" ? getEarnedBadges() : Promise.resolve([]),
-      role === "student" ? getSharedData<{ notifications: WorkspaceNotification[] }>("/outings/memories/notifications").then(response => response.notifications) : Promise.resolve([]),
-      role === "student" ? getSharedData<{ notifications: WorkspaceNotification[] }>("/outings/participation/notifications").then(response => response.notifications) : Promise.resolve([]),
+      role === "student" ? api.get<{ notifications: WorkspaceNotification[] }>("/outings/memories/notifications").then(response => response.data.notifications) : Promise.resolve([]),
+      role === "student" ? api.get<{ notifications: WorkspaceNotification[] }>("/outings/participation/notifications").then(response => response.data.notifications) : Promise.resolve([]),
       getNotificationReads(),
     ]);
     if (request !== version.current || owner.current !== id) return;
@@ -108,13 +108,33 @@ export default function NotificationsProvider({ children }: { children: ReactNod
     void synchronize(unsyncedReads(merged, remote.current.read));
   }, [id, role, enabled, remember, acceptClock, synchronize]);
 
+  const refreshRequests = useMemo(() => createRefreshCoordinator(), []);
+  const requestRefresh = useCallback((force = false) => {
+    void refreshRequests.request(refresh, force).catch(() => {
+      if (owner.current === id) setState(old => old.owner === id ? { ...old, loading: false, error: "Notifications couldn't be loaded. Please retry." } : old);
+    });
+  }, [refreshRequests, refresh, id]);
+
   useEffect(() => {
     owner.current = id;
-    const update = () => { if (document.visibilityState === "visible") void refresh(); };
-    const changed = () => { if (document.visibilityState === "visible") void refresh(true); };
-    void Promise.resolve().then(update);
-    const interval = window.setInterval(update, 60_000);
+    refreshRequests.reset();
+    let stopped = false;
+    let changedWhileHidden = false;
+    let timer: number | undefined;
+    const update = () => {
+      if (document.visibilityState !== "visible") return;
+      requestRefresh(changedWhileHidden);
+      changedWhileHidden = false;
+    };
+    const changed = () => { changedWhileHidden = true; update(); };
+    const poll = () => {
+      if (stopped) return;
+      update();
+      timer = window.setTimeout(poll, refreshRequests.delay());
+    };
+    void Promise.resolve().then(poll);
     window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", update);
     window.addEventListener("irl:notifications-refresh", changed);
     const storage = (event: StorageEvent) => {
       if (id && owner.current === id && event.key === storageKey(id)) {
@@ -125,8 +145,8 @@ export default function NotificationsProvider({ children }: { children: ReactNod
       }
     };
     window.addEventListener("storage", storage);
-    return () => { invalidate(); owner.current = undefined; clearInterval(interval); window.removeEventListener("focus", update); window.removeEventListener("irl:notifications-refresh", changed); window.removeEventListener("storage", storage); };
-  }, [id, refresh, invalidate, remember, synchronize]);
+    return () => { stopped = true; invalidate(); refreshRequests.reset(); owner.current = undefined; clearTimeout(timer); window.removeEventListener("focus", update); document.removeEventListener("visibilitychange", update); window.removeEventListener("irl:notifications-refresh", changed); window.removeEventListener("storage", storage); };
+  }, [id, refreshRequests, requestRefresh, invalidate, remember, synchronize]);
 
   const visible = enabled && state.owner === id;
   const items = visible ? state.items.filter(item => !notificationExpired(state.seen[notificationKey(item.id)], now)) : [];
@@ -139,5 +159,5 @@ export default function NotificationsProvider({ children }: { children: ReactNod
     setState(old => old.owner === id ? { ...old, seen } : old);
     void synchronize(unsyncedReads(seen, remote.current.owner === id ? remote.current.read : {}));
   };
-  return <NotificationContext.Provider value={{ items, unread, loading: visible && state.loading, error: visible ? state.error : null, refresh: () => void refresh(true), markRead }}>{children}</NotificationContext.Provider>;
+  return <NotificationContext.Provider value={{ items, unread, loading: visible && state.loading, error: visible ? state.error : null, refresh: requestRefresh, markRead }}>{children}</NotificationContext.Provider>;
 }

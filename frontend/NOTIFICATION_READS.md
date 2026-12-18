@@ -9,6 +9,7 @@ All notification types use the same account-owned read history: invitations, que
 - A genuinely new comment/request/decision still has its own event ID. Claiming a quest can produce its separate completion notification.
 - Local storage is an immediate fallback and retry queue. If saving fails, the UI reports a sync error and retries on refresh. History from an old browser/origin that has not been opened since this change cannot be imported until that origin is opened. Offline/unsubmitted reads cannot be known by another device yet.
 - Failed read-history loading does not display the server's full historical event list as unread. Account changes are checked in both response handling and write payloads.
+- Polling, returning to the window and opening the bell share one refresh cadence. Overlapping reads are coalesced; a mutation during an active read queues one fresh follow-up. Hidden tabs do not poll. The Retry action forces a refresh without dropping newer activity.
 
 ## Backend
 
@@ -30,7 +31,7 @@ Send 1–200 entries. `readAt` is optional; the server defaults to its current t
 
 ## Validation
 
-Frontend: `npm test` (22 tests), TypeScript, production build and targeted ESLint.
+Frontend: `npm test` (23 tests), TypeScript, production build and targeted ESLint.
 
 Backend (after generating Prisma Client and building):
 

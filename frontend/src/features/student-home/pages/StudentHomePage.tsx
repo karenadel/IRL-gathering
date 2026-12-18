@@ -876,8 +876,6 @@ function StudentHomePage() {
                           src={getOutingCoverSrc(outing.imageUrl)}
                           alt={outing.title}
                           className="recommended-cover-image"
-                          loading="lazy"
-                          decoding="async"
                           onError={handleOutingImageError}
                         />
                         <span className="recommended-category">

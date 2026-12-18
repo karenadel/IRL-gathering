@@ -1,4 +1,4 @@
-import api, { getSharedData } from "../../../api/client";
+import api from "../../../api/client";
 import { refreshNotifications } from "../../notifications/notification-context";
 
 export type QuestType =
@@ -181,7 +181,8 @@ export const getStudentQuests = async (): Promise<{
   quests: StudentQuest[];
   summary: QuestSummary;
 }> => {
-  return getSharedData<{ quests: StudentQuest[]; summary: QuestSummary }>("/quests");
+  const response = await api.get<{ quests: StudentQuest[]; summary: QuestSummary }>("/quests");
+  return response.data;
 };
 
 export const completeQuest = async (questId: string): Promise<QuestCompletion> => {
@@ -193,8 +194,8 @@ export const completeQuest = async (questId: string): Promise<QuestCompletion> =
 };
 
 export const getEarnedBadges = async (): Promise<EarnedBadge[]> => {
-  const response = await getSharedData<{ badges: EarnedBadge[] }>("/quests/badges");
-  return response.badges;
+  const response = await api.get<{ badges: EarnedBadge[] }>("/quests/badges");
+  return response.data.badges;
 };
 
 export const getQuestLeaderboard = async (): Promise<{

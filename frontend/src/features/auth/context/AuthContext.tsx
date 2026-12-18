@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { clearSharedReads, setSessionExpiredHandler } from "../../../api/client";
+import { setSessionExpiredHandler } from "../../../api/client";
 import { loginUser, logoutUser, getCurrentUser } from "../api/auth.api";
 import type { CurrentUser, LoginCredentials } from "../types/auth.types";
 import {
@@ -114,7 +114,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   // The server already revoked this session after an accepted role invitation.
   const clearSession = useCallback(() => {
-    clearSharedReads();
     handlingExpiryRef.current = true;
     setUser(null);
     setAuthError(null);
@@ -133,7 +132,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   };
 
   const applyUser = (user: CurrentUser) => {
-    clearSharedReads();
     handlingExpiryRef.current = false;
     setUser(user);
     setAuthError(null);

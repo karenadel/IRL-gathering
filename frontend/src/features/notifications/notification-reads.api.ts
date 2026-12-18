@@ -1,4 +1,4 @@
-import api, { getSharedData } from "../../api/client";
+import api from "../../api/client";
 import { mergeReadNotifications, type ReadNotifications } from "./notification-read";
 
 export interface NotificationReadState {
@@ -6,7 +6,7 @@ export interface NotificationReadState {
   read: ReadNotifications;
   serverNow: number;
 }
-export const getNotificationReads = () => getSharedData<NotificationReadState>("/notifications/read-state", 0);
+export const getNotificationReads = async () => (await api.get<NotificationReadState>("/notifications/read-state")).data;
 
 export async function saveNotificationReads(userId: string, reads: ReadNotifications): Promise<NotificationReadState | null> {
   const entries = Object.entries(mergeReadNotifications(reads));

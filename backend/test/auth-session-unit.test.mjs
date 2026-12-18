@@ -7,11 +7,11 @@ const { prisma } = await import("../dist/src/config/prisma.js");
 const { env } = await import("../dist/src/config/env.js");
 const fresh = () => ({ sessionId: 1, revokedAt: null, expiresAt: new Date(Date.now() + 60_000), user: { deletedAt: null, accountState: "active" } });
 
-test("Joined identity loading still rejects missing, expired, revoked and deleted sessions", async () => {
+test("Session loading rejects missing, expired, revoked and deleted sessions", async () => {
   const original = prisma.session.findUnique;
   try {
     for (const row of [null, { ...fresh(), expiresAt: new Date(0) }, { ...fresh(), revokedAt: new Date() }, { ...fresh(), user: { deletedAt: new Date(), accountState: "active" } }]) {
-      prisma.session.findUnique = async args => { assert.equal(args.relationLoadStrategy, "join"); return row; };
+      prisma.session.findUnique = async () => row;
       let error;
       const request = { headers: { cookie: `${env.session.cookieName}=test-token` } };
       await requireAuth(request, {}, value => { error = value; });

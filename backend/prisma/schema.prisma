@@ -9,8 +9,6 @@
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
-  // Fetch nested identity/outing relations in one database round trip.
-  previewFeatures = ["relationJoins"]
 }
 
 datasource db {

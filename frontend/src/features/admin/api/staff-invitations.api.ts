@@ -1,4 +1,4 @@
-import api, { getSharedData } from "../../../api/client";
+import api from "../../../api/client";
 
 export type ProposedStaffRole = "moderator" | "administrator";
 export type InvitationStatus = "pending" | "accepted" | "declined" | "revoked";
@@ -66,8 +66,10 @@ export const revokeStaffInvitation = async (invitationId: string): Promise<void>
 };
 
 export const listMyStaffInvitations = async (): Promise<MyStaffInvitation[]> => {
-  const response = await getSharedData<{ invitations: MyStaffInvitation[] }>("/staff-invitations/mine");
-  return response.invitations;
+  const response = await api.get<{ invitations: MyStaffInvitation[] }>(
+    "/staff-invitations/mine"
+  );
+  return response.data.invitations;
 };
 
 export const acceptStaffInvitation = async (
