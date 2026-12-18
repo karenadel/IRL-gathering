@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ShieldAlert, Sparkles } from "lucide-react";
 
 import StudentSidebar from "../../student-home/components/StudentSidebar";
 import "../../student-home/styles/student-home.css";
@@ -80,27 +80,39 @@ function EditOutingPage() {
       <StudentSidebar />
 
       <main className="student-home-main outing-page-main">
-        <div style={{ marginBottom: "14px" }}>
-          <Link
-            to={
-              outingId
-                ? `/student/outings/${outingId}/manage`
-                : "/student/outings"
-            }
-            className="outing-details-back"
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span>Back to Manage Outing</span>
-          </Link>
-        </div>
+        <div className="outing-journey-shell">
+          <div style={{ marginBottom: "14px" }}>
+            <Link
+              to={
+                outingId
+                  ? `/student/outings/${outingId}/manage`
+                  : "/student/outings"
+              }
+              className="outing-details-back"
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>Back to Manage Outing</span>
+            </Link>
+          </div>
 
-        <header className="outing-page-header">
-          <span className="outing-page-label">MANAGE YOUR OUTING</span>
-          <h1>Edit outing</h1>
-          <p>Update your outing details before the gathering begins.</p>
-        </header>
+          <header className="outing-journey-hero outing-journey-hero--edit">
+            <div className="outing-journey-orb outing-journey-orb--one" aria-hidden="true" />
+            <div className="outing-journey-orb outing-journey-orb--two" aria-hidden="true" />
 
-        {isLoading ? (
+            <div className="outing-journey-hero-copy">
+              <span className="outing-journey-kicker">
+                <Sparkles size={12} aria-hidden="true" />
+                <span>THE LINE · UPDATE YOUR GATHERING</span>
+              </span>
+              <h1>Edit outing</h1>
+              <p>
+                Jump directly to any station to refine details before your
+                gathering begins.
+              </p>
+            </div>
+          </header>
+
+          {isLoading ? (
           <div className="dashboard-state-box" role="status">
             <span>Loading outing details...</span>
           </div>
@@ -140,14 +152,15 @@ function EditOutingPage() {
               has already started.
             </span>
           </div>
-        ) : outing && outingId ? (
-          <OutingForm
-            key={outing.id}
-            mode="edit"
-            outingId={outingId}
-            initialOuting={outing}
-          />
-        ) : null}
+          ) : outing && outingId ? (
+            <OutingForm
+              key={outing.id}
+              mode="edit"
+              outingId={outingId}
+              initialOuting={outing}
+            />
+          ) : null}
+        </div>
       </main>
     </div>
   );

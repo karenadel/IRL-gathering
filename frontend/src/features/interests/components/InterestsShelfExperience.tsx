@@ -1,6 +1,7 @@
+import { useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { Check, Plus, Search, Sparkles, Trash2, X } from "lucide-react";
+
 import { interestEmoji } from "../utils/interestCategoryEmoji";
-import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Plus, Search, Sparkles, Trash2, X } from "lucide-react";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import {
@@ -9,6 +10,16 @@ import {
   getInterests,
 } from "../api/interests.api";
 import type { Interest } from "../types/interests.types";
+import {
+  getInterestIconDefinition,
+  INTEREST_ICON_GROUPS,
+  INTEREST_ICONS,
+  InterestIcon,
+  resolveCategoryTheme,
+  resolveDefaultInterestIconKey,
+  saveCustomInterestIconPreference,
+  type InterestIconGroupId,
+} from "../utils/interestIcons.tsx";
 import "../../keepsakes/styles/keepsakes.css";
 
 interface FlyingToken {
@@ -78,6 +89,9 @@ function InterestsShelfExperience({
   const [customOpen, setCustomOpen] = useState(false);
   const [customName, setCustomName] = useState("");
   const [customCategory, setCustomCategory] = useState("");
+  const [customIconKey, setCustomIconKey] = useState<string | null>(null);
+  const [iconGroupFilter, setIconGroupFilter] = useState<"all" | InterestIconGroupId>("all");
+  const [iconSearch, setIconSearch] = useState("");
   const [customBusy, setCustomBusy] = useState(false);
   const [customError, setCustomError] = useState("");
   const [customNotice, setCustomNotice] = useState("");
@@ -127,6 +141,35 @@ function InterestsShelfExperience({
       );
     });
   }, [interests, search, selectedCategory]);
+
+  const filteredPickerIcons = useMemo(() => {
+    const q = iconSearch.trim().toLowerCase();
+    return INTEREST_ICONS.filter((entry) => {
+      if (iconGroupFilter !== "all" && entry.group !== iconGroupFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        entry.label.toLowerCase().includes(q) ||
+        entry.key.toLowerCase().includes(q) ||
+        entry.keywords.some((kw) => kw.includes(q))
+      );
+    });
+  }, [iconGroupFilter, iconSearch]);
+
+  const previewDefaultIconKey = useMemo(
+    () => resolveDefaultInterestIconKey(customName, customCategory),
+    [customName, customCategory],
+  );
+  const effectivePreviewIconKey = customIconKey ?? previewDefaultIconKey;
+  const effectivePreviewIconDef = useMemo(
+    () => getInterestIconDefinition(effectivePreviewIconKey),
+    [effectivePreviewIconKey],
+  );
+  const previewCategoryTheme = useMemo(
+    () => resolveCategoryTheme(customCategory),
+    [customCategory],
+  );
 
   const grouped = useMemo(
     () => groupByCategory(filteredInterests),
@@ -193,6 +236,9 @@ function InterestsShelfExperience({
   const handleOpenCustomForm = (prefill = "") => {
     setCustomName(prefill);
     setCustomCategory("");
+    setCustomIconKey(null);
+    setIconGroupFilter("all");
+    setIconSearch("");
     setCustomError("");
     setCustomNotice("");
     setCustomOpen(true);
@@ -225,6 +271,10 @@ function InterestsShelfExperience({
         category: trimmedCategory || undefined,
       });
 
+      if (customIconKey) {
+        saveCustomInterestIconPreference(created.id, customIconKey);
+      }
+
       try {
         const refreshed = await getInterests();
         onCatalogChange(() => refreshed);
@@ -239,6 +289,8 @@ function InterestsShelfExperience({
       setCustomOpen(false);
       setCustomName("");
       setCustomCategory("");
+      setCustomIconKey(null);
+      setIconSearch("");
       setCustomNotice(
         `Added "${created.name}". Tap it below whenever you want to add it to your shelf.`,
       );
@@ -322,8 +374,19 @@ function InterestsShelfExperience({
                 disabled={busy}
                 aria-label={`Remove ${interest.name} from your shelf`}
               >
-                <span aria-hidden="true">{interestEmoji(interest.name, interest.category, interest.icon)}</span>
-                            <span>{interest.name}</span>
+                {interest.icon ? (
+                  <span aria-hidden="true">
+                    {interestEmoji(interest.name, interest.category, interest.icon)}
+                  </span>
+                ) : (
+                  <InterestIcon
+                    id={interest.id}
+                    name={interest.name}
+                    category={interest.category}
+                    size={14}
+                  />
+                )}
+                <span>{interest.name}</span>
                 <span className="ks-shelf-token__x" aria-hidden="true">
                   ×
                 </span>
@@ -494,6 +557,166 @@ function InterestsShelfExperience({
                 </div>
               </div>
 
+              <div className="ks-custom-builder-row">
+                {/* Live Interest Card Preview */}
+                <div className="ks-interest-preview-wrap">
+                  <span className="ks-builder-label">Live preview</span>
+                  <div
+                    className="ks-interest-preview-card"
+                    style={
+                      {
+                        "--ks-prev-surface": previewCategoryTheme.surfaceBg,
+                        "--ks-prev-border": previewCategoryTheme.borderColor,
+                        "--ks-prev-bubble-bg": previewCategoryTheme.bubbleBg,
+                        "--ks-prev-bubble-color": previewCategoryTheme.bubbleColor,
+                        "--ks-prev-badge-bg": previewCategoryTheme.badgeBg,
+                        "--ks-prev-badge-color": previewCategoryTheme.badgeColor,
+                      } as CSSProperties
+                    }
+                  >
+                    <div className="ks-interest-preview-top">
+                      <span className="ks-interest-preview-bubble" aria-hidden="true">
+                        <InterestIcon
+                          explicitIconKey={effectivePreviewIconKey}
+                          size={21}
+                        />
+                      </span>
+                      <span className="ks-interest-preview-mode">
+                        {customIconKey ? "Custom icon" : "Default icon"}
+                      </span>
+                    </div>
+
+                    <strong className="ks-interest-preview-name">
+                      {customName.trim() || "Your new interest"}
+                    </strong>
+
+                    <div className="ks-interest-preview-meta">
+                      <span className="ks-interest-preview-cat">
+                        {customCategory.trim() || "General"}
+                      </span>
+                      <span className="ks-interest-preview-icon-name">
+                        {effectivePreviewIconDef.label}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Optional Icon Picker */}
+                <div className="ks-icon-picker">
+                  <div className="ks-icon-picker-head">
+                    <div>
+                      <span className="ks-builder-label">
+                        Choose an icon <small>(optional)</small>
+                      </span>
+                      <p className="ks-icon-picker-hint">
+                        {customIconKey
+                          ? `Selected: ${effectivePreviewIconDef.label}`
+                          : "No icon needed — we automatically match a default icon from your name and category."}
+                      </p>
+                    </div>
+                    {customIconKey && (
+                      <button
+                        type="button"
+                        className="ks-btn ks-btn--secondary ks-btn--compact"
+                        onClick={() => setCustomIconKey(null)}
+                        disabled={customBusy}
+                      >
+                        Use default
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="ks-search-wrap ks-icon-search-wrap">
+                    <Search size={15} className="ks-search-icon" aria-hidden="true" />
+                    <input
+                      type="search"
+                      className="ks-search-input ks-icon-search-input"
+                      value={iconSearch}
+                      onChange={(event) => setIconSearch(event.target.value)}
+                      placeholder="Search icons (e.g. camera, football, coffee, books)…"
+                      aria-label="Search interest icons"
+                    />
+                    {iconSearch && (
+                      <button
+                        type="button"
+                        className="ks-search-clear"
+                        onClick={() => setIconSearch("")}
+                        aria-label="Clear icon search"
+                      >
+                        <X size={14} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div
+                    className="ks-icon-groups-bar"
+                    role="group"
+                    aria-label="Icon categories"
+                  >
+                    <button
+                      type="button"
+                      className={`ks-icon-group-tab ${
+                        iconGroupFilter === "all" ? "is-active" : ""
+                      }`}
+                      onClick={() => setIconGroupFilter("all")}
+                    >
+                      All icons
+                    </button>
+                    {INTEREST_ICON_GROUPS.map((group) => (
+                      <button
+                        key={group.id}
+                        type="button"
+                        className={`ks-icon-group-tab ${
+                          iconGroupFilter === group.id ? "is-active" : ""
+                        }`}
+                        onClick={() => setIconGroupFilter(group.id)}
+                      >
+                        {group.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {filteredPickerIcons.length === 0 ? (
+                    <p className="ks-icon-picker-empty">
+                      No icons match &ldquo;{iconSearch.trim()}&rdquo;. Clear search or keep the automatic default icon.
+                    </p>
+                  ) : (
+                    <div className="ks-icon-grid" role="group" aria-label="Available interest icons">
+                      {filteredPickerIcons.map((entry) => {
+                        const isPicked = customIconKey === entry.key;
+                        const IconComponent = entry.Icon;
+                        return (
+                          <button
+                            key={entry.key}
+                            type="button"
+                            className={`ks-icon-option ${isPicked ? "is-selected" : ""}`}
+                            onClick={() =>
+                              setCustomIconKey((prev) =>
+                                prev === entry.key ? null : entry.key,
+                              )
+                            }
+                            disabled={customBusy}
+                            aria-pressed={isPicked}
+                            aria-label={`${entry.label} icon`}
+                            title={entry.label}
+                          >
+                            <span className="ks-icon-option-glyph" aria-hidden="true">
+                              <IconComponent size={18} strokeWidth={2} />
+                            </span>
+                            <span className="ks-icon-option-label">{entry.label}</span>
+                            {isPicked && (
+                              <span className="ks-icon-option-check" aria-hidden="true">
+                                <Check size={11} strokeWidth={3} />
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {customError && (
                 <div className="ks-alert" role="alert" style={{ marginTop: 12 }}>
                   {customError}
@@ -636,7 +859,18 @@ function InterestsShelfExperience({
                             }
                             disabled={busy || isDeleting || (!interest.isActive && !on)}
                           >
-                            <span aria-hidden="true">{interestEmoji(interest.name, interest.category, interest.icon)}</span>
+                            {interest.icon ? (
+                              <span aria-hidden="true">
+                                {interestEmoji(interest.name, interest.category, interest.icon)}
+                              </span>
+                            ) : (
+                              <InterestIcon
+                                id={interest.id}
+                                name={interest.name}
+                                category={interest.category}
+                                size={15}
+                              />
+                            )}
                             <span>{interest.name}</span>
                             {interest.isCustom && (
                               <span className="ks-token-tile__badge">Custom</span>

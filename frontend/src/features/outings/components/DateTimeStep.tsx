@@ -65,17 +65,22 @@ function DateTimeStep({
   return (
     <section className="outing-form-step">
       <div className="outing-step-heading">
-        <span className="outing-eyebrow">STEP 04 / 07</span>
+        <span className="outing-eyebrow outing-eyebrow--lavender">
+          STATION 04 / 07 · SCHEDULE
+        </span>
 
         <h2>Date and time</h2>
 
         <p>
-          Pick the perfect time for your outing.
-          Make sure everyone knows when to show up.
+          Pick the perfect time for your outing. Make sure everyone knows when
+          to show up.
         </p>
       </div>
 
-      <div className="outing-field">
+      <div
+        className={`outing-field ${errors.date ? "has-error" : ""}`}
+        data-field="date"
+      >
         <label htmlFor="outing-date">Outing date</label>
 
         <input
@@ -97,7 +102,10 @@ function DateTimeStep({
       </div>
 
       <div className="outing-date-time-grid">
-        <div className="outing-field">
+        <div
+          className={`outing-field ${errors.startTime ? "has-error" : ""}`}
+          data-field="startTime"
+        >
           <label htmlFor="outing-start-time">
             Start time <span>· Cairo</span>
           </label>
@@ -119,7 +127,10 @@ function DateTimeStep({
           )}
         </div>
 
-        <div className="outing-field">
+        <div
+          className={`outing-field ${errors.endTime ? "has-error" : ""}`}
+          data-field="endTime"
+        >
           <label htmlFor="outing-end-time">
             End time <span>· Cairo</span>
           </label>

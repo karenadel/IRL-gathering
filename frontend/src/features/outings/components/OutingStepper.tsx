@@ -1,48 +1,164 @@
+import { useEffect, useRef } from "react";
+import { Check, TrainFront } from "lucide-react";
+
+export interface OutingStepStatus {
+  step: number;
+  label: string;
+  completed: boolean;
+  errorCount: number;
+  needsAttention: boolean;
+}
 
 interface OutingStepperProps {
   currentStep: number;
+  stepsStatus: OutingStepStatus[];
+  onStepSelect: (step: number) => void;
+  disabled?: boolean;
 }
 
-const steps = [
-  "Basic Info",
-  "Interest",
-  "Venue",
-  "Date & Time",
-  "Budget & Capacity",
-  "Audience",
-  "Review",
-];
+function OutingStepper({
+  currentStep,
+  stepsStatus,
+  onStepSelect,
+  disabled = false,
+}: OutingStepperProps) {
+  const stepRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const hasMountedRef = useRef(false);
 
-function OutingStepper({ currentStep }: OutingStepperProps) {
+  useEffect(() => {
+    const activeButton = stepRefs.current[currentStep - 1];
+    if (!activeButton) return;
+
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    activeButton.scrollIntoView({
+      behavior: reducedMotion ? "auto" : "smooth",
+      block: "nearest",
+      inline: "center",
+    });
+  }, [currentStep]);
+
+  const totalSteps = stepsStatus.length || 7;
+  const activeRatio =
+    totalSteps > 1 ? ((currentStep - 1) / (totalSteps - 1)) * 100 : 0;
+
   return (
-    <div className="outing-stepper">
-      {steps.map((step, index) => {
-        const stepNumber = index + 1;
+    <nav
+      className="the-line-nav"
+      aria-label="Outing creation stages"
+    >
+      <div className="the-line-track-wrap" aria-hidden="true">
+        <div className="the-line-rail" />
+        <div
+          className="the-line-rail-fill"
+          style={{ width: `${activeRatio}%` }}
+        />
+        <span
+          className="the-line-tram"
+          style={{ left: `${activeRatio}%` }}
+        >
+          <TrainFront size={13} strokeWidth={2.2} />
+        </span>
+      </div>
 
-        const isActive = stepNumber === currentStep;
-        const isCompleted = stepNumber < currentStep;
+      <ol className="the-line-stations">
+        {stepsStatus.map((station, index) => {
+          const isActive = station.step === currentStep;
+          const isCompleted = station.completed;
+          const needsAttention = station.needsAttention && station.errorCount > 0;
 
-        return (
-          <div className="outing-step" key={step}>
-            <div
-              className={`outing-step-indicator ${
-                isActive ? "active" : ""
-              } ${isCompleted ? "completed" : ""}`}
+          const stateClass = isActive
+            ? "is-active"
+            : needsAttention
+              ? "is-attention"
+              : isCompleted
+                ? "is-completed"
+                : "is-incomplete";
+
+          const ariaStatus = isActive
+            ? "current"
+            : needsAttention
+              ? `${station.errorCount} ${
+                  station.errorCount === 1 ? "issue" : "issues"
+                } to fix`
+              : isCompleted
+                ? "completed"
+                : "incomplete";
+
+          return (
+            <li
+              key={station.step}
+              className={`the-line-station ${stateClass}`}
             >
-              {isCompleted ? "✓" : stepNumber}
-            </div>
+              {index < totalSteps - 1 && (
+                <span
+                  className={`the-line-arrow ${
+                    station.step < currentStep || isCompleted ? "is-passed" : ""
+                  }`}
+                  aria-hidden="true"
+                >
+                  ›
+                </span>
+              )}
 
-            <span
-              className={`outing-step-label ${
-                isActive ? "active" : ""
-              } ${isCompleted ? "completed" : ""}`}
-            >
-              {step}
-            </span>
-          </div>
-        );
-      })}
-    </div>
+              <button
+                ref={(el) => {
+                  stepRefs.current[index] = el;
+                }}
+                type="button"
+                className={`the-line-station-btn ${stateClass}`}
+                onClick={() => onStepSelect(station.step)}
+                disabled={disabled}
+                aria-current={isActive ? "step" : undefined}
+                aria-label={`Stage ${station.step}: ${station.label} (${ariaStatus})`}
+              >
+                <span className="the-line-circle">
+                  {needsAttention && !isActive ? (
+                    <span className="the-line-badge-num" aria-hidden="true">
+                      !
+                    </span>
+                  ) : isCompleted && !isActive ? (
+                    <Check
+                      size={17}
+                      strokeWidth={2.8}
+                      className="the-line-check-icon"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <span>{station.step}</span>
+                  )}
+
+                  {needsAttention && (
+                    <span className="the-line-error-pill" aria-hidden="true">
+                      {station.errorCount}
+                    </span>
+                  )}
+                </span>
+
+                <span className="the-line-label">{station.label}</span>
+
+                <span className="the-line-status-tag" aria-hidden="true">
+                  {isActive
+                    ? "Active"
+                    : needsAttention
+                      ? `${station.errorCount} left`
+                      : isCompleted
+                        ? "Ready"
+                        : `Step ${station.step}`}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
 

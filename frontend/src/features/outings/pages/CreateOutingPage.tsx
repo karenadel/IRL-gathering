@@ -1,8 +1,7 @@
+import { Sparkles } from "lucide-react";
 
 import StudentSidebar from "../../student-home/components/StudentSidebar";
-
 import OutingForm from "../components/OutingForm";
-
 import "../styles/outing-form.css";
 
 function CreateOutingPage() {
@@ -11,19 +10,26 @@ function CreateOutingPage() {
       <StudentSidebar />
 
       <main className="student-home-main outing-page-main">
-        <header className="outing-page-header">
-          <span className="outing-page-label">
-            YOUR CAMPUS, YOUR PLANS
-          </span>
+        <div className="outing-journey-shell">
+          <header className="outing-journey-hero">
+            <div className="outing-journey-orb outing-journey-orb--one" aria-hidden="true" />
+            <div className="outing-journey-orb outing-journey-orb--two" aria-hidden="true" />
 
-          <h1>Host an outing</h1>
+            <div className="outing-journey-hero-copy">
+              <span className="outing-journey-kicker">
+                <Sparkles size={12} aria-hidden="true" />
+                <span>THE LINE · 7 STATIONS TO YOUR NEXT MEMORY</span>
+              </span>
+              <h1>Host an outing</h1>
+              <p>
+                Move through the seven stations in any order — craft the vibe,
+                pick a spot, and gather students around something you love.
+              </p>
+            </div>
+          </header>
 
-          <p>
-            Bring people together around something you love.
-          </p>
-        </header>
-
-        <OutingForm />
+          <OutingForm />
+        </div>
       </main>
     </div>
   );

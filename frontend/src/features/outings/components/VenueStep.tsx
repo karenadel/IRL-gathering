@@ -101,9 +101,14 @@ function VenueStep({
     (selectedVenueCache?.id === formData.venueId ? selectedVenueCache : undefined);
 
   return (
-    <section className="outing-form-step">
+    <section
+      className={`outing-form-step ${selectionError ? "has-error-section" : ""}`}
+      data-field="venueId"
+    >
       <div className="outing-step-heading">
-        <span className="outing-eyebrow">STEP 03 / 07</span>
+        <span className="outing-eyebrow outing-eyebrow--peach">
+          STATION 03 / 07 · DESTINATION
+        </span>
 
         <h2>Where are you going?</h2>
 
@@ -197,6 +202,7 @@ function VenueStep({
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by venue name or general area…"
               aria-label="Search venues"
+              aria-invalid={Boolean(selectionError)}
             />
           </div>
 

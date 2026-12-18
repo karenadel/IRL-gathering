@@ -673,6 +673,270 @@
   box-shadow: 0 0 0 3px rgba(217, 138, 174, 0.22);
 }
 
+/* Custom Interest Live Preview & Optional Icon Picker */
+.ks-custom-builder-row {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px dashed rgba(120, 59, 89, 0.22);
+  align-items: start;
+}
+
+.ks-builder-label {
+  display: inline-block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ks-plum);
+  margin-bottom: 8px;
+}
+
+.ks-builder-label small {
+  font-weight: 500;
+  color: var(--ks-muted);
+}
+
+.ks-interest-preview-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.ks-interest-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 146px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1.5px solid var(--ks-prev-border, rgba(217, 138, 174, 0.34));
+  background: var(--ks-prev-surface, linear-gradient(150deg, #fff5fa 0%, #f5eefb 100%));
+  box-shadow: 0 10px 24px rgba(37, 17, 30, 0.06);
+  transition: background 0.25s var(--ks-ease), border-color 0.25s var(--ks-ease);
+}
+
+.ks-interest-preview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ks-interest-preview-bubble {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--ks-prev-bubble-bg, var(--ks-pink));
+  color: var(--ks-prev-bubble-color, var(--ks-plum));
+  box-shadow: 0 6px 14px rgba(37, 17, 30, 0.08);
+  transition: transform 0.22s var(--ks-ease), background 0.22s ease;
+}
+
+.ks-interest-preview-mode {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ks-berry);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.ks-interest-preview-name {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.18;
+  color: var(--ks-deep-plum);
+  overflow-wrap: anywhere;
+}
+
+.ks-interest-preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.ks-interest-preview-cat {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ks-prev-badge-bg, rgba(217, 138, 174, 0.18));
+  color: var(--ks-prev-badge-color, var(--ks-berry));
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ks-interest-preview-icon-name {
+  font-size: 11px;
+  color: var(--ks-muted);
+}
+
+.ks-icon-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ks-icon-picker-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ks-icon-picker-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ks-muted);
+}
+
+.ks-icon-search-wrap {
+  width: 100%;
+}
+
+.ks-icon-search-input {
+  min-height: 40px !important;
+  font-size: 13px !important;
+}
+
+.ks-icon-groups-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ks-icon-group-tab {
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 59, 89, 0.18);
+  background: #ffffff;
+  color: var(--ks-berry);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.ks-icon-group-tab:hover {
+  background: #fff3f8;
+}
+
+.ks-icon-group-tab.is-active {
+  background: var(--ks-plum);
+  border-color: var(--ks-plum);
+  color: var(--ks-cream);
+}
+
+.ks-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 252px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.ks-icon-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 68px;
+  padding: 8px 6px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(120, 59, 89, 0.16);
+  background: #ffffff;
+  color: var(--ks-plum);
+  cursor: pointer;
+  transition:
+    transform 0.18s var(--ks-ease),
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.ks-icon-option:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--ks-rose);
+  background: #fff6fa;
+}
+
+.ks-icon-option.is-selected {
+  border-color: var(--ks-plum);
+  background: linear-gradient(145deg, #fff2f8 0%, #f1eafb 100%);
+  box-shadow:
+    0 0 0 2.5px rgba(217, 138, 174, 0.45),
+    0 8px 18px rgba(72, 32, 57, 0.14);
+  animation: ksIconPop 0.24s var(--ks-ease) both;
+}
+
+.ks-icon-option-glyph {
+  display: grid;
+  place-items: center;
+}
+
+.ks-icon-option-label {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--ks-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ks-icon-option.is-selected .ks-icon-option-label {
+  color: var(--ks-plum);
+}
+
+.ks-icon-option-check {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #6fd1b0;
+  color: #114332;
+  display: grid;
+  place-items: center;
+}
+
+.ks-icon-picker-empty {
+  margin: 4px 0 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: #fffaf4;
+  color: var(--ks-muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+@keyframes ksIconPop {
+  0% {
+    transform: scale(0.92);
+  }
+  70% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 .ks-world-footer {
   position: sticky;
   bottom: 14px;
@@ -1603,6 +1867,14 @@
 }
 
 @media (max-width: 900px) {
+  .ks-custom-builder-row {
+    grid-template-columns: 1fr;
+  }
+
+  .ks-icon-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
   .ks-stub__body {
     grid-template-columns: 1fr;
   }
@@ -1630,6 +1902,10 @@
 
   .ks-form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .ks-icon-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .ks-clasp-stage {
@@ -1685,12 +1961,16 @@
   .ks-destination-ticket,
   .ks-route__car,
   .ks-clasp-token.is-waiting .ks-clasp-dot::after,
-  .ks-skeleton-ticket {
+  .ks-skeleton-ticket,
+  .ks-icon-option.is-selected {
     animation: none !important;
   }
 
   .ks-btn,
   .ks-token-tile,
+  .ks-icon-option,
+  .ks-interest-preview-card,
+  .ks-interest-preview-bubble,
   .ks-clasp-token,
   .ks-clasp-center,
   .ks-clasp-thread,

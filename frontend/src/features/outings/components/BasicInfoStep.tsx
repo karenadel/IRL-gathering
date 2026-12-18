@@ -39,17 +39,22 @@ function BasicInfoStep({
   return (
     <section className="outing-form-step">
       <div className="outing-step-heading">
-        <span className="outing-eyebrow">STEP 01 / 07</span>
+        <span className="outing-eyebrow outing-eyebrow--coral">
+          STATION 01 / 07 · THE STORY
+        </span>
 
         <h2>Tell us about your outing</h2>
 
         <p>
-          Give your outing a name and a little description.
-          Let people know what they can look forward to.
+          Give your outing a catchy title and a clear description. Let people
+          know what they can look forward to.
         </p>
       </div>
 
-      <div className="outing-field">
+      <div
+        className={`outing-field ${errors.title ? "has-error" : ""}`}
+        data-field="title"
+      >
         <label htmlFor="outing-title">Outing title</label>
 
         <input
@@ -71,7 +76,10 @@ function BasicInfoStep({
         )}
       </div>
 
-      <div className="outing-field">
+      <div
+        className={`outing-field ${errors.description ? "has-error" : ""}`}
+        data-field="description"
+      >
         <label htmlFor="outing-description">Description</label>
 
         <textarea
@@ -94,7 +102,9 @@ function BasicInfoStep({
       </div>
 
       <div className="outing-field">
-        <label htmlFor="outing-image">Cover image</label>
+        <label htmlFor="outing-image">
+          Cover image <span className="outing-optional">(optional)</span>
+        </label>
 
         <div className="outing-image-upload">
           {formData.imageUrl ? (

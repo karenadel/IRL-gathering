@@ -12,6 +12,7 @@ import type {
 } from "../types/profile.types";
 import ProfileCard from "./ProfileCard";
 import ProfileIcon from "./ProfileIcon";
+import { InterestIcon } from "../../interests/utils/interestIcons.tsx";
 
 interface RoleDetailsProps {
   profile: OwnProfile;
@@ -80,7 +81,18 @@ function StudentDetails({
         <ul className="profile-chips" aria-label="Selected interests">
           {extras.interests.map((interest) => (
             <li key={interest.id} className="profile-chip">
-              <span aria-hidden="true">{interestEmoji(interest.name, interest.category, interest.icon)}</span>
+              {interest.icon ? (
+                <span aria-hidden="true">
+                  {interestEmoji(interest.name, interest.category, interest.icon)}
+                </span>
+              ) : (
+                <InterestIcon
+                  id={interest.id}
+                  name={interest.name}
+                  category={interest.category}
+                  size={14}
+                />
+              )}
               {interest.name}
               {interest.category && (
                 <small>{interest.category}</small>

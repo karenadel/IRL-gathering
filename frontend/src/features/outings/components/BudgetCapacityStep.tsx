@@ -1,4 +1,3 @@
-
 import type { OutingFormData } from "../types/outing.types";
 
 interface BudgetCapacityStepProps {
@@ -11,31 +10,44 @@ interface BudgetCapacityStepProps {
     budget?: string;
     capacity?: string;
   };
+  minCapacity?: number;
 }
 
 function BudgetCapacityStep({
   formData,
   onChange,
   errors,
+  minCapacity = 1,
 }: BudgetCapacityStepProps) {
+  const effectiveMinCapacity = Math.max(1, minCapacity);
+
   return (
-    <section className="outing-step-content">
+    <section className="outing-form-step">
       <div className="outing-step-heading">
-        <span className="outing-step-eyebrow">STEP 5 OF 7</span>
+        <span className="outing-eyebrow outing-eyebrow--mint">
+          STATION 05 / 07 · SPOTS &amp; COST
+        </span>
         <h2>Budget and capacity</h2>
         <p>
-          Set the expected cost per person and how many students can join.
+          Set an optional expected cost per person and choose how many students
+          can join your outing.
         </p>
       </div>
 
-      <div className="outing-field">
-        <label htmlFor="outing-budget">Budget per person (EGP)</label>
+      <div
+        className={`outing-field ${errors.budget ? "has-error" : ""}`}
+        data-field="budget"
+      >
+        <label htmlFor="outing-budget">
+          Budget per person (EGP){" "}
+          <span className="outing-optional">(optional)</span>
+        </label>
         <input
           id="outing-budget"
           type="number"
           min="0"
           step="1"
-          placeholder="Enter amount in EGP"
+          placeholder="Leave blank if flexible, or enter 0 if free"
           value={formData.budget ?? ""}
           aria-invalid={Boolean(errors.budget)}
           onChange={(event) =>
@@ -46,19 +58,23 @@ function BudgetCapacityStep({
           }
         />
         <span className="outing-field-hint">
-          Enter 0 if the outing is free.
+          Enter 0 for a free outing, an estimated EGP amount, or leave blank if
+          each person pays their own way.
         </span>
         {errors.budget && (
           <span className="outing-field-error">{errors.budget}</span>
         )}
       </div>
 
-      <div className="outing-field">
+      <div
+        className={`outing-field ${errors.capacity ? "has-error" : ""}`}
+        data-field="capacity"
+      >
         <label htmlFor="outing-capacity">Total capacity</label>
         <input
           id="outing-capacity"
           type="number"
-          min="1"
+          min={effectiveMinCapacity}
           step="1"
           placeholder="How many students can join?"
           value={formData.capacity ?? ""}
@@ -71,7 +87,9 @@ function BudgetCapacityStep({
           }
         />
         <span className="outing-field-hint">
-          Set the maximum number of students who can join this outing.
+          {minCapacity > 1
+            ? `At least ${minCapacity} accepted participants have already joined, so capacity cannot be lower than ${minCapacity}.`
+            : "Set the maximum number of students who can join this outing."}
         </span>
         {errors.capacity && (
           <span className="outing-field-error">{errors.capacity}</span>

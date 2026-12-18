@@ -6,6 +6,7 @@ interface AudienceStepProps {
     field: keyof OutingFormData,
     value: OutingFormData[keyof OutingFormData],
   ) => void;
+  error?: string;
 }
 
 const audienceOptions = [
@@ -22,7 +23,7 @@ const academicYearOptions = [
   { value: "year-4", label: "Year 4" },
 ];
 
-function AudienceStep({ formData, onChange }: AudienceStepProps) {
+function AudienceStep({ formData, onChange, error }: AudienceStepProps) {
   const allYearValues = academicYearOptions.map((option) => option.value);
 
   // "All years" is checked when every individual academic year is selected.
@@ -44,9 +45,11 @@ function AudienceStep({ formData, onChange }: AudienceStepProps) {
   }
 
   return (
-    <section className="outing-step-content">
+    <section className="outing-form-step">
       <div className="outing-step-heading">
-        <span className="outing-step-eyebrow">STEP 6 OF 7</span>
+        <span className="outing-eyebrow outing-eyebrow--purple">
+          STATION 06 / 07 · CREW
+        </span>
         <h2>Audience and academic year</h2>
         <p>Choose which students can discover and join your outing.</p>
       </div>
@@ -57,7 +60,7 @@ function AudienceStep({ formData, onChange }: AudienceStepProps) {
           <p>Who can join this outing?</p>
         </div>
 
-        <div className="outing-option-list">
+        <div className="outing-option-list outing-option-list--row">
           {audienceOptions.map((option) => (
             <label className="outing-option" key={option.value}>
               <input
@@ -74,15 +77,22 @@ function AudienceStep({ formData, onChange }: AudienceStepProps) {
         </div>
       </div>
 
-      <div className="outing-selection-group">
+      <div
+        className={`outing-selection-group ${error ? "has-error" : ""}`}
+        data-field="academicYears"
+      >
         <div className="outing-selection-heading">
           <h3>Academic year</h3>
-          <p>Select one or more academic years.</p>
+          <p>
+            Select all years or a continuous range of years (for example Year 1
+            &amp; Year 2).
+          </p>
         </div>
 
-        <div className="outing-option-list">
+        <div className="outing-option-list outing-option-list--years">
           <label className="outing-option">
             <input
+              id="outing-years-all"
               type="checkbox"
               checked={isAllYears}
               onChange={() => handleYearChange("all")}
@@ -103,6 +113,12 @@ function AudienceStep({ formData, onChange }: AudienceStepProps) {
             </label>
           ))}
         </div>
+
+        {error && (
+          <p className="outing-field-error outing-audience-error" role="alert">
+            {error}
+          </p>
+        )}
       </div>
     </section>
   );

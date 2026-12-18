@@ -1,6 +1,6 @@
-
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import {
@@ -15,7 +15,7 @@ import type {
 } from "../types/outing.types";
 import { toLocalDateTimeInput } from "../utils/outingFormatters";
 
-import OutingStepper from "./OutingStepper";
+import OutingStepper, { type OutingStepStatus } from "./OutingStepper";
 import BasicInfoStep from "./BasicInfoStep";
 import InterestStep from "./InterestStep";
 import VenueStep from "./VenueStep";
@@ -53,6 +53,26 @@ interface FormErrors {
 }
 
 const TOTAL_STEPS = 7;
+
+const STEP_LABELS: ReadonlyArray<{ step: number; label: string }> = [
+  { step: 1, label: "Basic Info" },
+  { step: 2, label: "Interest" },
+  { step: 3, label: "Venue" },
+  { step: 4, label: "Date & Time" },
+  { step: 5, label: "Budget & Capacity" },
+  { step: 6, label: "Audience" },
+  { step: 7, label: "Review" },
+];
+
+const STEP_FIELDS: Record<number, Array<keyof FormErrors>> = {
+  1: ["title", "description"],
+  2: ["interestId"],
+  3: ["venueId"],
+  4: ["date", "startTime", "endTime"],
+  5: ["budget", "capacity"],
+  6: ["academicYears"],
+  7: [],
+};
 
 const ACADEMIC_YEAR_MAP: Record<string, number> = {
   foundation: 0,
@@ -112,7 +132,7 @@ function mapAcademicYears(selectedYears: string[]):
   if (selectedYears.length === 0) {
     return {
       valid: false,
-      error: "Please select at least one academic year.",
+      error: "Select at least one academic year, or choose All years.",
     };
   }
 
@@ -147,7 +167,7 @@ function mapAcademicYears(selectedYears: string[]):
       return {
         valid: false,
         error:
-          "Please select a continuous range of academic years, or select All years.",
+          "Select a continuous range of academic years, or choose All years.",
       };
     }
   }
@@ -207,6 +227,155 @@ function outingToFormData(outing: OutingDetailResponse): OutingFormData {
   };
 }
 
+function evaluateOutingForm(
+  formData: OutingFormData,
+  minCapacity: number,
+): {
+  errors: FormErrors;
+  stepErrorCounts: Record<number, number>;
+  stepCompleted: Record<number, boolean>;
+  totalIssues: number;
+  firstInvalidStep: number | null;
+  firstInvalidField: keyof FormErrors | null;
+} {
+  const errors: FormErrors = {};
+
+  // Stage 1: Basic Info
+  const trimmedTitle = formData.title.trim();
+  const trimmedDescription = formData.description.trim();
+
+  if (!trimmedTitle) {
+    errors.title = "Give your outing a name so students know what it's about.";
+  } else if (trimmedTitle.length < 3) {
+    errors.title = "Title must be at least 3 characters.";
+  } else if (trimmedTitle.length > 200) {
+    errors.title = "Title cannot exceed 200 characters.";
+  }
+
+  if (!trimmedDescription) {
+    errors.description = "Tell students a little bit about what's planned.";
+  } else if (trimmedDescription.length < 10) {
+    errors.description = "Description must be at least 10 characters.";
+  } else if (trimmedDescription.length > 5000) {
+    errors.description = "Description cannot exceed 5000 characters.";
+  }
+
+  // Stage 2: Interest
+  const numericInterestId = Number(formData.interestId);
+  if (
+    formData.interestId === "" ||
+    !Number.isInteger(numericInterestId) ||
+    numericInterestId <= 0
+  ) {
+    errors.interestId = "Choose an interest for your outing.";
+  }
+
+  // Stage 3: Venue
+  const numericVenueId = Number(formData.venueId);
+  if (
+    formData.venueId === "" ||
+    !Number.isInteger(numericVenueId) ||
+    numericVenueId <= 0
+  ) {
+    errors.venueId = "Where will everyone meet? Choose or add a venue.";
+  }
+
+  // Stage 4: Date & Time
+  const [datePart = "", startTimePart = ""] = formData.startAt.split("T");
+  const [, endTimePart = ""] = formData.endAt.split("T");
+
+  if (!datePart) {
+    errors.date = "When is your outing happening? Pick a date.";
+  }
+  if (!startTimePart) {
+    errors.startTime = "Pick a start time so students know when to arrive.";
+  }
+  if (!endTimePart) {
+    errors.endTime = "Pick an expected end time.";
+  }
+
+  if (datePart && startTimePart && endTimePart) {
+    const startDate = parseLocalDateTime(formData.startAt);
+    const endDate = parseLocalDateTime(formData.endAt);
+
+    if (!startDate || !endDate) {
+      errors.date = "Enter a valid outing date and time.";
+    } else {
+      const today = getTodayDate();
+      if (datePart < today) {
+        errors.date = "The outing date cannot be in the past.";
+      } else if (startDate <= new Date()) {
+        errors.startTime = "Start time must be in the future.";
+      }
+
+      if (endDate <= startDate) {
+        errors.endTime = "End time must be after start time.";
+      }
+    }
+  }
+
+  // Stage 5: Budget (optional) & Capacity (required)
+  if (
+    formData.budget !== null &&
+    (!Number.isFinite(formData.budget) || formData.budget < 0)
+  ) {
+    errors.budget = "Budget must be 0 or more, or left blank.";
+  }
+
+  const effectiveMinCapacity = Math.max(1, minCapacity);
+  if (
+    formData.capacity === null ||
+    !Number.isInteger(formData.capacity) ||
+    formData.capacity < effectiveMinCapacity
+  ) {
+    errors.capacity =
+      minCapacity > 1
+        ? `Capacity cannot be lower than ${minCapacity} accepted participants.`
+        : "Set how many students can join (at least 1).";
+  }
+
+  // Stage 6: Audience
+  const yearMapping = mapAcademicYears(formData.academicYears);
+  if (!yearMapping.valid) {
+    errors.academicYears = yearMapping.error;
+  }
+
+  const stepErrorCounts: Record<number, number> = {};
+  const stepCompleted: Record<number, boolean> = {};
+  let totalIssues = 0;
+  let firstInvalidStep: number | null = null;
+  let firstInvalidField: keyof FormErrors | null = null;
+
+  for (let step = 1; step <= 6; step += 1) {
+    const fields = STEP_FIELDS[step];
+    let count = 0;
+    for (const field of fields) {
+      if (errors[field]) {
+        count += 1;
+        if (firstInvalidStep === null) {
+          firstInvalidStep = step;
+          firstInvalidField = field;
+        }
+      }
+    }
+    stepErrorCounts[step] = count;
+    stepCompleted[step] = count === 0;
+    totalIssues += count;
+  }
+
+  stepErrorCounts[7] = 0;
+  stepCompleted[7] = totalIssues === 0;
+
+  return {
+    errors,
+    stepErrorCounts,
+    stepCompleted,
+    totalIssues,
+    firstInvalidStep,
+    firstInvalidField,
+  };
+}
+
 interface OutingFormProps {
   mode?: "create" | "edit";
   outingId?: string;
@@ -219,10 +388,13 @@ function OutingForm({
   initialOuting,
 }: OutingFormProps) {
   const isEditMode = mode === "edit" && Boolean(outingId && initialOuting);
-  const [currentStep, setCurrentStep] = useState(1);
-  const [formData, setFormData] = useState<OutingFormData>(() =>
+  const minCapacity = isEditMode && initialOuting ? initialOuting.approvedParticipants : 1;
+
+  const [initialSnapshot] = useState<OutingFormData>(() =>
     initialOuting ? outingToFormData(initialOuting) : initialFormData,
   );
+  const [currentStep, setCurrentStep] = useState(1);
+  const [formData, setFormData] = useState<OutingFormData>(initialSnapshot);
   const [selectedNames, setSelectedNames] = useState<{
     interest?: string;
     venue?: string;
@@ -234,13 +406,60 @@ function OutingForm({
         }
       : {},
   );
-  const [errors, setErrors] = useState<FormErrors>({});
+  const [inlineErrors, setInlineErrors] = useState<FormErrors>({});
+  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
+  const [focusTarget, setFocusTarget] = useState<{
+    field: keyof FormErrors;
+    nonce: number;
+  } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [isSaved, setIsSaved] = useState(false);
 
+  const formCardRef = useRef<HTMLDivElement | null>(null);
   const uploadedImageRef = useRef<{ file: File; url: string } | null>(null);
   const previewUrlRef = useRef<string | null>(null);
+
+  const liveEval = useMemo(
+    () => evaluateOutingForm(formData, minCapacity),
+    [formData, minCapacity],
+  );
+
+  // Merge inline step-validated errors with live errors once user has attempted Publish/Save.
+  const displayedErrors: FormErrors = useMemo(() => {
+    if (hasAttemptedSubmit) {
+      return liveEval.errors;
+    }
+    return inlineErrors;
+  }, [hasAttemptedSubmit, liveEval.errors, inlineErrors]);
+
+  const isDirty = useMemo(() => {
+    if (isSaved) return false;
+    return (
+      formData.title !== initialSnapshot.title ||
+      formData.description !== initialSnapshot.description ||
+      formData.image !== initialSnapshot.image ||
+      formData.imageUrl !== initialSnapshot.imageUrl ||
+      formData.interestId !== initialSnapshot.interestId ||
+      formData.venueId !== initialSnapshot.venueId ||
+      formData.startAt !== initialSnapshot.startAt ||
+      formData.endAt !== initialSnapshot.endAt ||
+      formData.budget !== initialSnapshot.budget ||
+      formData.capacity !== initialSnapshot.capacity ||
+      formData.audience !== initialSnapshot.audience ||
+      formData.academicYears.join(",") !== initialSnapshot.academicYears.join(",")
+    );
+  }, [formData, initialSnapshot, isSaved]);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
 
   useEffect(() => {
     if (
@@ -261,6 +480,43 @@ function OutingForm({
     };
   }, []);
 
+  // Scroll smoothly and focus the first invalid field when redirected after failed Publish/Save.
+  useEffect(() => {
+    if (!focusTarget || !formCardRef.current) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      const container = formCardRef.current;
+      if (!container) return;
+
+      const targetEl = container.querySelector<HTMLElement>(
+        `[data-field="${focusTarget.field}"]`,
+      );
+      if (!targetEl) return;
+
+      const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+
+      targetEl.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        block: "center",
+      });
+
+      targetEl.classList.remove("is-nudged");
+      void targetEl.offsetWidth;
+      targetEl.classList.add("is-nudged");
+
+      const focusable = targetEl.matches("input, textarea, select, button")
+        ? targetEl
+        : targetEl.querySelector<HTMLElement>(
+            "input:not([type='file']), textarea, select, button",
+          );
+      focusable?.focus({ preventScroll: true });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [focusTarget, currentStep]);
+
   function handleChange(
     field: keyof OutingFormData,
     value: OutingFormData[keyof OutingFormData],
@@ -273,240 +529,61 @@ function OutingForm({
     setIsSaved(false);
     setSubmitError("");
 
-    setErrors((previousErrors) => {
+    setInlineErrors((previousErrors) => {
       const updatedErrors = { ...previousErrors };
-
       if (field === "startAt") {
         delete updatedErrors.date;
         delete updatedErrors.startTime;
       }
-
-      if (field === "endAt") {
-        delete updatedErrors.endTime;
-      }
-
-      if (field === "title") {
-        delete updatedErrors.title;
-      }
-
-      if (field === "description") {
-        delete updatedErrors.description;
-      }
-
-      if (field === "interestId") {
-        delete updatedErrors.interestId;
-      }
-
-      if (field === "venueId") {
-        delete updatedErrors.venueId;
-      }
-
-      if (field === "budget") {
-        delete updatedErrors.budget;
-      }
-
-      if (field === "capacity") {
-        delete updatedErrors.capacity;
-      }
-
-      if (field === "academicYears") {
-        delete updatedErrors.academicYears;
-      }
-
+      if (field === "endAt") delete updatedErrors.endTime;
+      if (field === "title") delete updatedErrors.title;
+      if (field === "description") delete updatedErrors.description;
+      if (field === "interestId") delete updatedErrors.interestId;
+      if (field === "venueId") delete updatedErrors.venueId;
+      if (field === "budget") delete updatedErrors.budget;
+      if (field === "capacity") delete updatedErrors.capacity;
+      if (field === "academicYears") delete updatedErrors.academicYears;
       return updatedErrors;
     });
   }
 
-  function validateBasicInfo() {
-    const newErrors: FormErrors = {};
-    const trimmedTitle = formData.title.trim();
-    const trimmedDescription = formData.description.trim();
+  function validateSingleStep(step: number): boolean {
+    const { errors } = evaluateOutingForm(formData, minCapacity);
+    const fields = STEP_FIELDS[step] ?? [];
+    const stepUpdates: Partial<FormErrors> = {};
+    let hasError = false;
 
-    if (!trimmedTitle) {
-      newErrors.title = "Please enter an outing title.";
-    } else if (trimmedTitle.length < 3) {
-      newErrors.title = "The title must be at least 3 characters.";
-    } else if (trimmedTitle.length > 200) {
-      newErrors.title = "The title cannot exceed 200 characters.";
+    for (const field of fields) {
+      stepUpdates[field] = errors[field];
+      if (errors[field]) hasError = true;
     }
 
-    if (!trimmedDescription) {
-      newErrors.description = "Please enter an outing description.";
-    } else if (trimmedDescription.length < 10) {
-      newErrors.description =
-        "The description must be at least 10 characters.";
-    } else if (trimmedDescription.length > 5000) {
-      newErrors.description =
-        "The description cannot exceed 5000 characters.";
-    }
-
-    setErrors((previousErrors) => ({
-      ...previousErrors,
-      title: newErrors.title,
-      description: newErrors.description,
-    }));
-
-    return Object.keys(newErrors).length === 0;
+    setInlineErrors((prev) => ({ ...prev, ...stepUpdates }));
+    return !hasError;
   }
 
-  function validateInterest() {
-    const numericId = Number(formData.interestId);
-    const valid =
-      formData.interestId !== "" &&
-      Number.isInteger(numericId) &&
-      numericId > 0;
-
-    setErrors((previousErrors) => ({
-      ...previousErrors,
-      interestId: valid ? undefined : "Please select an interest for your outing.",
-    }));
-
-    return valid;
-  }
-
-  function validateVenue() {
-    const numericId = Number(formData.venueId);
-    const valid =
-      formData.venueId !== "" &&
-      Number.isInteger(numericId) &&
-      numericId > 0;
-
-    setErrors((previousErrors) => ({
-      ...previousErrors,
-      venueId: valid ? undefined : "Please select or create a venue.",
-    }));
-
-    return valid;
-  }
-
-  function validateDateTime() {
-    const newErrors: FormErrors = {};
-    const [datePart = "", startTimePart = ""] = formData.startAt.split("T");
-    const [, endTimePart = ""] = formData.endAt.split("T");
-
-    if (!datePart) {
-      newErrors.date = "Please select an outing date.";
-    }
-
-    if (!startTimePart) {
-      newErrors.startTime = "Please select a start time.";
-    }
-
-    if (!endTimePart) {
-      newErrors.endTime = "Please select an end time.";
-    }
-
-    if (datePart && startTimePart && endTimePart) {
-      const startDate = parseLocalDateTime(formData.startAt);
-      const endDate = parseLocalDateTime(formData.endAt);
-
-      if (!startDate || !endDate) {
-        newErrors.date = "Please enter a valid outing date and time.";
-      } else {
-        const today = getTodayDate();
-
-        if (datePart < today) {
-          newErrors.date = "The outing date cannot be in the past.";
-        } else if (startDate <= new Date()) {
-          newErrors.startTime = "Start time must be in the future.";
-        }
-
-        if (endDate <= startDate) {
-          newErrors.endTime = "End time must be after start time.";
-        }
-      }
-    }
-
-    setErrors((previousErrors) => ({
-      ...previousErrors,
-      date: newErrors.date,
-      startTime: newErrors.startTime,
-      endTime: newErrors.endTime,
-    }));
-
-    return Object.keys(newErrors).length === 0;
-  }
-
-  function validateBudgetCapacity() {
-    const newErrors: FormErrors = {};
-
-    if (
-      formData.budget === null ||
-      !Number.isFinite(formData.budget) ||
-      formData.budget < 0
-    ) {
-      newErrors.budget = "Please enter a valid budget (0 or more).";
-    }
-
-    if (
-      formData.capacity === null ||
-      !Number.isInteger(formData.capacity) ||
-      formData.capacity < 1
-    ) {
-      newErrors.capacity =
-        "Capacity must be a whole number greater than 0.";
-    }
-
-    setErrors((previousErrors) => ({
-      ...previousErrors,
-      budget: newErrors.budget,
-      capacity: newErrors.capacity,
-    }));
-
-    return Object.keys(newErrors).length === 0;
-  }
-
-  function validateAudience() {
-    const mapped = mapAcademicYears(formData.academicYears);
-    if (!mapped.valid) {
-      setErrors((previousErrors) => ({
-        ...previousErrors,
-        academicYears: mapped.error,
-      }));
-      return false;
-    }
-
-    setErrors((previousErrors) => {
-      const updatedErrors = { ...previousErrors };
-      delete updatedErrors.academicYears;
-      return updatedErrors;
-    });
-
-    return true;
+  function handleStepSelect(step: number) {
+    if (isSubmitting || step < 1 || step > TOTAL_STEPS) return;
+    setSubmitError("");
+    setCurrentStep(step);
   }
 
   function handleNext() {
-    let isValid = true;
-
-    if (currentStep === 1) {
-      isValid = validateBasicInfo();
+    if (isSubmitting) return;
+    const isValid = validateSingleStep(currentStep);
+    if (!isValid) {
+      const fields = STEP_FIELDS[currentStep] ?? [];
+      const firstErr = fields.find(
+        (field) => evaluateOutingForm(formData, minCapacity).errors[field],
+      );
+      if (firstErr) {
+        setFocusTarget({ field: firstErr, nonce: Date.now() });
+      }
+      return;
     }
 
-    if (currentStep === 2) {
-      isValid = validateInterest();
-    }
-
-    if (currentStep === 3) {
-      isValid = validateVenue();
-    }
-
-    if (currentStep === 4) {
-      isValid = validateDateTime();
-    }
-
-    if (currentStep === 5) {
-      isValid = validateBudgetCapacity();
-    }
-
-    if (currentStep === 6) {
-      isValid = validateAudience();
-    }
-
-    if (!isValid) return;
-
-    setCurrentStep((previousStep) =>
-      Math.min(previousStep + 1, TOTAL_STEPS),
-    );
+    setSubmitError("");
+    setCurrentStep((previousStep) => Math.min(previousStep + 1, TOTAL_STEPS));
   }
 
   function handleBack() {
@@ -518,24 +595,20 @@ function OutingForm({
   async function handlePublish() {
     if (isSubmitting || isSaved) return;
 
-    const validBasic = validateBasicInfo();
-    const validInterest = validateInterest();
-    const validVenue = validateVenue();
-    const validDateTime = validateDateTime();
-    const validBudgetCapacity = validateBudgetCapacity();
-    const validAudience = validateAudience();
+    const result = evaluateOutingForm(formData, minCapacity);
 
-    if (
-      !validBasic ||
-      !validInterest ||
-      !validVenue ||
-      !validDateTime ||
-      !validBudgetCapacity ||
-      !validAudience
-    ) {
-      setSubmitError(
-        "Please fix the highlighted details in the previous steps before publishing.",
-      );
+    if (result.totalIssues > 0 && result.firstInvalidStep !== null) {
+      setHasAttemptedSubmit(true);
+      setInlineErrors(result.errors);
+      setSubmitError("");
+      setCurrentStep(result.firstInvalidStep);
+
+      if (result.firstInvalidField) {
+        setFocusTarget({
+          field: result.firstInvalidField,
+          nonce: Date.now(),
+        });
+      }
       return;
     }
 
@@ -617,77 +690,168 @@ function OutingForm({
     }
   }
 
+  const stepsStatus: OutingStepStatus[] = STEP_LABELS.map(({ step, label }) => ({
+    step,
+    label,
+    completed: liveEval.stepCompleted[step] ?? false,
+    errorCount: liveEval.stepErrorCounts[step] ?? 0,
+    needsAttention: hasAttemptedSubmit && (liveEval.stepErrorCounts[step] ?? 0) > 0,
+  }));
+
+  const failingStations = stepsStatus.filter(
+    (item) => item.step <= 6 && item.errorCount > 0,
+  );
+
   return (
-    <div className="outing-form-wrapper">
-      <OutingStepper currentStep={currentStep} />
+    <div className="outing-form-container outing-form-wrapper">
+      <OutingStepper
+        currentStep={currentStep}
+        stepsStatus={stepsStatus}
+        onStepSelect={handleStepSelect}
+        disabled={isSubmitting}
+      />
 
-      <div className="outing-form-card">
-        {currentStep === 1 && (
-          <BasicInfoStep
-            formData={formData}
-            onChange={handleChange}
-            errors={errors}
-          />
-        )}
+      {hasAttemptedSubmit && !isSaved && (
+        <div
+          className={`outing-nearly-banner ${
+            liveEval.totalIssues === 0 ? "is-ready" : "is-pending"
+          }`}
+          role="status"
+          aria-live="polite"
+        >
+          {liveEval.totalIssues === 0 ? (
+            <div className="outing-nearly-copy">
+              <CheckCircle2 size={18} aria-hidden="true" />
+              <div>
+                <strong>All set! Your outing is ready.</strong>
+                <span>
+                  {currentStep === TOTAL_STEPS
+                    ? isEditMode
+                      ? "Click Save changes below when you're ready."
+                      : "Click Publish outing below when you're ready."
+                    : "Head to Review whenever you're ready to publish."}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="outing-nearly-copy">
+                <AlertCircle size={18} aria-hidden="true" />
+                <div>
+                  <strong>
+                    Almost there! {liveEval.totalIssues}{" "}
+                    {liveEval.totalIssues === 1 ? "thing" : "things"} left.
+                  </strong>
+                  <span>Jump directly to any highlighted station below:</span>
+                </div>
+              </div>
 
-        {currentStep === 2 && (
-          <InterestStep
-            formData={formData}
-            onChange={handleChange}
-            selectionError={errors.interestId}
-            onSelectName={(name) =>
-              setSelectedNames((prev) => ({ ...prev, interest: name }))
-            }
-          />
-        )}
+              <div className="outing-nearly-chips">
+                {failingStations.map((station) => (
+                  <button
+                    key={station.step}
+                    type="button"
+                    className={`outing-nearly-chip ${
+                      station.step === currentStep ? "is-current" : ""
+                    }`}
+                    onClick={() => handleStepSelect(station.step)}
+                  >
+                    <span>
+                      {station.step}. {station.label}
+                    </span>
+                    <span className="outing-nearly-chip-count">
+                      {station.errorCount}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
 
-        {currentStep === 3 && (
-          <VenueStep
-            formData={formData}
-            onChange={handleChange}
-            selectionError={errors.venueId}
-            onSelectName={(name) =>
-              setSelectedNames((prev) => ({ ...prev, venue: name }))
-            }
-          />
-        )}
+          {liveEval.totalIssues === 0 && currentStep !== TOTAL_STEPS && (
+            <button
+              type="button"
+              className="outing-nearly-chip is-ready-btn"
+              onClick={() => handleStepSelect(TOTAL_STEPS)}
+            >
+              <span>Go to Review</span>
+              <ArrowRight size={13} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
 
-        {currentStep === 4 && (
-          <DateTimeStep
-            formData={formData}
-            onChange={handleChange}
-            errors={errors}
-          />
-        )}
+      <div className="outing-form-card" ref={formCardRef}>
+        <div className="outing-stage-panel" key={currentStep}>
+          {currentStep === 1 && (
+            <BasicInfoStep
+              formData={formData}
+              onChange={handleChange}
+              errors={displayedErrors}
+            />
+          )}
 
-        {currentStep === 5 && (
-          <BudgetCapacityStep
-            formData={formData}
-            onChange={handleChange}
-            errors={errors}
-          />
-        )}
+          {currentStep === 2 && (
+            <InterestStep
+              formData={formData}
+              onChange={handleChange}
+              selectionError={displayedErrors.interestId}
+              preserveInterestId={initialOuting?.interest.id}
+              onSelectName={(name) =>
+                setSelectedNames((prev) => ({ ...prev, interest: name }))
+              }
+            />
+          )}
 
-        {currentStep === 6 && (
-          <AudienceStep
-            formData={formData}
-            onChange={handleChange}
-          />
-        )}
+          {currentStep === 3 && (
+            <VenueStep
+              formData={formData}
+              onChange={handleChange}
+              selectionError={displayedErrors.venueId}
+              onSelectName={(name) =>
+                setSelectedNames((prev) => ({ ...prev, venue: name }))
+              }
+            />
+          )}
 
-        {currentStep === 7 && (
-          <ReviewStep
-            formData={formData}
-            interestName={selectedNames.interest}
-            venueName={selectedNames.venue}
-          />
-        )}
+          {currentStep === 4 && (
+            <DateTimeStep
+              formData={formData}
+              onChange={handleChange}
+              errors={displayedErrors}
+            />
+          )}
 
-        {currentStep === 6 && errors.academicYears && (
-          <p className="outing-field-error outing-audience-error" role="alert">
-            {errors.academicYears}
-          </p>
-        )}
+          {currentStep === 5 && (
+            <BudgetCapacityStep
+              formData={formData}
+              onChange={handleChange}
+              errors={displayedErrors}
+              minCapacity={minCapacity}
+            />
+          )}
+
+          {currentStep === 6 && (
+            <AudienceStep
+              formData={formData}
+              onChange={handleChange}
+              error={displayedErrors.academicYears}
+            />
+          )}
+
+          {currentStep === 7 && (
+            <ReviewStep
+              formData={formData}
+              interestName={selectedNames.interest}
+              venueName={selectedNames.venue}
+              mode={isEditMode ? "edit" : "create"}
+              validationErrors={
+                hasAttemptedSubmit ? liveEval.errors : inlineErrors
+              }
+              onEditStep={handleStepSelect}
+            />
+          )}
+        </div>
 
         {currentStep === 7 && submitError && (
           <div className="outing-error outing-audience-error" role="alert">
@@ -697,64 +861,73 @@ function OutingForm({
 
         {isSaved && (
           <div className="outing-success-message" role="status">
-            {isEditMode ? (
-              <>
-                Your outing changes have been saved!{" "}
-                <Link to={`/student/outings/${outingId}/manage`}>
-                  Return to Manage Outing
-                </Link>
-                {" · "}
-                <Link to={`/student/outings/${outingId}`}>View Outing</Link>
-              </>
-            ) : (
-              <>
-                Your outing has been published successfully!{" "}
-                <Link to="/student/outings">Go to My Outings</Link>
-              </>
-            )}
+            <Sparkles size={16} aria-hidden="true" />
+            <div>
+              {isEditMode ? (
+                <>
+                  Your outing changes have been saved!{" "}
+                  <Link to={`/student/outings/${outingId}/manage`}>
+                    Return to Manage Outing
+                  </Link>
+                  {" · "}
+                  <Link to={`/student/outings/${outingId}`}>View Outing</Link>
+                </>
+              ) : (
+                <>
+                  Your outing has been published successfully!{" "}
+                  <Link to="/student/outings">Go to My Outings</Link>
+                </>
+              )}
+            </div>
           </div>
         )}
 
         <div className="outing-form-actions">
-          {currentStep > 1 && !isSaved && (
+          {currentStep > 1 && !isSaved ? (
             <button
               type="button"
               className="outing-button outing-button-secondary"
               onClick={handleBack}
               disabled={isSubmitting}
             >
-              Back
-            </button>
-          )}
-
-          {currentStep < TOTAL_STEPS ? (
-            <button
-              type="button"
-              className="outing-button outing-button-primary"
-              onClick={handleNext}
-            >
-              Continue
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>Back</span>
             </button>
           ) : (
-            <button
-              type="button"
-              className="outing-button outing-button-primary"
-              onClick={handlePublish}
-              disabled={isSubmitting || isSaved}
-            >
-              {isSubmitting
-                ? isEditMode
-                  ? "Saving..."
-                  : "Publishing..."
-                : isSaved
-                  ? isEditMode
-                    ? "Saved"
-                    : "Published"
-                  : isEditMode
-                    ? "Save changes"
-                    : "Publish outing"}
-            </button>
+            <span />
           )}
+
+          <div className="outing-form-actions-right">
+            {currentStep < TOTAL_STEPS ? (
+              <button
+                type="button"
+                className="outing-button outing-button-primary"
+                onClick={handleNext}
+              >
+                <span>Continue</span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="outing-button outing-button-primary outing-button-publish"
+                onClick={handlePublish}
+                disabled={isSubmitting || isSaved}
+              >
+                {isSubmitting
+                  ? isEditMode
+                    ? "Saving..."
+                    : "Publishing..."
+                  : isSaved
+                    ? isEditMode
+                      ? "Saved"
+                      : "Published"
+                    : isEditMode
+                      ? "Save Changes"
+                      : "Publish Outing"}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
