@@ -64,6 +64,7 @@ function toSavedAnnouncementDto(saved: {
     promoCode: announcement.promoCode,
     publishStartAt: announcement.publishStartAt.toISOString(),
     publishEndAt: announcement.publishEndAt.toISOString(),
+    isSaved: true,
     savedAt: saved.savedAt.toISOString(),
   };
 }

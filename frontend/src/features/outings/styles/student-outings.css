@@ -172,17 +172,22 @@
   margin: 0 auto;
 }
 
+.student-profile-shell {
+  overflow: hidden;
+  border: 1px solid rgba(124, 14, 68, 0.14);
+  border-radius: 26px;
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+
 .student-profile-banner {
   padding: 30px;
-  border-radius: 24px;
   background: linear-gradient(125deg, #25111e 0%, #4b1533 55%, #7c0e44 100%);
   color: var(--white);
-  box-shadow: var(--shadow-card);
   display: flex;
   align-items: center;
   gap: 22px;
   flex-wrap: wrap;
-  margin-bottom: 22px;
 }
 
 .student-profile-avatar-lg {
@@ -215,34 +220,150 @@
   font-weight: 600;
 }
 
-.student-profile-card {
-  padding: 24px;
-  border: 1px solid var(--border-card);
-  border-radius: 20px;
-  background: var(--white);
-  box-shadow: var(--shadow-xs);
+.student-profile-body {
+  padding: 26px 30px 30px;
+  background: linear-gradient(180deg, #ffffff 0%, #fdf9fb 100%);
 }
 
-.student-profile-card h2 {
-  margin: 0 0 12px;
+.student-profile-body h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
   color: var(--plum-900);
   font-family: var(--font-display);
   font-size: 22px;
   font-weight: 500;
 }
 
+.student-profile-interests-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, #ffe3f0 0%, #efe4ff 100%);
+  color: var(--berry-700);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .student-profile-interests {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
 
 .student-profile-interest-chip {
-  padding: 6px 14px;
-  border: 1px solid var(--border-card);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px 7px 14px;
+  border: 1px solid rgba(124, 14, 68, 0.13);
   border-radius: var(--radius-pill);
-  background: #fdf9fb;
+  background: linear-gradient(135deg, #fff9fc 0%, #f8f3ff 100%);
   color: var(--plum-900);
   font-size: 13px;
   font-weight: 600;
+  box-shadow: 0 3px 10px rgba(67, 20, 44, 0.05);
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.student-profile-interest-chip:hover {
+  transform: translateY(-1px);
+  border-color: rgba(124, 14, 68, 0.28);
+  box-shadow: 0 6px 14px rgba(67, 20, 44, 0.09);
+}
+
+.student-profile-interest-category {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(124, 14, 68, 0.08);
+  color: var(--berry-700);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.student-outings-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 52px 28px;
+  border: 1px solid rgba(124, 14, 68, 0.12);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(255, 192, 222, 0.34) 0%, transparent 40%),
+    radial-gradient(circle at 10% 90%, rgba(201, 181, 224, 0.28) 0%, transparent 42%),
+    linear-gradient(180deg, #ffffff 0%, #fcf7fa 100%);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.student-outings-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #ffe7f2 0%, #f3e8ff 100%);
+  border: 1px solid rgba(124, 14, 68, 0.14);
+  color: var(--berry-700);
+  box-shadow: 0 10px 22px rgba(124, 14, 68, 0.12);
+}
+
+.student-outings-empty h2 {
+  margin: 4px 0 0;
+  color: var(--plum-900);
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.4vw, 30px);
+  font-weight: 500;
+  letter-spacing: -0.4px;
+}
+
+.student-outings-empty p {
+  margin: 0;
+  max-width: 440px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.student-outings-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.student-outings-empty__secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 20px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  color: var(--plum-900);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color var(--duration-fast),
+    background var(--duration-fast),
+    color var(--duration-fast);
+}
+
+.student-outings-empty__secondary:hover {
+  border-color: var(--berry-700);
+  background: #fff5fa;
+  color: var(--berry-700);
 }

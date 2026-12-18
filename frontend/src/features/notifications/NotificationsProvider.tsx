@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "../auth/hooks/useAuth";
 import { listMyStaffInvitations } from "../admin/api/staff-invitations.api";
+import { listModeratorRequests } from "../admin/api/admin.api";
+import { listReports } from "../reports/api/reports.api";
 import { getEarnedBadges, getStudentQuests } from "../quests/api/quests.api";
 import { NotificationContext, type WorkspaceNotification } from "./notification-context";
 import api from "../../api/client";
@@ -39,13 +41,28 @@ export default function NotificationsProvider({ children }: { children: ReactNod
       role === "student" ? getEarnedBadges() : Promise.resolve([]),
       role === "student" ? api.get<{ notifications: WorkspaceNotification[] }>("/outings/memories/notifications").then(response => response.data.notifications) : Promise.resolve([]),
       role === "student" ? api.get<{ notifications: WorkspaceNotification[] }>("/outings/participation/notifications").then(response => response.data.notifications) : Promise.resolve([]),
+      role === "administrator" ? listModeratorRequests("pending") : Promise.resolve([]),
+      role === "administrator" || role === "moderator" ? listReports("pending", 1).then(page => page.reports) : Promise.resolve([]),
     ]);
     if (request !== version.current) return;
     setNow(Date.now());
     const items: WorkspaceNotification[] = [];
-    const [invitations, quests, badges, memories, joins] = results;
+    const [invitations, quests, badges, memories, joins, modRequests, reports] = results;
     if (joins.status === "fulfilled") items.push(...joins.value);
     if (memories.status === "fulfilled") items.push(...memories.value);
+    if (modRequests.status === "fulfilled") for (const modReq of modRequests.value) {
+      items.push({ id: `moderator-request:${modReq.userId}`, kind: "moderator_request", title: "Moderator application", detail: `${modReq.fullName} (${modReq.email}) applied to join as a moderator.`, href: "/admin/staff", date: modReq.requestedAt });
+    }
+    if (reports.status === "fulfilled") for (const report of reports.value) {
+      items.push({
+        id: `report:${report.id}`,
+        kind: "moderation_report",
+        title: `Pending ${report.targetType} report`,
+        detail: report.target?.label ? `${report.target.label} · ${report.severity} severity` : report.reason,
+        href: role === "administrator" ? "/admin/reports" : "/moderator/reports",
+        date: report.submittedAt,
+      });
+    }
     if (invitations.status === "fulfilled") for (const invite of invitations.value) {
       if (invite.status !== "pending") continue;
       items.push({ id: `invitation:${invite.id}`, kind: "invitation", title: "Staff invitation", detail: `${invite.invitedBy.fullName} invited you as ${invite.proposedRole === "administrator" ? "an administrator" : "a moderator"}.`, href: "/invitations", date: invite.createdAt });

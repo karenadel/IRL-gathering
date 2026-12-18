@@ -217,6 +217,28 @@
   --z-navbar:   300;
   --z-modal:    400;
   --z-toast:    500;
+
+  /* ------------------------------------------------------------------------
+     10. PROFILE SURFACE & CATEGORY TINTS
+     ------------------------------------------------------------------------ */
+  --radius-card-lg: 26px;
+  --radius-tile:    18px;
+  --shadow-profile: 0 22px 48px -18px rgba(40, 20, 33, 0.14), 0 6px 18px -6px rgba(124, 14, 68, 0.08);
+  --shadow-chip-hover: 0 8px 18px -6px rgba(67, 20, 44, 0.16);
+  --border-profile: rgba(124, 14, 68, 0.11);
+
+  --tint-blush-bg:     #fdecf4;
+  --tint-blush-border: rgba(124, 14, 68, 0.16);
+  --tint-lavender-bg:  #f1ebf8;
+  --tint-lavender-border: rgba(91, 74, 158, 0.18);
+  --tint-cream-bg:     #fcf4df;
+  --tint-cream-border: rgba(183, 121, 31, 0.18);
+  --tint-rose-bg:      #f9e8ee;
+  --tint-rose-border:  rgba(216, 101, 150, 0.24);
+  --tint-plum-bg:      #f4eaf1;
+  --tint-plum-border:  rgba(67, 20, 44, 0.16);
+  --tint-sand-bg:      #f3ece6;
+  --tint-sand-border:  rgba(101, 90, 97, 0.2);
 }
 
 /* ==========================================================================

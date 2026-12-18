@@ -192,20 +192,6 @@ function ModeratorDetailsModal({
               </span>
             </div>
 
-            <div className="admin-detail">
-              <span className="admin-detail__label">Requested</span>
-              <span className="admin-detail__value">
-                {formatAdminDate(request.requestedAt)}
-              </span>
-            </div>
-
-            <div className="admin-detail">
-              <span className="admin-detail__label">Decided</span>
-              <span className="admin-detail__value">
-                {formatAdminDate(request.decidedAt)}
-              </span>
-            </div>
-
             {detail && (
               <>
                 <div className="admin-detail">
@@ -222,20 +208,6 @@ function ModeratorDetailsModal({
                     {formatAdminDate(detail.createdAt)}
                   </span>
                 </div>
-                <div className="admin-detail">
-                  <span className="admin-detail__label">Email verified</span>
-                  <span className="admin-detail__value">
-                    {detail.emailVerifiedAt ? "Yes" : "No"}
-                  </span>
-                </div>
-                {detail.deactivationReason && (
-                  <div className="admin-detail">
-                    <span className="admin-detail__label">Last manual deactivation</span>
-                    <span className="admin-detail__value">
-                      {detail.deactivationReason}
-                    </span>
-                  </div>
-                )}
               </>
             )}
           </div>
