@@ -25,6 +25,10 @@
 
 /* MAIN LANDING WRAPPER */
 
+html.landing-scroll-snap {
+    scroll-snap-type: y mandatory;
+}
+
 .irl-landing {
     position: relative;
     width: 100%;
@@ -32,6 +36,17 @@
     background: var(--landing-cream);
     color: var(--text-primary);
     font-family: var(--font-body);
+}
+
+.irl-landing .landing-hero,
+.irl-landing .landing-feature-strip-section,
+.irl-landing .landing-about-simple {
+    scroll-snap-align: start;
+    scroll-margin-top: 0;
+}
+
+.irl-landing .landing-footer {
+    scroll-snap-align: end;
 }
 
 .irl-landing *,
@@ -321,6 +336,48 @@
 .landing-primary-button:hover {
     transform: translateY(-4px);
     background: var(--landing-cream);
+}
+
+/* Give the hero's main action a clearer focal point than the plain pink pill. */
+.landing-hero-actions .landing-primary-button {
+    min-height: 58px;
+    gap: 22px;
+    padding: 7px 8px 7px 25px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    background: linear-gradient(120deg, #ffe1ed 0%, #f4b7d2 70%, #e9a1c4 100%);
+    color: var(--landing-plum-dark);
+    box-shadow: 0 8px 28px rgba(18, 5, 14, 0.22), inset 0 1px rgba(255, 255, 255, 0.55);
+    font-size: 15px;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.landing-hero-actions .landing-primary-button span {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--landing-plum-dark);
+    color: var(--landing-cream);
+    font-size: 19px;
+    line-height: 1;
+    transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.landing-hero-actions .landing-primary-button:hover {
+    transform: translateY(-3px);
+    background: linear-gradient(120deg, #fff0f6 0%, #ffd2e4 100%);
+    box-shadow: 0 14px 32px rgba(18, 5, 14, 0.32), inset 0 1px rgba(255, 255, 255, 0.7);
+}
+
+.landing-hero-actions .landing-primary-button:hover span {
+    transform: rotate(45deg);
+    background: #68304e;
+}
+
+.landing-hero-actions .landing-primary-button:focus-visible {
+    outline: 3px solid var(--landing-cream);
+    outline-offset: 4px;
 }
 
 .landing-secondary-button {
@@ -2306,7 +2363,7 @@
 /* HERO SHORTER HEIGHT & ZOOMED-IN HAND COMPOSITION */
 
 .landing-hero--refined {
-    min-height: clamp(540px, 76svh, 660px);
+    min-height: 100svh;
     padding: 108px clamp(24px, 7vw, 110px) 60px;
 }
 
@@ -2345,6 +2402,13 @@
 .landing-hero--refined .landing-hands-composition {
     animation: none;
     transform: rotate(-37deg) scale(1.22);
+    will-change: auto;
+}
+
+/* Moving large transparent images with multiple drop-shadows forces costly repaints. */
+.landing-hero--refined .landing-hand {
+    filter: none;
+    will-change: auto;
 }
 
 .landing-hero--refined .landing-real-hand {
@@ -2524,7 +2588,8 @@
 /* 5. CINEMATIC INFINITE PHOTOGRAPHIC FILM STRIP (12 APPROVED ASSETS) */
 
 .landing-feature-strip-section {
-    padding: clamp(58px, 7vw, 84px) 0 clamp(62px, 7vw, 88px);
+    min-height: 100svh;
+    padding: clamp(110px, 12svh, 140px) 0 clamp(62px, 7vw, 88px);
     background: linear-gradient(180deg, #faf0f3 0%, #f4e3e9 50%, #faf0f3 100%);
     border-top: 1px solid rgba(72, 32, 57, 0.1);
     border-bottom: 1px solid rgba(72, 32, 57, 0.1);
@@ -2546,7 +2611,11 @@
     display: flex;
     width: max-content;
     animation: featureStripMarquee 56s linear infinite;
-    will-change: transform;
+    animation-play-state: paused;
+}
+
+.irl-landing.is-features-visible .landing-feature-strip-track {
+    animation-play-state: running;
 }
 
 .irl-landing.is-hero-paused .landing-hands-scene *,
@@ -2556,6 +2625,13 @@
 
 .landing-feature-strip-viewport:hover .landing-feature-strip-track {
     animation-play-state: paused;
+}
+
+/* Only one section animates at a time, including at the hero/strip boundary. */
+.irl-landing.is-hero-hidden .landing-hands-scene *,
+.irl-landing.is-intro-playing .landing-hands-scene *,
+.irl-landing.is-features-visible .landing-hands-scene * {
+    animation-play-state: paused !important;
 }
 
 .landing-feature-strip-set {
@@ -2635,38 +2711,76 @@
     to { transform: translate3d(-50%, 0, 0); }
 }
 
-/* 7. SIMPLE ABOUT WRAPPER */
+/* ABOUT: EDITORIAL STORY + PINNED TEAM BOARD */
 
 .landing-about-simple {
-    padding: clamp(64px, 8vw, 105px) clamp(24px, 8vw, 120px);
+    min-height: 100svh;
+    display: flex;
+    align-items: center;
+    padding: clamp(64px, 7vw, 100px) clamp(24px, 8vw, 120px);
     background: var(--landing-cream);
     color: var(--plum-950);
     border-top: 1px solid rgba(40, 20, 33, 0.08);
 }
 
 .landing-about-simple__inner {
-    max-width: 920px;
+    width: 100%;
+    max-width: 1400px;
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(56px, 8vw, 140px);
+}
+
+.landing-about-simple__story {
+    max-width: 550px;
 }
 
 .landing-about-simple__message {
-    margin: 0 0 38px;
-    max-width: 720px;
+    margin: 0 0 28px;
     font-family: var(--font-display);
-    font-size: clamp(24px, 2.8vw, 34px);
+    font-size: clamp(27px, 2.9vw, 42px);
     font-weight: 400;
-    line-height: 1.32;
+    line-height: 1.28;
     letter-spacing: -0.02em;
     color: var(--plum-950);
+}
+
+.landing-about-simple__signoff {
+    display: inline-block;
+    padding-top: 14px;
+    border-top: 1px solid rgba(124, 14, 68, 0.28);
+    color: var(--berry-700);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.landing-about-simple__team {
+    min-width: 0;
+    padding: 28px clamp(20px, 3vw, 44px) 36px;
+    border: 1px solid rgba(72, 32, 57, 0.11);
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.38);
+    box-shadow: 0 24px 65px rgba(72, 32, 57, 0.06);
+}
+
+.landing-about-simple__team-label {
+    margin: 0 0 16px;
+    color: var(--berry-700);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.19em;
 }
 
 .landing-team-nametags {
     list-style: none;
     margin: 0;
-    padding: 18px 8px 12px;
-    max-width: 820px;
+    padding: 18px 8px 14px;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px 34px;
+    gap: 26px 20px;
 }
 
 .landing-name-tag {
@@ -2675,7 +2789,7 @@
     align-items: center;
     justify-content: center;
     min-height: 112px;
-    padding: 26px 28px;
+    padding: 24px 14px;
     border: 1px solid rgba(72, 32, 57, 0.16);
     border-radius: 10px;
     background:
@@ -2754,7 +2868,7 @@
 .landing-name-tag__name {
     color: var(--plum-950);
     font-family: var(--font-display);
-    font-size: clamp(23px, 2.4vw, 29px);
+    font-size: clamp(19px, 1.7vw, 26px);
     font-weight: 500;
     line-height: 1.2;
     letter-spacing: -0.02em;
@@ -2820,73 +2934,20 @@
     transform: translateX(3px);
 }
 
-/* 6. COMPACT FEATURES ICON TAGS */
-
-.landing-features-section {
-    padding: clamp(56px, 7vw, 88px) clamp(24px, 8vw, 120px);
-    background: var(--white);
-    color: var(--plum-950);
-}
-
-.landing-features-eyebrow {
-    margin: 0 0 24px;
-    color: var(--berry-700);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-}
-
-.landing-feature-tags {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px 14px;
-}
-
-.landing-feature-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 11px 18px;
-    border: 1px solid rgba(72, 32, 57, 0.15);
-    border-radius: 999px;
-    background: linear-gradient(155deg, #fffdf9 0%, #fdf3f7 100%);
-    color: var(--plum-950);
-    font-size: 13.5px;
-    font-weight: 600;
-    box-shadow: 0 2px 6px rgba(40, 20, 33, 0.05);
-    transition:
-        transform 0.25s ease,
-        border-color 0.25s ease,
-        background 0.25s ease,
-        box-shadow 0.25s ease;
-}
-
-.landing-feature-tag svg {
-    color: var(--berry-700);
-    flex-shrink: 0;
-}
-
-.landing-feature-tag:hover {
-    transform: translateY(-2px);
-    border-color: var(--berry-700);
-    background: #fff0f6;
-    box-shadow: 0 8px 18px rgba(40, 20, 33, 0.09);
-}
-
-/* 8. COMPACT FOOTER */
+/* COMPACT FOOTER */
 
 .landing-footer--complete {
-    grid-template-columns: auto 1fr;
-    gap: 24px 32px;
-    padding: 40px clamp(24px, 6vw, 90px) 28px;
+    grid-template-columns: auto 1fr auto;
+    gap: 20px 40px;
+    padding: 23px clamp(24px, 6vw, 90px);
+}
+
+.landing-footer--complete .landing-footer__brand-col {
+    justify-content: flex-start;
 }
 
 .landing-footer-logo {
-    font-size: 34px;
+    font-size: 29px;
 }
 
 .landing-footer__nav {
@@ -2894,7 +2955,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 18px 24px;
+    gap: 12px 22px;
     font-size: 13px;
 }
 
@@ -2904,16 +2965,21 @@
 
 .landing-copyright--complete {
     display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
+    grid-column: auto;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    padding: 0 0 0 24px;
+    border-top: 0;
+    border-left: 1px solid rgba(255, 244, 222, 0.14);
+    white-space: nowrap;
 }
 
 /* RESPONSIVE EVOLUTION */
 
 @media (max-width: 1024px) {
     .landing-hero--refined {
-        min-height: clamp(520px, 72svh, 610px);
+        min-height: 100svh;
     }
 
     .landing-hero--refined .landing-hands-scene {
@@ -2926,8 +2992,20 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    .landing-about-simple__inner {
+        gap: 44px;
+    }
+
     .landing-team-nametags {
-        gap: 22px 26px;
+        gap: 22px 16px;
+    }
+
+    .landing-footer--complete {
+        gap: 16px 24px;
+    }
+
+    .landing-copyright--complete {
+        white-space: normal;
     }
 }
 
@@ -2943,7 +3021,7 @@
     }
 
     .landing-hero--refined {
-        min-height: 560px;
+        min-height: 100svh;
         padding: 102px 24px 52px;
     }
 
@@ -2964,19 +3042,61 @@
     }
 
     .landing-footer--complete {
-        grid-template-columns: 1fr;
+        grid-template-columns: auto 1fr;
+        padding-block: 18px;
     }
 
     .landing-footer__nav {
-        justify-content: flex-start;
+        justify-content: flex-end;
+    }
+
+    .landing-copyright--complete {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 0 0;
+        border-left: 0;
+        border-top: 1px solid rgba(255, 244, 222, 0.14);
+    }
+
+    .landing-about-simple__inner {
+        grid-template-columns: 1fr;
+        gap: 36px;
+    }
+
+    .landing-about-simple__story {
+        max-width: 640px;
+    }
+
+    .landing-about-simple__team {
+        max-width: 640px;
     }
 }
 
 @media (max-width: 600px) {
     .landing-team-nametags {
-        grid-template-columns: 1fr;
-        gap: 20px;
-        padding-inline: 0;
+        gap: 22px 14px;
+        padding-inline: 6px;
+    }
+
+    .landing-name-tag {
+        min-height: 90px;
+        padding: 18px 8px;
+    }
+
+    .landing-name-tag__content {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .landing-name-tag__name {
+        font-size: clamp(16px, 4.2vw, 22px);
+    }
+
+    .landing-name-tag__tape {
+        width: 48px;
+        height: 15px;
     }
 
     .landing-name-tag.is-tag-rose,
@@ -3035,6 +3155,8 @@
     }
 
     .landing-film-polaroid,
+    .landing-hero-actions .landing-primary-button,
+    .landing-hero-actions .landing-primary-button span,
     .landing-feature-tag,
     .landing-name-tag,
     .landing-name-tag__tab {

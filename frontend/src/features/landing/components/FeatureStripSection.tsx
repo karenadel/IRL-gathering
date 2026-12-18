@@ -1,61 +1,58 @@
+import { useEffect, useRef, useState } from "react";
+
 const FEATURE_IMAGES = [
   {
-    src: "/images/feature-discover-outings.webp?v=2",
-    title: "Discover Outings",
-    alt: "Discover Outings",
-  },
-  {
-    src: "/images/feature-create-host-outings.webp?v=2",
+    src: "/images/feature-create-host-outings-optimized.webp",
     title: "Create & Host Outings",
     alt: "Create & Host Outings",
   },
   {
-    src: "/images/feature-interests-compatibility.webp?v=2",
+    src: "/images/feature-interests-compatibility-optimized.webp",
     title: "Interests & Compatibility",
     alt: "Interests & Compatibility",
   },
   {
-    src: "/images/feature-join-requests-attendance.webp?v=2",
+    src: "/images/feature-join-requests-attendance-optimized.webp",
     title: "Join Requests & Attendance",
     alt: "Join Requests & Attendance",
   },
   {
-    src: "/images/feature-announcements-offers.webp?v=2",
+    src: "/images/feature-announcements-offers-optimized.webp",
     title: "Announcements & Student Offers",
     alt: "Announcements & Student Offers",
   },
   {
-    src: "/images/feature-verification-profiles.webp?v=2",
+    src: "/images/feature-verification-profiles-optimized.webp",
     title: "Student Verification & Profiles",
     alt: "Student Verification & Profiles",
   },
   {
-    src: "/images/feature-privacy-safety.webp?v=2",
+    src: "/images/feature-privacy-safety-optimized.webp",
     title: "Privacy, Blocking & Safety",
     alt: "Privacy, Blocking & Safety",
   },
   {
-    src: "/images/feature-mutual-contact-consent.webp?v=2",
+    src: "/images/feature-mutual-contact-consent-optimized.webp",
     title: "Mutual Contact Consent",
     alt: "Mutual Contact Consent",
   },
   {
-    src: "/images/feature-carpool-rides.webp?v=2",
+    src: "/images/feature-carpool-rides-optimized.webp",
     title: "Carpool Rides",
     alt: "Carpool Rides",
   },
   {
-    src: "/images/feature-reviews-history.webp?v=2",
+    src: "/images/feature-reviews-history-optimized.webp",
     title: "Reviews & Participation History",
     alt: "Reviews & Participation History",
   },
   {
-    src: "/images/feature-memory-interactions.webp?v=2",
+    src: "/images/feature-memory-interactions-optimized.webp",
     title: "Memories & Interactions",
     alt: "Memories & Interactions",
   },
   {
-    src: "/images/feature-quests-badges.webp?v=2",
+    src: "/images/feature-quests-badges-optimized.webp",
     title: "Quests, Points & Badges",
     alt: "Quests, Points & Badges",
   },
@@ -138,4 +135,3 @@ export default function FeatureStripSection() {
     </section>
   );
 }
-import { useEffect, useRef, useState } from "react";
