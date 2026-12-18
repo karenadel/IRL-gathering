@@ -609,6 +609,7 @@ export async function requestSeat(studentId: number, outingId: number, rideId: n
         requestStatus: "pending",
         passengerContactConsent: false,
         driverContactConsent: false,
+        leftAt: null,
       },
       select: { requestStatus: true },
     });
@@ -640,6 +641,7 @@ export async function cancelOwnSeatRequest(
       requestStatus: "cancelled",
       passengerContactConsent: false,
       driverContactConsent: false,
+      leftAt: new Date(),
     },
   });
 }
@@ -927,4 +929,113 @@ export async function cancelStudentCarpoolForOuting(
       driverContactConsent: false,
     },
   });
+}
+
+export async function listCarpoolNotifications(studentId: number) {
+  const now = new Date();
+  const [rides, requests, departures] = await Promise.all([
+    prisma.carpoolRide.findMany({
+      where: {
+        driverStudentId: { not: studentId },
+        rideStatus: { not: "cancelled" },
+        driver: { user: { deletedAt: null } },
+        outing: {
+          removedAt: null,
+          status: "open",
+          endAt: { gt: now },
+          OR: [
+            { hostStudentId: studentId },
+            { participations: { some: { studentId, joinStatus: "accepted" } } },
+          ],
+        },
+      },
+      orderBy: [{ createdAt: "desc" }, { rideId: "desc" }],
+      take: 50,
+      select: {
+        rideId: true,
+        createdAt: true,
+        departureArea: true,
+        driver: { select: { user: { select: { fullName: true } } } },
+        outing: { select: { outingId: true, title: true } },
+      },
+    }),
+    prisma.carpoolRequest.findMany({
+      where: {
+        requestStatus: "pending",
+        student: { user: { deletedAt: null } },
+        ride: {
+          driverStudentId: studentId,
+          rideStatus: { not: "cancelled" },
+          outing: { removedAt: null, status: "open", endAt: { gt: now } },
+        },
+      },
+      orderBy: [{ requestedAt: "desc" }, { studentId: "desc" }],
+      take: 50,
+      select: {
+        studentId: true,
+        requestedAt: true,
+        student: { select: { user: { select: { fullName: true } } } },
+        ride: {
+          select: {
+            rideId: true,
+            departureArea: true,
+            outing: { select: { outingId: true, title: true } },
+          },
+        },
+      },
+    }),
+    prisma.carpoolRequest.findMany({
+      where: {
+        leftAt: { not: null },
+        student: { user: { deletedAt: null } },
+        ride: {
+          driverStudentId: studentId,
+          outing: { removedAt: null },
+        },
+      },
+      orderBy: [{ leftAt: "desc" }, { studentId: "desc" }],
+      take: 50,
+      select: {
+        studentId: true,
+        leftAt: true,
+        student: { select: { user: { select: { fullName: true } } } },
+        ride: {
+          select: {
+            rideId: true,
+            departureArea: true,
+            outing: { select: { outingId: true, title: true } },
+          },
+        },
+      },
+    }),
+  ]);
+
+  const notifications = [
+    ...rides.map((ride) => ({
+      id: `carpool-ride:${ride.rideId}:offered`,
+      kind: "carpool_ride_offered" as const,
+      title: "New carpool ride",
+      detail: `${ride.driver.user.fullName} offered a ride for ${ride.outing.title} from ${ride.departureArea}`,
+      href: `/student/outings/${ride.outing.outingId}/carpool`,
+      date: ride.createdAt.toISOString(),
+    })),
+    ...requests.map((request) => ({
+      id: `carpool-request:${request.ride.rideId}:${request.studentId}:${request.requestedAt.toISOString()}`,
+      kind: "carpool_request" as const,
+      title: "New carpool request",
+      detail: `${request.student.user.fullName} wants to join your ride for ${request.ride.outing.title}`,
+      href: `/student/outings/${request.ride.outing.outingId}/carpool`,
+      date: request.requestedAt.toISOString(),
+    })),
+    ...departures.map((departure) => ({
+      id: `carpool-left:${departure.ride.rideId}:${departure.studentId}:${departure.leftAt!.toISOString()}`,
+      kind: "carpool_left" as const,
+      title: "Passenger left your carpool",
+      detail: `${departure.student.user.fullName} left your ride for ${departure.ride.outing.title}`,
+      href: `/student/outings/${departure.ride.outing.outingId}/carpool`,
+      date: departure.leftAt!.toISOString(),
+    })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+
+  return notifications;
 }

@@ -1,5 +1,6 @@
 import api from "../../../api/client";
 import ENDPOINTS from "../../../api/endpoints";
+import { refreshNotifications } from "../../notifications/notification-context";
 import type {
   CarpoolRequestsResponse,
   CreateCarpoolRidePayload,
@@ -60,6 +61,7 @@ export const createCarpoolRide = async (
     carpoolBase(outingId),
     payload,
   );
+  refreshNotifications();
   return response.data;
 };
 
@@ -112,6 +114,7 @@ export const requestCarpoolSeat = async (
     rideId: string;
     requestStatus: RideRequestStatus;
   }>(`${rideBase(outingId, rideId)}/requests`);
+  refreshNotifications();
   return response.data;
 };
 
@@ -120,6 +123,7 @@ export const cancelOwnCarpoolRequest = async (
   rideId: string,
 ): Promise<void> => {
   await api.delete(`${rideBase(outingId, rideId)}/requests/me`);
+  refreshNotifications();
 };
 
 export const getCarpoolRideRequests = async (
@@ -151,6 +155,7 @@ export const acceptCarpoolSeatRequest = async (
   }>(
     `${rideBase(outingId, rideId)}/requests/${encodeURIComponent(studentId)}/accept`,
   );
+  refreshNotifications();
   return response.data;
 };
 
@@ -170,6 +175,7 @@ export const rejectCarpoolSeatRequest = async (
   }>(
     `${rideBase(outingId, rideId)}/requests/${encodeURIComponent(studentId)}/reject`,
   );
+  refreshNotifications();
   return response.data;
 };
 

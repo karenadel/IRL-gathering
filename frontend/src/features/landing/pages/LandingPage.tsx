@@ -9,8 +9,6 @@ import FeatureStripSection from "../components/FeatureStripSection";
 import AboutStorySection from "../components/AboutStorySection";
 import "../styles/landing.css";
 
-const INTRO_SESSION_KEY = "irl-intro-seen";
-
 export default function LandingPage() {
   const { user } = useAuth();
   const [heroVisible, setHeroVisible] = useState(true);
@@ -59,12 +57,10 @@ export default function LandingPage() {
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    const alreadySeen = sessionStorage.getItem(INTRO_SESSION_KEY) === "true";
-    return !reducedMotion && !alreadySeen;
+    return !reducedMotion;
   });
 
   const finishIntro = useCallback(() => {
-    sessionStorage.setItem(INTRO_SESSION_KEY, "true");
     setShowIntro(false);
   }, []);
 
@@ -76,6 +72,8 @@ export default function LandingPage() {
     <main
       className={`irl-landing${heroVisible ? "" : " is-hero-hidden"}${featuresVisible && documentVisible ? " is-features-visible" : ""}${showIntro ? " is-intro-playing" : ""}${showIntro || !heroVisible || !documentVisible ? " is-hero-paused" : ""}`}
     >
+      {showIntro && <IntroOverlay onComplete={finishIntro} />}
+
       <LandingNavbar
         user={user}
         introActive={showIntro}
@@ -85,7 +83,6 @@ export default function LandingPage() {
       {/* HERO — FIRST CONTACT */}
       <section className="landing-hero landing-hero--refined" id="home">
         <div className="landing-hero-glow" aria-hidden="true" />
-        {showIntro && <IntroOverlay onComplete={finishIntro} />}
 
         {/* Human and virtual hands meet, then gently transition. */}
         <div className="landing-hands-scene" aria-hidden="true">

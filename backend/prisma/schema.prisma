@@ -420,6 +420,7 @@ model CarpoolRide {
   departureArea String   @db.VarChar(150)
   seatCapacity  Int
   rideStatus    String   @default("open") @db.VarChar(20)
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
 
   driver Student @relation(fields: [driverStudentId], references: [userId])
   outing Outing  @relation(fields: [outingId], references: [outingId])
@@ -435,10 +436,11 @@ model CarpoolRequest {
   studentId Int
   rideId    Int
 
-  requestedAt             DateTime @default(now()) @db.Timestamptz(6)
-  requestStatus           String   @default("pending") @db.VarChar(20)
-  passengerContactConsent Boolean  @default(false)
-  driverContactConsent    Boolean  @default(false)
+  requestedAt             DateTime  @default(now()) @db.Timestamptz(6)
+  requestStatus           String    @default("pending") @db.VarChar(20)
+  passengerContactConsent Boolean   @default(false)
+  driverContactConsent    Boolean   @default(false)
+  leftAt                  DateTime? @db.Timestamptz(6)
 
   student Student     @relation(fields: [studentId], references: [userId])
   ride    CarpoolRide @relation(fields: [rideId], references: [rideId])

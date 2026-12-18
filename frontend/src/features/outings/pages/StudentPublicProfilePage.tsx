@@ -107,7 +107,7 @@ function StudentPublicProfilePage() {
           </button>
 
           {isLoading ? (
-            <div className="sp-layout-grid" role="status" aria-label="Loading student profile">
+            <div className="sp-profile-card" role="status" aria-label="Loading student profile">
               <div className="sp-hero-card">
                 <div className="sp-skeleton-block sp-skeleton-banner" />
                 <div className="sp-hero-content">
@@ -151,7 +151,7 @@ function StudentPublicProfilePage() {
               )}
             </div>
           ) : profile ? (
-            <div className="sp-layout-grid">
+            <div className="sp-profile-card">
               <ProfileHero
                 fullName={profile.fullName}
                 profilePhotoUrl={profile.profilePhotoUrl}
