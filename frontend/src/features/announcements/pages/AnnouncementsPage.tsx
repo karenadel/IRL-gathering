@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   Bookmark,
   Flame,
@@ -10,6 +10,11 @@ import {
 
 import StudentPageShell from "../../student-home/components/StudentPageShell";
 import Toast from "../../../shared/components/Toast";
+import Modal from "../../admin/components/Modal";
+import {
+  submitReport,
+  type ReportSeverity,
+} from "../../reports/api/reports.api";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
@@ -47,6 +52,15 @@ function AnnouncementsPage() {
   const [toast, setToast] = useState<{ label?: string; message: string } | null>(
     null,
   );
+
+  // Report modal state
+  const [reportTarget, setReportTarget] = useState<StudentAnnouncement | null>(
+    null,
+  );
+  const [reportSeverity, setReportSeverity] = useState<ReportSeverity>("medium");
+  const [reportReason, setReportReason] = useState("");
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportError, setReportError] = useState("");
 
   const debouncedSearch = useDebouncedValue(search, 300);
   const querySearch = view === "all" ? debouncedSearch.trim() : "";
@@ -246,6 +260,51 @@ function AnnouncementsPage() {
     }
   };
 
+  const handleOpenReport = (announcement: StudentAnnouncement) => {
+    setReportSeverity("medium");
+    setReportReason("");
+    setReportError("");
+    setReportTarget(announcement);
+  };
+
+  const handleSubmitReport = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!reportTarget || reportBusy) return;
+
+    const trimmedReason = reportReason.trim();
+    if (trimmedReason.length < 10) {
+      setReportError("Please provide at least 10 characters explaining the issue.");
+      return;
+    }
+
+    const numericId = Number(reportTarget.id);
+    if (!Number.isInteger(numericId) || numericId <= 0) {
+      setReportError("Unable to identify this announcement for reporting.");
+      return;
+    }
+
+    setReportBusy(true);
+    setReportError("");
+
+    try {
+      await submitReport({
+        targetType: "announcement",
+        targetId: numericId,
+        severity: reportSeverity,
+        reason: trimmedReason,
+      });
+      setReportTarget(null);
+      setToast({
+        label: "Report submitted",
+        message: "Thank you. Moderators have received your announcement report.",
+      });
+    } catch (error) {
+      setReportError(getApiError(error).message);
+    } finally {
+      setReportBusy(false);
+    }
+  };
+
   return (
     <StudentPageShell className="ann-page">
       <section className="sp-hero ann-hero">
@@ -429,6 +488,7 @@ function AnnouncementsPage() {
               variant="card"
               busy={Boolean(busyIds[announcement.id])}
               onToggleSave={(item) => void handleToggleSave(item)}
+              onReport={handleOpenReport}
             />
           ))}
         </div>
@@ -444,6 +504,7 @@ function AnnouncementsPage() {
                 variant="post"
                 busy={Boolean(busyIds[announcement.id])}
                 onToggleSave={(item) => void handleToggleSave(item)}
+                onReport={handleOpenReport}
               />
             ))}
           </div>
@@ -526,6 +587,80 @@ function AnnouncementsPage() {
           </aside>
         </div>
       )}
+
+      {reportTarget ? (
+        <Modal
+          title="Report Announcement"
+          description={`Submit a moderation report for "${reportTarget.title}".`}
+          onClose={() => {
+            if (!reportBusy) setReportTarget(null);
+          }}
+          footer={
+            <>
+              <button
+                type="button"
+                className="ann-report-cancel"
+                onClick={() => setReportTarget(null)}
+                disabled={reportBusy}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="report-announcement-form"
+                className="ann-report-submit"
+                disabled={reportBusy}
+              >
+                {reportBusy ? "Submitting..." : "Submit Report"}
+              </button>
+            </>
+          }
+        >
+          <form
+            id="report-announcement-form"
+            className="ann-report-form"
+            onSubmit={handleSubmitReport}
+          >
+            <div className="ann-report-field">
+              <label htmlFor="announcement-report-severity">Severity</label>
+              <select
+                id="announcement-report-severity"
+                value={reportSeverity}
+                onChange={(event) =>
+                  setReportSeverity(event.target.value as ReportSeverity)
+                }
+                disabled={reportBusy}
+              >
+                <option value="low">Low — Minor policy or accuracy issue</option>
+                <option value="medium">Medium — Concerning behavior or misleading details</option>
+                <option value="high">High — Urgent safety or harassment concern</option>
+              </select>
+            </div>
+
+            <div className="ann-report-field">
+              <label htmlFor="announcement-report-reason">
+                Reason (minimum 10 characters)
+              </label>
+              <textarea
+                id="announcement-report-reason"
+                rows={4}
+                maxLength={2000}
+                value={reportReason}
+                onChange={(event) => setReportReason(event.target.value)}
+                placeholder="Describe what seems wrong or misleading about this announcement..."
+                disabled={reportBusy}
+                required
+              />
+            </div>
+
+            {reportError && (
+              <p className="ann-report-error" role="alert">
+                {reportError}
+              </p>
+            )}
+          </form>
+        </Modal>
+      ) : null}
 
       {toast ? (
         <Toast

@@ -4,9 +4,8 @@ import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
 import {
-  requireApprovedModerator,
   requireAuth,
-  requireRole,
+  requireModerationActor,
   requireVerifiedEmail,
 } from "../auth/middleware";
 import {
@@ -24,8 +23,7 @@ export const moderatorOutingsRouter = Router();
 
 moderatorOutingsRouter.use(
   requireAuth,
-  requireRole("moderator"),
-  requireApprovedModerator,
+  requireModerationActor,
   requireVerifiedEmail,
 );
 

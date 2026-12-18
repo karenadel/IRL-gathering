@@ -363,9 +363,39 @@
   padding: 14px 20px 17px;
 }
 
+.ann-card__footer-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
 .ann-card__posted {
   color: #8b7a85;
   font-size: 10.5px;
+}
+
+.ann-report-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #8b7481;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.ann-report-button:hover,
+.ann-report-button:focus-visible {
+  background: var(--color-danger-bg, #fdecea);
+  color: var(--color-danger, #b3261e);
 }
 
 .ann-card__register {

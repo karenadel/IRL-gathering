@@ -178,6 +178,8 @@ function App() {
             <Route path="accounts" element={<AccountManagementPage />} />
             <Route path="staff" element={<StaffManagementPage />} />
             <Route path="reports" element={<ReportsModerationPage />} />
+            <Route path="announcements" element={<ModeratorAnnouncementReviewPage />} />
+            <Route path="outings" element={<ModeratorOutingModerationPage />} />
             <Route path="interests" element={<InterestManagementPage />} />
             <Route path="venues" element={<VenueManagementPage />} />
             <Route path="quests" element={<QuestsBadgesPage />} />
@@ -234,6 +236,8 @@ function App() {
             <Route path="accounts" element={<AccountManagementPage />} />
             <Route path="staff" element={<StaffManagementPage />} />
             <Route path="reports" element={<ReportsModerationPage />} />
+            <Route path="announcements" element={<ModeratorAnnouncementReviewPage />} />
+            <Route path="outings" element={<ModeratorOutingModerationPage />} />
             <Route path="interests" element={<InterestManagementPage />} />
             <Route path="venues" element={<VenueManagementPage />} />
             <Route path="quests" element={<QuestsBadgesPage />} />

@@ -20,7 +20,9 @@ import type {
 } from "../types/admin.types";
 import "./admin-pages.css";
 function AccountManagementPage() {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(
+    () => new URLSearchParams(window.location.search).get("search") ?? ""
+  );
   const [role, setRole] = useState<AccountRoleFilter>("all");
   const [state, setState] = useState<AccountStateFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);

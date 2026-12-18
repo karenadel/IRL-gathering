@@ -108,12 +108,11 @@ function StaffInviteModal({ onClose, onInvited }: StaffInviteModalProps) {
 
       {error && <Notice tone="error" title="Couldn't send invitation">{error}</Notice>}
 
-      <Notice tone="info" title={newAccount ? "New person sets their own password" : "The current role stays active until acceptance"}>
-        {newAccount
-          ? "A private signup link is sent by email. The recipient sets their own password, verifies their email, then accepts the staff invitation. No staff access is granted before acceptance."
-          : <>The recipient sees the invitation on their profile or at <code>/invitations</code>.
-            Acceptance switches the active role, keeps earlier activity and requires a fresh login.</>}
-      </Notice>
+      {newAccount && (
+        <Notice tone="info" title="New person sets their own password">
+          A private signup link is sent by email. The recipient sets their own password, verifies their email, then accepts the staff invitation. No staff access is granted before acceptance.
+        </Notice>
+      )}
 
       <div className="admin-modal-card">
         <div className="admin-modal-card__head">
@@ -126,7 +125,7 @@ function StaffInviteModal({ onClose, onInvited }: StaffInviteModalProps) {
           </div>
         </div>
 
-        <div className="admin-modal-form">
+        <div className="admin-modal-form staff-invite-form">
           <label className="admin-field" htmlFor="invite-new-account">
             <span>Recipient</span>
             <select id="invite-new-account" value={newAccount ? "new" : "existing"}

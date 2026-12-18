@@ -220,7 +220,7 @@
   gap: 8px;
 }
 
-.admin-modal .admin-field > span {
+.admin-modal .admin-field > span:not(.admin-field__hint) {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -380,7 +380,7 @@
   overflow-wrap: anywhere;
 }
 
-.admin-detail-head__meta > span:not(.admin-badge) {
+.admin-detail-head__meta > span:not(.admin-badge):not(.ws-email) {
   display: block;
   margin-top: 4px;
   font-size: 13px;

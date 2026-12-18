@@ -45,7 +45,7 @@ p {
 }
 
 /* Consistent inline icon spacing inside workspaces; landing styles stay separate. */
-:is(.admin-layout, .moderator-layout, .organizer-layout, .student-home-layout, .profile-screen, .admin-modal) :is(button, a):has(> svg):not([class*="icon"]):not([class*="toggle"]):not(.auth-eye):not([class*="close"]):not([class*="cover"]) {
+:is(.admin-layout, .moderator-layout, .organizer-layout, .student-home-layout, .profile-screen, .admin-modal) :is(button, a):has(> svg):not([class*="icon"]):not([class*="toggle"]):not(.auth-eye):not([class*="close"]):not([class*="cover"]):not(.sidebar-bottom-button) {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
 }
 :is(.admin-layout, .moderator-layout, .organizer-layout, .student-home-layout, .profile-screen, .admin-modal) :is(button, a) > svg { flex-shrink: 0; vertical-align: middle; }

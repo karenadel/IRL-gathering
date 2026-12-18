@@ -21,51 +21,6 @@
   z-index: 20;
 }
 
-.admin-layout__scrim {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 315;
-  border: 0;
-  padding: 0;
-  background: rgba(37, 17, 30, 0.46);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
-  cursor: pointer;
-}
-
-.admin-layout > .workspace-mobile-menu {
-  display: none;
-  position: fixed;
-  top: 13px;
-  left: 14px;
-  z-index: 330;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 1px solid var(--blush-150, #e8d4de);
-  border-radius: 14px;
-  background: rgba(251, 247, 239, 0.94);
-  color: var(--berry-700);
-  cursor: pointer;
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 5px 18px rgba(40, 20, 33, 0.1);
-  transition: background 160ms var(--ease-out), border-color 160ms var(--ease-out);
-}
-
-.workspace-mobile-menu:hover {
-  border-color: rgba(124, 14, 68, 0.32);
-  background: #fff;
-}
-
-.workspace-mobile-menu:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(216, 101, 150, 0.42);
-}
-
 .admin-main {
   flex: 1;
   min-width: 0;
@@ -123,48 +78,6 @@
 }
 
 @media (max-width: 900px) {
-  .admin-layout > .workspace-mobile-menu {
-    display: inline-flex;
-  }
-
-  .admin-layout__sidebar {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 320;
-    width: min(280px, 82vw);
-    transform: translateX(-104%);
-    transition: transform 220ms cubic-bezier(0.22, 0.61, 0.36, 1);
-    box-shadow: 0 24px 60px rgba(20, 8, 16, 0.32);
-  }
-
-  .admin-layout__sidebar > .student-sidebar {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    height: 100%;
-    border-radius: 0;
-  }
-
-  .admin-layout__sidebar .sidebar-resize-handle,
-  .admin-layout__sidebar .sidebar-collapse-button {
-    display: none;
-  }
-
-  .admin-layout--nav-open .admin-layout__sidebar {
-    transform: translateX(0);
-  }
-
-  .admin-layout--nav-open .admin-layout__scrim {
-    display: block;
-  }
-
-  .admin-layout--nav-open .workspace-mobile-menu {
-    left: min(calc(280px + 8px), calc(82vw + 8px));
-    z-index: 325;
-  }
-
   .admin-content {
     padding: 78px 20px 52px;
   }
@@ -187,53 +100,5 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-layout * {
     transition: none !important;
-  }
-}
-
-/* Mobile drawer: show full labels and workspace branding inside the drawer.
-   The shared sidebar's compact icon rail rules are scoped to resizable
-   sidebars on small screens, so the workspace drawer opts back into its full
-   navigation layout while it is open. */
-@media (max-width: 900px) {
-  .admin-layout__sidebar .student-sidebar--resizable .sidebar-inner {
-    padding: 20px 14px;
-  }
-
-  .admin-layout__sidebar .student-sidebar--resizable .sidebar-header {
-    justify-content: flex-start;
-    padding: 0 10px;
-  }
-
-  .admin-layout__sidebar .student-sidebar--resizable .sidebar-brand {
-    align-items: flex-start;
-  }
-
-  .admin-layout__sidebar .student-sidebar--resizable .sidebar-logo {
-    max-width: 130px;
-    font-size: revert;
-  }
-
-  .admin-layout__sidebar .student-sidebar--resizable .sidebar-brand-tagline {
-    display: block;
-  }
-
-  .admin-layout__sidebar .student-sidebar--resizable .sidebar-workspace-label {
-    display: flex;
-    max-height: 20px;
-    margin: 28px 10px 14px;
-  }
-
-  .admin-layout__sidebar .student-sidebar--resizable .sidebar-nav-link,
-  .admin-layout__sidebar .student-sidebar--resizable .sidebar-bottom-button {
-    justify-content: flex-start;
-    gap: 13px;
-    padding: 0 12px;
-  }
-
-  .admin-layout__sidebar .student-sidebar--resizable .sidebar-nav-label,
-  .admin-layout__sidebar .student-sidebar--resizable .sidebar-button-label {
-    display: block;
-    max-width: 200px;
-    opacity: 1;
   }
 }
