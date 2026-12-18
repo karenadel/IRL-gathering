@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import StudentSidebar from "../components/StudentSidebar";
+import WorkspaceFooter from "../../../shared/components/WorkspaceFooter";
 import "../styles/student-home.css";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
@@ -1228,10 +1229,10 @@ function StudentHomePage() {
           </section>
 
           {/* 7. FOOTER */}
-          <footer className="sh-footer">
-            <span className="sh-footer-brand">irl.</span>
-            <p>Your real life is waiting. Go make it happen.</p>
-          </footer>
+          <WorkspaceFooter
+            className="irl-workspace-footer--student"
+            tagline="Your real life is waiting. Go make it happen."
+          />
         </div>
       </main>
     </div>

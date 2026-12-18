@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import StudentPageShell from "../../student-home/components/StudentPageShell";
+import WorkspaceFooter from "../../../shared/components/WorkspaceFooter";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getInitials } from "../../../shared/utils/initials";
@@ -302,7 +303,7 @@ function StudentQuestsPage() {
   const ringDegrees = ringPercent * 3.6;
 
   return (
-    <StudentPageShell className="quests-page">
+    <StudentPageShell className="quests-page" hideFooter>
       {confetti ? (
         <div className="quests-confetti" aria-hidden="true">
           {confetti.map((piece) => (
@@ -900,13 +901,15 @@ function StudentQuestsPage() {
           </section>
           ) : null}
 
-          <footer className="quests-footer">
-            <span className="quests-footer__mark">irl.</span>
-            <p>Points are fun. The memories are the real prize.</p>
-            <Link to="/student/discover" className="sp-button sp-button--ghost">
-              Find your next outing <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </footer>
+          <WorkspaceFooter
+            className="irl-workspace-footer--student"
+            tagline="Points are fun. The memories are the real prize."
+            action={
+              <Link to="/student/discover" className="sp-button sp-button--ghost">
+                Find your next outing <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            }
+          />
         </>
       )}
     </StudentPageShell>

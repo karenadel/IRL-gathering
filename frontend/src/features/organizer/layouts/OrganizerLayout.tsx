@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 
 import GenericSidebar from "../../../shared/components/Sidebar/GenericSidebar";
+import WorkspaceFooter from "../../../shared/components/WorkspaceFooter";
 import WorkspaceActions from "../../notifications/WorkspaceActions";
 import {
   organizerNavItems,
@@ -31,10 +32,7 @@ function OrganizerLayout() {
           <Outlet />
         </main>
 
-        <footer className="organizer-footer">
-          <p>IRL - Gathering</p>
-          <em>In real life, together.</em>
-        </footer>
+        <WorkspaceFooter className="irl-workspace-footer--organizer" />
       </div>
     </div>
   );

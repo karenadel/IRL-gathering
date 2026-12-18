@@ -1,0 +1,135 @@
+
+/* ==========================================================================
+   SHARED WORKSPACE FOOTER
+   Grounded, minimal IRL footer shared across Student, Organizer, Moderator,
+   Admin, and Profile views.
+   ========================================================================== */
+
+.irl-workspace-footer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 10px 0 0;
+  margin-bottom: 0;
+  background: transparent;
+}
+
+.irl-workspace-footer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--berry-700, #7c0e44) 0%,
+    var(--berry-500, #d86596) 50%,
+    var(--lavender-400, #c9b5e0) 100%
+  );
+  opacity: 0.72;
+}
+
+.irl-workspace-footer__brand {
+  display: inline-flex;
+  align-items: center;
+}
+
+.irl-workspace-footer__name {
+  color: var(--text-muted, #655a61);
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.irl-workspace-footer__meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.irl-workspace-footer__tagline {
+  color: var(--text-muted, #655a61);
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.irl-workspace-footer__action {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Context-specific spacing inside each workspace shell */
+
+.irl-workspace-footer--admin {
+  margin: 0 48px 8px;
+  padding: 12px 0 4px;
+}
+
+.irl-workspace-footer--organizer {
+  margin: 0 48px 8px;
+  padding: 12px 0 4px;
+}
+
+.irl-workspace-footer--profile {
+  position: relative;
+  z-index: 1;
+  width: min(
+    calc(100% - var(--profile-gutter, 32px) * 2),
+    var(--profile-width, 1120px)
+  );
+  margin: 0 auto 8px;
+  padding: 12px 0 4px;
+}
+
+.irl-workspace-footer--student {
+  margin-top: 12px;
+  margin-bottom: 0;
+  padding: 12px 0 4px;
+}
+
+/* Responsive spacing */
+
+@media (max-width: 1200px) {
+  .irl-workspace-footer--admin {
+    margin: 0 30px 8px;
+  }
+}
+
+@media (max-width: 960px) {
+  .irl-workspace-footer--organizer {
+    margin: 0 20px 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  .irl-workspace-footer--admin,
+  .irl-workspace-footer--organizer {
+    margin: 0 16px 8px;
+  }
+}
+.irl-workspace-footer {
+  padding-bottom: 4px !important;
+  margin-bottom: 0 !important;
+}
+
+/* Remove extra space below the footer in the workspace */
+.workspace-layout,
+.workspace-main,
+.workspace-content {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+
+.irl-workspace-footer--student {
+  margin-bottom: 0;
+  padding-bottom: 4px;
+}

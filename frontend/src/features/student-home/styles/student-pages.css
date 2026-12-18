@@ -24,7 +24,7 @@
 }
 
 .student-shell-main {
-  padding: 30px 32px 56px;
+  padding: 30px 32px 24px;
   background:
     radial-gradient(circle at 92% 2%, rgba(246, 207, 114, 0.18), transparent 28%),
     radial-gradient(circle at 8% 42%, rgba(255, 192, 222, 0.16), transparent 30%),
@@ -471,7 +471,7 @@
 
 @media (max-width: 760px) {
   .student-shell-main {
-    padding: 22px 18px 44px;
+    padding: 22px 18px 20px;
   }
 
   .sp-hero {

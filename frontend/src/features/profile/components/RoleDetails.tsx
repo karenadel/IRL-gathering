@@ -1,5 +1,9 @@
 import { Link } from "react-router-dom";
-import { interestEmoji } from "../../interests/utils/interestCategoryEmoji";
+import { Pencil } from "lucide-react";
+import {
+  getCustomInterestEmoji,
+  interestEmoji,
+} from "../../interests/utils/interestCategoryEmoji";
 
 import { ORGANIZATION_TYPES } from "../../onboarding/config/organizationTypes";
 import { StatusBadge } from "../../admin/components/StatusBadge";
@@ -12,7 +16,6 @@ import type {
 } from "../types/profile.types";
 import ProfileCard from "./ProfileCard";
 import ProfileIcon from "./ProfileIcon";
-import { InterestIcon } from "../../interests/utils/interestIcons.tsx";
 
 interface RoleDetailsProps {
   profile: OwnProfile;
@@ -59,16 +62,11 @@ function StudentDetails({
         {!preview && (
           <Link
             to="/student/interests"
-            style={{
-              marginLeft: "auto",
-              fontSize: 13,
-              fontWeight: 600,
-              color: "#783b59",
-              textDecoration: "underline",
-              textUnderlineOffset: "3px",
-            }}
+            className="profile-manage-interests-btn"
+            title="Add, remove, or create custom interests"
           >
-            Edit your world
+            <Pencil size={12} aria-hidden="true" />
+            <span>Manage interests</span>
           </Link>
         )}
       </div>
@@ -81,18 +79,13 @@ function StudentDetails({
         <ul className="profile-chips" aria-label="Selected interests">
           {extras.interests.map((interest) => (
             <li key={interest.id} className="profile-chip">
-              {interest.icon ? (
-                <span aria-hidden="true">
-                  {interestEmoji(interest.name, interest.category, interest.icon)}
-                </span>
-              ) : (
-                <InterestIcon
-                  id={interest.id}
-                  name={interest.name}
-                  category={interest.category}
-                  size={14}
-                />
-              )}
+              <span aria-hidden="true">
+                {interestEmoji(
+                  interest.name,
+                  interest.category,
+                  interest.icon ?? getCustomInterestEmoji(interest.id),
+                )}
+              </span>
               {interest.name}
               {interest.category && (
                 <small>{interest.category}</small>

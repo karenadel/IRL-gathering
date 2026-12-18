@@ -188,6 +188,11 @@ function MyOutingsPage() {
   }, [canLoad, tab, hostScope, participatingScope, page, fetchKey, retryCount]);
 
   const isLoading = authLoading || (canLoad && listState.key !== fetchKey);
+  const hideHeaderHostButton =
+    tab === "hosting" &&
+    !isLoading &&
+    !listState.error &&
+    listState.hosted.length === 0;
 
   const updateSaved = (id: string, isSaved: boolean, reminderEnabled: boolean) => {
     requestVersion.current++;
@@ -231,10 +236,12 @@ function MyOutingsPage() {
               </p>
             </div>
 
-            <Link to="/student/outings/create" className="discover-host-button">
-              <PlusCircle size={17} aria-hidden="true" />
-              <span>Host an Outing</span>
-            </Link>
+            {!hideHeaderHostButton && (
+              <Link to="/student/outings/create" className="discover-host-button">
+                <PlusCircle size={17} aria-hidden="true" />
+                <span>Host an Outing</span>
+              </Link>
+            )}
           </header>
 
           <div className="student-outings-tabs">
@@ -344,7 +351,7 @@ function MyOutingsPage() {
                 </span>
                 <h2>No hosted outings yet</h2>
                 <p>
-                  Start your own campus hangout — pick a spot, set the vibe, and
+                  Start your own campus hangout, pick a spot, set the vibe, and
                   invite students who share your interests.
                 </p>
                 <div className="student-outings-empty__actions">
