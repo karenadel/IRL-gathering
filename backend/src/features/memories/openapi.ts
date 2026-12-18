@@ -23,7 +23,7 @@ export const memoryOpenApiPaths = {
   "/api/outings/memories/notifications": {
     get: {
       tags: ["Memories"], summary: "Recent comments and loves on my memories",
-      description: "Up to 100 current interactions, newest first. Excludes self-interactions, deleted actors, mutual blocks and inaccessible outings. Removed comments/reactions disappear. Historical reactions with unknown creation dates are excluded. Poll with the notification bell; read timestamps and five-minute dismissal are stored per account in the browser.",
+      description: "Up to 100 current interactions, newest first. Excludes self-interactions, deleted actors, mutual blocks and inaccessible outings. Removed comments/reactions disappear. Historical reactions with unknown creation dates are excluded. Read history is synchronized per account through /api/notifications/read-state; five-minute dismissal survives refresh and changing browsers.",
       security: [{ cookieAuth: [] }],
       responses: {
         "200": { description: "Memory notifications", content: { "application/json": { schema: {

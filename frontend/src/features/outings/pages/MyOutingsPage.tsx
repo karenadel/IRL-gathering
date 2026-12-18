@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Calendar, MapPin, PlusCircle, Settings, UsersRound } from "lucide-react";
 
@@ -48,6 +48,10 @@ function MyOutingsPage() {
     !authLoading && Boolean(user && user.role === "student" && user.emailVerified);
 
   const [retryCount, setRetryCount] = useState(0);
+  const loadingRequest = useRef(false);
+  const requestVersion = useRef(0);
+  const loadedKey = useRef("");
+  const [backgroundError, setBackgroundError] = useState<ApiError | null>(null);
   const [requestsId, setRequestsId] = useState<string | null>(null);
   const [completeTarget, setCompleteTarget] = useState<HostedOutingItem | null>(null);
   const [completing, setCompleting] = useState(false);
@@ -63,13 +67,22 @@ function MyOutingsPage() {
   }
   const tab = parseTab(searchParams.get("tab"));
   const [now, setNow] = useState(Date.now);
-  useEffect(() => { const timer = window.setInterval(() => { setNow(Date.now()); setRetryCount(x => x + 1); }, 30_000); return () => clearInterval(timer); }, []);
+  // Clock changes enable time-dependent actions without refetching the list.
+  useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(timer); }, []);
+  useEffect(() => {
+    if (!canLoad) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible" && !loadingRequest.current) setRetryCount(x => x + 1);
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, [canLoad]);
   const [hostScope, setHostScope] = useState<HostScope>("all");
   const [participatingScope, setParticipatingScope] =
     useState<ParticipatingScope>("all");
   const [page, setPage] = useState(1);
 
-  const fetchKey = `${tab}|h=${hostScope}|p=${participatingScope}|page=${page}|retry=${retryCount}`;
+  // Refreshes keep the same display key so existing cards remain mounted.
+  const fetchKey = `${tab}|h=${hostScope}|p=${participatingScope}|page=${page}`;
 
   const [listState, setListState] = useState<{
     key: string;
@@ -92,11 +105,14 @@ function MyOutingsPage() {
   useEffect(() => {
     if (!canLoad) return;
     let cancelled = false;
+    const request = ++requestVersion.current;
 
     const load = async () => {
       if (tab === "hosting") {
         const res = await getHostedOutings(hostScope, page);
-        if (cancelled) return;
+        if (cancelled || request !== requestVersion.current) return;
+        loadedKey.current = fetchKey;
+        setBackgroundError(null);
         setListState({
           key: fetchKey,
           hosted: res.outings,
@@ -108,7 +124,9 @@ function MyOutingsPage() {
         });
       } else if (tab === "participating") {
         const res = await getParticipatingOutings(participatingScope, page);
-        if (cancelled) return;
+        if (cancelled || request !== requestVersion.current) return;
+        loadedKey.current = fetchKey;
+        setBackgroundError(null);
         setListState({
           key: fetchKey,
           hosted: [],
@@ -120,7 +138,9 @@ function MyOutingsPage() {
         });
       } else {
         const res = await getOutingHistory(page);
-        if (cancelled) return;
+        if (cancelled || request !== requestVersion.current) return;
+        loadedKey.current = fetchKey;
+        setBackgroundError(null);
         setListState({
           key: fetchKey,
           hosted: [],
@@ -133,32 +153,46 @@ function MyOutingsPage() {
       }
     };
 
-    load().catch((error) => {
+    const run = async () => {
+      // StrictMode's discarded first effect must not issue a duplicate request.
       if (cancelled) return;
-      setListState({
-        key: fetchKey,
-        hosted: [],
-        participating: [],
-        history: [],
-        totalPages: 1,
-        currentPage: 1,
-        error: getApiError(error),
-      });
-    });
+      loadingRequest.current = true;
+      try { await load(); } catch (error) {
+        if (cancelled || request !== requestVersion.current) return;
+        if (loadedKey.current === fetchKey) {
+          setBackgroundError(getApiError(error));
+          return;
+        }
+        loadedKey.current = "";
+        setListState({
+          key: fetchKey,
+          hosted: [],
+          participating: [],
+          history: [],
+          totalPages: 1,
+          currentPage: 1,
+          error: getApiError(error),
+        });
+      } finally { if (!cancelled) loadingRequest.current = false; }
+    };
+    queueMicrotask(() => { void run(); });
 
     return () => {
       cancelled = true;
     };
-  }, [canLoad, tab, hostScope, participatingScope, page, fetchKey]);
+  }, [canLoad, tab, hostScope, participatingScope, page, fetchKey, retryCount]);
 
   const isLoading = authLoading || (canLoad && listState.key !== fetchKey);
 
-  const updateSaved = (id: string, isSaved: boolean, reminderEnabled: boolean) => setListState(old => ({
-    ...old,
-    hosted: old.hosted.map(item => item.id === id ? { ...item, isSaved, reminderEnabled } : item),
-    participating: old.participating.map(item => item.id === id ? { ...item, isSaved, reminderEnabled } : item),
-    history: old.history.map(item => item.id === id ? { ...item, isSaved, reminderEnabled } : item),
-  }));
+  const updateSaved = (id: string, isSaved: boolean, reminderEnabled: boolean) => {
+    requestVersion.current++;
+    setListState(old => ({
+      ...old,
+      hosted: old.hosted.map(item => item.id === id ? { ...item, isSaved, reminderEnabled } : item),
+      participating: old.participating.map(item => item.id === id ? { ...item, isSaved, reminderEnabled } : item),
+      history: old.history.map(item => item.id === id ? { ...item, isSaved, reminderEnabled } : item),
+    }));
+  };
   const handleSelectTab = (nextTab: OutingsTab) => {
     setPage(1);
     setSearchParams(nextTab === "hosting" ? {} : { tab: nextTab });
@@ -271,6 +305,12 @@ function MyOutingsPage() {
             )}
           </div>
 
+          {!isLoading && !listState.error && backgroundError && (
+            <div className="dashboard-state-box dashboard-state-box--error" role="status">
+              <span>{backgroundError.message}</span>
+              <button type="button" className="dashboard-retry-button" onClick={() => setRetryCount(count => count + 1)}>Retry</button>
+            </div>
+          )}
           {isLoading ? (
             <div className="dashboard-state-box" role="status">
               <span>Loading your outings...</span>
