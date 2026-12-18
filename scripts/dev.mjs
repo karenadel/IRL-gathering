@@ -6,6 +6,7 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 const isWindows = process.platform === "win32";
 const launcherEnv = { ...process.env };
 const backendDirectory = path.join(projectRoot, "backend");
+const frontendDirectory = path.join(projectRoot, "frontend");
 
 process.loadEnvFile(path.join(backendDirectory, ".env"));
 
@@ -35,6 +36,7 @@ if (
 
 if (process.argv.includes("--check")) {
   console.log("Isolated test database configuration verified. No services started.");
+  console.log("Frontend mode: development; port: 5173");
   process.exit(0);
 }
 
@@ -57,8 +59,8 @@ const services = [
   {
     name: "frontend",
     command: "npm",
-    args: ["run", "dev"],
-    cwd: path.join(projectRoot, "frontend"),
+    args: ["run", "dev", "--", "--port", "5173", "--strictPort"],
+    cwd: frontendDirectory,
     env: launcherEnv,
   },
   {

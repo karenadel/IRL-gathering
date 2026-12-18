@@ -66,7 +66,10 @@ export const getSavedAnnouncements = async (signal?: AbortSignal): Promise<
     "/announcements/saved",
     { signal },
   );
-  return response.data.announcements;
+  return response.data.announcements.map((item) => ({
+    ...item,
+    isSaved: true,
+  }));
 };
 
 export const getAnnouncement = async (

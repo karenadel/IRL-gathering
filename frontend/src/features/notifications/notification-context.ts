@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 
 export interface WorkspaceNotification {
   id: string;
-  kind: "invitation" | "quest" | "badge" | "memory_love" | "memory_comment" | "join_request" | "join_accepted" | "join_rejected";
+  kind: "invitation" | "quest" | "badge" | "memory_love" | "memory_comment" | "join_request" | "join_accepted" | "join_rejected" | "moderator_request" | "moderation_report";
   title: string;
   detail: string;
   href: string;
@@ -13,7 +13,7 @@ export interface NotificationState {
   unread: Set<string>;
   loading: boolean;
   error: string | null;
-  refresh: () => void;
+  refresh: (force?: boolean) => void;
   markRead: (ids: string[]) => void;
 }
 export const NotificationContext = createContext<NotificationState | null>(null);

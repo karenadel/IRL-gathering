@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Check, CheckCircle2, Mail, ShieldCheck, X } from "lucide-react";
+import { Check, CheckCircle2, Mail, ShieldCheck, X } from "lucide-react";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { refreshNotifications } from "../../notifications/notification-context";
@@ -77,7 +77,6 @@ export default function InvitationsDialog({ onClose }: { onClose: () => void }) 
         {invitations.map(invitation => <li className="invitation-card" key={invitation.id}>
           <div className="invitation-card-top"><span className="invitation-role-icon"><ShieldCheck size={21}/></span><div><span>You're invited to join as</span><h2>{roleName(invitation.proposedRole)}</h2></div></div>
           <div className="invitation-sender"><span>Invited by</span><strong>{invitation.invitedBy.fullName}</strong><time dateTime={invitation.createdAt}>{new Date(invitation.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</time></div>
-          <div className="invitation-role-change" aria-label="Role change"><span>{roleName(invitation.previousRole)}</span><ArrowRight size={15}/><strong>{roleName(invitation.proposedRole)}</strong></div>
           <p className="invitation-security-note">You'll sign in again after accepting.</p>
           <div className="invitation-actions"><button type="button" className="invitation-decline" disabled={Boolean(busyId)} onClick={() => void decline(invitation)}><X size={16}/>Decline</button><button type="button" className="invitation-accept" disabled={Boolean(busyId)} onClick={() => void accept(invitation)}><Check size={16}/>{busyId === invitation.id ? "Working…" : "Accept invitation"}</button></div>
         </li>)}

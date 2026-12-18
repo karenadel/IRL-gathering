@@ -38,6 +38,8 @@ import {
   reportingOpenApiSchemas,
 } from "./features/reporting/openapi";
 
+import { notificationReadOpenApiPaths } from "./features/notifications/openapi";
+
 export const openApiDocument = {
   openapi: "3.0.3",
   info: {
@@ -71,6 +73,7 @@ export const openApiDocument = {
     ...outingOpenApiPaths,
     ...reviewOpenApiPaths,
     ...memoryOpenApiPaths,
+    ...notificationReadOpenApiPaths,
     ...questOpenApiPaths,
     ...administrationOpenApiPaths,
     ...administrationReportingOpenApiPaths,

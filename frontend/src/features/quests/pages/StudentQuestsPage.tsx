@@ -328,11 +328,7 @@ function StudentQuestsPage() {
             <br />
             <em>on a roll.</em>
           </h1>
-          <p className="sp-subtitle">
-            Go to outings, host your own, write reviews, share memories and
-            spread kindness. Every real-life moment moves your level, badge
-            shelf and leaderboard spot forward.
-          </p>
+
 
           {summary ? (
             <div className="quests-hero__pills">
