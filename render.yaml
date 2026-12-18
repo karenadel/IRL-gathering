@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: irlg-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.23.5
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTH_ALLOWED_ORIGINS
+        sync: false
+      - key: AUTH_OTP_SECRET
+        sync: false
+      - key: STAFF_SIGNUP_ORIGIN
+        sync: false
+      - key: AUTH_MAIL_TRANSPORT
+        value: mailjet
+      - key: AUTH_MAIL_FROM
+        sync: false
+      - key: AUTH_MAILJET_API_KEY
+        sync: false
+      - key: AUTH_MAILJET_SECRET_KEY
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
