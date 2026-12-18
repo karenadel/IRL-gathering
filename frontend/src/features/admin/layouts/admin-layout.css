@@ -34,7 +34,7 @@
   cursor: pointer;
 }
 
-.workspace-mobile-menu {
+.admin-layout > .workspace-mobile-menu {
   display: none;
   position: fixed;
   top: 13px;
@@ -123,7 +123,7 @@
 }
 
 @media (max-width: 900px) {
-  .workspace-mobile-menu {
+  .admin-layout > .workspace-mobile-menu {
     display: inline-flex;
   }
 
@@ -161,7 +161,7 @@
   }
 
   .admin-layout--nav-open .workspace-mobile-menu {
-    left: min(214px, calc(82vw - 50px));
+    left: min(calc(280px + 8px), calc(82vw + 8px));
     z-index: 325;
   }
 

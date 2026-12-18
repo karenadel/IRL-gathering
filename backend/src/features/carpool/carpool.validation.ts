@@ -105,18 +105,6 @@ function pageFrom(value: unknown): number {
   return value === undefined ? 1 : positiveIntegerFrom(value, "page");
 }
 
-export function myCarpoolsQueryFrom(query: Record<string, unknown>) {
-  const tab = query.tab ?? "all";
-  if (tab !== "all" && tab !== "offered" && tab !== "joined") {
-    throw new AppError(400, "VALIDATION_ERROR", "tab must be all, offered or joined");
-  }
-  return {
-    tab: tab as "all" | "offered" | "joined",
-    outingId: query.outingId === undefined ? undefined : outingIdFrom(query.outingId),
-    page: pageFrom(query.page),
-  };
-}
-
 export function rideListQueryFrom(query: Record<string, unknown>) {
   const status = query.status ?? "all";
   if (

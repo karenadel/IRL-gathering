@@ -242,6 +242,7 @@ model Interest {
   interestId       Int     @id @default(autoincrement())
   interestName     String  @db.VarChar(100)
   interestCategory String? @db.VarChar(100)
+  icon             String? @db.VarChar(16)
   isCustom         Boolean @default(false)
   isActive         Boolean @default(true)
 

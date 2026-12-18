@@ -1,6 +1,7 @@
 export interface Interest {
   id: number;
   name: string;
+  icon?: string | null;
   category: string | null;
   isCustom: boolean;
   isActive: boolean;

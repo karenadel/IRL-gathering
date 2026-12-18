@@ -1528,3 +1528,10 @@
   .ws-copy-button,
   .admin-table-wrap.ws-table-card .admin-table tbody tr { transition: none; }
 }
+
+/* Keep email icons and text on the same baseline across workspace cards. */
+.ws-email { display: inline-flex; align-items: center; gap: 7px; line-height: 1.4; }
+.ws-email__icon, .ws-email .ws-copy-button { flex: 0 0 auto; }
+.ws-email__icon { display: block; }
+.ws-identity__icon { border: 0; box-shadow: none; background: transparent; font-size: 23px; }
+.ws-identity .ws-avatar:has(+ .ws-identity__copy) { flex-shrink: 0; }

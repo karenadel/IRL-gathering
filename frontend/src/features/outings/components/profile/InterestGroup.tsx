@@ -5,6 +5,7 @@ interface InterestItem {
   id: string;
   name: string;
   category: string | null;
+  icon?: string | null;
 }
 
 interface InterestGroupProps {
@@ -31,6 +32,7 @@ function InterestGroup({ category, interests }: InterestGroupProps) {
             key={interest.id}
             name={interest.name}
             category={interest.category}
+            icon={interest.icon}
           />
         ))}
       </div>

@@ -1,3 +1,4 @@
+import { interestEmoji } from "../utils/interestCategoryEmoji";
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Plus, Search, Sparkles, Trash2, X } from "lucide-react";
 
@@ -321,7 +322,8 @@ function InterestsShelfExperience({
                 disabled={busy}
                 aria-label={`Remove ${interest.name} from your shelf`}
               >
-                <span>{interest.name}</span>
+                <span aria-hidden="true">{interestEmoji(interest.name, interest.category, interest.icon)}</span>
+                            <span>{interest.name}</span>
                 <span className="ks-shelf-token__x" aria-hidden="true">
                   ×
                 </span>
@@ -634,6 +636,7 @@ function InterestsShelfExperience({
                             }
                             disabled={busy || isDeleting || (!interest.isActive && !on)}
                           >
+                            <span aria-hidden="true">{interestEmoji(interest.name, interest.category, interest.icon)}</span>
                             <span>{interest.name}</span>
                             {interest.isCustom && (
                               <span className="ks-token-tile__badge">Custom</span>

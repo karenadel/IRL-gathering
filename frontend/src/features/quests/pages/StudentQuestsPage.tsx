@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   CalendarCheck,
@@ -163,7 +163,14 @@ function StudentQuestsPage() {
   const { user } = useAuth();
   const firstName = user?.fullName?.trim().split(/\s+/)[0] ?? "friend";
 
-  const [activeTab, setActiveTab] = useState<QuestsTab>("quests");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const activeTab: QuestsTab = requestedTab === "quests" || requestedTab === "badges" ? requestedTab : "leaderboard";
+  const setActiveTab = (tab: QuestsTab) => setSearchParams(previous => {
+    const next = new URLSearchParams(previous);
+    next.set("tab", tab);
+    return next;
+  }, { replace: true });
   const [quests, setQuests] = useState<StudentQuest[]>([]);
   const [badges, setBadges] = useState<EarnedBadge[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardRow[]>([]);
@@ -431,6 +438,16 @@ function StudentQuestsPage() {
               <button
                 type="button"
                 role="tab"
+                aria-selected={activeTab === "leaderboard"}
+                className={`sp-tab ${activeTab === "leaderboard" ? "is-active" : ""}`}
+                onClick={() => setActiveTab("leaderboard")}
+              >
+                <Trophy size={14} aria-hidden="true" />
+                Leaderboard
+              </button>
+              <button
+                type="button"
+                role="tab"
                 aria-selected={activeTab === "quests"}
                 className={`sp-tab ${activeTab === "quests" ? "is-active" : ""}`}
                 onClick={() => setActiveTab("quests")}
@@ -449,16 +466,6 @@ function StudentQuestsPage() {
                 <Medal size={14} aria-hidden="true" />
                 Badges
                 <span className="sp-tab__count">{badges.length}</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "leaderboard"}
-                className={`sp-tab ${activeTab === "leaderboard" ? "is-active" : ""}`}
-                onClick={() => setActiveTab("leaderboard")}
-              >
-                <Trophy size={14} aria-hidden="true" />
-                Leaderboard
               </button>
             </div>
           </div>

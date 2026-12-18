@@ -29,6 +29,7 @@ interestsRouter.get(
         interestId: true,
         interestName: true,
         interestCategory: true,
+        icon: true,
         isCustom: true,
         isActive: true,
         createdByStudentId: true,
@@ -40,6 +41,7 @@ interestsRouter.get(
         id: String(interest.interestId),
         name: interest.interestName,
         category: interest.interestCategory,
+        icon: interest.icon,
         isCustom: interest.isCustom,
         isActive: interest.isActive,
         canDelete:
@@ -101,6 +103,7 @@ interestsRouter.post(
         interestId: true,
         interestName: true,
         interestCategory: true,
+        icon: true,
         isCustom: true,
       },
     }).catch(rethrowInterestCreateError);
