@@ -35,11 +35,16 @@ const ENDPOINTS = {
 
   INTERESTS: {
     LIST: "/interests",
+    CUSTOM: "/interests/custom",
   },
 
   VENUES: {
     LIST: "/venues",
     CREATE: "/venues",
+  },
+
+  CARPOOLS: {
+    MINE: "/carpools/mine",
   },
 
   OUTINGS: {

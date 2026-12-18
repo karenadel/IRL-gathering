@@ -300,6 +300,12 @@
   flex-wrap: wrap;
 }
 
+.manage-person-consent {
+  flex: 1 0 100%;
+  width: 100%;
+  padding-top: 8px;
+}
+
 .manage-btn-compact {
   min-height: 36px;
   padding: 0 14px;

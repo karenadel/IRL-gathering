@@ -13,7 +13,7 @@ export interface NotificationState {
   unread: Set<string>;
   loading: boolean;
   error: string | null;
-  refresh: () => void;
+  refresh: (force?: boolean) => void;
   markRead: (ids: string[]) => void;
 }
 export const NotificationContext = createContext<NotificationState | null>(null);

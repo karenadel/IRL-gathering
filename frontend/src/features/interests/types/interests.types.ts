@@ -6,3 +6,8 @@ export interface Interest {
   isActive: boolean;
   canDelete: boolean;
 }
+
+export interface CreateCustomInterestPayload {
+  name: string;
+  category?: string;
+}

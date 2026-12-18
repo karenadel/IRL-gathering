@@ -24,8 +24,9 @@ function StudentDetails({
   profile,
   account,
   extras,
+  preview,
   extrasError,
-}: Omit<RoleDetailsProps, "preview">) {
+}: Pick<RoleDetailsProps, "profile" | "account" | "extras" | "preview" | "extrasError">) {
   return (
     <ProfileCard
       icon="compass"
@@ -53,6 +54,21 @@ function StudentDetails({
       <div className="profile-subhead">
         <h3>Interests</h3>
         <span>{extras.interests.length} selected</span>
+        {!preview && (
+          <Link
+            to="/student/interests"
+            style={{
+              marginLeft: "auto",
+              fontSize: 13,
+              fontWeight: 600,
+              color: "#783b59",
+              textDecoration: "underline",
+              textUnderlineOffset: "3px",
+            }}
+          >
+            Edit your world
+          </Link>
+        )}
       </div>
 
       {extrasError ? (
@@ -213,6 +229,7 @@ function RoleDetails({
           profile={profile}
           account={account}
           extras={extras}
+          preview={preview}
           extrasError={extrasError}
         />
       );
