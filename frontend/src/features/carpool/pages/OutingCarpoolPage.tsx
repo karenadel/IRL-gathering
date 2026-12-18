@@ -13,12 +13,18 @@ import type { OutingDetailResponse } from "../../outings/types/outing.types";
 import { formatOutingDateRange } from "../../outings/utils/outingFormatters";
 import CarpoolRideCard from "../components/CarpoolRideCard";
 import RideEditorSheet from "../components/RideEditorSheet";
-import { getOutingCarpoolRides } from "../services/carpoolService";
+import { getMyCarpools, getOutingCarpoolRides } from "../services/carpoolService";
 import type {
   CarpoolPagination,
   CarpoolRide,
   RideStatus,
 } from "../types/carpool.types";
+import {
+  getEmptyFilterHeading,
+  getOfferButtonPlacement,
+  hasAcceptedPassengerRide,
+  hasActiveOfferedRide,
+} from "../utils/carpoolStatus";
 
 const STATUS_TABS: Array<{ value: RideStatus | "all"; label: string }> = [
   { value: "all", label: "All rides" },
@@ -46,6 +52,8 @@ function OutingCarpoolPage() {
   const [outing, setOuting] = useState<OutingDetailResponse | null>(null);
   const [rides, setRides] = useState<CarpoolRide[]>([]);
   const [pagination, setPagination] = useState<CarpoolPagination | null>(null);
+  const [alreadyHasOfferedRide, setAlreadyHasOfferedRide] = useState(false);
+  const [alreadyAcceptedPassenger, setAlreadyAcceptedPassenger] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -54,13 +62,36 @@ function OutingCarpoolPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const [outingData, ridesData] = await Promise.all([
+      const [outingData, ridesData, myOutingCarpools] = await Promise.all([
         getOutingDetails(outingId),
         getOutingCarpoolRides(outingId, statusFilter, page),
+        getMyCarpools({ tab: "all", outingId, page: 1 }),
       ]);
+      let allMyOutingRides = myOutingCarpools.rides;
+      if (myOutingCarpools.pagination.totalPages > 1) {
+        const extraPages = await Promise.all(
+          Array.from(
+            { length: myOutingCarpools.pagination.totalPages - 1 },
+            (_, idx) => getMyCarpools({ tab: "all", outingId, page: idx + 2 }),
+          ),
+        );
+        allMyOutingRides = [
+          ...allMyOutingRides,
+          ...extraPages.flatMap((pageData) => pageData.rides),
+        ];
+      }
+
       setOuting(outingData);
       setRides(ridesData.rides);
       setPagination(ridesData.pagination);
+      setAlreadyHasOfferedRide(
+        hasActiveOfferedRide(allMyOutingRides) ||
+          hasActiveOfferedRide(ridesData.rides),
+      );
+      setAlreadyAcceptedPassenger(
+        hasAcceptedPassengerRide(allMyOutingRides) ||
+          hasAcceptedPassengerRide(ridesData.rides),
+      );
     } catch (err) {
       setError(getApiError(err));
     } finally {
@@ -87,19 +118,13 @@ function OutingCarpoolPage() {
       outing.status === "open" &&
       new Date(outing.endAt).getTime() > Date.now(),
   );
-  // Backend rule: one ride per driver per outing (including cancelled rides),
-  // and accepted passengers cannot also offer a ride for the same outing.
-  const alreadyHasOfferedRide =
-    statusFilter === "all" && rides.some((ride) => ride.isDriver);
-  const alreadyAcceptedPassenger =
-    statusFilter === "all" &&
-    rides.some((ride) => !ride.isDriver && ride.myRequestStatus === "accepted");
-  const canOfferRide = Boolean(
-    outing &&
-      outingOpenNotEnded &&
-      !alreadyHasOfferedRide &&
-      !alreadyAcceptedPassenger,
-  );
+  const { showHeroOfferButton, showEmptyOfferButton } = getOfferButtonPlacement({
+    outingOpenNotEnded,
+    alreadyHasOfferedRide,
+    alreadyAcceptedPassenger,
+    isLoading,
+    filteredRidesCount: rides.length,
+  });
 
   return (
     <div className="student-home-layout">
@@ -254,7 +279,7 @@ function OutingCarpoolPage() {
                     </div>
                   </div>
 
-                  {canOfferRide && (
+                  {showHeroOfferButton && (
                     <button
                       type="button"
                       className="ks-btn ks-btn--rose"
@@ -319,17 +344,15 @@ function OutingCarpoolPage() {
                 </div>
               ) : rides.length === 0 ? (
                 <div className="ks-empty-card">
-                  <h3>
-                    {statusFilter === "all"
-                      ? "No rides offered yet"
-                      : `No ${statusFilter} rides for this outing`}
-                  </h3>
+                  <h3>{getEmptyFilterHeading(statusFilter)}</h3>
                   <p>
-                    {canOfferRide
+                    {showEmptyOfferButton
                       ? "Going by car? Offer spare seats and travel together with fellow attendees."
-                      : "Check back later as attendees coordinate shared rides."}
+                      : alreadyHasOfferedRide && statusFilter !== "all"
+                        ? "You already have an active ride in this outing. Switch to All rides to view it."
+                        : "Check back later as attendees coordinate shared rides."}
                   </p>
-                  {canOfferRide && (
+                  {showEmptyOfferButton && (
                     <button
                       type="button"
                       className="ks-btn ks-btn--primary"

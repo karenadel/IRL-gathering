@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Armchair,
@@ -8,6 +8,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  History,
   Lock,
   MapPin,
   MoreVertical,
@@ -38,6 +39,11 @@ import type {
   CarpoolRide,
   RideRequestStatus,
 } from "../types/carpool.types";
+import {
+  getConfirmDismissLabel,
+  getRideActionPermissions,
+  getSeatsSummaryText,
+} from "../utils/carpoolStatus";
 import RideEditorSheet from "./RideEditorSheet";
 import "../../keepsakes/styles/keepsakes.css";
 
@@ -81,6 +87,7 @@ function CarpoolRideCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [confirmMode, setConfirmMode] = useState<"close" | "cancel" | null>(null);
+  const menuWrapRef = useRef<HTMLDivElement | null>(null);
 
   // Driver request drawer state
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -104,9 +111,33 @@ function CarpoolRideCard({
   const outingOpenFuture =
     outingStatus === "open" && new Date(outingEndAt).getTime() > Date.now();
 
-  const isFullCondition = ride.availableSeats === 0;
+  const isFullCondition =
+    ride.rideStatus !== "cancelled" && ride.availableSeats === 0;
   const isMutedTicket =
     ride.rideStatus === "closed" || ride.rideStatus === "cancelled";
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (
+        menuWrapRef.current &&
+        !menuWrapRef.current.contains(event.target as Node)
+      ) {
+        setMenuOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [menuOpen]);
 
   const departureTimeLabel = Number.isNaN(departureDateObj.getTime())
     ? "—"
@@ -126,12 +157,15 @@ function CarpoolRideCard({
     if (!ride.isDriver) return;
     setRequestsLoading(true);
     setRequestsError("");
+    const effectiveFilter =
+      ride.rideStatus === "cancelled" ? "all" : requestStatusFilter;
+    const effectivePage = ride.rideStatus === "cancelled" ? 1 : requestPage;
     try {
       const data = await getCarpoolRideRequests(
         outingId,
         ride.id,
-        requestStatusFilter,
-        requestPage,
+        effectiveFilter,
+        effectivePage,
       );
       setRequests(data.requests);
       setRequestsPagination(data.pagination);
@@ -140,7 +174,14 @@ function CarpoolRideCard({
     } finally {
       setRequestsLoading(false);
     }
-  }, [outingId, ride.id, ride.isDriver, requestStatusFilter, requestPage]);
+  }, [
+    outingId,
+    ride.id,
+    ride.isDriver,
+    ride.rideStatus,
+    requestStatusFilter,
+    requestPage,
+  ]);
 
   useEffect(() => {
     if (drawerOpen && ride.isDriver) {
@@ -296,26 +337,30 @@ function CarpoolRideCard({
   };
 
   const visualTokensCount = Math.min(ride.seatCapacity, 8);
-  const canEditRide = ride.isDriver && ride.rideStatus === "open" && isFutureDeparture && outingOpenFuture;
-  const canCloseRide = ride.isDriver && ride.rideStatus === "open" && isFutureDeparture;
-  const canCancelRide = ride.isDriver && ride.rideStatus !== "cancelled" && isFutureDeparture;
-
-  const canRequestSeat =
-    !ride.isDriver &&
-    ride.rideStatus === "open" &&
-    isFutureDeparture &&
-    outingOpenFuture &&
-    (ride.myRequestStatus === null ||
-      ride.myRequestStatus === "rejected" ||
-      ride.myRequestStatus === "cancelled");
-
-  const canCancelOwnRequest =
-    !ride.isDriver &&
-    isFutureDeparture &&
-    (ride.myRequestStatus === "pending" || ride.myRequestStatus === "accepted");
+  const {
+    canEditRide,
+    canCloseRide,
+    canCancelRide,
+    canRequestSeat,
+    canCancelOwnRequest,
+    canShareContact,
+  } = getRideActionPermissions({
+    rideStatus: ride.rideStatus,
+    isDriver: ride.isDriver,
+    isFutureDeparture,
+    outingOpenFuture,
+    myRequestStatus: ride.myRequestStatus,
+  });
 
   const showPassengerConsentSection =
     !ride.isDriver && ride.myRequestStatus === "accepted";
+
+  const activeConfirmMode =
+    confirmMode === "close" && canCloseRide
+      ? "close"
+      : confirmMode === "cancel" && canCancelRide
+        ? "cancel"
+        : null;
 
   return (
     <article
@@ -388,14 +433,39 @@ function CarpoolRideCard({
           </div>
 
           <div
-            className={`ks-route ${ride.rideStatus === "cancelled" ? "ks-route--cancelled" : ""}`}
-            aria-label={`Route from ${ride.departureArea} to ${outingTitle}`}
+            className={`ks-route ks-route--${ride.rideStatus}`}
+            aria-label={
+              ride.rideStatus === "cancelled"
+                ? `Route cancelled from ${ride.departureArea} to ${outingTitle}`
+                : ride.rideStatus === "closed"
+                  ? `Route closed to new requests from ${ride.departureArea} to ${outingTitle}`
+                  : `Route from ${ride.departureArea} to ${outingTitle}`
+            }
           >
             <span className="ks-route__node" />
             <div className="ks-route__track">
-              <span className="ks-route__car" aria-hidden="true">
-                <Car size={12} />
-              </span>
+              {ride.rideStatus === "cancelled" ? (
+                <span
+                  className="ks-route__barrier"
+                  aria-hidden="true"
+                  title="Ride cancelled"
+                >
+                  <Ban size={12} strokeWidth={2.3} />
+                  <span>Blocked</span>
+                </span>
+              ) : ride.rideStatus === "closed" ? (
+                <span
+                  className="ks-route__car ks-route__car--closed"
+                  aria-hidden="true"
+                  title="Ride closed to new requests"
+                >
+                  <Lock size={11} strokeWidth={2.2} />
+                </span>
+              ) : (
+                <span className="ks-route__car" aria-hidden="true">
+                  <Car size={12} />
+                </span>
+              )}
             </div>
             <span className="ks-route__node ks-route__node--end" />
           </div>
@@ -414,15 +484,27 @@ function CarpoolRideCard({
         {/* Right Seats & Actions */}
         <div className="ks-stub__right">
           <div>
-            <div className="ks-seats-row" aria-label={`${ride.acceptedPassengers} of ${ride.seatCapacity} seats filled`}>
+            <div
+              className={`ks-seats-row ${
+                ride.rideStatus === "cancelled" ? "ks-seats-row--cancelled" : ""
+              }`}
+              aria-label={`${ride.acceptedPassengers} of ${ride.seatCapacity} seats filled`}
+            >
               {Array.from({ length: visualTokensCount }).map((_, idx) => {
-                const filled = idx < ride.acceptedPassengers;
+                const filled =
+                  ride.rideStatus !== "cancelled" && idx < ride.acceptedPassengers;
                 return (
                   <span
                     key={idx}
                     className={`ks-seat-token ${filled ? "is-filled" : ""}`}
                     aria-hidden="true"
-                    title={filled ? "Accepted seat" : "Available seat"}
+                    title={
+                      ride.rideStatus === "cancelled"
+                        ? "Ride cancelled"
+                        : filled
+                          ? "Accepted seat"
+                          : "Available seat"
+                    }
                   >
                     <Armchair size={12} />
                   </span>
@@ -434,8 +516,12 @@ function CarpoolRideCard({
             </div>
 
             <div className="ks-seats-meta" style={{ marginTop: 6 }}>
-              {ride.acceptedPassengers} / {ride.seatCapacity} filled ·{" "}
-              {ride.availableSeats} {ride.availableSeats === 1 ? "seat" : "seats"} left
+              {getSeatsSummaryText({
+                rideStatus: ride.rideStatus,
+                acceptedPassengers: ride.acceptedPassengers,
+                seatCapacity: ride.seatCapacity,
+                availableSeats: ride.availableSeats,
+              })}
             </div>
           </div>
 
@@ -444,16 +530,22 @@ function CarpoolRideCard({
               <>
                 <button
                   type="button"
-                  className="ks-btn ks-btn--primary ks-btn--compact"
+                  className={`ks-btn ks-btn--compact ${
+                    ride.rideStatus === "cancelled"
+                      ? "ks-btn--secondary"
+                      : "ks-btn--primary"
+                  }`}
                   onClick={() => setDrawerOpen((prev) => !prev)}
                   aria-expanded={drawerOpen}
                 >
-                  <span>Requests</span>
+                  <span>
+                    {ride.rideStatus === "cancelled" ? "Requests" : "Requests"}
+                  </span>
                   {drawerOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                 </button>
 
                 {(canEditRide || canCloseRide || canCancelRide) && (
-                  <div style={{ position: "relative" }}>
+                  <div ref={menuWrapRef} style={{ position: "relative" }}>
                     <button
                       type="button"
                       className="ks-btn ks-btn--secondary ks-btn--compact"
@@ -516,17 +608,41 @@ function CarpoolRideCard({
               </>
             ) : (
               <>
-                {ride.myRequestStatus && (
-                  <span
-                    className={`ks-role-pill ${
-                      ride.myRequestStatus === "accepted"
-                        ? "ks-role-pill--passenger"
-                        : "ks-role-pill--driver"
-                    }`}
-                  >
-                    <UserCheck size={13} aria-hidden="true" />
-                    Status: {ride.myRequestStatus}
-                  </span>
+                {ride.rideStatus === "cancelled" ? (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                    <span className="ks-role-pill ks-role-pill--cancelled">
+                      <Ban size={13} aria-hidden="true" />
+                      Ride cancelled · requests closed
+                    </span>
+                    {ride.myRequestStatus && (
+                      <span className="ks-role-pill ks-role-pill--muted">
+                        Previous request: {ride.myRequestStatus}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    {ride.myRequestStatus && (
+                      <span
+                        className={`ks-role-pill ${
+                          ride.myRequestStatus === "accepted"
+                            ? "ks-role-pill--passenger"
+                            : "ks-role-pill--driver"
+                        }`}
+                      >
+                        <UserCheck size={13} aria-hidden="true" />
+                        Status: {ride.myRequestStatus}
+                      </span>
+                    )}
+
+                    {ride.rideStatus === "closed" &&
+                      ride.myRequestStatus !== "accepted" && (
+                        <span className="ks-role-pill ks-role-pill--muted">
+                          <Lock size={12} aria-hidden="true" />
+                          Closed to new requests
+                        </span>
+                      )}
+                  </>
                 )}
 
                 {canRequestSeat && (
@@ -568,17 +684,17 @@ function CarpoolRideCard({
       </div>
 
       {/* Inline Separate Close vs Cancel Confirmations */}
-      {confirmMode && (
+      {activeConfirmMode && (
         <div className="ks-stub__drawer">
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
             <div style={{ maxWidth: 560 }}>
               <strong style={{ display: "block", fontSize: 14, color: "var(--ks-deep-plum)" }}>
-                {confirmMode === "close"
+                {activeConfirmMode === "close"
                   ? "Close this ride to new requests?"
                   : "Cancel this ride permanently?"}
               </strong>
               <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--ks-muted)" }}>
-                {confirmMode === "close"
+                {activeConfirmMode === "close"
                   ? "Closing marks the ride closed, rejects all pending seat requests, and keeps accepted passengers. Closed rides cannot be reopened."
                   : "Cancelling permanently cancels the ride, cancels both pending and accepted seat requests, and clears contact sharing consent."}
               </p>
@@ -591,22 +707,22 @@ function CarpoolRideCard({
                 onClick={() => setConfirmMode(null)}
                 disabled={actionBusy}
               >
-                Keep open
+                {getConfirmDismissLabel(activeConfirmMode, ride.rideStatus)}
               </button>
               <button
                 type="button"
                 className="ks-btn ks-btn--primary ks-btn--compact"
                 style={
-                  confirmMode === "cancel"
+                  activeConfirmMode === "cancel"
                     ? { background: "#8f2148" }
                     : undefined
                 }
-                onClick={() => handleCloseOrCancelRide(confirmMode)}
+                onClick={() => handleCloseOrCancelRide(activeConfirmMode)}
                 disabled={actionBusy}
               >
                 {actionBusy
                   ? "Working…"
-                  : confirmMode === "close"
+                  : activeConfirmMode === "close"
                     ? "Confirm close"
                     : "Confirm cancel"}
               </button>
@@ -632,7 +748,7 @@ function CarpoolRideCard({
             myConsent={ride.passengerContactConsent}
             otherConsent={ride.driverContactConsent}
             contact={ride.driverContact}
-            disabled={ride.rideStatus === "cancelled"}
+            disabled={!canShareContact}
             disabledReason="Contact sharing is unavailable on a cancelled ride."
             busy={consentBusy}
             error={consentError}
@@ -645,163 +761,232 @@ function CarpoolRideCard({
       {/* Driver Side: Expandable Request Polaroid Drawer */}
       {ride.isDriver && drawerOpen && (
         <div className="ks-stub__drawer">
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-            <strong style={{ fontFamily: "var(--font-display)", fontSize: 19, color: "var(--ks-plum)" }}>
-              Passenger requests
-            </strong>
+          {ride.rideStatus === "cancelled" ? (
+            <>
+              <div className="ks-cancelled-notice" role="status">
+                <span className="ks-cancelled-notice__icon" aria-hidden="true">
+                  <Ban size={18} strokeWidth={2.2} />
+                </span>
+                <div>
+                  <strong>This ride has been cancelled.</strong>
+                  <p>
+                    This carpool is no longer active, and no further passenger
+                    requests can be processed.
+                  </p>
+                </div>
+              </div>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {REQUEST_FILTERS.map((filter) => (
-                <button
-                  key={filter.value}
-                  type="button"
-                  className={`ks-tab ${requestStatusFilter === filter.value ? "is-active" : ""}`}
-                  style={{ minHeight: 34, padding: "0 12px", fontSize: 12.5 }}
-                  onClick={() => {
-                    setRequestStatusFilter(filter.value);
-                    setRequestPage(1);
-                  }}
-                >
-                  {filter.label}
-                </button>
-              ))}
-            </div>
-          </div>
+              {requestsLoading ? (
+                <div className="ks-skeleton-ticket" style={{ height: 84 }} />
+              ) : requestsError ? (
+                <div className="ks-alert" role="alert">
+                  {requestsError}
+                </div>
+              ) : requests.length > 0 ? (
+                <div className="ks-history-block">
+                  <div className="ks-history-block__head">
+                    <span className="ks-history-block__title">
+                      <History size={14} aria-hidden="true" />
+                      Past request history (read-only)
+                    </span>
+                    <span className="ks-history-block__note">
+                      Historical records only — active requests and contact sharing are closed.
+                    </span>
+                  </div>
 
-          {requestsLoading ? (
-            <div className="ks-skeleton-ticket" style={{ height: 96 }} />
-          ) : requestsError ? (
-            <div className="ks-alert" role="alert">
-              {requestsError}
-            </div>
-          ) : requests.length === 0 ? (
-            <p style={{ margin: 0, fontSize: 13.5, color: "var(--ks-muted)" }}>
-              No {requestStatusFilter === "all" ? "" : requestStatusFilter} requests for this ride yet.
-            </p>
-          ) : (
-            <div className="ks-polaroid-grid">
-              {requests.map((req) => {
-                const isRowBusy =
-                  rowBusyId === req.studentId ||
-                  rowBusyId === `consent-${req.studentId}`;
-                const canAcceptPending =
-                  req.requestStatus === "pending" &&
-                  ride.rideStatus === "open" &&
-                  isFutureDeparture &&
-                  outingOpenFuture &&
-                  ride.availableSeats > 0;
-                const canRejectPending =
-                  req.requestStatus === "pending" &&
-                  ride.rideStatus === "open" &&
-                  isFutureDeparture;
-
-                return (
-                  <div
-                    key={req.studentId}
-                    className={`ks-polaroid-card ${
-                      rejectingId === req.studentId ? "is-rejecting" : ""
-                    }`}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                        <ProfileAvatar name={req.fullName} className="manage-person-avatar" />
-                        <div style={{ minWidth: 0 }}>
-                          <strong style={{ display: "block", fontSize: 14, color: "var(--ks-deep-plum)" }}>
-                            {req.fullName}
-                          </strong>
-                          <span style={{ fontSize: 12, color: "var(--ks-muted)" }}>
-                            Requested {formatOutingDateTime(req.requestedAt)}
+                  <div className="ks-polaroid-grid">
+                    {requests.map((req) => (
+                      <div
+                        key={req.studentId}
+                        className="ks-polaroid-card ks-polaroid-card--history"
+                      >
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                            <ProfileAvatar name={req.fullName} className="manage-person-avatar" />
+                            <div style={{ minWidth: 0 }}>
+                              <strong style={{ display: "block", fontSize: 14, color: "var(--ks-deep-plum)" }}>
+                                {req.fullName}
+                              </strong>
+                              <span style={{ fontSize: 12, color: "var(--ks-muted)" }}>
+                                Requested {formatOutingDateTime(req.requestedAt)}
+                              </span>
+                            </div>
+                          </div>
+                          <span className="ks-role-pill ks-role-pill--muted" style={{ textTransform: "capitalize" }}>
+                            {req.requestStatus}
                           </span>
                         </div>
                       </div>
-                      <span className="ks-role-pill ks-role-pill--driver" style={{ textTransform: "capitalize" }}>
-                        {req.requestStatus}
-                      </span>
-                    </div>
-
-                    {req.requestStatus === "pending" && (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                        <button
-                          type="button"
-                          className="ks-btn ks-btn--primary ks-btn--compact"
-                          onClick={() => handleAcceptRequest(req.studentId, req.fullName)}
-                          disabled={!canAcceptPending || isRowBusy}
-                          title={
-                            ride.availableSeats === 0
-                              ? "No seats available"
-                              : undefined
-                          }
-                        >
-                          <Check size={14} aria-hidden="true" />
-                          {rowBusyId === req.studentId
-                            ? "Working…"
-                            : ride.availableSeats === 0
-                              ? "Full"
-                              : "Accept"}
-                        </button>
-
-                        <button
-                          type="button"
-                          className="ks-btn ks-btn--quiet-danger"
-                          onClick={() => handleRejectRequest(req.studentId, req.fullName)}
-                          disabled={!canRejectPending || isRowBusy}
-                        >
-                          <X size={14} aria-hidden="true" />
-                          Reject
-                        </button>
-                      </div>
-                    )}
-
-                    {req.requestStatus === "accepted" && (
-                      <ContactConsentClasp
-                        title={`Contact exchange with ${req.fullName}`}
-                        otherLabel={req.fullName}
-                        myConsent={req.driverContactConsent}
-                        otherConsent={req.passengerContactConsent}
-                        contact={req.passengerContact}
-                        disabled={ride.rideStatus === "cancelled"}
-                        disabledReason="Cancelled rides cannot share contacts."
-                        busy={rowBusyId === `consent-${req.studentId}`}
-                        onSetConsent={(consent) =>
-                          handleDriverConsent(req.studentId, consent)
-                        }
-                        onRefresh={loadDriverRequests}
-                      />
-                    )}
+                    ))}
                   </div>
-                );
-              })}
-            </div>
-          )}
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+                <strong style={{ fontFamily: "var(--font-display)", fontSize: 19, color: "var(--ks-plum)" }}>
+                  Passenger requests
+                </strong>
 
-          {requestsPagination && requestsPagination.totalPages > 1 && (
-            <div className="ks-pagination">
-              <span style={{ fontSize: 12.5, color: "var(--ks-muted)" }}>
-                Page {requestsPagination.page} of {requestsPagination.totalPages}
-              </span>
-              <div className="ks-pagination__pages">
-                <button
-                  type="button"
-                  className="ks-page-dot"
-                  disabled={requestPage <= 1}
-                  onClick={() => setRequestPage((p) => Math.max(1, p - 1))}
-                >
-                  Prev
-                </button>
-                <button
-                  type="button"
-                  className="ks-page-dot"
-                  disabled={requestPage >= requestsPagination.totalPages}
-                  onClick={() =>
-                    setRequestPage((p) =>
-                      Math.min(requestsPagination.totalPages, p + 1),
-                    )
-                  }
-                >
-                  Next
-                </button>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {REQUEST_FILTERS.map((filter) => (
+                    <button
+                      key={filter.value}
+                      type="button"
+                      className={`ks-tab ${requestStatusFilter === filter.value ? "is-active" : ""}`}
+                      style={{ minHeight: 34, padding: "0 12px", fontSize: 12.5 }}
+                      onClick={() => {
+                        setRequestStatusFilter(filter.value);
+                        setRequestPage(1);
+                      }}
+                    >
+                      {filter.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+
+              {requestsLoading ? (
+                <div className="ks-skeleton-ticket" style={{ height: 96 }} />
+              ) : requestsError ? (
+                <div className="ks-alert" role="alert">
+                  {requestsError}
+                </div>
+              ) : requests.length === 0 ? (
+                <p style={{ margin: 0, fontSize: 13.5, color: "var(--ks-muted)" }}>
+                  {ride.rideStatus === "closed"
+                    ? requestStatusFilter === "all"
+                      ? "This ride is closed and has no requests."
+                      : `No ${requestStatusFilter} requests — this ride is closed to new requests.`
+                    : `No ${requestStatusFilter === "all" ? "" : `${requestStatusFilter} `}requests for this ride yet.`}
+                </p>
+              ) : (
+                <div className="ks-polaroid-grid">
+                  {requests.map((req) => {
+                    const isRowBusy =
+                      rowBusyId === req.studentId ||
+                      rowBusyId === `consent-${req.studentId}`;
+                    const canAcceptPending =
+                      req.requestStatus === "pending" &&
+                      ride.rideStatus === "open" &&
+                      isFutureDeparture &&
+                      outingOpenFuture &&
+                      ride.availableSeats > 0;
+                    const canRejectPending =
+                      req.requestStatus === "pending" &&
+                      ride.rideStatus === "open" &&
+                      isFutureDeparture;
+
+                    return (
+                      <div
+                        key={req.studentId}
+                        className={`ks-polaroid-card ${
+                          rejectingId === req.studentId ? "is-rejecting" : ""
+                        }`}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                            <ProfileAvatar name={req.fullName} className="manage-person-avatar" />
+                            <div style={{ minWidth: 0 }}>
+                              <strong style={{ display: "block", fontSize: 14, color: "var(--ks-deep-plum)" }}>
+                                {req.fullName}
+                              </strong>
+                              <span style={{ fontSize: 12, color: "var(--ks-muted)" }}>
+                                Requested {formatOutingDateTime(req.requestedAt)}
+                              </span>
+                            </div>
+                          </div>
+                          <span className="ks-role-pill ks-role-pill--driver" style={{ textTransform: "capitalize" }}>
+                            {req.requestStatus}
+                          </span>
+                        </div>
+
+                        {req.requestStatus === "pending" && (
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                            <button
+                              type="button"
+                              className="ks-btn ks-btn--primary ks-btn--compact"
+                              onClick={() => handleAcceptRequest(req.studentId, req.fullName)}
+                              disabled={!canAcceptPending || isRowBusy}
+                              title={
+                                ride.availableSeats === 0
+                                  ? "No seats available"
+                                  : undefined
+                              }
+                            >
+                              <Check size={14} aria-hidden="true" />
+                              {rowBusyId === req.studentId
+                                ? "Working…"
+                                : ride.availableSeats === 0
+                                  ? "Full"
+                                  : "Accept"}
+                            </button>
+
+                            <button
+                              type="button"
+                              className="ks-btn ks-btn--quiet-danger"
+                              onClick={() => handleRejectRequest(req.studentId, req.fullName)}
+                              disabled={!canRejectPending || isRowBusy}
+                            >
+                              <X size={14} aria-hidden="true" />
+                              Reject
+                            </button>
+                          </div>
+                        )}
+
+                        {req.requestStatus === "accepted" && (
+                          <ContactConsentClasp
+                            title={`Contact exchange with ${req.fullName}`}
+                            otherLabel={req.fullName}
+                            myConsent={req.driverContactConsent}
+                            otherConsent={req.passengerContactConsent}
+                            contact={req.passengerContact}
+                            disabled={false}
+                            disabledReason="Contact sharing is unavailable."
+                            busy={rowBusyId === `consent-${req.studentId}`}
+                            onSetConsent={(consent) =>
+                              handleDriverConsent(req.studentId, consent)
+                            }
+                            onRefresh={loadDriverRequests}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {requestsPagination && requestsPagination.totalPages > 1 && (
+                <div className="ks-pagination">
+                  <span style={{ fontSize: 12.5, color: "var(--ks-muted)" }}>
+                    Page {requestsPagination.page} of {requestsPagination.totalPages}
+                  </span>
+                  <div className="ks-pagination__pages">
+                    <button
+                      type="button"
+                      className="ks-page-dot"
+                      disabled={requestPage <= 1}
+                      onClick={() => setRequestPage((p) => Math.max(1, p - 1))}
+                    >
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      className="ks-page-dot"
+                      disabled={requestPage >= requestsPagination.totalPages}
+                      onClick={() =>
+                        setRequestPage((p) =>
+                          Math.min(requestsPagination.totalPages, p + 1),
+                        )
+                      }
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

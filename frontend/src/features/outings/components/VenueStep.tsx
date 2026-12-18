@@ -134,8 +134,9 @@ function VenueStep({
                     width: 40,
                     height: 40,
                     borderRadius: "50%",
-                    background: "rgba(244, 183, 210, 0.2)",
-                    color: "#f4b7d2",
+                    background: "rgba(244, 183, 210, 0.24)",
+                    border: "1px solid rgba(244, 183, 210, 0.42)",
+                    color: "#ffd6e8",
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -152,7 +153,7 @@ function VenueStep({
                       fontWeight: 700,
                       letterSpacing: "0.09em",
                       textTransform: "uppercase",
-                      color: "#f4b7d2",
+                      color: "#ffcfe4",
                     }}
                   >
                     Destination ticket
@@ -161,7 +162,7 @@ function VenueStep({
                     style={{
                       fontFamily: "var(--font-display)",
                       fontSize: 22,
-                      color: "#fff4de",
+                      color: "#fff8eb",
                     }}
                   >
                     {selectedVenue.name}
@@ -171,7 +172,7 @@ function VenueStep({
                       style={{
                         display: "block",
                         fontSize: 13,
-                        color: "rgba(255, 244, 222, 0.8)",
+                        color: "rgba(255, 244, 222, 0.92)",
                       }}
                     >
                       {selectedVenue.generalArea}

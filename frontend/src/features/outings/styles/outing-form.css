@@ -223,13 +223,16 @@
 
 .the-line-arrow {
   position: absolute;
-  right: -6px;
-  top: 12px;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
   color: rgba(120, 59, 89, 0.34);
   pointer-events: none;
+  z-index: 1;
   transition: color 0.25s ease, transform 0.25s ease;
 }
 
