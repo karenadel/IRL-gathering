@@ -56,20 +56,32 @@
 /* INTRO VIDEO */
 
 .irl-intro-overlay {
-    position: fixed;
+    position: absolute;
     inset: 0;
-    z-index: 99999;
-    display: grid;
-    place-items: center;
+    z-index: 4;
     overflow: hidden;
-    background: var(--landing-plum-dark);
-    animation: introFadeIn 0.7s ease both;
+    pointer-events: none;
+}
+
+.irl-intro-film {
+    position: absolute;
+    inset: 0;
+    opacity: 0.58;
+    transition: opacity 0.25s linear;
 }
 
 .irl-intro-video {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    /* Protect the hero copy while the film reveals the hand composition. */
+    mask-image: linear-gradient(to right, transparent 8%, black 65%);
+}
+
+@media (max-width: 650px) {
+    .irl-intro-video {
+        mask-image: linear-gradient(to bottom, transparent 24%, black 90%);
+    }
 }
 
 .irl-intro-skip {
@@ -118,16 +130,6 @@
     background: var(--landing-rose);
     color: var(--landing-plum-dark);
     cursor: pointer;
-}
-
-@keyframes introFadeIn {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
 }
 
 /* NAVBAR */
@@ -2089,26 +2091,11 @@
 /* INTRO CONTROLS & FADE */
 
 .irl-intro-overlay {
-    cursor: pointer;
-    transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.52s;
+    transition: opacity 0.6s ease;
 }
 
 .irl-intro-overlay.is-leaving {
     opacity: 0;
-    pointer-events: none;
-}
-
-.irl-intro-vignette {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-        180deg,
-        rgba(37, 17, 30, 0.55) 0%,
-        transparent 22%,
-        transparent 75%,
-        rgba(37, 17, 30, 0.72) 100%
-    );
-    pointer-events: none;
 }
 
 .irl-intro-bottom-bar {
@@ -2126,6 +2113,21 @@
 .irl-intro-bottom-bar .irl-intro-skip {
     position: static;
     flex-shrink: 0;
+}
+
+.irl-intro-bottom-bar,
+.irl-intro-fallback {
+    pointer-events: auto;
+}
+
+.irl-intro-fallback {
+    z-index: 5;
+    right: clamp(20px, 5vw, 70px);
+    bottom: 90px;
+    max-width: min(380px, 85%);
+    padding: 20px;
+    border-radius: 16px;
+    background: rgba(37, 17, 30, 0.9);
 }
 
 .irl-intro-fallback {
@@ -2330,6 +2332,7 @@
 }
 
 .landing-hero--refined .landing-hands-scene {
+    --landing-hand-cycle: 9s;
     top: 48%;
     right: -4%;
     left: auto;
@@ -2340,16 +2343,21 @@
 }
 
 .landing-hero--refined .landing-hands-composition {
-    animation: handsSceneFloatCompact 5.3s cubic-bezier(0.37, 0, 0.63, 1) infinite;
-    will-change: transform;
+    animation: none;
+    transform: rotate(-37deg) scale(1.22);
 }
 
 .landing-hero--refined .landing-real-hand {
-    animation: realHandApproach 5.3s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    animation: landingLeftHandCycle var(--landing-hand-cycle) ease-in-out infinite;
+    /* The source image ends midway along the forearm; feather that edge. */
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 25%);
+    mask-image: linear-gradient(to right, transparent 0%, black 25%);
 }
 
 .landing-hero--refined .landing-virtual-hand {
-    animation: virtualHandApproach 5.3s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    animation:
+        landingRightHandMotion var(--landing-hand-cycle) ease-in-out infinite,
+        landingHologramFade var(--landing-hand-cycle) linear infinite;
 }
 
 .landing-hero--refined .landing-virtual-effect {
@@ -2361,7 +2369,40 @@
 }
 
 .landing-hero--refined .landing-transformed-hand {
-    animation: transformedHandAnimation 5.3s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    animation:
+        landingRightHandMotion var(--landing-hand-cycle) ease-in-out infinite,
+        landingRealHandReveal var(--landing-hand-cycle) linear infinite;
+}
+
+/* Hold the fingertips together from 48% to 74% (~2.3 seconds). */
+@keyframes landingLeftHandCycle {
+    0% { transform: translate3d(-12%, 8%, 0) scale(0.94); }
+    /* The right-hand images now share a path, so align contact on the left. */
+    48%, 74% { transform: translate3d(2.5%, -1.6%, 0) scale(1); }
+    100% { transform: translate3d(-12%, 8%, 0) scale(0.94); }
+}
+
+/* Both images move together; only their opacity changes during the morph. */
+@keyframes landingRightHandMotion {
+    0% { transform: translate3d(12%, -8%, 0) scale(0.94); }
+    48%, 74% { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(12%, -8%, 0) scale(0.94); }
+}
+
+@keyframes landingHologramFade {
+    0%, 44% { opacity: 1; }
+    52% { opacity: 0.85; }
+    60% { opacity: 0.35; }
+    68%, 92% { opacity: 0; }
+    100% { opacity: 1; }
+}
+
+@keyframes landingRealHandReveal {
+    0%, 44% { opacity: 0; }
+    52% { opacity: 0.15; }
+    60% { opacity: 0.65; }
+    68%, 92% { opacity: 1; }
+    100% { opacity: 0; }
 }
 
 .landing-hero--refined .landing-magic-sparks {
@@ -2370,10 +2411,6 @@
 
 .landing-hero--refined .landing-energy-waves {
     animation: energyWavesAnimation 5.3s cubic-bezier(0.37, 0, 0.63, 1) infinite;
-}
-
-.landing-hero--refined .landing-energy-core {
-    animation: energyCorePulse 5.3s cubic-bezier(0.37, 0, 0.63, 1) infinite;
 }
 
 .landing-hero--refined .landing-energy-ring {
@@ -2404,34 +2441,6 @@
     50% {
         transform: rotate(-36.4deg) scale(1.245) translate3d(0, -4px, 0);
     }
-}
-
-.landing-hero-meta-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 14px;
-    margin-top: 22px;
-}
-
-.landing-replay-intro-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border: 1px solid rgba(255, 244, 222, 0.24);
-    border-radius: 999px;
-    background: rgba(255, 244, 222, 0.06);
-    color: rgba(255, 244, 222, 0.84);
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.25s ease, color 0.25s ease;
-}
-
-.landing-replay-intro-btn:hover {
-    background: rgba(244, 183, 210, 0.2);
-    color: var(--landing-pink);
 }
 
 /* 4. DISCOVER OUTINGS SECTION (REAL DB OUTINGS) */
@@ -2889,18 +2898,8 @@
     font-size: 13px;
 }
 
-.landing-footer__nav a:hover,
-.landing-footer__replay:hover {
+.landing-footer__nav a:hover {
     color: var(--landing-pink);
-}
-
-.landing-footer__replay {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: rgba(255, 244, 222, 0.72);
-    font-size: 13px;
-    cursor: pointer;
 }
 
 .landing-copyright--complete {
@@ -3007,6 +3006,11 @@
     .landing-hero--refined .landing-hands-composition {
         animation: none !important;
         transform: rotate(-37deg) scale(1.22);
+    }
+
+    .landing-hero--refined .landing-transformed-hand {
+        opacity: 1;
+        transform: none;
     }
 
     .landing-hero--refined .landing-hands-composition img,
