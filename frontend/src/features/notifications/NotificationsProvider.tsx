@@ -8,6 +8,7 @@ import { getEarnedBadges, getStudentQuests } from "../quests/api/quests.api";
 import { NotificationContext, type WorkspaceNotification } from "./notification-context";
 import api from "../../api/client";
 import { getNotificationReads, saveNotificationReads } from "./notification-reads.api";
+import { getNotificationFeed, toWorkspaceNotification } from "./event-feed.api";
 import { mergeReadNotifications, notificationExpired, notificationKey, parseReadNotifications, READ_NOTIFICATION_LIFETIME, unsyncedReads, type ReadNotifications } from "./notification-read";
 
 const storageKey = (id: string) => `irl.notifications.read.${id}`;
@@ -80,10 +81,11 @@ export default function NotificationsProvider({ children }: { children: ReactNod
       role === "student" ? api.get<{ notifications: WorkspaceNotification[] }>("/outings/participation/notifications").then(response => response.data.notifications) : Promise.resolve([]),
       role === "administrator" ? listModeratorRequests("pending") : Promise.resolve([]),
       role === "administrator" || role === "moderator" ? listReports("pending", 1).then(page => page.reports) : Promise.resolve([]),
+      role === "organizer" || role === "moderator" ? getNotificationFeed(role) : Promise.resolve([]),
       getNotificationReads(),
     ]);
     if (request !== version.current || owner.current !== id) return;
-    const [invitations, quests, badges, memories, joins, modRequests, reports, receipt] = results;
+    const [invitations, quests, badges, memories, joins, modRequests, reports, feed, receipt] = results;
     if (receipt.status !== "fulfilled" || receipt.value.userId !== id) {
       // Never display old server events as new while read history is unavailable.
       const known = remember();
@@ -94,6 +96,7 @@ export default function NotificationsProvider({ children }: { children: ReactNod
     remote.current = { owner: id, read: mergeReadNotifications(remote.current.owner === id ? remote.current.read : {}, receipt.value.read) };
     const merged = remember(remote.current.read);
     const items: WorkspaceNotification[] = [];
+    if (feed.status === "fulfilled") items.push(...feed.value.map(toWorkspaceNotification));
     if (joins.status === "fulfilled") items.push(...joins.value);
     if (memories.status === "fulfilled") items.push(...memories.value);
     if (modRequests.status === "fulfilled") for (const modReq of modRequests.value) {
