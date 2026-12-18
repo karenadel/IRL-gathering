@@ -1,12 +1,11 @@
 services:
   - type: web
-    name: irlg-api
+    name: irlg-app
     runtime: node
     plan: free
-    rootDir: backend
-    buildCommand: npm ci && npm run build
-    startCommand: npm start
-    healthCheckPath: /health
+    buildCommand: cd backend && npm ci && npm run build && cd ../frontend && npm ci && npm run build
+    startCommand: cd backend && npm run db:deploy && npm start
+    healthCheckPath: /api/db-health
     envVars:
       - key: NODE_VERSION
         value: 22.23.5
@@ -14,10 +13,12 @@ services:
         value: production
       - key: DATABASE_URL
         sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
       - key: AUTH_ALLOWED_ORIGINS
         sync: false
       - key: AUTH_OTP_SECRET
-        sync: false
+        generateValue: true
       - key: STAFF_SIGNUP_ORIGIN
         sync: false
       - key: AUTH_MAIL_TRANSPORT

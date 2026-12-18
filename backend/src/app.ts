@@ -1,4 +1,5 @@
 import express from "express";
+import path from "node:path";
 import { notificationReadsRouter } from "./features/notifications/notification-reads.routes";
 import { notificationFeedRouter } from "./features/notifications/event-feed.routes";
 import swaggerUi from "swagger-ui-express";
@@ -36,6 +37,7 @@ import { adminQuestsRouter, questsRouter } from "./features/quests/quests.routes
 import { carpoolRouter, myCarpoolsRouter } from "./features/carpool/carpool.routes";
 import { reportingRouter } from "./features/reporting/reporting.routes";
 export const app = express();
+app.set("trust proxy", 1);
 
 app.use(express.json());
 // Cookie authentication is intended for same-origin requests (including the
@@ -115,5 +117,19 @@ app.use("/api/staff-signup", staffSignupRouter);
 
 app.use("/api/notifications", notificationReadsRouter);
 app.use("/api/notifications", notificationFeedRouter);
+if (env.isProduction) {
+  // Keep the React app and cookie-authenticated API on one origin in deployment.
+  const frontendDist = path.resolve(__dirname, "../../../frontend/dist");
+  app.use(express.static(frontendDist));
+  app.use((request, response, next) => {
+    if (request.method !== "GET" || request.path.startsWith("/api")) {
+      next();
+      return;
+    }
+    response.sendFile(path.join(frontendDist, "index.html"), (error) => {
+      if (error) next(error);
+    });
+  });
+}
 app.use(notFoundHandler);
 app.use(errorHandler);
