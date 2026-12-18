@@ -1,10 +1,24 @@
 import axios from "axios";
 import type { ApiErrorBody } from "./api.types";
+import { createSharedReads } from "./shared-reads";
 
 const api = axios.create({
   baseURL: "/api",
   withCredentials: true,
   timeout: 20_000,
+});
+
+const sharedReads = createSharedReads();
+export const clearSharedReads = () => sharedReads.clear();
+export const getSharedData = <T>(url: string, lifetime = 15_000): Promise<T> =>
+  sharedReads.read(url, () => api.get<T>(url).then(response => response.data), lifetime);
+
+// Invalidate before AND after writes: an older read finishing while a write is
+// in progress must not populate the cache used by the next screen/notification.
+const isWrite = (method?: string) => !["get", "head", "options"].includes((method ?? "get").toLowerCase());
+api.interceptors.request.use(config => {
+  if (isWrite(config.method)) clearSharedReads();
+  return config;
 });
 
 type SessionExpiredHandler = () => void;
@@ -27,9 +41,13 @@ export const setSessionExpiredHandler = (
 };
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (isWrite(response.config.method) || response.config.url === "/auth/me") clearSharedReads();
+    return response;
+  },
   (error: unknown) => {
     if (axios.isAxiosError(error)) {
+      if (isWrite(error.config?.method) || error.response?.status === 401 || error.response?.status === 403) clearSharedReads();
       const body = error.response?.data as Partial<ApiErrorBody> | undefined;
       const code = body?.error?.code;
 

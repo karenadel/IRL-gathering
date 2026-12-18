@@ -1,4 +1,4 @@
-import api from "../../../api/client";
+import api, { getSharedData } from "../../../api/client";
 import ENDPOINTS from "../../../api/endpoints";
 
 import type {
@@ -26,11 +26,7 @@ export const loginUser = async (
 };
 
 export const getCurrentUser = async (): Promise<IdentityResponse> => {
-  const response = await api.get<IdentityResponse>(
-    ENDPOINTS.AUTH.ME
-  );
-
-  return response.data;
+  return getSharedData<IdentityResponse>(ENDPOINTS.AUTH.ME, 0);
 };
 
 export const logoutUser = async (): Promise<void> => {

@@ -9,6 +9,8 @@
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
+  // Fetch nested identity/outing relations in one database round trip.
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {
@@ -44,6 +46,7 @@ model User {
   sessions          Session[]
   emailVerification EmailVerification?
   passwordResets    PasswordReset[]
+  notificationReads NotificationRead[]
 
   receivedStaffInvitations StaffInvitation[] @relation("ReceivedStaffInvitations")
   sentStaffInvitations     StaffInvitation[] @relation("SentStaffInvitations")
@@ -61,6 +64,16 @@ model User {
   revokedSanctions     AccountSanction[] @relation("RevokedSanctions")
 
   @@index([deletedByAdminId])
+}
+
+model NotificationRead {
+  userId         Int
+  notificationId String   @db.VarChar(255)
+  readAt         DateTime @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@id([userId, notificationId])
 }
 
 model Student {

@@ -30,6 +30,7 @@ export const requireAuth: RequestHandler = async (
     }
 
     const session = await prisma.session.findUnique({
+      relationLoadStrategy: "join",
       where: { tokenHash: sha256Hex(token) },
       include: { user: { include: identityInclude } },
     });
