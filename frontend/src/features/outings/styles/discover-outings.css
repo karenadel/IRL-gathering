@@ -352,6 +352,12 @@
 
 /* RESULTS META */
 
+.discover-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 18px;
+}
+
 .discover-results-bar {
   display: flex;
   align-items: center;

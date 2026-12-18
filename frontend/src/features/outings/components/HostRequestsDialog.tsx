@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Skeleton } from "../../../shared/components/Skeleton";
 import Modal from "../../admin/components/Modal";
 import { approveParticipation, rejectParticipation, getParticipationRequests } from "../services/outingService";
 import type { ParticipationRequestItem } from "../types/outing.types";
@@ -30,7 +31,12 @@ export default function HostRequestsDialog({ outingId, onClose, onChanged }: { o
   }
   return <Modal title="Join requests" onClose={onClose}>
     {error && <p role="alert" className="outing-inline-error">{error}<button type="button" className="admin-button" disabled={busy} onClick={() => { setError(""); setLoading(true); setRetry(x => x + 1); }}>Retry</button></p>}
-    {loading ? <p role="status">Loading requests…</p> : !items.length ? <p>No pending requests.</p> : <div className="host-request-list">{items.map(item => <div className="host-request-row" key={item.studentId}>
+    {loading ? <div className="host-request-list" role="status" aria-label="Loading requests">
+      {[0, 1, 2].map(index => <div className="host-request-row" key={index} aria-hidden="true">
+        <div className="host-request-skeleton-copy"><Skeleton width="42%" height={14} radius={999} /><Skeleton width="28%" height={10} radius={999} /></div>
+        <div><Skeleton width={76} height={36} radius={10} /><Skeleton width={76} height={36} radius={10} /></div>
+      </div>)}
+    </div> : !items.length ? <p>No pending requests.</p> : <div className="host-request-list">{items.map(item => <div className="host-request-row" key={item.studentId}>
       <div><strong>{item.fullName}</strong><small>{new Date(item.requestedAt).toLocaleDateString()}</small></div>
       <div><button type="button" className="admin-button" disabled={busy || !item.studentId} onClick={() => void decide(item.studentId!, false)}>Decline</button><button type="button" className="admin-button admin-button--primary" disabled={busy || !item.studentId} onClick={() => void decide(item.studentId!, true)}>Accept</button></div>
     </div>)}</div>}

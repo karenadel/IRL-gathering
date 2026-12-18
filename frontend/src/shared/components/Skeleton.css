@@ -1,0 +1,81 @@
+.ui-skeleton {
+  display: block;
+  flex-shrink: 0;
+  min-height: 8px;
+  border-radius: 10px;
+  background:
+    linear-gradient(
+      100deg,
+      rgba(255, 255, 255, 0) 20%,
+      rgba(255, 255, 255, 0.66) 40%,
+      rgba(255, 255, 255, 0) 60%
+    ),
+    #efe5e9;
+  background-size: 220% 100%;
+  animation: ui-skeleton-shimmer 1.4s linear infinite;
+}
+
+.ui-skeleton--on-dark {
+  background:
+    linear-gradient(
+      100deg,
+      rgba(255, 255, 255, 0) 20%,
+      rgba(255, 244, 222, 0.22) 40%,
+      rgba(255, 255, 255, 0) 60%
+    ),
+    rgba(255, 244, 222, 0.16);
+  background-size: 220% 100%;
+}
+
+.ui-skeleton-text {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.ui-skeleton-panel {
+  display: block;
+  padding: 22px;
+  border: 1px solid rgba(124, 14, 68, 0.12);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.74);
+}
+
+.ui-skeleton-panel__inner {
+  display: grid;
+  gap: 16px;
+}
+
+.ui-skeleton-panel__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ui-skeleton-panel__col {
+  display: grid;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-skeleton-panel__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+@keyframes ui-skeleton-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -20% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton {
+    animation: none;
+  }
+}

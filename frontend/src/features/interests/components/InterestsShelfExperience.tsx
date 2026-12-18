@@ -38,6 +38,7 @@ interface InterestsShelfExperienceProps {
   title?: string;
   subtitle?: string;
   journeyLabel?: string;
+  showShelf?: boolean;
   onToggle: (interestId: number) => void;
   onSurpriseMe?: () => void;
   onRetry: () => void;
@@ -68,6 +69,7 @@ function InterestsShelfExperience({
   title = "What's your world made of?",
   subtitle = "Pick the things you'd actually go out for. We use them to surface outings and people around campus.",
   journeyLabel = "YOUR WORLD · COLLECTING INTERESTS",
+  showShelf = true,
   onToggle,
   onSurpriseMe,
   onRetry,
@@ -312,6 +314,7 @@ function InterestsShelfExperience({
       </header>
 
       {/* The Shelf — always visible so loaded selected tokens stay preserved on retry */}
+      {showShelf && (
       <section className="ks-moment-panel" ref={shelfRef} aria-label="Selected interests shelf">
         <div className="ks-shelf-top">
           <span className="ks-shelf-label">
@@ -354,6 +357,7 @@ function InterestsShelfExperience({
         </div>
         <div className="ks-shelf-ledge" aria-hidden="true" />
       </section>
+      )}
 
       {isLoading ? (
         <div className="ks-categories-stack" aria-busy="true" aria-label="Loading interests">

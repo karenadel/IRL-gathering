@@ -2,6 +2,32 @@
    MANAGE OUTING PAGE
 ================================ */
 
+.manage-outing-skeleton {
+  display: grid;
+  gap: 16px;
+}
+
+.manage-outing-skeleton__hero {
+  display: grid;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid rgba(67, 20, 44, 0.09);
+  border-radius: 22px;
+  background: rgba(255, 253, 250, 0.9);
+}
+
+.manage-outing-skeleton__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.manage-outing-skeleton__panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
 .manage-outing-page {
   width: min(100%, 1060px);
   margin: 0 auto;

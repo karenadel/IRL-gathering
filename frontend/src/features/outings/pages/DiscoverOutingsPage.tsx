@@ -7,6 +7,7 @@ import "../../student-home/styles/student-home.css";
 import "../styles/discover-outings.css";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
+import { Skeleton } from "../../../shared/components/Skeleton";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import Toast from "../../../shared/components/Toast";
 import OutingCard from "../components/OutingCard";
@@ -619,7 +620,7 @@ function DiscoverOutingsPage() {
           <div className="discover-results-bar">
             <span className="discover-results-count">
               {isLoading
-                ? "Searching outings..."
+                ? <Skeleton width={150} height={12} radius={999} />
                 : pagination
                   ? `${pagination.total} ${pagination.total === 1 ? "outing" : "outings"} found`
                   : "Explore upcoming outings"}
@@ -638,8 +639,10 @@ function DiscoverOutingsPage() {
 
           {/* CONTENT STATES */}
           {isLoading ? (
-            <div className="dashboard-state-box" role="status">
-              <span>Loading upcoming outings...</span>
+            <div className="discover-skeleton-grid" role="status" aria-label="Loading upcoming outings">
+              {[0, 1, 2, 3, 4, 5].map((index) => (
+                <Skeleton key={index} height={320} radius={24} />
+              ))}
             </div>
           ) : hasValidationError ? (
             <div className="dashboard-state-box dashboard-state-box--error" role="alert">

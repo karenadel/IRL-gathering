@@ -20,6 +20,7 @@ import "../../student-home/styles/student-home.css";
 import "../styles/outing-details.css";
 import "../styles/manage-outing.css";
 import { useAuth } from "../../auth/hooks/useAuth";
+import { Skeleton } from "../../../shared/components/Skeleton";
 import { getApiError, type ApiError } from "../../../shared/utils/getErrorMessage";
 import Toast from "../../../shared/components/Toast";
 import ProfileAvatar from "../../../shared/components/ProfileAvatar";
@@ -291,8 +292,21 @@ function ManageOutingPage() {
           </div>
 
           {isLoading ? (
-            <div className="dashboard-state-box" role="status">
-              <span>Loading outing management dashboard...</span>
+            <div className="manage-outing-skeleton" role="status" aria-label="Loading outing management dashboard">
+              <div className="manage-outing-skeleton__hero" aria-hidden="true">
+                <Skeleton width={120} height={12} radius={999} />
+                <Skeleton width="48%" height={32} radius={10} />
+                <Skeleton width="72%" height={12} radius={999} />
+              </div>
+              <div className="manage-outing-skeleton__stats" aria-hidden="true">
+                <Skeleton height={92} radius={18} />
+                <Skeleton height={92} radius={18} />
+                <Skeleton height={92} radius={18} />
+              </div>
+              <div className="manage-outing-skeleton__panels" aria-hidden="true">
+                <Skeleton height={210} radius={20} />
+                <Skeleton height={210} radius={20} />
+              </div>
             </div>
           ) : pageState.error ? (
             <div

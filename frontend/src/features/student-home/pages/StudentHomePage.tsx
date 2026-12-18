@@ -19,6 +19,7 @@ import {
 
 import StudentSidebar from "../components/StudentSidebar";
 import WorkspaceFooter from "../../../shared/components/WorkspaceFooter";
+import { Skeleton } from "../../../shared/components/Skeleton";
 import "../styles/student-home.css";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
@@ -50,6 +51,7 @@ interface StatCardItem {
   id: string;
   label: string;
   value: string;
+  isLoading?: boolean;
   isTextValue?: boolean;
   period: string;
   note: string;
@@ -455,7 +457,7 @@ function StudentHomePage() {
       : "—";
 
   const rankPeriod = isQuestsLoading
-    ? "LOADING"
+    ? "LEADERBOARD"
     : questSummary
       ? studentRank !== null
         ? "LEADERBOARD"
@@ -465,7 +467,7 @@ function StudentHomePage() {
         : "LEADERBOARD";
 
   const rankNote = isQuestsLoading
-    ? "Checking your campus standing"
+    ? ""
     : questSummary
       ? studentRank !== null
         ? `${questSummary.totalPoints.toLocaleString("en-US")} quest pts · ${
@@ -481,6 +483,7 @@ function StudentHomePage() {
       id: "hosted",
       label: "Hosted outings",
       value: hostedValue,
+      isLoading: isHostedLoading,
       period: "ALL TIME",
       note: "Outings you organized",
       actionLabel: "Open hosting",
@@ -492,6 +495,7 @@ function StudentHomePage() {
       id: "joined",
       label: "Joined outings",
       value: joinedValue,
+      isLoading: joinedLoading,
       period: joinedPeriod,
       note: "Memories made together",
       actionLabel: "Joined & requested",
@@ -503,6 +507,7 @@ function StudentHomePage() {
       id: "upcoming",
       label: "Upcoming plans",
       value: upcomingValue,
+      isLoading: upcomingLoading,
       period: "UPCOMING",
       note: "Your next adventures",
       actionLabel: "View schedule",
@@ -514,6 +519,7 @@ function StudentHomePage() {
       id: "rank",
       label: "Student rank",
       value: rankValue,
+      isLoading: isQuestsLoading,
       isTextValue: questSummary !== null && studentRank === null && !isQuestsLoading,
       period: rankPeriod,
       note: rankNote,
@@ -649,7 +655,11 @@ function StudentHomePage() {
             {upcomingLoading ? (
               <div className="sh-skeleton-strip" role="status" aria-label="Loading upcoming plans">
                 <div className="sh-skeleton-pulse" />
-                <span>Loading your upcoming plans...</span>
+                <div className="sh-skeleton-strip-copy">
+                  <Skeleton width={124} height={11} radius={999} />
+                  <Skeleton width="min(320px, 68%)" height={24} radius={10} />
+                  <Skeleton width="min(210px, 46%)" height={11} radius={999} />
+                </div>
               </div>
             ) : hostedState.error && participatingState.error ? (
               <div className="dashboard-state-box dashboard-state-box--error" role="alert">
@@ -818,17 +828,21 @@ function StudentHomePage() {
                       <span className="sh-stat-icon" aria-hidden="true">
                         <IconComponent size={20} strokeWidth={1.9} />
                       </span>
-                      <span className="sh-stat-period">{stat.period}</span>
+                      <span className="sh-stat-period">
+                        {stat.isLoading ? <Skeleton width={64} height={10} radius={999} /> : stat.period}
+                      </span>
                     </div>
 
                     <div className="sh-stat-main">
                       <strong
                         className={`sh-stat-value ${stat.isTextValue ? "sh-stat-value--text" : ""}`}
                       >
-                        {stat.value}
+                        {stat.isLoading ? <Skeleton width={86} height={40} radius={12} /> : stat.value}
                       </strong>
                       <span className="sh-stat-label">{stat.label}</span>
-                      <span className="sh-stat-note">{stat.note}</span>
+                      <span className="sh-stat-note">
+                        {stat.isLoading ? <Skeleton width={132} height={10} radius={999} /> : stat.note}
+                      </span>
                     </div>
 
                     <span className="sh-stat-foot">
@@ -858,7 +872,23 @@ function StudentHomePage() {
             </div>
 
             <div className="sh-moments-grid">
-              {lastJoinedOuting && !(isHistoryLoading || isParticipatingLoading) && !(historyState.error && participatingState.error) ? (
+              {joinedLoading ? (
+                <div
+                  className="sh-moment-card sh-moment-card--pink sh-moment-card--skeleton"
+                  role="status"
+                  aria-label="Loading recent outings"
+                >
+                  <div className="sh-moment-top" aria-hidden="true">
+                    <Skeleton width={42} height={42} radius={14} />
+                    <div className="sh-moment-tags">
+                      <Skeleton width={108} height={10} radius={999} />
+                      <Skeleton width={60} height={10} radius={999} />
+                    </div>
+                  </div>
+                  <Skeleton width="68%" height={22} radius={8} aria-hidden="true" />
+                  <Skeleton width="44%" height={11} radius={999} aria-hidden="true" />
+                </div>
+              ) : lastJoinedOuting && !(historyState.error && participatingState.error) ? (
                 <Link
                   to={`/student/outings/${lastJoinedOuting.id}`}
                   className="sh-moment-card sh-moment-card--pink is-interactive"
@@ -895,15 +925,12 @@ function StudentHomePage() {
                     </div>
                   </div>
                   <h3>
-                    {isHistoryLoading || isParticipatingLoading
-                      ? "Loading recent outings..."
-                      : historyState.error && participatingState.error
-                        ? "Couldn't load joined activity"
-                        : "No joined outings yet"}
+                    {historyState.error && participatingState.error
+                      ? "Couldn't load joined activity"
+                      : "No joined outings yet"}
                   </h3>
                   <div className="sh-moment-bottom">
-                    {!(isHistoryLoading || isParticipatingLoading) &&
-                    !(historyState.error && participatingState.error) ? (
+                    {!(historyState.error && participatingState.error) ? (
                       <Link to="/student/discover" className="sh-inline-cta">
                         <span>Browse campus outings</span>
                         <ArrowRight size={14} aria-hidden="true" />
@@ -915,7 +942,23 @@ function StudentHomePage() {
                 </article>
               )}
 
-              {lastHostedOuting && !isHostedLoading && !hostedState.error ? (
+              {isHostedLoading ? (
+                <div
+                  className="sh-moment-card sh-moment-card--lavender sh-moment-card--skeleton"
+                  role="status"
+                  aria-label="Loading hosted activity"
+                >
+                  <div className="sh-moment-top" aria-hidden="true">
+                    <Skeleton width={42} height={42} radius={14} />
+                    <div className="sh-moment-tags">
+                      <Skeleton width={108} height={10} radius={999} />
+                      <Skeleton width={60} height={10} radius={999} />
+                    </div>
+                  </div>
+                  <Skeleton width="62%" height={22} radius={8} aria-hidden="true" />
+                  <Skeleton width="40%" height={11} radius={999} aria-hidden="true" />
+                </div>
+              ) : lastHostedOuting && !hostedState.error ? (
                 <Link
                   to={`/student/outings/${lastHostedOuting.id}`}
                   className="sh-moment-card sh-moment-card--lavender is-interactive"
@@ -952,14 +995,12 @@ function StudentHomePage() {
                     </div>
                   </div>
                   <h3>
-                    {isHostedLoading
-                      ? "Loading hosted activity..."
-                      : hostedState.error
-                        ? "Couldn't load hosted activity"
-                        : "No hosted outings yet"}
+                    {hostedState.error
+                      ? "Couldn't load hosted activity"
+                      : "No hosted outings yet"}
                   </h3>
                   <div className="sh-moment-bottom">
-                    {!isHostedLoading && !hostedState.error ? (
+                    {!hostedState.error ? (
                       <Link to="/student/outings/create" className="sh-inline-cta">
                         <span>Start your first plan</span>
                         <ArrowRight size={14} aria-hidden="true" />
@@ -1022,7 +1063,7 @@ function StudentHomePage() {
 
                 <h3>
                   {isQuestsLoading
-                    ? "Loading your quests…"
+                    ? <Skeleton onDark width={220} height={30} radius={10} />
                     : questsState.error
                       ? "Couldn't load quest progress"
                       : claimableCount > 0
@@ -1038,7 +1079,7 @@ function StudentHomePage() {
 
                 <p className="sh-quests-desc">
                   {isQuestsLoading
-                    ? "Checking your active quests, points, and badge shelf."
+                    ? <Skeleton onDark width="min(360px, 72%)" height={12} radius={999} />
                     : questsState.error
                       ? questsState.error
                       : nextActiveQuest && !nextActiveQuest.canComplete
@@ -1062,7 +1103,11 @@ function StudentHomePage() {
                         : "Level progress"}
                     </span>
                     <strong>
-                      {questSummary ? `${Math.round(levelPercent)}%` : "—"}
+                      {isQuestsLoading
+                        ? <Skeleton onDark width={34} height={12} radius={999} />
+                        : questSummary
+                          ? `${Math.round(levelPercent)}%`
+                          : "—"}
                     </strong>
                   </div>
 
@@ -1104,8 +1149,17 @@ function StudentHomePage() {
                 >
                   <div className="sh-level-ring-inner">
                     <span>LEVEL</span>
-                    <strong>{questSummary?.level ?? 1}</strong>
-                    <small>{questSummary?.levelTitle ?? "Newcomer"}</small>
+                    {isQuestsLoading ? (
+                      <>
+                        <Skeleton onDark width={38} height={28} radius={8} />
+                        <Skeleton onDark width={62} height={10} radius={999} />
+                      </>
+                    ) : (
+                      <>
+                        <strong>{questSummary?.level ?? 1}</strong>
+                        <small>{questSummary?.levelTitle ?? "Newcomer"}</small>
+                      </>
+                    )}
                   </div>
                 </div>
 

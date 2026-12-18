@@ -1,6 +1,7 @@
 import type { AccountSanction } from "../types/admin.types";
 import { SANCTION_REVOKE_LABELS } from "../config/adminPresentation";
 import { formatAdminDate } from "../utils/formatAdminDate";
+import { Skeleton, SkeletonText } from "../../../shared/components/Skeleton";
 import Notice from "./Notice";
 import { SanctionTypeBadge, StatusBadge } from "./StatusBadge";
 
@@ -34,9 +35,26 @@ function SanctionList({
 }: SanctionListProps) {
   if (isLoading) {
     return (
-      <div className="admin-inline-loading" role="status">
-        <span className="admin-spinner" aria-hidden="true" />
-        Loading sanctions…
+      <div className="admin-sanction-list" role="status" aria-label="Loading sanctions">
+        {[0, 1, 2].map((index) => (
+          <div
+            className="admin-sanction admin-sanction--skeleton"
+            key={index}
+            aria-hidden="true"
+          >
+            <div className="admin-sanction__head">
+              <div className="admin-badge-row">
+                <Skeleton width={72} height={22} radius={999} />
+                <Skeleton width={62} height={22} radius={999} />
+              </div>
+            </div>
+            <SkeletonText lines={2} />
+            <div className="admin-sanction__meta">
+              <Skeleton width={110} height={10} radius={999} />
+              <Skeleton width={130} height={10} radius={999} />
+            </div>
+          </div>
+        ))}
       </div>
     );
   }

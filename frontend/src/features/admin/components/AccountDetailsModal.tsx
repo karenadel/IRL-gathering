@@ -21,6 +21,7 @@ import type {
   AccountSanction,
   AccountSanctionType,
 } from "../types/admin.types";
+import { Skeleton } from "../../../shared/components/Skeleton";
 import { formatAdminDate } from "../utils/formatAdminDate";
 import CollapsibleSection from "./CollapsibleSection";
 import ConfirmDialog from "./ConfirmDialog";
@@ -261,9 +262,13 @@ function AccountDetailsModal({
           )}
 
           {!detail && !detailError && (
-            <div className="admin-inline-loading" role="status">
-              <span className="admin-spinner" aria-hidden="true" />
-              Loading account details…
+            <div className="admin-detail-grid admin-detail-skeleton" role="status" aria-label="Loading account details">
+              {[0, 1, 2].map((index) => (
+                <div className="admin-detail" key={index} aria-hidden="true">
+                  <Skeleton width={72} height={10} radius={999} />
+                  <Skeleton width="68%" height={14} radius={6} />
+                </div>
+              ))}
             </div>
           )}
 

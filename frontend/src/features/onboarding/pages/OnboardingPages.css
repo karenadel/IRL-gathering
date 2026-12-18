@@ -202,6 +202,29 @@
   flex-direction: column;
 }
 
+.auth-interests .ks-display-title {
+  font-size: clamp(22px, 2.8vw, 30px);
+  font-weight: 500;
+  color: #8a5a72;
+}
+
+.auth-interests .ks-tab:not(.is-active) {
+  color: #9a7c8c;
+}
+
+.auth-interests .ks-token-tile:not(.is-selected) {
+  border-color: rgba(120, 59, 89, 0.12);
+  background: rgba(255, 255, 255, 0.52);
+  color: #8a6a7b;
+  font-weight: 400;
+}
+
+.auth-interests .ks-token-tile:not(.is-selected):hover:not(:disabled) {
+  border-color: var(--ks-berry);
+  background: #fff4f8;
+  color: var(--ks-plum);
+}
+
 .fun-top {
   display: flex;
   align-items: center;

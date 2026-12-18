@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../../auth/hooks/useAuth";
+import { Skeleton, SkeletonText } from "../../../shared/components/Skeleton";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getInitials } from "../../../shared/utils/initials";
 import { uploadOutingImage } from "../../outings/services/outingService";
@@ -362,7 +363,25 @@ function OutingMemoriesSection({
       )}
 
       {isLoading ? (
-        <p className="outing-details-empty">Loading outing memories…</p>
+        <div className="mem-grid" role="status" aria-label="Loading outing memories">
+          {[0, 1, 2].map((index) => (
+            <div className="mem-card mem-card--skeleton" key={index} aria-hidden="true">
+              <div className="mem-card__skeleton-photo">
+                <Skeleton height={150} radius={0} />
+              </div>
+              <div className="mem-card__body">
+                <div className="mem-author">
+                  <Skeleton width={38} height={38} radius={999} />
+                  <div className="mem-card__skeleton-copy">
+                    <Skeleton width="46%" height={11} radius={999} />
+                    <Skeleton width="30%" height={9} radius={999} />
+                  </div>
+                </div>
+                <SkeletonText lines={3} />
+              </div>
+            </div>
+          ))}
+        </div>
       ) : state.error ? (
         <div className="outing-inline-error" role="alert">
           <span>{state.error} </span>

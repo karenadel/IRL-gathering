@@ -5,6 +5,7 @@ import {
   SANCTION_TYPE_LABELS,
 } from "../config/adminPresentation";
 import { formatAdminDate } from "../utils/formatAdminDate";
+import { Skeleton } from "../../../shared/components/Skeleton";
 import DataTable, { type DataTableColumn } from "./DataTable";
 import Notice from "./Notice";
 import { SanctionTypeBadge, StatusBadge } from "./StatusBadge";
@@ -250,37 +251,37 @@ function SanctionsHistoryPanel({
       >
         <div className="admin-history-chip admin-history-chip--lavender">
           <strong className="admin-history-chip__value">
-            {isLoading ? "—" : totals.total}
+            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.total}
           </strong>
           <span className="admin-history-chip__label">Total</span>
         </div>
         <div className="admin-history-chip admin-history-chip--warning">
           <strong className="admin-history-chip__value">
-            {isLoading ? "—" : totals.active}
+            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.active}
           </strong>
           <span className="admin-history-chip__label">Active</span>
         </div>
         <div className="admin-history-chip">
           <strong className="admin-history-chip__value">
-            {isLoading ? "—" : totals.revoked}
+            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.revoked}
           </strong>
           <span className="admin-history-chip__label">Revoked</span>
         </div>
         <div className="admin-history-chip admin-history-chip--cream">
           <strong className="admin-history-chip__value">
-            {isLoading ? "—" : totals.warnings}
+            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.warnings}
           </strong>
           <span className="admin-history-chip__label">Warnings</span>
         </div>
         <div className="admin-history-chip admin-history-chip--pink">
           <strong className="admin-history-chip__value">
-            {isLoading ? "—" : totals.suspensions}
+            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.suspensions}
           </strong>
           <span className="admin-history-chip__label">Suspensions</span>
         </div>
         <div className="admin-history-chip admin-history-chip--danger">
           <strong className="admin-history-chip__value">
-            {isLoading ? "—" : totals.bans}
+            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.bans}
           </strong>
           <span className="admin-history-chip__label">Bans</span>
         </div>

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Skeleton, SkeletonText } from "./Skeleton";
 import "./PageState.css";
 
 interface BaseStateProps {
@@ -12,7 +13,7 @@ interface LoadingStateProps extends BaseStateProps {
   message?: string;
 }
 
-/** Shared centered loading state: spinner + message. */
+/** Shared loading state: page skeleton layout with a visually hidden status label. */
 export function LoadingState({
   message = "Loading…",
   fullPage = false,
@@ -20,12 +21,22 @@ export function LoadingState({
 }: LoadingStateProps) {
   return (
     <div
-      className={stateClass(fullPage, className)}
+      className={`${stateClass(fullPage, className)} page-state--loading`}
       role="status"
       aria-live="polite"
+      aria-label={message}
     >
-      <div className="page-state__spinner" aria-hidden="true" />
-      <p>{message}</p>
+      <div className="page-state__skeleton" aria-hidden="true">
+        <Skeleton width={140} height={13} radius={999} />
+        <Skeleton width="min(380px, 72vw)" height={38} radius={12} />
+        <SkeletonText lines={2} className="page-state__skeleton-copy" />
+        <div className="page-state__skeleton-grid">
+          <Skeleton height={156} radius={20} />
+          <Skeleton height={156} radius={20} />
+          <Skeleton height={156} radius={20} />
+        </div>
+      </div>
+      <span className="page-state__sr-only">{message}</span>
     </div>
   );
 }

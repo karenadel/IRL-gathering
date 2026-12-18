@@ -2,6 +2,12 @@
    MY OUTINGS, SAVED OUTINGS & PUBLIC PROFILE
 ================================ */
 
+.student-outings-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 18px;
+}
+
 .student-outings-page {
   width: min(100%, 1240px);
   margin: 0 auto;

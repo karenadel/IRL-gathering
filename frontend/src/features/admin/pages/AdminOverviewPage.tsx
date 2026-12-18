@@ -8,6 +8,7 @@ import SidebarIcon from "../../../shared/components/Sidebar/SidebarIcon";
 import { useAuth } from "../../auth/hooks/useAuth";
 import AdminPageHeader from "../components/AdminPageHeader";
 import Notice from "../components/Notice";
+import { Skeleton } from "../../../shared/components/Skeleton";
 import { getInitials } from "../../../shared/utils/initials";
 import { adminPages } from "../config/AdminSidebar";
 import useModeratorRequests from "../hooks/useModeratorRequests";
@@ -76,7 +77,7 @@ function AdminOverviewPage() {
             </span>
           </div>
           <strong className="ws-kpi__value">
-            {isLoading ? "—" : pendingCount}
+            {isLoading ? <Skeleton width={52} height={30} radius={8} /> : pendingCount}
           </strong>
           <div className="ws-kpi__footer">
             <span className="ws-kpi__pill ws-kpi__pill--amber">
@@ -96,7 +97,7 @@ function AdminOverviewPage() {
             </span>
           </div>
           <strong className="ws-kpi__value">
-            {isLoading ? "—" : approvedCount}
+            {isLoading ? <Skeleton width={52} height={30} radius={8} /> : approvedCount}
           </strong>
           <div className="ws-kpi__footer">
             <span className="ws-kpi__pill ws-kpi__pill--green">
@@ -116,7 +117,7 @@ function AdminOverviewPage() {
             </span>
           </div>
           <strong className="ws-kpi__value">
-            {isLoading ? "—" : rejectedCount}
+            {isLoading ? <Skeleton width={52} height={30} radius={8} /> : rejectedCount}
           </strong>
           <div className="ws-kpi__footer">
             <span className="ws-kpi__pill ws-kpi__pill--rose">

@@ -276,6 +276,29 @@
   cursor: wait;
 }
 
+.invitations-count-skeleton {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+.invitations-loading {
+  display: grid;
+  gap: 14px;
+  padding-top: 10px;
+}
+
+.invitation-card--skeleton {
+  pointer-events: none;
+}
+
+.invitation-skeleton-copy {
+  flex: 1;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
 .invitations-empty {
   display: grid;
   justify-items: center;

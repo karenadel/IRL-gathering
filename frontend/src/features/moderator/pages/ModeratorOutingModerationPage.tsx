@@ -9,6 +9,7 @@ import Notice from "../../admin/components/Notice";
 import { StatusBadge } from "../../admin/components/StatusBadge";
 import { IdentityCell } from "../../admin/components/WorkspaceUI";
 import { formatAdminDate } from "../../admin/utils/formatAdminDate";
+import { DetailLoadingSkeleton } from "../../../shared/components/Skeleton";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getInitials } from "../../../shared/utils/initials";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
@@ -345,7 +346,12 @@ function ModeratorOutingModerationPage() {
         </div>
       )}
 
-      {detailLoading && <p role="status">Loading outing details…</p>}
+      {detailLoading && (
+        <DetailLoadingSkeleton
+          label="Loading outing details"
+          className="admin-detail-skeleton"
+        />
+      )}
 
       {selected && !detailLoading && (
         <Modal

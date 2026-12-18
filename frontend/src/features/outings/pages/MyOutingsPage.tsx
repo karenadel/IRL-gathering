@@ -7,6 +7,7 @@ import "../../student-home/styles/student-home.css";
 import "../styles/discover-outings.css";
 import "../styles/student-outings.css";
 import { useAuth } from "../../auth/hooks/useAuth";
+import { Skeleton } from "../../../shared/components/Skeleton";
 import { getApiError, type ApiError } from "../../../shared/utils/getErrorMessage";
 import {
   completeOuting,
@@ -324,8 +325,10 @@ function MyOutingsPage() {
             </div>
           )}
           {isLoading ? (
-            <div className="dashboard-state-box" role="status">
-              <span>Loading your outings...</span>
+            <div className="student-outings-skeleton-grid" role="status" aria-label="Loading your outings">
+              {[0, 1, 2, 3].map((index) => (
+                <Skeleton key={index} height={250} radius={24} />
+              ))}
             </div>
           ) : listState.error ? (
             <div
