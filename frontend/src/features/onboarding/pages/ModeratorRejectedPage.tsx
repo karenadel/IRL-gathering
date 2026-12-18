@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { AuthScene } from "../../../components/auth/AuthLayout";
+import NotificationBell from "../../notifications/NotificationBell";
 import "./OnboardingPages.css";
 
 function ModeratorRejectedPage() {
@@ -47,6 +48,7 @@ function ModeratorRejectedPage() {
         )}
 
         <div className="auth-stack-actions">
+          {user?.role === "moderator" && <NotificationBell />}
           <button
             type="button"
             className="auth-btn auth-btn--ghost"

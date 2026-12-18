@@ -8,6 +8,7 @@ import { getEarnedBadges, getStudentQuests } from "../quests/api/quests.api";
 import { NotificationContext, type WorkspaceNotification } from "./notification-context";
 import api from "../../api/client";
 import { getNotificationReads, saveNotificationReads } from "./notification-reads.api";
+import { getNotificationFeed, toWorkspaceNotification } from "./event-feed.api";
 import { mergeReadNotifications, notificationExpired, notificationKey, parseReadNotifications, READ_NOTIFICATION_LIFETIME, unsyncedReads, type ReadNotifications } from "./notification-read";
 
 const storageKey = (id: string) => `irl.notifications.read.${id}`;
@@ -74,8 +75,8 @@ export default function NotificationsProvider({ children }: { children: ReactNod
     setState(old => ({ owner: id, items: old.owner === id ? old.items : [], seen, loading: true, error: null }));
     const results = await Promise.allSettled([
       listMyStaffInvitations(),
-      role === "student" ? getStudentQuests() : Promise.resolve(null),
-      role === "student" ? getEarnedBadges() : Promise.resolve([]),
+      role === "student" ? getStudentQuests(id) : Promise.resolve(null),
+      role === "student" ? getEarnedBadges(id) : Promise.resolve([]),
       role === "student" ? api.get<{ notifications: WorkspaceNotification[] }>("/outings/memories/notifications").then(response => response.data.notifications) : Promise.resolve([]),
       role === "student" ? api.get<{ notifications: WorkspaceNotification[] }>("/outings/participation/notifications").then(response => response.data.notifications) : Promise.resolve([]),
       role === "administrator" ? listModeratorRequests("pending") : Promise.resolve([]),
@@ -131,7 +132,6 @@ export default function NotificationsProvider({ children }: { children: ReactNod
       if (owner.current === id) setState(old => old.owner === id ? { ...old, loading: false, error: "Notifications couldn't be loaded. Please retry." } : old);
     });
   }, [refreshRequests, refresh, id]);
-
   useEffect(() => {
     owner.current = id;
     refreshRequests.reset();
@@ -164,7 +164,6 @@ export default function NotificationsProvider({ children }: { children: ReactNod
     window.addEventListener("storage", storage);
     return () => { stopped = true; invalidate(); refreshRequests.reset(); owner.current = undefined; clearTimeout(timer); window.removeEventListener("focus", update); document.removeEventListener("visibilitychange", update); window.removeEventListener("irl:notifications-refresh", changed); window.removeEventListener("storage", storage); };
   }, [id, refreshRequests, requestRefresh, invalidate, remember, synchronize]);
-
   const visible = enabled && state.owner === id;
   const items = visible ? state.items.filter(item => !notificationExpired(state.seen[notificationKey(item.id)], now)) : [];
   const unread = new Set(items.filter(item => state.seen[notificationKey(item.id)] === undefined).map(item => item.id));
