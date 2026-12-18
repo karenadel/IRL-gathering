@@ -1,13 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useAuth } from "../../auth/hooks/useAuth";
 import Logo from "../../../shared/components/Logo";
 import IntroOverlay from "../components/IntroOverlay";
 import LandingNavbar from "../components/LandingNavbar";
-import DiscoverShowcaseSection from "../components/DiscoverShowcaseSection";
 import FeatureStripSection from "../components/FeatureStripSection";
-import FeaturesTagsSection from "../components/FeaturesTagsSection";
 import AboutStorySection from "../components/AboutStorySection";
 import "../styles/landing.css";
 
@@ -15,6 +13,37 @@ const INTRO_SESSION_KEY = "irl-intro-seen";
 
 export default function LandingPage() {
   const { user } = useAuth();
+  const [heroVisible, setHeroVisible] = useState(true);
+  const [featuresVisible, setFeaturesVisible] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.classList.add("landing-scroll-snap");
+    const hero = document.getElementById("home");
+    const features = document.getElementById("feature-strip");
+    if (!hero || !features) {
+      document.documentElement.classList.remove("landing-scroll-snap");
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.target === hero) setHeroVisible(entry.isIntersecting);
+          if (entry.target === features) {
+            setFeaturesVisible(entry.intersectionRatio >= 0.5);
+          }
+        }
+      },
+      { threshold: [0, 0.5] },
+    );
+
+    observer.observe(hero);
+    observer.observe(features);
+    return () => {
+      observer.disconnect();
+      document.documentElement.classList.remove("landing-scroll-snap");
+    };
+  }, []);
 
   const [showIntro, setShowIntro] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -35,7 +64,9 @@ export default function LandingPage() {
   );
 
   return (
-    <main className="irl-landing">
+    <main
+      className={`irl-landing${heroVisible ? "" : " is-hero-hidden"}${featuresVisible ? " is-features-visible" : ""}${showIntro ? " is-intro-playing" : ""}`}
+    >
       <LandingNavbar
         user={user}
         introActive={showIntro}
@@ -94,33 +125,18 @@ export default function LandingPage() {
               <span aria-hidden="true">↗</span>
             </Link>
 
-            {isVerifiedStudent ? (
-              <Link to="/student/discover" className="landing-secondary-button">
-                Discover Outings <span aria-hidden="true">→</span>
-              </Link>
-            ) : (
-              <a href="#discover" className="landing-secondary-button">
-                Discover Outings <span aria-hidden="true">↓</span>
-              </a>
-            )}
           </div>
 
         </div>
       </section>
 
-      {/* 4. DISCOVER OUTINGS (REAL DATABASE RECORDS) */}
-      <DiscoverShowcaseSection user={user} />
-
-      {/* 5. INFINITE FEATURE IMAGE STRIP (EXACT 12 SUPPLIED ASSETS) */}
+      {/* FEATURES */}
       <FeatureStripSection />
 
-      {/* 6. FEATURES (COMPACT ICON TAGS) */}
-      <FeaturesTagsSection />
-
-      {/* 7. ABOUT (SHORT MESSAGE + FOUR TEAM NAME TAGS) */}
+      {/* ABOUT */}
       <AboutStorySection />
 
-      {/* 8. FOOTER */}
+      {/* FOOTER */}
       <footer className="landing-footer landing-footer--complete">
         <div className="landing-footer__col landing-footer__brand-col">
           <Link to="/" className="landing-footer-brand-link" aria-label="IRL Home">
@@ -129,7 +145,6 @@ export default function LandingPage() {
         </div>
 
         <nav className="landing-footer__nav" aria-label="Footer navigation">
-          <a href="#discover">Discover</a>
           <a href="#feature-strip">Features</a>
           <a href="#about">About</a>
           <Link to="/login">Login</Link>
