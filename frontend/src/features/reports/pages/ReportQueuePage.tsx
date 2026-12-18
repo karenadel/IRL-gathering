@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { useAuth } from "../../auth/hooks/useAuth";
+import { DetailLoadingSkeleton, Skeleton } from "../../../shared/components/Skeleton";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import {
   decideReport,
@@ -369,9 +370,31 @@ export default function ReportQueuePage() {
       >
         <div className="report-queue__results">
           {loading && (
-            <div className="report-queue__state" role="status">
-              <span className="admin-spinner" aria-hidden="true" />
-              <p>Loading reports…</p>
+            <div className="report-queue__skeleton" role="status" aria-label="Loading reports">
+              <div className="report-queue__skeleton-chips" aria-hidden="true">
+                <Skeleton width={84} height={28} radius={999} />
+                <Skeleton width={74} height={28} radius={999} />
+                <Skeleton width={92} height={28} radius={999} />
+              </div>
+              <div className="report-queue__skeleton-list" aria-hidden="true">
+                {[0, 1, 2, 3].map((index) => (
+                  <div className="report-card report-card--skeleton" key={index}>
+                    <span className="report-card__top">
+                      <Skeleton width={34} height={12} radius={999} />
+                      <span className="report-card__badges">
+                        <Skeleton width={56} height={20} radius={999} />
+                        <Skeleton width={88} height={20} radius={999} />
+                      </span>
+                    </span>
+                    <Skeleton width="72%" height={17} radius={8} />
+                    <span className="report-card__meta">
+                      <Skeleton width={26} height={26} radius={999} />
+                      <Skeleton width={104} height={10} radius={999} />
+                      <Skeleton width={82} height={10} radius={999} />
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
@@ -480,10 +503,10 @@ export default function ReportQueuePage() {
         </div>
 
         {detailLoading && (
-          <div className="report-queue__state report-queue__state--detail" role="status">
-            <span className="admin-spinner" aria-hidden="true" />
-            <p>Loading report details…</p>
-          </div>
+          <DetailLoadingSkeleton
+            label="Loading report details"
+            className="report-detail report-detail--skeleton"
+          />
         )}
 
         {selected && !detailLoading && (

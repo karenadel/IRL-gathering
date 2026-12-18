@@ -5,6 +5,7 @@ import { ArrowLeft, ShieldAlert, Sparkles } from "lucide-react";
 import StudentSidebar from "../../student-home/components/StudentSidebar";
 import "../../student-home/styles/student-home.css";
 import { useAuth } from "../../auth/hooks/useAuth";
+import { Skeleton, SkeletonText } from "../../../shared/components/Skeleton";
 import { getApiError, type ApiError } from "../../../shared/utils/getErrorMessage";
 import OutingForm from "../components/OutingForm";
 import { getOutingDetails } from "../services/outingService";
@@ -113,8 +114,19 @@ function EditOutingPage() {
           </header>
 
           {isLoading ? (
-          <div className="dashboard-state-box" role="status">
-            <span>Loading outing details...</span>
+          <div className="outing-form-skeleton" role="status" aria-label="Loading outing details">
+            <div className="outing-form-skeleton__card" aria-hidden="true">
+              <Skeleton width={140} height={12} radius={999} />
+              <Skeleton width="46%" height={30} radius={10} />
+              <SkeletonText lines={2} />
+              <div className="outing-form-skeleton__grid">
+                <Skeleton height={64} radius={14} />
+                <Skeleton height={64} radius={14} />
+                <Skeleton height={64} radius={14} />
+                <Skeleton height={64} radius={14} />
+              </div>
+              <Skeleton height={120} radius={16} />
+            </div>
           </div>
         ) : editState.error ? (
           <div

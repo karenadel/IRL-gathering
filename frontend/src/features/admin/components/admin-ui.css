@@ -781,6 +781,14 @@
   color: var(--text-muted);
 }
 
+.admin-sanction--skeleton {
+  pointer-events: none;
+}
+
+.admin-detail-skeleton {
+  margin-top: 16px;
+}
+
 .admin-muted {
   margin: 0;
   font-size: 13px;

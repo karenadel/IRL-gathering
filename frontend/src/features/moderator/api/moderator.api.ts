@@ -265,3 +265,19 @@ export const removeModeratorOuting = async (
 export const restoreModeratorOuting = async (id: string): Promise<void> => {
   await api.post(`${MODERATION_BASE}/outings/${encodeURIComponent(id)}/restore`);
 };
+
+export const removeModeratorAnnouncement = async (
+  id: string,
+  reason: string
+): Promise<void> => {
+  await api.post(
+    `${MODERATION_BASE}/announcements/${encodeURIComponent(id)}/remove`,
+    { reason }
+  );
+};
+
+export const restoreModeratorAnnouncement = async (id: string): Promise<void> => {
+  await api.post(
+    `${MODERATION_BASE}/announcements/${encodeURIComponent(id)}/restore`
+  );
+};

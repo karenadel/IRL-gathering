@@ -9,6 +9,7 @@
 .host-request-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 16px; border: 1px solid #ecd8e3; border-radius: 16px; background: #fff8fb; }
 .host-request-row small { display: block; margin-top: 5px; color: var(--text-muted); }
 .host-request-row > div:last-child { display: flex; gap: 8px; }
+.host-request-skeleton-copy { flex: 1; min-width: 140px; display: grid; gap: 8px; }
 .student-outings-card-actions { gap: 9px; }
 .outing-card-icons { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; align-items: flex-start; gap: 8px; }
 .outing-card-icons > .discover-save-button { position: static; }

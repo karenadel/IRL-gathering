@@ -16,6 +16,7 @@ import {
   type ReportSeverity,
 } from "../../reports/api/reports.api";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
+import { Skeleton } from "../../../shared/components/Skeleton";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import AnnouncementCard from "../components/AnnouncementCard";
@@ -522,7 +523,17 @@ function AnnouncementsPage() {
               </div>
 
               {isHottestLoading ? (
-                <p className="ann-hot-card__status">Loading top announcements…</p>
+                <div className="ann-hot-skeleton" role="status" aria-label="Loading top announcements">
+                  {[0, 1, 2].map((index) => (
+                    <div className="ann-hot-skeleton__row" key={index} aria-hidden="true">
+                      <Skeleton width={26} height={26} radius={9} />
+                      <div className="ann-hot-skeleton__copy">
+                        <Skeleton width="78%" height={12} radius={999} />
+                        <Skeleton width="56%" height={10} radius={999} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
               ) : hottest.error ? (
                 <div className="ann-hot-card__error" role="alert">
                   <p>{hottest.error}</p>

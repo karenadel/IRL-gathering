@@ -6,6 +6,7 @@ import {
   requireAuth,
   requireModerationActor,
   requireVerifiedEmail,
+  type AuthContext,
 } from "../auth/middleware";
 import {
   MODERATION_PAGE_SIZE,
@@ -245,3 +246,108 @@ moderatorAnnouncementsRouter.get("/:announcementId", async (request, response) =
     },
   });
 });
+
+moderatorAnnouncementsRouter.post(
+  "/:announcementId/remove",
+  async (request, response) => {
+    const auth = request.auth as AuthContext;
+    const announcementId = moderationId(
+      request.params.announcementId,
+      "announcementId",
+    );
+    const body = request.body as Record<string, unknown> | undefined;
+    if (
+      !body ||
+      Object.keys(body).some((key) => key !== "reason") ||
+      typeof body.reason !== "string" ||
+      body.reason.trim().length < 1 ||
+      body.reason.trim().length > 2000
+    ) {
+      throw new AppError(
+        400,
+        "VALIDATION_ERROR",
+        "reason is required and must be at most 2000 characters",
+      );
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ announcementId: number }>>`
+        SELECT "announcementId" FROM "Announcement"
+        WHERE "announcementId" = ${announcementId}
+        FOR UPDATE
+      `;
+      if (locked.length !== 1) {
+        throw new AppError(
+          404,
+          "ANNOUNCEMENT_NOT_FOUND",
+          "Announcement does not exist",
+        );
+      }
+      const announcement = await tx.announcement.findUniqueOrThrow({
+        where: { announcementId },
+        select: { deletedAt: true },
+      });
+      if (announcement.deletedAt) {
+        throw new AppError(
+          409,
+          "ANNOUNCEMENT_ALREADY_REMOVED",
+          "Announcement is already removed",
+        );
+      }
+      await tx.announcement.update({
+        where: { announcementId },
+        data: {
+          deletedByUserId: auth.user.userId,
+          deletedAt: new Date(),
+        },
+      });
+    });
+
+    response.status(204).send();
+  },
+);
+
+moderatorAnnouncementsRouter.post(
+  "/:announcementId/restore",
+  async (request, response) => {
+    const announcementId = moderationId(
+      request.params.announcementId,
+      "announcementId",
+    );
+
+    await prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ announcementId: number }>>`
+        SELECT "announcementId" FROM "Announcement"
+        WHERE "announcementId" = ${announcementId}
+        FOR UPDATE
+      `;
+      if (locked.length !== 1) {
+        throw new AppError(
+          404,
+          "ANNOUNCEMENT_NOT_FOUND",
+          "Announcement does not exist",
+        );
+      }
+      const announcement = await tx.announcement.findUniqueOrThrow({
+        where: { announcementId },
+        select: { deletedAt: true },
+      });
+      if (!announcement.deletedAt) {
+        throw new AppError(
+          409,
+          "ANNOUNCEMENT_NOT_REMOVED",
+          "Announcement is not removed",
+        );
+      }
+      await tx.announcement.update({
+        where: { announcementId },
+        data: {
+          deletedByUserId: null,
+          deletedAt: null,
+        },
+      });
+    });
+
+    response.status(204).send();
+  },
+);

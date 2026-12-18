@@ -4,6 +4,7 @@ import "./staff-invitations.css";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import Toast from "../../../shared/components/Toast";
 import { useAuth } from "../../auth/hooks/useAuth";
+import { Skeleton } from "../../../shared/components/Skeleton";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
 import AdministratorAccountModal from "../components/AdministratorAccountModal";
@@ -826,9 +827,9 @@ function StaffManagementPage() {
             <div className="staff-invitations-summary">
               <h2>Staff invitations</h2>
               <div className="staff-invitations-totals">
-                <span><strong>{invitationsLoading ? "—" : invitations.filter(item => item.status === "pending").length}</strong> pending</span>
-                <span><strong>{invitationsLoading ? "—" : invitations.filter(item => item.status === "accepted").length}</strong> accepted</span>
-                <span><strong>{invitationsLoading ? "—" : newStaffInvitations.filter(item => item.status === "pending").length}</strong> signup links</span>
+                <span><strong>{invitationsLoading ? <Skeleton width={22} height={16} radius={6} /> : invitations.filter(item => item.status === "pending").length}</strong> pending</span>
+                <span><strong>{invitationsLoading ? <Skeleton width={22} height={16} radius={6} /> : invitations.filter(item => item.status === "accepted").length}</strong> accepted</span>
+                <span><strong>{invitationsLoading ? <Skeleton width={22} height={16} radius={6} /> : newStaffInvitations.filter(item => item.status === "pending").length}</strong> signup links</span>
               </div>
             </div>
             <button type="button" className="admin-button admin-button--small" disabled={invitationsLoading} onClick={() => void loadInvitations()}><RefreshCw size={14}/>Refresh</button>

@@ -8,6 +8,7 @@ import {
   SANCTION_TYPE_LABELS,
 } from "../../admin/config/adminPresentation";
 import ConfirmDialog from "../../admin/components/ConfirmDialog";
+import { Skeleton } from "../../../shared/components/Skeleton";
 import CollapsibleSection from "../../admin/components/CollapsibleSection";
 import Modal from "../../admin/components/Modal";
 import { EmailCell } from "../../admin/components/WorkspaceUI";
@@ -212,19 +213,19 @@ function ModeratorAccountModal({
           <div className="admin-mini-stats">
             <div className="admin-mini-stat">
               <strong className="admin-mini-stat__value">
-                {isLoading ? "—" : sanctions.length}
+                {isLoading ? <Skeleton width={32} height={18} radius={6} /> : sanctions.length}
               </strong>
               <span className="admin-mini-stat__label">Total sanctions</span>
             </div>
             <div className="admin-mini-stat">
               <strong className="admin-mini-stat__value">
-                {isLoading ? "—" : activeSanctionCount}
+                {isLoading ? <Skeleton width={32} height={18} radius={6} /> : activeSanctionCount}
               </strong>
               <span className="admin-mini-stat__label">Active sanctions</span>
             </div>
             <div className="admin-mini-stat">
               <strong className="admin-mini-stat__value">
-                {isLoading ? "—" : revokedSanctionCount}
+                {isLoading ? <Skeleton width={32} height={18} radius={6} /> : revokedSanctionCount}
               </strong>
               <span className="admin-mini-stat__label">Revoked sanctions</span>
             </div>

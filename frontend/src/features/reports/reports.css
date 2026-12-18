@@ -300,6 +300,31 @@
   min-height: 260px;
 }
 
+.report-queue__skeleton {
+  display: grid;
+  gap: 12px;
+}
+
+.report-queue__skeleton-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.report-queue__skeleton-list {
+  display: grid;
+  gap: 10px;
+}
+
+.report-card--skeleton {
+  pointer-events: none;
+  cursor: default;
+}
+
+.report-detail--skeleton {
+  border-style: solid;
+}
+
 .report-queue__empty {
   display: flex;
   flex-direction: column;

@@ -4,6 +4,7 @@ import SidebarIcon from "../../../shared/components/Sidebar/SidebarIcon";
 import { useAuth } from "../../auth/hooks/useAuth";
 import AdminPageHeader from "../../admin/components/AdminPageHeader";
 import Notice from "../../admin/components/Notice";
+import { Skeleton } from "../../../shared/components/Skeleton";
 import { getInitials } from "../../../shared/utils/initials";
 import { moderatorPages } from "../config/ModeratorSidebar";
 import useModeratorOverviewStats from "../hooks/useModeratorOverviewStats";
@@ -60,7 +61,7 @@ function ModeratorOverviewPage() {
             </span>
           </div>
           <strong className="ws-kpi__value">
-            {isLoading || !stats ? "—" : stats.totalAccounts}
+            {isLoading || !stats ? <Skeleton width={52} height={30} radius={8} /> : stats.totalAccounts}
           </strong>
           <div className="ws-kpi__footer">
             <span className="ws-kpi__pill ws-kpi__pill--lavender">
@@ -80,7 +81,7 @@ function ModeratorOverviewPage() {
             </span>
           </div>
           <strong className="ws-kpi__value">
-            {isLoading || !stats ? "—" : stats.restrictedAccounts}
+            {isLoading || !stats ? <Skeleton width={52} height={30} radius={8} /> : stats.restrictedAccounts}
           </strong>
           <div className="ws-kpi__footer">
             <span className="ws-kpi__pill ws-kpi__pill--rose">
@@ -100,7 +101,7 @@ function ModeratorOverviewPage() {
             </span>
           </div>
           <strong className="ws-kpi__value">
-            {isLoading || !stats ? "—" : stats.activeSanctions}
+            {isLoading || !stats ? <Skeleton width={52} height={30} radius={8} /> : stats.activeSanctions}
           </strong>
           <div className="ws-kpi__footer">
             <span className="ws-kpi__pill ws-kpi__pill--amber">

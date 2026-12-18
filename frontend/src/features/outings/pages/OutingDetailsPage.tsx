@@ -20,6 +20,7 @@ import StudentSidebar from "../../student-home/components/StudentSidebar";
 import "../../student-home/styles/student-home.css";
 import "../styles/outing-details.css";
 import { useAuth } from "../../auth/hooks/useAuth";
+import { Skeleton, SkeletonText } from "../../../shared/components/Skeleton";
 import { getApiError, type ApiError } from "../../../shared/utils/getErrorMessage";
 import Toast from "../../../shared/components/Toast";
 import ProfileAvatar from "../../../shared/components/ProfileAvatar";
@@ -542,8 +543,24 @@ function OutingDetailsPage() {
           </Link>
 
           {isLoading ? (
-            <div className="dashboard-state-box" role="status">
-              <span>Loading outing details...</span>
+            <div className="outing-details-skeleton" role="status" aria-label="Loading outing details">
+              <Skeleton height={260} radius={22} />
+              <div className="outing-details-skeleton__body" aria-hidden="true">
+                <div className="outing-details-skeleton__tags">
+                  <Skeleton width={110} height={24} radius={999} />
+                  <Skeleton width={72} height={24} radius={999} />
+                </div>
+                <Skeleton width="62%" height={34} radius={10} />
+                <SkeletonText lines={3} />
+                <div className="outing-details-skeleton__grid">
+                  <Skeleton height={68} radius={14} />
+                  <Skeleton height={68} radius={14} />
+                  <Skeleton height={68} radius={14} />
+                  <Skeleton height={68} radius={14} />
+                  <Skeleton height={68} radius={14} />
+                  <Skeleton height={68} radius={14} />
+                </div>
+              </div>
             </div>
           ) : detailState.error ? (
             <div

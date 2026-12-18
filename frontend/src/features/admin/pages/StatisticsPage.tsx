@@ -6,6 +6,7 @@ import {
   getAdminStatistics, getModerationArchive, getOutingActivityReport,
   getParticipationReport, getQuestPerformanceReport, getReviewActivityReport,
 } from "../api/admin.api";
+import { Skeleton } from "../../../shared/components/Skeleton";
 import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
@@ -597,7 +598,7 @@ function StatisticsPage() {
           )}
           <div className="stats-table-block">
             <h3 className="stats-table-title">
-              Report decisions ({archive?.decisionTotal ?? "—"})
+              Report decisions ({archiveLoading ? <Skeleton width={26} height={14} radius={6} style={{ display: "inline-block", verticalAlign: "middle" }} /> : archive?.decisionTotal ?? "—"})
             </h3>
             <DataTable
               columns={DECISION_COLUMNS}
@@ -612,7 +613,7 @@ function StatisticsPage() {
           </div>
           <div className="stats-table-block">
             <h3 className="stats-table-title">
-              Account sanctions ({archive?.sanctionTotal ?? "—"})
+              Account sanctions ({archiveLoading ? <Skeleton width={26} height={14} radius={6} style={{ display: "inline-block", verticalAlign: "middle" }} /> : archive?.sanctionTotal ?? "—"})
             </h3>
             <DataTable
               columns={SANCTION_COLUMNS}

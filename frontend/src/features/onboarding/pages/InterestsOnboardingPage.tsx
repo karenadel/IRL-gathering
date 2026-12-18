@@ -16,7 +16,7 @@ const MIN_INTERESTS = 1;
 const GOAL = 5;
 
 function vibe(n: number) {
-  if (n === 0) return "Tap what you love to start your shelf.";
+  if (n === 0) return "Tap what you love to get started.";
   if (n === 1) return "Good start — keep collecting.";
   if (n < GOAL) return "Starting to feel like your world.";
   return "Your recommendations are going to be spot on.";
@@ -139,7 +139,8 @@ function InterestsOnboardingPage() {
             busy={busy}
             title="What's your world made of?"
             subtitle={vibe(selected.length)}
-            journeyLabel="ONBOARDING · BUILD YOUR SHELF"
+            journeyLabel="ONBOARDING · PICK YOUR INTERESTS"
+            showShelf={false}
             onToggle={toggle}
             onSurpriseMe={surpriseMe}
             onRetry={retry}

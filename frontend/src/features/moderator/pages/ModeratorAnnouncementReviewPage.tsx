@@ -9,12 +9,15 @@ import Notice from "../../admin/components/Notice";
 import { StatusBadge } from "../../admin/components/StatusBadge";
 import { IdentityCell } from "../../admin/components/WorkspaceUI";
 import { formatAdminDate } from "../../admin/utils/formatAdminDate";
+import { DetailLoadingSkeleton } from "../../../shared/components/Skeleton";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getInitials } from "../../../shared/utils/initials";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
 import {
   getModeratorAnnouncement,
   listModeratorAnnouncements,
+  removeModeratorAnnouncement,
+  restoreModeratorAnnouncement,
   type AnnouncementStateFilter,
   type ModeratorAnnouncement,
   type ModeratorAnnouncementDetail,
@@ -32,6 +35,11 @@ function ModeratorAnnouncementReviewPage() {
   const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState<ModeratorAnnouncementDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState<{ id: string; title: string } | null>(null);
+  const [reason, setReason] = useState("");
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const debouncedSearch = useDebouncedValue(search, 300);
 
   useEffect(() => {
@@ -66,6 +74,7 @@ function ModeratorAnnouncementReviewPage() {
 
   async function openDetails(announcement: ModeratorAnnouncement) {
     setSelected(null);
+    setActionError(null);
     setDetailLoading(true);
     try {
       setSelected(await getModeratorAnnouncement(announcement.id));
@@ -73,6 +82,44 @@ function ModeratorAnnouncementReviewPage() {
       setError(getApiError(caught).message);
     } finally {
       setDetailLoading(false);
+    }
+  }
+
+  async function confirmRemove() {
+    if (!removeTarget || actionBusy) return;
+    if (!reason.trim()) {
+      setActionError("A removal reason is required.");
+      return;
+    }
+    setActionBusy(true);
+    setActionError(null);
+    try {
+      await removeModeratorAnnouncement(removeTarget.id, reason.trim());
+      setNotice(`“${removeTarget.title}” was removed from student feeds.`);
+      setRemoveTarget(null);
+      setReason("");
+      setSelected(null);
+      setRevision((value) => value + 1);
+    } catch (caught) {
+      setActionError(getApiError(caught).message);
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function restore(announcement: ModeratorAnnouncementDetail) {
+    if (actionBusy) return;
+    setActionBusy(true);
+    setActionError(null);
+    try {
+      await restoreModeratorAnnouncement(announcement.id);
+      setNotice(`“${announcement.title}” was restored.`);
+      setSelected(null);
+      setRevision((value) => value + 1);
+    } catch (caught) {
+      setActionError(getApiError(caught).message);
+    } finally {
+      setActionBusy(false);
     }
   }
 
@@ -181,6 +228,12 @@ function ModeratorAnnouncementReviewPage() {
         }
       />
 
+      {notice && (
+        <Notice tone="success" title="Announcement updated">
+          {notice}
+        </Notice>
+      )}
+
       <div className="admin-toolbar">
         <label className="admin-field">
           <span>Search announcements</span>
@@ -284,7 +337,12 @@ function ModeratorAnnouncementReviewPage() {
         </div>
       )}
 
-      {detailLoading && <p role="status">Loading announcement details…</p>}
+      {detailLoading && (
+        <DetailLoadingSkeleton
+          label="Loading announcement details"
+          className="admin-detail-skeleton"
+        />
+      )}
 
       {selected && !detailLoading && (
         <Modal
@@ -292,15 +350,45 @@ function ModeratorAnnouncementReviewPage() {
           onClose={() => setSelected(null)}
           size="lg"
           footer={
-            <button
-              type="button"
-              className="admin-button"
-              onClick={() => setSelected(null)}
-            >
-              Close
-            </button>
+            <>
+              <button
+                type="button"
+                className="admin-button"
+                onClick={() => setSelected(null)}
+              >
+                Close
+              </button>
+              {selected.removed ? (
+                <button
+                  type="button"
+                  className="admin-button admin-button--primary"
+                  disabled={actionBusy}
+                  onClick={() => void restore(selected)}
+                >
+                  Restore
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="admin-button admin-button--danger"
+                  disabled={actionBusy}
+                  onClick={() => {
+                    setActionError(null);
+                    setReason("");
+                    setRemoveTarget({ id: selected.id, title: selected.title });
+                  }}
+                >
+                  Remove
+                </button>
+              )}
+            </>
           }
         >
+          {actionError && (
+            <Notice tone="error" title="Couldn't complete the action">
+              {actionError}
+            </Notice>
+          )}
           <div className="admin-detail-head">
             <span className="admin-detail-head__avatar admin-detail-head__avatar--rounded" aria-hidden="true">
               {getInitials(selected.organization.name, "OR")}
@@ -392,6 +480,71 @@ function ModeratorAnnouncementReviewPage() {
               )}
             </div>
           </CollapsibleSection>
+        </Modal>
+      )}
+
+      {removeTarget && (
+        <Modal
+          title="Remove announcement?"
+          description={removeTarget.title}
+          tone="danger"
+          onClose={() => {
+            if (!actionBusy) setRemoveTarget(null);
+          }}
+          footer={
+            <>
+              <button
+                type="button"
+                className="admin-button"
+                disabled={actionBusy}
+                onClick={() => setRemoveTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="moderator-announcement-remove-form"
+                className="admin-button admin-button--danger"
+                disabled={actionBusy}
+              >
+                {actionBusy ? "Removing…" : "Confirm removal"}
+              </button>
+            </>
+          }
+        >
+          <Notice tone="warning" title="Reversible moderation action">
+            Students will no longer see this announcement in feeds or saved lists until it is restored.
+          </Notice>
+
+          <form
+            id="moderator-announcement-remove-form"
+            className="admin-modal-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void confirmRemove();
+            }}
+          >
+            <div className="admin-modal-card">
+              <label className="admin-field" htmlFor="announcement-remove-reason">
+                <span>Reason (required)</span>
+                <textarea
+                  id="announcement-remove-reason"
+                  value={reason}
+                  rows={4}
+                  maxLength={2000}
+                  required
+                  disabled={actionBusy}
+                  placeholder="Document why this announcement is being removed for the moderation log."
+                  onChange={(event) => setReason(event.target.value)}
+                />
+              </label>
+            </div>
+            {actionError && (
+              <Notice tone="error" title="Couldn't remove announcement">
+                {actionError}
+              </Notice>
+            )}
+          </form>
         </Modal>
       )}
     </section>

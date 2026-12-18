@@ -36,6 +36,9 @@
 .notification-item-copy > span { font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; color: var(--text-muted); }
 .notification-item-copy time { font-size: 9px; color: var(--text-muted); }
 .notification-item > svg { flex-shrink: 0; color: var(--berry-500); }
+.notification-loading { display: grid; gap: 10px; padding: 12px 10px; }
+.notification-loading-row { display: flex; align-items: center; gap: 11px; padding: 10px 11px; border: 1px solid rgba(67, 20, 44, 0.07); border-radius: 15px; background: rgba(255, 255, 255, 0.7); }
+.notification-loading-copy { flex: 1; min-width: 0; display: grid; gap: 8px; }
 .notification-empty { display: grid; justify-items: center; gap: 13px; padding: 37px 20px; margin: 0; color: var(--text-muted); font-size: 12px; }
 .notification-empty svg { color: var(--berry-500); }
 .notification-error { display: flex; justify-content: space-between; gap: 10px; padding: 12px 20px; font-size: 11px; color: var(--berry-700); }

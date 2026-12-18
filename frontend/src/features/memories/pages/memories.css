@@ -361,6 +361,21 @@
   margin-top: 12px;
 }
 
+.mem-card--skeleton {
+  pointer-events: none;
+}
+
+.mem-card__skeleton-photo {
+  overflow: hidden;
+}
+
+.mem-card__skeleton-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+}
+
 .mem-card {
   position: relative;
   min-width: 0;

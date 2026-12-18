@@ -36,7 +36,6 @@ function ModeratorDecisionModal({
   return (
     <Modal
       title={isApprove ? "Approve moderator application" : "Reject moderator application"}
-      description={<>{request.fullName} · <EmailCell email={request.email} /></>}
       tone={isApprove ? "default" : "danger"}
       onClose={onClose}
       footer={

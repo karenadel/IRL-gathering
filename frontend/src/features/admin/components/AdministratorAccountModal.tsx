@@ -5,6 +5,7 @@ import { getInitials } from "../../../shared/utils/initials";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { changeAccountState, getAccountDetail } from "../api/admin.api";
 import type { AccountDetail, AdministratorEntry } from "../types/admin.types";
+import { Skeleton } from "../../../shared/components/Skeleton";
 import { formatAdminDate } from "../utils/formatAdminDate";
 import CollapsibleSection from "./CollapsibleSection";
 import DeleteAccountDialog from "./DeleteAccountDialog";
@@ -185,9 +186,13 @@ function AdministratorAccountModal({
             </Notice>
           )}
           {!detail && !detailError && (
-            <div className="admin-inline-loading" role="status" style={{ marginTop: 12 }}>
-              <span className="admin-spinner" aria-hidden="true" />
-              Loading administrator details…
+            <div className="admin-detail-grid admin-detail-skeleton" role="status" aria-label="Loading administrator details">
+              {[0, 1, 2, 3].map((index) => (
+                <div className="admin-detail" key={index} aria-hidden="true">
+                  <Skeleton width={72} height={10} radius={999} />
+                  <Skeleton width="68%" height={14} radius={6} />
+                </div>
+              ))}
             </div>
           )}
           {detail && (
