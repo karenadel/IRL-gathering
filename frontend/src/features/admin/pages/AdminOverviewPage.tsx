@@ -144,7 +144,6 @@ function AdminOverviewPage() {
 
       <div className="admin-overview__heading">
         <div>
-          <span className="admin-overview__eyebrow">Workspace</span>
           <h2>Management sections</h2>
         </div>
       </div>

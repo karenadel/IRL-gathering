@@ -891,12 +891,19 @@
 /* Copyable email inside dark detail headers and compact metadata rows. */
 .admin-detail-head__meta > .ws-email {
   display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
   margin-top: 4px;
   color: rgba(251, 247, 239, 0.82);
   font-size: 13px;
 }
 
 .admin-detail-head__meta > .ws-email .ws-email__icon {
+  display: block;
+  flex: 0 0 14px;
   color: #ffc0de;
   opacity: 0.9;
 }

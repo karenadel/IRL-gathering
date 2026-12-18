@@ -2,6 +2,7 @@
 export interface Interest {
   id: string;
   name: string;
+  icon?: string | null;
   category: string | null;
   isCustom: boolean;
 }
@@ -287,6 +288,7 @@ export interface PublicStudentProfile {
   interests: Array<{
     id: string;
     name: string;
+    icon?: string | null;
     category: string | null;
   }>;
 }

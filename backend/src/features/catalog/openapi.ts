@@ -1,3 +1,5 @@
+import { INTEREST_ICONS } from "./interest-icons";
+
 const jsonContent = (schema: object) => ({
   content: { "application/json": { schema } },
 });
@@ -15,6 +17,7 @@ export const catalogOpenApiSchemas = {
       id: { type: "string" },
       name: { type: "string" },
       category: { type: "string", nullable: true },
+      icon: { type: "string", nullable: true, description: "Optional saved interest emoji" },
       isCustom: { type: "boolean" },
       canDelete: { type: "boolean" },
       isActive: { type: "boolean", description: "False entries are kept for history, but unavailable for new selections" },
@@ -173,6 +176,7 @@ export const catalogOpenApiPaths = {
           properties: {
             name: { type: "string", minLength: 2, maxLength: 100 },
             category: { type: "string", maxLength: 100 },
+            icon: { type: "string", enum: [...INTEREST_ICONS], description: "Optional icon from the interest picker" },
           },
         }),
       },

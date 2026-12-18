@@ -70,6 +70,7 @@ export function Avatar({
 }
 
 interface IdentityCellProps {
+  icon?: ReactNode;
   name: string;
   secondary?: ReactNode;
   src?: string | null;
@@ -77,6 +78,7 @@ interface IdentityCellProps {
 }
 
 export function IdentityCell({
+  icon,
   name,
   secondary,
   src,
@@ -84,7 +86,7 @@ export function IdentityCell({
 }: IdentityCellProps) {
   return (
     <span className="ws-identity">
-      <Avatar name={name} src={src} size={size} />
+      {icon ? <span className="ws-avatar ws-avatar--cream ws-identity__icon" aria-hidden="true">{icon}</span> : <Avatar name={name} src={src} size={size} />}
       <span className="ws-identity__copy">
         <span className="admin-table__primary" title={name}>
           {name}

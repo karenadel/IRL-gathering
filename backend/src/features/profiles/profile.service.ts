@@ -62,6 +62,7 @@ export async function getPublicStudentProfile(
             select: {
               interestId: true,
               interestName: true,
+              icon: true,
               interestCategory: true,
             },
           },
@@ -92,6 +93,7 @@ export async function getPublicStudentProfile(
     interests: student.selectedInterests.map((selection) => ({
       id: String(selection.interest.interestId),
       name: selection.interest.interestName,
+      icon: selection.interest.icon,
       category: selection.interest.interestCategory,
     })),
   };

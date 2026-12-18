@@ -1,3 +1,4 @@
+import { INTEREST_ICONS } from "../../interests/utils/interestIcons";
 import { useMemo, useState } from "react";
 import { Sparkles } from "lucide-react";
 import AdminPageHeader from "../components/AdminPageHeader";
@@ -25,6 +26,7 @@ function InterestManagementPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState("");
+  const [newIcon, setNewIcon] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -53,11 +55,12 @@ function InterestManagementPage() {
     setSubmitting(true);
     setCreateError(null);
     try {
-      const created = await createAdminInterest(newName.trim(), newCategory.trim());
+      const created = await createAdminInterest(newName.trim(), newCategory.trim(), newIcon ?? interestEmoji(newName, newCategory));
       setNotice(`${created.name} added as an official interest.`);
       setCreateOpen(false);
       setNewName("");
       setNewCategory("");
+      setNewIcon(null);
       refetch();
     } catch (error) {
       setCreateError(getApiError(error).message);
@@ -110,6 +113,7 @@ function InterestManagementPage() {
       render: (interest) => (
         <IdentityCell
           name={interest.name}
+          icon={interestEmoji(interest.name, interest.category, interest.icon)}
           secondary={`${interest.category ?? "Uncategorized"}${!interest.isActive ? " · Inactive" : ""}`}
         />
       ),
@@ -271,10 +275,6 @@ function InterestManagementPage() {
             </>
           }
         >
-          <Notice tone="info" title="Visible in student discovery & onboarding">
-            Official interests appear across outing creation and onboarding immediately.
-          </Notice>
-
           <form
             id="admin-interest-form"
             className="admin-modal-form"
@@ -311,27 +311,20 @@ function InterestManagementPage() {
               </div>
             </div>
 
+            <fieldset className="interest-icon-picker" disabled={submitting}>
+              <legend>Choose an icon</legend>
+              <button type="button" className="admin-button admin-button--small" aria-pressed={newIcon === null} onClick={() => setNewIcon(null)}>
+                <span aria-hidden="true">{interestEmoji(newName, newCategory)}</span> Suggested for this interest
+              </button>
+              <div className="interest-icon-picker__grid">
+                {INTEREST_ICONS.map((icon, index) => <button type="button" key={icon}
+                  className="interest-icon-picker__option" aria-label={`Choose ${icon} icon ${index + 1}`}
+                  aria-pressed={newIcon === icon} onClick={() => setNewIcon(icon)}>{icon}</button>)}
+              </div>
+            </fieldset>
+
             {createError && <Notice tone="error" title="Couldn't add interest">{createError}</Notice>}
 
-            <section className="admin-preview-card admin-preview-card--lavender">
-              <span className="admin-preview-card__eyebrow">Catalog preview</span>
-              <h3>
-                <span aria-hidden="true" style={{ marginRight: 8 }}>
-                  {interestEmoji(newName.trim(), newCategory.trim() || null)}
-                </span>
-                {newName.trim() || "New official interest"}
-              </h3>
-              <dl className="admin-preview-facts">
-                <div className="admin-preview-fact">
-                  <dt>Source</dt>
-                  <dd>Official</dd>
-                </div>
-                <div className="admin-preview-fact">
-                  <dt>Category</dt>
-                  <dd>{newCategory.trim() || "Uncategorized"}</dd>
-                </div>
-              </dl>
-            </section>
           </form>
         </Modal>
       )}
@@ -369,7 +362,7 @@ function InterestManagementPage() {
         >
           <div className="admin-detail-head">
             <span className="admin-detail-head__avatar admin-detail-head__avatar--rounded" aria-hidden="true">
-              {interestEmoji(selectedInterest.name, selectedInterest.category)}
+              {interestEmoji(selectedInterest.name, selectedInterest.category, selectedInterest.icon)}
             </span>
             <div className="admin-detail-head__meta">
               <strong>{selectedInterest.name}</strong>

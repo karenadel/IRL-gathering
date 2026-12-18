@@ -81,11 +81,10 @@ export default function NotificationsProvider({ children }: { children: ReactNod
       role === "student" ? api.get<{ notifications: WorkspaceNotification[] }>("/outings/participation/notifications").then(response => response.data.notifications) : Promise.resolve([]),
       role === "administrator" ? listModeratorRequests("pending") : Promise.resolve([]),
       role === "administrator" || role === "moderator" ? listReports("pending", 1).then(page => page.reports) : Promise.resolve([]),
-      role === "organizer" || role === "moderator" ? getNotificationFeed(role) : Promise.resolve([]),
       getNotificationReads(),
     ]);
     if (request !== version.current || owner.current !== id) return;
-    const [invitations, quests, badges, memories, joins, modRequests, reports, feed, receipt] = results;
+    const [invitations, quests, badges, memories, joins, modRequests, reports, receipt] = results;
     if (receipt.status !== "fulfilled" || receipt.value.userId !== id) {
       // Never display old server events as new while read history is unavailable.
       const known = remember();
@@ -96,7 +95,6 @@ export default function NotificationsProvider({ children }: { children: ReactNod
     remote.current = { owner: id, read: mergeReadNotifications(remote.current.owner === id ? remote.current.read : {}, receipt.value.read) };
     const merged = remember(remote.current.read);
     const items: WorkspaceNotification[] = [];
-    if (feed.status === "fulfilled") items.push(...feed.value.map(toWorkspaceNotification));
     if (joins.status === "fulfilled") items.push(...joins.value);
     if (memories.status === "fulfilled") items.push(...memories.value);
     if (modRequests.status === "fulfilled") for (const modReq of modRequests.value) {
@@ -118,10 +116,10 @@ export default function NotificationsProvider({ children }: { children: ReactNod
     }
     if (quests.status === "fulfilled" && quests.value) for (const quest of quests.value.quests) {
       if (!quest.canComplete && !quest.completed) continue;
-      items.push({ id: `quest:${quest.id}:${quest.completed ? "completed" : "ready"}`, kind: "quest", title: quest.completed ? "Quest completed" : "Quest ready to claim", detail: `${quest.name} · ${quest.rewardPoints} points`, href: "/student/quests", date: null });
+      items.push({ id: `quest:${quest.id}:${quest.completed ? "completed" : "ready"}`, kind: "quest", title: quest.completed ? "Quest completed" : "Quest ready to claim", detail: `${quest.name} · ${quest.rewardPoints} points`, href: "/student/quests?tab=quests", date: null });
     }
     if (badges.status === "fulfilled") for (const badge of badges.value) {
-      items.push({ id: `badge:${badge.id}`, kind: "badge", title: "Badge earned", detail: badge.name, href: "/student/quests", date: badge.earnedAt });
+      items.push({ id: `badge:${badge.id}`, kind: "badge", title: "Badge earned", detail: badge.name, href: "/student/quests?tab=badges", date: badge.earnedAt });
     }
     items.sort((a, b) => (b.date ? new Date(b.date).getTime() : 0) - (a.date ? new Date(a.date).getTime() : 0) || a.id.localeCompare(b.id));
     setState({ owner: id, items, seen: merged, loading: false, error: results.some(result => result.status === "rejected") ? "Some notifications could not be loaded." : null });

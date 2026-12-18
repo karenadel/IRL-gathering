@@ -239,10 +239,12 @@ export const listAdminInterests = async (): Promise<AdminInterest[]> => {
 
 export const createAdminInterest = async (
   name: string,
-  category?: string
+  category?: string,
+  icon?: string
 ): Promise<AdminInterest> => {
   const response = await api.post<AdminInterest>("/admin/interests", {
     name,
+    ...(icon ? { icon } : {}),
     ...(category?.trim() ? { category } : {}),
   });
   return response.data;

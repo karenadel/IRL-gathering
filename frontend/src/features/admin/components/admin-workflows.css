@@ -366,3 +366,11 @@
     transition: none;
   }
 }
+
+.interest-icon-picker { border: 1px solid #ead8e2; border-radius: 18px; padding: 18px; margin: 0; background: #fffafc; }
+.interest-icon-picker legend { color: #64113d; font-weight: 600; padding: 0 8px; }
+.interest-icon-picker__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; margin-top: 14px; }
+.interest-icon-picker__option { display: grid; place-items: center; min-height: 44px; border: 1px solid #ead8e2; background: white; border-radius: 12px; font-size: 24px; cursor: pointer; }
+.interest-icon-picker__option:hover { background: #fce1ee; border-color: #b72b70; }
+.interest-icon-picker__option[aria-pressed="true"] { background: #f9d2e5; border-color: #850d4b; box-shadow: 0 0 0 2px #850d4b; }
+.interest-icon-picker__option:focus-visible { outline: 3px solid #850d4b; outline-offset: 3px; }
