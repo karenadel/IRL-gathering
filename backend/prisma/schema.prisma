@@ -426,7 +426,7 @@ model CarpoolRide {
 
   requests CarpoolRequest[]
 
-  @@unique([driverStudentId, outingId])
+  // At most one open or closed ride per driver and outing is enforced by a SQL partial index.
   @@index([driverStudentId])
   @@index([outingId])
 }

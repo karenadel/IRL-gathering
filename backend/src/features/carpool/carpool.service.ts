@@ -192,7 +192,7 @@ export async function getRides(
     prisma.carpoolRide.count({ where }),
     prisma.carpoolRide.findMany({
       where,
-      orderBy: { departureAt: "asc" },
+      orderBy: [{ departureAt: "asc" }, { rideId: "asc" }],
       skip: (query.page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
       select: {
@@ -399,6 +399,21 @@ export async function createRide(
       const outing = await outingMembershipFrom(tx, studentId, outingId);
       requireOpenOuting(outing.status, outing.endAt);
       validateDeparture(input.departureAt, outing.endAt);
+      const existingActiveRide = await tx.carpoolRide.findFirst({
+        where: {
+          driverStudentId: studentId,
+          outingId,
+          rideStatus: { in: ["open", "closed"] },
+        },
+        select: { rideId: true },
+      });
+      if (existingActiveRide) {
+        throw new AppError(
+          409,
+          "RIDE_ALREADY_EXISTS",
+          "A student can offer only one active ride per outing",
+        );
+      }
       const acceptedRide = await tx.carpoolRequest.findFirst({
         where: {
           studentId,
@@ -448,7 +463,7 @@ export async function createRide(
       throw new AppError(
         409,
         "RIDE_ALREADY_EXISTS",
-        "A student can offer only one ride per outing",
+        "A student can offer only one active ride per outing",
       );
     }
     throw error;

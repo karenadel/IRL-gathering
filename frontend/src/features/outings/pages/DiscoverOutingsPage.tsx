@@ -134,9 +134,8 @@ function DiscoverOutingsPage() {
     );
   }, [debouncedSearch, urlSearch, setSearchParams]);
 
-  // Catalog data (interests & venues) for filter chips and dropdowns.
+  // Catalog data (interests & venues) for filter dropdowns.
   const [interests, setInterests] = useState<Interest[]>([]);
-  const [interestsError, setInterestsError] = useState("");
   const [venues, setVenues] = useState<Venue[]>([]);
 
   useEffect(() => {
@@ -149,9 +148,6 @@ function DiscoverOutingsPage() {
 
         if (interestsRes.status === "fulfilled") {
           setInterests(interestsRes.value);
-          setInterestsError("");
-        } else {
-          setInterestsError(getApiError(interestsRes.reason).message);
         }
 
         if (venuesRes.status === "fulfilled") {
@@ -440,47 +436,6 @@ function DiscoverOutingsPage() {
               )}
             </button>
           </div>
-
-          {/* INTEREST CHIPS */}
-          {interestsError ? (
-            <p className="discover-validation-error" role="status">
-              Couldn&apos;t load interest chips: {interestsError}
-            </p>
-          ) : (
-            interests.length > 0 && (
-              <div
-                className="discover-chips-row"
-                role="group"
-                aria-label="Filter by interest"
-              >
-                <button
-                  type="button"
-                  className={`discover-chip ${interestId === "" ? "is-active" : ""}`}
-                  onClick={() => updateParam({ interestId: null })}
-                >
-                  All interests
-                </button>
-                {interests.map((interest) => {
-                  const selected = interestId === interest.id;
-                  return (
-                    <button
-                      type="button"
-                      key={interest.id}
-                      className={`discover-chip ${selected ? "is-active" : ""}`}
-                      onClick={() =>
-                        updateParam({
-                          interestId: selected ? null : interest.id,
-                        })
-                      }
-                      aria-pressed={selected}
-                    >
-                      {interest.name}
-                    </button>
-                  );
-                })}
-              </div>
-            )
-          )}
 
           {/* EXPANDABLE FILTERS */}
           {filtersOpen && (

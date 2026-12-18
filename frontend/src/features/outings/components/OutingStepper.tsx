@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Check, TrainFront } from "lucide-react";
+import { Check, ChevronRight, TrainFront } from "lucide-react";
 
 export interface OutingStepStatus {
   step: number;
@@ -60,6 +60,20 @@ function OutingStepper({
           className="the-line-rail-fill"
           style={{ width: `${activeRatio}%` }}
         />
+        {stepsStatus.slice(0, -1).map((station, index) => {
+          const arrowRatio =
+            totalSteps > 1 ? ((index + 0.5) / (totalSteps - 1)) * 100 : 0;
+          const isPassed = station.step < currentStep || station.completed;
+          return (
+            <span
+              key={`arrow-${station.step}`}
+              className={`the-line-arrow ${isPassed ? "is-passed" : ""}`}
+              style={{ left: `${arrowRatio}%` }}
+            >
+              <ChevronRight size={14} strokeWidth={2.6} />
+            </span>
+          );
+        })}
         <span
           className="the-line-tram"
           style={{ left: `${activeRatio}%` }}
@@ -97,16 +111,6 @@ function OutingStepper({
               key={station.step}
               className={`the-line-station ${stateClass}`}
             >
-              {index < totalSteps - 1 && (
-                <span
-                  className={`the-line-arrow ${
-                    station.step < currentStep || isCompleted ? "is-passed" : ""
-                  }`}
-                  aria-hidden="true"
-                >
-                  ›
-                </span>
-              )}
 
               <button
                 ref={(el) => {
