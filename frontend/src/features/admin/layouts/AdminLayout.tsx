@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 
 import GenericSidebar from "../../../shared/components/Sidebar/GenericSidebar";
+import WorkspaceFooter from "../../../shared/components/WorkspaceFooter";
 import type { NavItem } from "../../../shared/components/Sidebar/sidebar.types";
 import WorkspaceActions from "../../notifications/WorkspaceActions";
 import { useAuth } from "../../auth/hooks/useAuth";
@@ -43,10 +44,7 @@ function AdminLayout({
           <Outlet />
         </main>
 
-        <footer className="admin-footer">
-          <p>IRL - Gathering</p>
-          <em>In real life, together.</em>
-        </footer>
+        <WorkspaceFooter className="irl-workspace-footer--admin" />
       </div>
     </div>
   );

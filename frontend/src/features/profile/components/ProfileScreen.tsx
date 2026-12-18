@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import NotificationBell from "../../notifications/NotificationBell";
 import Logo from "../../../shared/components/Logo";
+import WorkspaceFooter from "../../../shared/components/WorkspaceFooter";
 import { ROLE_PRESENTATION } from "../config/profilePresentation";
 import type {
   OwnProfile,
@@ -180,10 +181,7 @@ function ProfileScreen({
         {isOrganizer && <div className="profile-flourish-row">{flourish}</div>}
       </main>
 
-      <footer className="profile-footer">
-        <p>IRL — Gathering</p>
-        <em>In real life, together.</em>
-      </footer>
+      <WorkspaceFooter className="irl-workspace-footer--profile" />
 
       {isEditing && (
         <EditProfileModal

@@ -32,13 +32,12 @@
 /* CONTENT */
 
 .admin-content {
-  flex: 1;
   min-width: 0;
   box-sizing: border-box;
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 88px 48px 72px;
+  padding: 88px 48px 24px;
   background: transparent;
 }
 
@@ -69,7 +68,7 @@
 
 @media (max-width: 1200px) {
   .admin-content {
-    padding: 84px 30px 64px;
+    padding: 84px 30px 20px;
   }
 
   .admin-footer {
@@ -79,7 +78,7 @@
 
 @media (max-width: 900px) {
   .admin-content {
-    padding: 78px 20px 52px;
+    padding: 78px 20px 18px;
   }
 
   .admin-footer {
@@ -89,7 +88,7 @@
 
 @media (max-width: 560px) {
   .admin-content {
-    padding: 72px 14px 44px;
+    padding: 72px 14px 14px;
   }
 
   .admin-footer {

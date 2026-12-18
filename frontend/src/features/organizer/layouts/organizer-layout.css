@@ -111,9 +111,8 @@
 /* PAGE CONTENT */
 
 .organizer-content {
-  flex: 1;
   min-width: 0;
-  padding: 92px 48px 72px;
+  padding: 92px 48px 24px;
   box-sizing: border-box;
   background: #ffffff;
 }
@@ -142,7 +141,7 @@
 
 @media (max-width: 960px) {
   .organizer-content {
-    padding: 82px 20px 48px;
+    padding: 82px 20px 20px;
   }
 
   .organizer-footer {
