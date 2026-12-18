@@ -27,3 +27,43 @@ export const notificationReadOpenApiPaths = {
     },
   },
 };
+
+const feedResponse = {
+  "200": { description: "Latest 30 events, newest first. Empty list when there are none.", content: {
+    "application/json": { schema: {
+      type: "object", required: ["events"], properties: {
+        events: { type: "array", items: {
+          type: "object", required: ["id", "kind", "title", "occurredAt", "href"],
+          properties: {
+            id: { type: "string" }, kind: { type: "string" },
+            title: { type: "string" }, occurredAt: { type: "string", format: "date-time" },
+            href: { type: "string" }, decision: { type: "string" },
+          },
+        } },
+      },
+    } },
+  } },
+  "401": { description: "Not signed in" },
+  "403": { description: "Wrong role, unverified email or unavailable account" },
+};
+
+export const notificationFeedOpenApiPaths = {
+  "/api/notifications/organizer": {
+    get: {
+      tags: ["Notifications"],
+      summary: "My announcement moderation events",
+      description: "Only the owning organizer sees decided reports targeting their announcements and announcements removed by someone else. No reporter identity or private report reason is exposed. Own announcement deletions are excluded. Read-only; no venue or announcement approval workflow.",
+      security: [{ cookieAuth: [] }],
+      responses: feedResponse,
+    },
+  },
+  "/api/notifications/moderator": {
+    get: {
+      tags: ["Notifications"],
+      summary: "My moderator decision and student venue events",
+      description: "A verified moderator applicant can see their own approved/rejected application decision. Approved moderators also see new student-created venues. Venue creation is not an approval request or decision; other applicants never see venue entries.",
+      security: [{ cookieAuth: [] }],
+      responses: feedResponse,
+    },
+  },
+};

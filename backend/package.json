@@ -17,6 +17,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:designate-absolute": "tsx prisma/designate-test-absolute-admin.ts",
     "test": "node --test test/smoke.test.mjs",
+    "test:notifications:unit": "npm run build && node --test test/notification-feed-unit.test.mjs test/notification-reads-unit.test.mjs",
     "test:auth:unit": "npm run build && node --test test/auth-unit.test.mjs",
     "test:auth": "npm run build && node --test test/auth.test.mjs",
     "test:moderation": "npm run build && node --test test/moderation.test.mjs",
