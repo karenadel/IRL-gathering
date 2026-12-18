@@ -331,18 +331,31 @@ function MyOutingsPage() {
             </div>
           ) : tab === "hosting" ? (
             listState.hosted.length === 0 ? (
-              <div className="discover-empty">
-                <h2>No hosted outings here yet</h2>
+              <div className="student-outings-empty">
+                <span className="student-outings-empty__icon" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </span>
+                <h2>No hosted outings yet</h2>
                 <p>
-                  Create your first student outing to gather people around an
-                  interest.
+                  Start your own campus hangout — pick a spot, set the vibe, and
+                  invite students who share your interests.
                 </p>
-                <Link
-                  to="/student/outings/create"
-                  className="discover-host-button"
-                >
-                  Host an Outing
-                </Link>
+                <div className="student-outings-empty__actions">
+                  <Link
+                    to="/student/outings/create"
+                    className="discover-host-button"
+                  >
+                    Host an Outing
+                  </Link>
+                  <Link
+                    to="/student/discover"
+                    className="student-outings-empty__secondary"
+                  >
+                    Browse Discover
+                  </Link>
+                </div>
               </div>
             ) : (
               <div className="discover-grid">
@@ -449,14 +462,22 @@ function MyOutingsPage() {
             )
           ) : tab === "participating" ? (
             listState.participating.length === 0 ? (
-              <div className="discover-empty">
+              <div className="student-outings-empty">
+                <span className="student-outings-empty__icon" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" />
+                  </svg>
+                </span>
                 <h2>No joined or requested outings</h2>
                 <p>
                   Explore upcoming outings on Discover and request to join one.
                 </p>
-                <Link to="/student/discover" className="discover-host-button">
-                  Explore Discover
-                </Link>
+                <div className="student-outings-empty__actions">
+                  <Link to="/student/discover" className="discover-host-button">
+                    Explore Discover
+                  </Link>
+                </div>
               </div>
             ) : (
               <div className="discover-grid">
@@ -550,7 +571,13 @@ function MyOutingsPage() {
               </div>
             )
           ) : listState.history.length === 0 ? (
-            <div className="discover-empty">
+            <div className="student-outings-empty">
+              <span className="student-outings-empty__icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              </span>
               <h2>No outing history yet</h2>
               <p>
                 Past outings you hosted or attended will appear here once they

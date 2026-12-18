@@ -168,7 +168,7 @@ function LoginForm({ onLogin }: Props) {
           className={
             message.kind === "ok"
               ? "auth-alert auth-alert--ok"
-              : "auth-alert"
+              : "auth-error"
           }
           role={message.kind === "err" ? "alert" : "status"}
         >

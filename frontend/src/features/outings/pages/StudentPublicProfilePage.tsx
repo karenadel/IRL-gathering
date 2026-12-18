@@ -1,17 +1,29 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarCheck2,
+  ChevronDown,
+  ChevronUp,
+  GraduationCap,
+  Sparkles,
+} from "lucide-react";
 
 import StudentSidebar from "../../student-home/components/StudentSidebar";
 import "../../student-home/styles/student-home.css";
 import "../styles/outing-details.css";
-import "../styles/student-outings.css";
+import "../styles/student-public-profile.css";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError, type ApiError } from "../../../shared/utils/getErrorMessage";
-import ProfileAvatar from "../../../shared/components/ProfileAvatar";
 import { getPublicStudentProfile } from "../services/outingService";
 import type { PublicStudentProfile } from "../types/outing.types";
 import { formatAcademicYearLabel } from "../utils/outingFormatters";
+import ProfileHero from "../components/profile/ProfileHero";
+import StatTile from "../components/profile/StatTile";
+import InterestChip from "../components/profile/InterestChip";
+import EmptyState from "../components/profile/EmptyState";
+
+const COLLAPSED_INTEREST_LIMIT = 12;
 
 function StudentPublicProfilePage() {
   const { studentId } = useParams<{ studentId: string }>();
@@ -22,6 +34,7 @@ function StudentPublicProfilePage() {
     !authLoading && Boolean(user && user.role === "student" && user.emailVerified);
 
   const [retryCount, setRetryCount] = useState(0);
+  const [showAllInterests, setShowAllInterests] = useState(false);
   const fetchKey = `${studentId ?? ""}|retry=${retryCount}`;
 
   const [profileState, setProfileState] = useState<{
@@ -66,12 +79,23 @@ function StudentPublicProfilePage() {
 
   const profile = profileState.profile;
 
+  const hasOverflowInterests =
+    (profile?.interests.length ?? 0) > COLLAPSED_INTEREST_LIMIT;
+
+  const visibleInterests = useMemo(() => {
+    if (!profile) return [];
+    if (showAllInterests || !hasOverflowInterests) {
+      return profile.interests;
+    }
+    return profile.interests.slice(0, COLLAPSED_INTEREST_LIMIT);
+  }, [profile, showAllInterests, hasOverflowInterests]);
+
   return (
     <div className="student-home-layout">
       <StudentSidebar />
 
       <main className="student-home-main">
-        <div className="student-public-profile-page">
+        <div className="sp-page">
           <button
             type="button"
             className="outing-details-back"
@@ -83,8 +107,28 @@ function StudentPublicProfilePage() {
           </button>
 
           {isLoading ? (
-            <div className="dashboard-state-box" role="status">
-              <span>Loading student profile...</span>
+            <div className="sp-layout-grid" role="status" aria-label="Loading student profile">
+              <div className="sp-hero-card">
+                <div className="sp-skeleton-block sp-skeleton-banner" />
+                <div className="sp-hero-content">
+                  <div className="sp-skeleton-block sp-skeleton-avatar" />
+                  <div className="sp-skeleton-block sp-skeleton-line--sm" />
+                  <div className="sp-skeleton-block sp-skeleton-line--lg" />
+                  <div className="sp-stats-grid">
+                    <div className="sp-skeleton-block sp-skeleton-tile" />
+                    <div className="sp-skeleton-block sp-skeleton-tile" />
+                  </div>
+                </div>
+              </div>
+              <div className="sp-section-card">
+                <div className="sp-skeleton-block sp-skeleton-line--sm" />
+                <div className="sp-skeleton-chips">
+                  <div className="sp-skeleton-block sp-skeleton-chip" />
+                  <div className="sp-skeleton-block sp-skeleton-chip" />
+                  <div className="sp-skeleton-block sp-skeleton-chip" />
+                  <div className="sp-skeleton-block sp-skeleton-chip" />
+                </div>
+              </div>
             </div>
           ) : profileState.error ? (
             <div
@@ -107,50 +151,89 @@ function StudentPublicProfilePage() {
               )}
             </div>
           ) : profile ? (
-            <>
-              <section className="student-profile-banner">
-                <ProfileAvatar
-                  name={profile.fullName}
-                  imageUrl={profile.profilePhotoUrl}
-                  className="student-profile-avatar-lg"
-                />
-                <div className="student-profile-banner__copy">
-                  <h1>{profile.fullName}</h1>
-                  <div className="student-profile-badges">
-                    <span className="student-profile-badge">
-                      {formatAcademicYearLabel(profile.academicYear)}
-                    </span>
-                    <span className="student-profile-badge">
-                      {profile.hostedOutingsCount}{" "}
-                      {profile.hostedOutingsCount === 1
-                        ? "outing hosted"
-                        : "outings hosted"}
-                    </span>
+            <div className="sp-layout-grid">
+              <ProfileHero
+                fullName={profile.fullName}
+                profilePhotoUrl={profile.profilePhotoUrl}
+                stats={
+                  <>
+                    <StatTile
+                      icon={<GraduationCap size={20} />}
+                      value={formatAcademicYearLabel(profile.academicYear)}
+                      label="Academic standing"
+                    />
+                    <StatTile
+                      icon={<CalendarCheck2 size={20} />}
+                      value={profile.hostedOutingsCount}
+                      label={
+                        profile.hostedOutingsCount === 1
+                          ? "Outing hosted"
+                          : "Outings hosted"
+                      }
+                    />
+                  </>
+                }
+              />
+
+              <section
+                className="sp-section-card"
+                aria-labelledby="public-profile-interests-heading"
+              >
+                <div className="sp-section-header">
+                  <div>
+                    <div className="sp-section-header__title-row">
+                      <h2 id="public-profile-interests-heading">Interests</h2>
+                      
+                    </div>
+                    <p className="sp-section-header__subtitle">
+                      Topics and activities this student enjoys around campus.
+                    </p>
                   </div>
                 </div>
-              </section>
 
-              <section className="student-profile-card">
-                <h2>Interests</h2>
                 {profile.interests.length === 0 ? (
-                  <p className="outing-details-empty">
-                    No public interests listed yet.
-                  </p>
+                  <EmptyState
+                    icon={<Sparkles size={22} />}
+                    title="No public interests yet"
+                    description="This student hasn't added any public interests to their profile."
+                  />
                 ) : (
-                  <div className="student-profile-interests">
-                    {profile.interests.map((interest) => (
-                      <span
-                        className="student-profile-interest-chip"
-                        key={interest.id}
+                  <>
+                    <div className="sp-interests-grid">
+                      {visibleInterests.map((interest) => (
+                        <InterestChip
+                          key={interest.id}
+                          name={interest.name}
+                          category={interest.category}
+                        />
+                      ))}
+                    </div>
+
+                    {hasOverflowInterests && (
+                      <button
+                        type="button"
+                        className="sp-toggle-more"
+                        onClick={() => setShowAllInterests((prev) => !prev)}
                       >
-                        {interest.name}
-                        {interest.category ? ` · ${interest.category}` : ""}
-                      </span>
-                    ))}
-                  </div>
+                        {showAllInterests ? (
+                          <>
+                            <ChevronUp size={15} aria-hidden="true" />
+                            <span>Show fewer</span>
+                          </>
+                        ) : (
+                          <>
+                            <ChevronDown size={15} aria-hidden="true" />
+                            <span>
+                              Show all {profile.interests.length} interests
+                            </span>
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </>
                 )}
               </section>
-            </>
+            </div>
           ) : null}
         </div>
       </main>

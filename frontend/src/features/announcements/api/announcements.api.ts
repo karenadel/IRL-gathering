@@ -64,7 +64,10 @@ export const getSavedAnnouncements = async (): Promise<
   const response = await api.get<{ announcements: SavedAnnouncement[] }>(
     "/announcements/saved",
   );
-  return response.data.announcements;
+  return response.data.announcements.map((item) => ({
+    ...item,
+    isSaved: true,
+  }));
 };
 
 export const getAnnouncement = async (
