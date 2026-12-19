@@ -29,6 +29,7 @@ import { getOutingCoverSrc, handleOutingImageError } from "../utils/outingMedia"
 import OutingSaveIcons from "../components/OutingSaveIcons";
 import HostRequestsDialog from "../components/HostRequestsDialog";
 import Modal from "../../admin/components/Modal";
+import "../../admin/components/admin-ui.css";
 import { refreshNotifications } from "../../notifications/notification-context";
 import "../styles/outing-actions.css";
 type OutingsTab = "hosting" | "participating" | "history";

@@ -39,6 +39,7 @@ interface InterestsShelfExperienceProps {
   subtitle?: string;
   journeyLabel?: string;
   showShelf?: boolean;
+  showCategories?: boolean;
   onToggle: (interestId: number) => void;
   onSurpriseMe?: () => void;
   onRetry: () => void;
@@ -70,6 +71,7 @@ function InterestsShelfExperience({
   subtitle = "Pick the things you'd actually go out for. We use them to surface outings and people around campus.",
   journeyLabel = "YOUR WORLD · COLLECTING INTERESTS",
   showShelf = true,
+  showCategories = true,
   onToggle,
   onSurpriseMe,
   onRetry,
@@ -128,20 +130,29 @@ function InterestsShelfExperience({
     const q = search.trim().toLowerCase();
     return interests.filter((item) => {
       const cat = item.category?.trim() || "Other";
-      if (selectedCategory !== "all" && cat !== selectedCategory) {
+      if (
+        showCategories &&
+        selectedCategory !== "all" &&
+        cat !== selectedCategory
+      ) {
         return false;
       }
       if (!q) return true;
       return (
         item.name.toLowerCase().includes(q) ||
-        (item.category ?? "").toLowerCase().includes(q)
+        (showCategories && (item.category ?? "").toLowerCase().includes(q))
       );
     });
-  }, [interests, search, selectedCategory]);
+  }, [interests, search, selectedCategory, showCategories]);
 
   const grouped = useMemo(
-    () => groupByCategory(filteredInterests),
-    [filteredInterests],
+    () =>
+      showCategories
+        ? groupByCategory(filteredInterests)
+        : filteredInterests.length > 0
+          ? ([["", filteredInterests]] as [string, Interest[]][])
+          : [],
+    [filteredInterests, showCategories],
   );
 
   const launchTokenToShelf = (
@@ -286,6 +297,76 @@ function InterestsShelfExperience({
     }
   };
 
+  const renderInterestTile = (interest: Interest) => {
+    const on = selectedSet.has(interest.id);
+    const isConfirming = confirmDeleteId === interest.id;
+    const isDeleting = deletingId === interest.id;
+
+    return (
+      <div className="ks-token-tile-group" key={interest.id}>
+        <button
+          type="button"
+          className={`ks-token-tile ${on ? "is-selected" : ""}`}
+          aria-pressed={on}
+          onClick={(event) => handleTileClick(interest, event.currentTarget)}
+          disabled={busy || isDeleting || (!interest.isActive && !on)}
+        >
+          <span aria-hidden="true">
+            {interestEmoji(
+              interest.name,
+              interest.category,
+              interest.icon ?? getCustomInterestEmoji(interest.id),
+            )}
+          </span>
+          <span>{interest.name}</span>
+          {interest.isCustom && (
+            <span className="ks-token-tile__badge">Custom</span>
+          )}
+          {!interest.isActive && (
+            <span className="ks-token-tile__badge">Inactive</span>
+          )}
+        </button>
+
+        {interest.canDelete &&
+          (isConfirming ? (
+            <span className="ks-inline-confirm">
+              <span>Delete?</span>
+              <button
+                type="button"
+                className="ks-inline-confirm__yes"
+                onClick={() => handleConfirmDelete(interest)}
+                disabled={isDeleting}
+              >
+                {isDeleting ? "Deleting…" : "Confirm"}
+              </button>
+              <button
+                type="button"
+                className="ks-inline-confirm__no"
+                onClick={() => setConfirmDeleteId(null)}
+                disabled={isDeleting}
+              >
+                Keep
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="ks-delete-chip-btn"
+              onClick={() => {
+                setDeleteError("");
+                setConfirmDeleteId(interest.id);
+              }}
+              disabled={busy || isDeleting}
+              aria-label={`Delete custom interest ${interest.name}`}
+              title="Delete custom interest"
+            >
+              <Trash2 size={14} aria-hidden="true" />
+            </button>
+          ))}
+      </div>
+    );
+  };
+
   return (
     <div className="keepsake-page keepsake-page--narrow">
       <header className="ks-header">
@@ -386,7 +467,11 @@ function InterestsShelfExperience({
                 className="ks-search-input"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search interests or categories…"
+                placeholder={
+                  showCategories
+                    ? "Search interests or categories…"
+                    : "Search interests…"
+                }
                 aria-label="Search interests"
               />
               {search && (
@@ -414,7 +499,7 @@ function InterestsShelfExperience({
             )}
           </div>
 
-          {categoryFilterOptions.length > 1 && (
+          {showCategories && categoryFilterOptions.length > 1 && (
             <div
               role="group"
               aria-label="Filter interests by category"
@@ -509,24 +594,31 @@ function InterestsShelfExperience({
                       </span>
                     </label>
 
-                    <label className="admin-field" htmlFor="custom-interest-category">
-                      <span>Category (optional)</span>
-                      <input
-                        id="custom-interest-category"
-                        type="text"
-                        list="irl-interest-categories"
-                        value={customCategory}
-                        maxLength={100}
-                        onChange={(event) => setCustomCategory(event.target.value)}
-                        placeholder="e.g. Creative, Outdoors"
-                        disabled={customBusy}
-                      />
-                      <datalist id="irl-interest-categories">
-                        {existingCategories.map((cat) => (
-                          <option key={cat} value={cat} />
-                        ))}
-                      </datalist>
-                    </label>
+                    {showCategories && (
+                      <label
+                        className="admin-field"
+                        htmlFor="custom-interest-category"
+                      >
+                        <span>Category (optional)</span>
+                        <input
+                          id="custom-interest-category"
+                          type="text"
+                          list="irl-interest-categories"
+                          value={customCategory}
+                          maxLength={100}
+                          onChange={(event) =>
+                            setCustomCategory(event.target.value)
+                          }
+                          placeholder="e.g. Creative, Outdoors"
+                          disabled={customBusy}
+                        />
+                        <datalist id="irl-interest-categories">
+                          {existingCategories.map((cat) => (
+                            <option key={cat} value={cat} />
+                          ))}
+                        </datalist>
+                      </label>
+                    )}
                   </div>
                 </div>
 
@@ -614,7 +706,9 @@ function InterestsShelfExperience({
               <p>
                 {search.trim()
                   ? "Nothing in the catalog matches that filter yet — you can clear filters or turn it into your own custom interest."
-                  : "Try another category or create your own custom interest."}
+                  : showCategories
+                    ? "Try another category or create your own custom interest."
+                    : "Try a different search or create your own custom interest."}
               </p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                 <button
@@ -648,7 +742,7 @@ function InterestsShelfExperience({
                 )}
               </div>
             </div>
-          ) : (
+          ) : showCategories ? (
             <div className="ks-categories-stack">
               {grouped.map(([category, items]) => (
                 <section className="ks-category-band" key={category}>
@@ -661,80 +755,14 @@ function InterestsShelfExperience({
                   </header>
 
                   <div className="ks-tiles-wrap">
-                    {items.map((interest) => {
-                      const on = selectedSet.has(interest.id);
-                      const isConfirming = confirmDeleteId === interest.id;
-                      const isDeleting = deletingId === interest.id;
-
-                      return (
-                        <div className="ks-token-tile-group" key={interest.id}>
-                          <button
-                            type="button"
-                            className={`ks-token-tile ${on ? "is-selected" : ""}`}
-                            aria-pressed={on}
-                            onClick={(event) =>
-                              handleTileClick(interest, event.currentTarget)
-                            }
-                            disabled={busy || isDeleting || (!interest.isActive && !on)}
-                          >
-                            <span aria-hidden="true">
-                              {interestEmoji(
-                                interest.name,
-                                interest.category,
-                                interest.icon ?? getCustomInterestEmoji(interest.id),
-                              )}
-                            </span>
-                            <span>{interest.name}</span>
-                            {interest.isCustom && (
-                              <span className="ks-token-tile__badge">Custom</span>
-                            )}
-                            {!interest.isActive && (
-                              <span className="ks-token-tile__badge">Inactive</span>
-                            )}
-                          </button>
-
-                          {interest.canDelete &&
-                            (isConfirming ? (
-                              <span className="ks-inline-confirm">
-                                <span>Delete?</span>
-                                <button
-                                  type="button"
-                                  className="ks-inline-confirm__yes"
-                                  onClick={() => handleConfirmDelete(interest)}
-                                  disabled={isDeleting}
-                                >
-                                  {isDeleting ? "Deleting…" : "Confirm"}
-                                </button>
-                                <button
-                                  type="button"
-                                  className="ks-inline-confirm__no"
-                                  onClick={() => setConfirmDeleteId(null)}
-                                  disabled={isDeleting}
-                                >
-                                  Keep
-                                </button>
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                className="ks-delete-chip-btn"
-                                onClick={() => {
-                                  setDeleteError("");
-                                  setConfirmDeleteId(interest.id);
-                                }}
-                                disabled={busy || isDeleting}
-                                aria-label={`Delete custom interest ${interest.name}`}
-                                title="Delete custom interest"
-                              >
-                                <Trash2 size={14} aria-hidden="true" />
-                              </button>
-                            ))}
-                        </div>
-                      );
-                    })}
+                    {items.map(renderInterestTile)}
                   </div>
                 </section>
               ))}
+            </div>
+          ) : (
+            <div className="ks-tiles-wrap ks-tiles-wrap--flat">
+              {filteredInterests.map(renderInterestTile)}
             </div>
           )}
 
