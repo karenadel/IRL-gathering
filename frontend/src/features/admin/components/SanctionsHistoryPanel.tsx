@@ -182,8 +182,7 @@ function SanctionsHistoryPanel({
     {
       key: "reason",
       header: "Reason",
-      width: "30%",
-      minWidth: 200,
+      detailOnly: true,
       render: (item) => (
         <span
           className="admin-table__secondary admin-table__reason"
@@ -196,8 +195,7 @@ function SanctionsHistoryPanel({
     {
       key: "issuer",
       header: "Issued by",
-      width: "13%",
-      minWidth: 110,
+      detailOnly: true,
       render: (item) => (
         <span className="admin-table__secondary">
           {actorLabel(item.sanction.issuedByUserId, currentUserId)}
@@ -375,7 +373,6 @@ function SanctionsHistoryPanel({
               ? "Try a different type, state, search term or action filter."
               : "Warnings, suspensions and bans will appear here as they are issued."
         }
-        minWidth={1020}
       />
     </div>
   );

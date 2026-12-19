@@ -250,8 +250,7 @@ function StaffManagementPage() {
     {
       key: "created",
       header: "Created",
-      width: "14%",
-      nowrap: true,
+      detailOnly: true,
       render: (admin) => (
         <span className="admin-table__secondary">
           {formatAdminDate(admin.createdAt)}
@@ -364,8 +363,7 @@ function StaffManagementPage() {
     {
       key: "invitedBy",
       header: "Invited by",
-      width: "15%",
-      minWidth: 130,
+      detailOnly: true,
       render: (invitation) => (
         <span className="admin-table__secondary">{invitation.invitedBy.fullName}</span>
       ),
@@ -471,8 +469,7 @@ function StaffManagementPage() {
     {
       key: "claimed",
       header: "Claimed",
-      width: "15%",
-      nowrap: true,
+      detailOnly: true,
       render: (invitation) => (
         <span className="admin-table__secondary">
           {invitation.claimedAt ? formatAdminDate(invitation.claimedAt) : "—"}
@@ -557,8 +554,7 @@ function StaffManagementPage() {
     {
       key: "requested",
       header: "Requested",
-      width: "13%",
-      nowrap: true,
+      detailOnly: true,
       render: (request) => (
         <span className="admin-table__secondary">
           {formatAdminDate(request.requestedAt)}
@@ -852,7 +848,6 @@ function StaffManagementPage() {
             caption="Existing-account invitations"
             emptyTitle="No invitations yet"
             emptyMessage="Invite a staff member to get started."
-            minWidth={940}
           />
 
           <h2 className="admin-section-title">Email signup links</h2>
@@ -864,7 +859,6 @@ function StaffManagementPage() {
             caption="New-account signup invitations"
             emptyTitle="No signup invitations yet"
             emptyMessage="Send a signup link using Invite staff."
-            minWidth={860}
           />
         </div>
       )}

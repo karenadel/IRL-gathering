@@ -67,8 +67,7 @@ function ModeratorAccountSanctionsPage() {
     {
       key: "email",
       header: "Email",
-      width: "24%",
-      minWidth: 200,
+      detailOnly: true,
       render: (account) => <EmailCell email={account.email} />,
     },
     {
@@ -202,7 +201,6 @@ function ModeratorAccountSanctionsPage() {
             ? "Use the retry action above to try loading the directory again."
             : "Try a different name, email, account type or state."
         }
-        minWidth={960}
       />
 
       {(hasMore || appliedSearch) && (

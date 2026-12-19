@@ -1,5 +1,17 @@
 # Repeatable reference and isolated demo data
 
+## Refresh the fictional showcase
+
+New quests receive descriptions that explain the counted action, the availability window, and how to claim the reward. Existing seeded quests were updated with `prisma/curate-quest-descriptions.mjs` after isolated and production rollback rehearsals.
+
+For the isolated `test branch` with three fictional cohorts, `node prisma/deduplicate-fictional-people.mjs` rehearses unique names and portraits with rollback. Set `DEDUP_APPLY=distinct-fictional-people` to apply only to the two demo cohorts. It preserves deleted identities and unrelated accounts.
+
+The isolated `showcase-20261217` presentation dataset can be curated with `node prisma/curate-test-showcase.mjs` as a rollback rehearsal, followed by `CURATE_APPLY=curate-20261217` for the intentional update. The script checks exact record counts and leaves deleted account identities anonymized. It is one-time and refuses a second run.
+
+After the original showcase has finished, provide the target connection privately as `SHOWCASE_DATABASE_URL`. Run `node prisma/refresh-showcase.mjs` from the backend on an isolated copy first. By default the script checks the original 24 outings, enriches the fictional records and rolls back. Set `SHOWCASE_APPLY=refresh-fictional-data` only for an intentional commit. The script refuses a second refresh. The original showcase seed skips an enriched dataset.
+
+The photos are illustrative external links from [Random User](https://randomuser.me/photos) and [Unsplash](https://unsplash.com/). Map links search for public meeting landmarks, including for fictional clubs. They do not verify a booking. The refresh preserves sign-in details, moderation outcomes and quest awards.
+
 `seed.ts` uses the current Prisma schema. Bootstrap mode adds reference interests/venues and optionally the first administrator. Demo mode is restricted to a distinct, explicitly marked isolated test database.
 
 The repository-root `npm run dev` launcher uses `TEST_DATABASE_URL`; running Prisma commands directly otherwise uses `DATABASE_URL`. Always select the intended database before deploying or seeding.

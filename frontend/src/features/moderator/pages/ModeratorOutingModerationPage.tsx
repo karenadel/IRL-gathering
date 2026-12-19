@@ -143,8 +143,7 @@ function ModeratorOutingModerationPage() {
     {
       key: "host",
       header: "Host",
-      width: "13%",
-      minWidth: 120,
+      detailOnly: true,
       render: (outing) => (
         <span className="admin-table__secondary">{outing.host.fullName}</span>
       ),
@@ -152,8 +151,7 @@ function ModeratorOutingModerationPage() {
     {
       key: "venue",
       header: "Venue",
-      width: "16%",
-      minWidth: 140,
+      detailOnly: true,
       render: (outing) => (
         <span className="admin-table__secondary">{outing.venue.name}</span>
       ),
@@ -161,8 +159,7 @@ function ModeratorOutingModerationPage() {
     {
       key: "interest",
       header: "Interest",
-      width: "13%",
-      minWidth: 110,
+      detailOnly: true,
       render: (outing) => (
         <span className="admin-table__secondary">{outing.interest.name}</span>
       ),
@@ -317,7 +314,6 @@ function ModeratorOutingModerationPage() {
             ? "Use the retry action above to load the list again."
             : "Try a different search, state or date range."
         }
-        minWidth={1100}
       />
 
       {data && (

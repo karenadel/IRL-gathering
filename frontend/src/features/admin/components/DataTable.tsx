@@ -1,10 +1,12 @@
-import type { ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 
+import { ChevronDown } from "lucide-react";
 import "./admin-ui.css";
 
 export interface DataTableColumn<T> {
   key: string;
   header: string;
+  detailOnly?: boolean;
   className?: string;
   /** Optional CSS width for the column, for example "26%" or "180px". */
   width?: string;
@@ -24,7 +26,6 @@ interface DataTableProps<T> {
   emptyTitle?: string;
   emptyMessage?: string;
   caption: string;
-  minWidth?: number;
   /** Optional custom empty-state icon. */
   emptyIcon?: ReactNode;
 }
@@ -32,7 +33,7 @@ interface DataTableProps<T> {
 const SKELETON_ROWS = 5;
 
 function DataTable<T>({
-  columns,
+  columns: fields,
   rows,
   getRowKey,
   isLoading = false,
@@ -40,9 +41,11 @@ function DataTable<T>({
   emptyTitle = "No results",
   emptyMessage = "Try changing your search or filters.",
   caption,
-  minWidth = 720,
   emptyIcon,
 }: DataTableProps<T>) {
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const columns = fields.filter((field) => !field.detailOnly);
+  const details = fields.filter((field) => field.detailOnly);
   const showEmpty = !isLoading && rows.length === 0;
 
   return (
@@ -56,14 +59,12 @@ function DataTable<T>({
         .join(" ")}
       aria-busy={isLoading || isRefreshing}
     >
-      <table
-        className="admin-table"
-        style={{ minWidth: `${minWidth}px` }}
-      >
+      <table className="admin-table">
         <caption className="admin-visually-hidden">{caption}</caption>
 
         <thead>
           <tr>
+            <th scope="col" className="ws-disclosure">More</th>
             {columns.map((column) => (
               <th
                 key={column.key}
@@ -88,6 +89,7 @@ function DataTable<T>({
                 className="ws-skeleton-row"
                 aria-hidden={rowIndex > 0 ? "true" : undefined}
               >
+                <td />
                 {columns.map((column, columnIndex) => (
                   <td
                     key={column.key}
@@ -111,7 +113,8 @@ function DataTable<T>({
             ))
           ) : showEmpty ? (
             <tr>
-              <td colSpan={columns.length}>
+            <th scope="col" className="ws-disclosure">More</th>
+              <td colSpan={columns.length + 1}>
                 <div className="admin-table__state">
                   {emptyIcon && (
                     <span className="admin-table__state-icon" aria-hidden="true">
@@ -124,24 +127,52 @@ function DataTable<T>({
               </td>
             </tr>
           ) : (
-            rows.map((row) => (
-              <tr key={getRowKey(row)}>
-                {columns.map((column) => (
-                  <td
-                    key={column.key}
-                    className={[
-                      column.className,
-                      column.nowrap ? "admin-table__cell--nowrap" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                    style={{ minWidth: column.minWidth }}
-                  >
-                    {column.render(row)}
-                  </td>
-                ))}
-              </tr>
-            ))
+            rows.map((row, index) => {
+              const key = getRowKey(row);
+              const id = caption + ":" + key;
+              const open = expanded === id;
+              return (
+                <Fragment key={key}>
+                  <tr className="ws-summary" data-open={open}>
+                    <td className="ws-disclosure">
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        aria-label={`${open ? "Hide" : "Show"} details for row ${index + 1} in ${caption}`}
+                        title={open ? "Hide details" : "Show details"}
+                        onClick={() => setExpanded(open ? null : id)}
+                      >
+                        <ChevronDown size={16} aria-hidden="true" />
+                      </button>
+                    </td>
+                    {columns.map((column) => (
+                      <td
+                        key={column.key}
+                        data-label={column.header}
+                        className={[column.className, column.nowrap && "admin-table__cell--nowrap"]
+                          .filter(Boolean).join(" ")}
+                      >
+                        {column.render(row)}
+                      </td>
+                    ))}
+                  </tr>
+                  {open && (
+                    <tr className="ws-expanded">
+                      <td colSpan={columns.length + 1}>
+                        <dl>
+                          {details.map((field) => (
+                            <div key={field.key}>
+                              <dt>{field.header}</dt>
+                              <dd>{field.render(row)}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })
           )}
         </tbody>
       </table>

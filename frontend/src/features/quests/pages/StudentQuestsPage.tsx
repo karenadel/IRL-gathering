@@ -245,38 +245,24 @@ function StudentQuestsPage() {
     }
   }
 
-  const groups = useMemo(
-    () => [
-      {
-        id: "ready",
-        title: "Ready to claim",
-        hint: "You did the thing! go collect your reward.",
-        items: quests.filter((quest) => quest.canComplete),
-      },
-      {
-        id: "active",
-        title: "In progress",
-        items: quests.filter(
-          (quest) =>
-            quest.state === "active" && !quest.completed && !quest.canComplete,
-        ),
-      },
-      {
-        id: "completed",
-        title: "Completed",
-        items: quests.filter((quest) => quest.completed),
-      },
-      {
-        id: "ended",
-        title: "Missed this time",
-        hint: "These ended recently. There is always the next one.",
-        items: quests.filter(
-          (quest) => quest.state === "ended" && !quest.completed,
-        ),
-      },
-    ].filter((group) => group.items.length > 0),
-    [quests],
-  );
+  // Quests keep independent rewards and completion records. Grouping by the
+  // counted activity presents their increasing targets as one visible path.
+  const paths = useMemo(() => {
+    const byType = new Map<QuestType, StudentQuest[]>();
+    for (const quest of quests) {
+      const milestones = byType.get(quest.questType) ?? [];
+      milestones.push(quest);
+      byType.set(quest.questType, milestones);
+    }
+    return Array.from(byType, ([type, milestones]) => ({
+      type,
+      milestones: milestones.sort((a, b) => a.targetValue - b.targetValue),
+    })).sort((a, b) => {
+      const ready = (path: { milestones: StudentQuest[] }) =>
+        path.milestones.some((quest) => quest.canComplete) ? 1 : 0;
+      return ready(b) - ready(a);
+    });
+  }, [quests]);
 
   const badgeTeasers = useMemo(() => {
     const earned = new Set(badges.map((badge) => badge.id));
@@ -503,173 +489,98 @@ function StudentQuestsPage() {
             <div className="sp-section__head">
               <div>
                 <span className="sp-eyebrow">Pick your next adventure</span>
+                <h2 id="quests-heading" className="quest-paths__title">Level up your quests</h2>
               </div>
             </div>
 
-            {groups.length === 0 ? (
+            {paths.length === 0 ? (
               <div className="sp-state">
-                <span className="sp-state__emoji" aria-hidden="true">
-                  🗺️
-                </span>
-                <strong>No quests running right now</strong>
-                <span>
-                  New quests will land here as soon as the team launches them.
-                  Check back soon!
-                </span>
+                <span className="sp-state__emoji" aria-hidden="true">🗺️</span>
+                <strong>No quest paths running right now</strong>
+                <span>New milestones will appear here when they launch.</span>
               </div>
             ) : (
-              <div className="quests-groups">
-                {groups.map((group) => (
-                  <div
-                    key={group.id}
-                    className={`quests-group quests-group--${group.id}`}
-                  >
-                    <div className="quests-group__head">
-                      <div>
-                        <h3>{group.title}</h3>
-                        <p>{group.hint}</p>
-                      </div>
-                      <span className="sp-pill">
-                        {group.items.length}{" "}
-                        {group.items.length === 1 ? "quest" : "quests"}
-                      </span>
-                    </div>
-
-                    <div className="quests-grid">
-                      {group.items.map((quest) => {
-                        const meta = QUEST_META[quest.questType];
-                        const Icon = meta.icon;
-                        const percent = clampPercent(
-                          (quest.progress / Math.max(1, quest.targetValue)) * 100,
-                        );
-                        const deadline = deadlineLabel(quest.endAt);
-                        const busy = completingId === quest.id;
-
-                        return (
-                          <article
-                            key={quest.id}
-                            className={`qcard qcard--${meta.tone} ${
-                              quest.canComplete ? "is-ready" : ""
-                            } ${quest.state === "ended" ? "is-ended" : ""}`}
-                          >
-                            {quest.canComplete ? (
-                              <span className="qcard__ribbon">Ready!</span>
-                            ) : null}
-
-                            <div className="qcard__top">
-                              <span className="qcard__icon" aria-hidden="true">
-                                <Icon size={22} strokeWidth={1.8} />
+              <div className="quest-paths">
+                {paths.map(({ type, milestones }) => {
+                  const meta = QUEST_META[type];
+                  const Icon = meta.icon;
+                  const claimed = milestones.filter((quest) => quest.completed).length;
+                  const next = milestones.find((quest) => !quest.completed && quest.state === "active");
+                  return (
+                    <article key={type} className={`quest-path quest-path--${meta.tone}`}>
+                      <header className="quest-path__header">
+                        <span className="quest-path__icon" aria-hidden="true"><Icon size={25} /></span>
+                        <div>
+                          <span className="sp-eyebrow">Quest path</span>
+                          <h3>{meta.label}</h3>
+                          <p>{next
+                            ? `Level ${milestones.indexOf(next) + 1} · ${next.progress} of ${next.targetValue} ${meta.progressLabel}`
+                            : `${claimed} of ${milestones.length} levels claimed`}</p>
+                        </div>
+                        <span className="quest-path__count">{claimed}/{milestones.length} levels</span>
+                      </header>
+                      <ol className="quest-path__levels">
+                        {milestones.map((quest, index) => {
+                          const deadline = deadlineLabel(quest.endAt);
+                          const status = quest.completed ? "claimed"
+                            : quest.canComplete ? "ready"
+                            : quest.state === "ended" ? "ended" : "in-progress";
+                          const busy = completingId === quest.id;
+                          const current = quest.id === next?.id;
+                          return (
+                            <li key={quest.id} className={`quest-level quest-level--${status}`}>
+                              <span className="quest-level__number" aria-label={`Level ${index + 1}`}>
+                                {quest.completed ? <Check size={17} aria-hidden="true" /> : index + 1}
                               </span>
-                              <div className="qcard__heading">
-                                <span className="qcard__type">{meta.label}</span>
-                                <h4>{quest.name}</h4>
+                              <div className="quest-level__body">
+                                <div className="quest-level__top">
+                                  <div>
+                                    <span className="quest-level__eyebrow">Level {index + 1} · {quest.targetValue} {meta.progressLabel}</span>
+                                    <h4>{quest.name}</h4>
+                                  </div>
+                                  <span className="quest-level__points">+{formatPoints(quest.rewardPoints)} pts</span>
+                                </div>
+                                {(current || quest.canComplete) && quest.description ? (
+                                  <p className="quest-level__description">{quest.description}</p>
+                                ) : quest.description ? (
+                                  <details className="quest-level__details">
+                                    <summary>What counts for this level?</summary>
+                                    <p>{quest.description}</p>
+                                  </details>
+                                ) : null}
+                                <div className="quest-level__progress-label">
+                                  <span>{quest.progress} / {quest.targetValue}</span>
+                                  <span>{status === "claimed" ? "Reward claimed" :
+                                    status === "ready" ? "Ready to claim" :
+                                    status === "ended" ? "Quest ended" : "In progress"}</span>
+                                </div>
+                                <div className="quest-level__progress" role="progressbar"
+                                  aria-label={`${quest.name} progress`} aria-valuemin={0}
+                                  aria-valuemax={quest.targetValue}
+                                  aria-valuenow={Math.min(quest.progress, quest.targetValue)}>
+                                  <span style={{ width: `${clampPercent(quest.progress / Math.max(1,quest.targetValue) * 100)}%` }} />
+                                </div>
+                                <div className="quest-level__footer">
+                                  <span className="quest-level__meta">
+                                    {quest.badge ? <><Medal size={14} aria-hidden="true" /> {quest.badge.name}</> : null}
+                                    <Clock size={13} aria-hidden="true" /> {deadline.text}
+                                  </span>
+                                  <button type="button" className={`sp-button ${quest.canComplete ? "sp-button--sun" : "sp-button--ghost"}`}
+                                    disabled={!quest.canComplete || busy || Boolean(completingId)}
+                                    onClick={() => void claim(quest)}>
+                                    {quest.completed ? "Claimed" : busy ? "Claiming…" :
+                                      quest.canComplete ? <>Claim level {index + 1} <ArrowRight size={15} aria-hidden="true" /></> :
+                                      quest.state === "ended" ? "Ended" : "Keep going"}
+                                  </button>
+                                </div>
                               </div>
-                              <span className="qcard__reward">
-                                +{formatPoints(quest.rewardPoints)} pts
-                              </span>
-                            </div>
-
-                            {quest.description ? (
-                              <p className="qcard__description">
-                                {quest.description}
-                              </p>
-                            ) : null}
-
-                            <div className="qcard__progress-label">
-                              <span>
-                                <strong>{quest.progress}</strong> of{" "}
-                                {quest.targetValue} {meta.progressLabel}
-                              </span>
-                              <strong>{Math.round(percent)}%</strong>
-                            </div>
-                            <div
-                              className="qcard__progress"
-                              role="progressbar"
-                              aria-label={`${quest.name} progress`}
-                              aria-valuemin={0}
-                              aria-valuemax={quest.targetValue}
-                              aria-valuenow={Math.min(
-                                quest.progress,
-                                quest.targetValue,
-                              )}
-                            >
-                              <span style={{ width: `${percent}%` }} />
-                            </div>
-
-                            <div className="qcard__meta">
-                              {quest.badge ? (
-                                <span className="qcard__badge">
-                                  <Medal size={14} aria-hidden="true" />
-                                  Badge: {quest.badge.name}
-                                </span>
-                              ) : (
-                                <span />
-                              )}
-                              <span
-                                className={`qcard__deadline ${
-                                  deadline.urgent && quest.state === "active"
-                                    ? "is-urgent"
-                                    : ""
-                                }`}
-                              >
-                                <Clock size={13} aria-hidden="true" />
-                                {deadline.text}
-                              </span>
-                            </div>
-
-                            <div className="qcard__footer">
-                              <span className="qcard__reward-note">
-                                {quest.completed
-                                  ? "Reward collected"
-                                  : quest.canComplete
-                                    ? "Target reached!"
-                                    : quest.state === "ended"
-                                      ? "This one slipped away"
-                                      : "Keep going, you've got this"}
-                              </span>
-                              <button
-                                type="button"
-                                className={`sp-button ${
-                                  quest.canComplete
-                                    ? "sp-button--sun"
-                                    : "sp-button--ghost"
-                                }`}
-                                disabled={
-                                  !quest.canComplete || busy || Boolean(completingId)
-                                }
-                                onClick={() => void claim(quest)}
-                              >
-                                {quest.completed ? (
-                                  <>
-                                    <Check size={15} aria-hidden="true" />
-                                    Claimed
-                                  </>
-                                ) : busy ? (
-                                  <>
-                                    <span
-                                      className="sp-spinner"
-                                      aria-hidden="true"
-                                    />
-                                    Claiming…
-                                  </>
-                                ) : quest.canComplete ? (
-                                  <>
-                                    Claim reward{" "}
-                                    <ArrowRight size={15} aria-hidden="true" />
-                                  </>
-                                ) : quest.state === "ended" ? (
-                                  "Quest ended"
-                                ) : (
-                                  "In progress"
-                                )}
-                              </button>
-                            </div>
-                          </article>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </article>
+                  );
+                })}
               </div>
             )}
           </section>

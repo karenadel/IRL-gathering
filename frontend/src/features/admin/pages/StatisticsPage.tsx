@@ -1,3 +1,4 @@
+import { CalendarDays, Flag, ShieldCheck, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
@@ -11,7 +12,8 @@ import AdminPageHeader from "../components/AdminPageHeader";
 import AdminTabs from "../components/AdminTabs";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import Notice from "../components/Notice";
-import { StatusBadge } from "../components/StatusBadge";
+import { IdentityCell, SeverityBadge } from "../components/WorkspaceUI";
+import { StatusBadge, SanctionTypeBadge, TableStateBadge } from "../components/StatusBadge";
 import usePlatformSnapshot from "../hooks/usePlatformSnapshot";
 import type {
   AdminStatistics,
@@ -36,11 +38,11 @@ import "./admin-pages.css";
 type StatisticsTab = "participation" | "outings" | "moderation" | "quests" | "community";
 
 const OUTING_COLUMNS: DataTableColumn<OutingActivityRow>[] = [
-  { key: "title", header: "Outing", width: "24%", minWidth: 190, render: (row) => row.outingTitle },
-  { key: "host", header: "Host", width: "15%", minWidth: 130, render: (row) => row.hostName },
+  { key: "title", header: "Outing", width: "24%", minWidth: 190, render: (row) => <IdentityCell icon={<CalendarDays size={19} />} name={row.outingTitle} /> },
+  { key: "host", header: "Host", detailOnly: true, render: (row) => row.hostName },
   { key: "interest", header: "Interest", width: "13%", minWidth: 110, render: (row) => row.interestName },
-  { key: "venue", header: "Venue", width: "16%", minWidth: 140, render: (row) => row.venueName },
-  { key: "state", header: "State", width: "9%", nowrap: true, render: (row) => row.status },
+  { key: "venue", header: "Venue", detailOnly: true, render: (row) => row.venueName },
+  { key: "state", header: "State", width: "9%", nowrap: true, render: (row) => <TableStateBadge value={row.status} /> },
   { key: "start", header: "Starts", width: "10%", nowrap: true, render: (row) => formatAdminDate(row.outingDate) },
   {
     key: "participants",
@@ -59,45 +61,55 @@ const OUTING_COLUMNS: DataTableColumn<OutingActivityRow>[] = [
 ];
 
 const DECISION_COLUMNS: DataTableColumn<ModerationDecisionRecord>[] = [
-  { key: "report", header: "Report", width: "7%", nowrap: true, render: (row) => `#${row.id}` },
-  { key: "target", header: "Target", width: "10%", minWidth: 110, render: (row) => `${row.targetType} #${row.targetId}` },
-  { key: "reporter", header: "Reporter ID", width: "11%", minWidth: 120, render: (row) => row.submittedByStudentId },
-  { key: "submitted", header: "Submitted", width: "10%", nowrap: true, render: (row) => formatAdminDate(row.submittedAt) },
-  { key: "severity", header: "Severity", width: "8%", nowrap: true, render: (row) => row.severity },
-  { key: "reason", header: "Report reason", width: "15%", minWidth: 150, render: (row) => row.reason },
-  { key: "decision", header: "Decision", width: "9%", nowrap: true, render: (row) => row.decisionType },
-  { key: "decisionReason", header: "Decision reason", width: "14%", minWidth: 140, render: (row) => row.decisionReason ?? "—" },
-  { key: "reviewer", header: "Moderator ID", width: "10%", minWidth: 110, render: (row) => row.decidedByModeratorId ?? "—" },
+  { key: "report", header: "Report", width: "40%", render: (row) => (
+    <IdentityCell icon={<Flag size={19} />} name={`Report #${row.id} · ${row.targetType} #${row.targetId}`}
+      secondary={<span className="ws-excerpt">{row.reason}</span>} />
+  ) },
+  { key: "target", header: "Target", detailOnly: true, render: (row) => `${row.targetType} #${row.targetId}` },
+  { key: "reporter", header: "Reporter ID", detailOnly: true, render: (row) => row.submittedByStudentId },
+  { key: "submitted", header: "Submitted", detailOnly: true, render: (row) => formatAdminDate(row.submittedAt) },
+  { key: "severity", header: "Severity", width: "8%", nowrap: true, render: (row) => (
+    row.severity === "low" || row.severity === "medium" || row.severity === "high"
+      ? <SeverityBadge severity={row.severity} /> : row.severity
+  ) },
+  { key: "reason", header: "Report reason", detailOnly: true, render: (row) => row.reason },
+  { key: "decision", header: "Decision", width: "9%", nowrap: true, render: (row) => <TableStateBadge value={row.decisionType} /> },
+  { key: "decisionReason", header: "Decision reason", detailOnly: true, render: (row) => row.decisionReason ?? "—" },
+  { key: "reviewer", header: "Moderator ID", detailOnly: true, render: (row) => row.decidedByModeratorId ?? "—" },
   { key: "decided", header: "Decided", width: "9%", nowrap: true, render: (row) => formatAdminDate(row.decidedAt) },
 ];
 
 const SANCTION_COLUMNS: DataTableColumn<ModerationSanctionRecord>[] = [
-  { key: "id", header: "Sanction", width: "7%", nowrap: true, render: (row) => `#${row.id}` },
+  { key: "id", header: "Sanction", width: "28%", render: (row) => (
+    <IdentityCell icon={<ShieldCheck size={20} />} name={`Sanction #${row.id}`}
+      secondary={<span className="ws-excerpt">{row.reason}</span>} />
+  ) },
   { key: "report", header: "Linked report", width: "9%", nowrap: true, render: (row) => row.reportId ? `#${row.reportId}` : "Standalone" },
   { key: "recipient", header: "Recipient ID", width: "11%", minWidth: 120, render: (row) => row.receivedByUserId },
-  { key: "issuer", header: "Issuer ID", width: "11%", minWidth: 120, render: (row) => row.issuedByUserId },
-  { key: "type", header: "Type", width: "9%", nowrap: true, render: (row) => row.sanctionType },
-  { key: "reason", header: "Reason", width: "17%", minWidth: 150, render: (row) => row.reason },
+  { key: "issuer", header: "Issuer ID", detailOnly: true, render: (row) => row.issuedByUserId },
+  { key: "type", header: "Type", width: "9%", nowrap: true, render: (row) => <SanctionTypeBadge type={row.sanctionType} /> },
+  { key: "reason", header: "Reason", detailOnly: true, render: (row) => row.reason },
   { key: "issued", header: "Issued", width: "9%", nowrap: true, render: (row) => formatAdminDate(row.issuedAt) },
-  { key: "expires", header: "Expires", width: "9%", nowrap: true, render: (row) => formatAdminDate(row.expiresAt) },
+  { key: "expires", header: "Expires", detailOnly: true, render: (row) => formatAdminDate(row.expiresAt) },
   { key: "revoked", header: "Revoked", width: "9%", nowrap: true, render: (row) => formatAdminDate(row.revokedAt) },
-  { key: "revoker", header: "Revoked by ID", width: "9%", minWidth: 110, render: (row) => row.revokedByUserId ?? "—" },
+  { key: "revoker", header: "Revoked by ID", detailOnly: true, render: (row) => row.revokedByUserId ?? "—" },
 ];
 
 
 const QUEST_COLUMNS: DataTableColumn<QuestReportRow>[] = [
-  { key: "name", header: "Quest", width: "26%", minWidth: 180, render: (row) => row.name },
+  { key: "name", header: "Quest", width: "26%", minWidth: 180, render: (row) => <IdentityCell icon={<Trophy size={19} />} name={row.name} /> },
   { key: "type", header: "Action", width: "17%", minWidth: 120, render: (row) => row.type.replaceAll("_", " ") },
-  { key: "state", header: "State", width: "11%", nowrap: true, render: (row) => row.state },
-  { key: "badge", header: "Badge", width: "16%", minWidth: 120, render: (row) => row.badge ?? "—" },
+  { key: "state", header: "State", width: "11%", nowrap: true, render: (row) => <TableStateBadge value={row.state} /> },
+  { key: "badge", header: "Badge", detailOnly: true, render: (row) => row.badge ?? "—" },
   { key: "completions", header: "Completions", width: "12%", nowrap: true, render: (row) => row.completions },
-  { key: "points", header: "Total points awarded", width: "18%", minWidth: 130, render: (row) => row.pointsAwarded },
+  { key: "points", header: "Total points awarded", width: "18%", minWidth: 130, render: (row) => <strong className="ws-points">{row.pointsAwarded} pts</strong> },
 ];
 
 const REVIEW_COLUMNS: DataTableColumn<ReviewReportRow>[] = [
-  { key: "outing", header: "Outing", width: "40%", minWidth: 200, render: (row) => row.outing },
+  { key: "outing", header: "Outing", width: "40%", minWidth: 200, render: (row) => <IdentityCell icon={<CalendarDays size={19} />} name={row.outing} /> },
+  { key: "outingId", header: "Outing ID", detailOnly: true, render: (row) => row.outingId },
   { key: "reviews", header: "Reviews", width: "16%", nowrap: true, render: (row) => row.reviewCount },
-  { key: "rating", header: "Average rating", width: "20%", nowrap: true, render: (row) => row.averageRating?.toFixed(2) ?? "—" },
+  { key: "rating", header: "Average rating", width: "20%", nowrap: true, render: (row) => row.averageRating == null ? "—" : <strong className="ws-points">★ {row.averageRating.toFixed(2)}</strong> },
   { key: "memories", header: "Memories", width: "16%", nowrap: true, render: (row) => row.memoryCount },
 ];
 
@@ -274,7 +286,7 @@ function StatisticsPage() {
   }, [tab, outingPage, outingStatus, outingRefresh]);
 
   const participationColumns: DataTableColumn<ParticipationReportRow>[] = [
-    { key: "outing", header: "Outing", width: "22%", minWidth: 170, render: (row) => row.outingTitle },
+    { key: "outing", header: "Outing", width: "22%", minWidth: 170, render: (row) => <IdentityCell icon={<CalendarDays size={19} />} name={row.outingTitle} /> },
     {
       key: "date",
       header: "Outing date",
@@ -283,12 +295,10 @@ function StatisticsPage() {
       render: (row) => formatAdminDate(row.outingStartAt),
     },
     { key: "student", header: "Student", width: "16%", minWidth: 130, render: (row) => row.studentName },
-    { key: "join", header: "Join status", width: "11%", nowrap: true, render: (row) => row.joinStatus },
+    { key: "join", header: "Join status", width: "11%", nowrap: true, render: (row) => <TableStateBadge value={row.joinStatus} /> },
     {
       key: "requested",
-      header: "Requested",
-      width: "13%",
-      nowrap: true,
+      header: "Requested", detailOnly: true,
       render: (row) => formatAdminDate(row.requestedAt),
     },
     {
@@ -444,7 +454,6 @@ function StatisticsPage() {
                 ? "Retry the report or adjust the filters."
                 : "Try a different join status or attendance filter."
             }
-            minWidth={900}
           />
           {participation && (
             <div className="admin-table-footer">
@@ -521,7 +530,6 @@ function StatisticsPage() {
                 ? "Retry the report or adjust the filters."
                 : "Try a different outing state."
             }
-            minWidth={900}
           />
           {outingActivity && (
             <div className="admin-table-footer">
@@ -608,7 +616,6 @@ function StatisticsPage() {
               isLoading={archiveLoading}
               emptyTitle={archiveError ? "Archive unavailable" : "No decisions on this page"}
               emptyMessage={archiveError ? "Retry to load the archive." : "No decided reports match this filter and page."}
-              minWidth={1200}
             />
           </div>
           <div className="stats-table-block">
@@ -623,7 +630,6 @@ function StatisticsPage() {
               isLoading={archiveLoading}
               emptyTitle={archiveError ? "Archive unavailable" : "No sanctions on this page"}
               emptyMessage={archiveError ? "Retry to load the archive." : "No sanctions match this filter and page."}
-              minWidth={1200}
             />
           </div>
           {!archiveError && archive && (
@@ -691,12 +697,12 @@ function StatisticsPage() {
             <DataTable columns={QUEST_COLUMNS} rows={reportError ? [] : questRows}
               getRowKey={(row) => row.id} caption="Quest results grouped by quest"
               isLoading={reportLoading} emptyTitle="No quest results yet"
-              emptyMessage="Create a quest to populate this report." minWidth={780} />
+              emptyMessage="Create a quest to populate this report." />
           ) : (
             <DataTable columns={REVIEW_COLUMNS} rows={reportError ? [] : reviewRows}
               getRowKey={(row) => row.outingId} caption="Community feedback grouped by outing"
               isLoading={reportLoading} emptyTitle="No outing reviews yet"
-              emptyMessage="Reviewed outings appear here after students submit feedback." minWidth={740} />
+              emptyMessage="Reviewed outings appear here after students submit feedback." />
           )}
         </div>
       )}

@@ -76,8 +76,7 @@ function ModeratorVenueManagementPage() {
     {
       key: "area",
       header: "General area",
-      width: "14%",
-      minWidth: 120,
+      detailOnly: true,
       render: (venue) => (
         <span className="admin-table__secondary">
           {venue.generalArea ?? "—"}
@@ -87,8 +86,7 @@ function ModeratorVenueManagementPage() {
     {
       key: "address",
       header: "Address",
-      width: "29%",
-      minWidth: 200,
+      detailOnly: true,
       render: (venue) => (
         <span className="admin-table__secondary">{venue.address}</span>
       ),
@@ -114,8 +112,7 @@ function ModeratorVenueManagementPage() {
     {
       key: "created",
       header: "Submitted",
-      width: "13%",
-      nowrap: true,
+      detailOnly: true,
       render: (venue) => (
         <span className="admin-table__secondary">
           {formatAdminDate(venue.createdAt)}
@@ -205,7 +202,6 @@ function ModeratorVenueManagementPage() {
             ? "Use the retry action above to load the catalog again."
             : "Try a different search or source."
         }
-        minWidth={960}
       />
 
       {data && (

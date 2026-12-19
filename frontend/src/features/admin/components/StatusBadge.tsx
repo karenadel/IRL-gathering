@@ -62,3 +62,17 @@ export function SanctionTypeBadge({
     </StatusBadge>
   );
 }
+
+const stateTones: Record<string, BadgeTone> = {
+  active: "success", completed: "success", accepted: "success", resolved: "success",
+  paused: "warning", pending: "warning", scheduled: "warning",
+  rejected: "danger", cancelled: "danger", removed: "danger",
+};
+
+export function TableStateBadge({ value }: { value: string }) {
+  return (
+    <StatusBadge tone={stateTones[value] ?? "neutral"}>
+      {value.charAt(0).toUpperCase() + value.slice(1).replaceAll("_", " ")}
+    </StatusBadge>
+  );
+}

@@ -52,7 +52,7 @@ export default function AuthLayout() {
     <SceneContext.Provider value={register}>
       <div className="auth-root" data-mode={mode} ref={rootRef}>
         <div className="auth-bg" aria-hidden="true"><div className="auth-bg-img" /></div>
-        <Link className="auth-brand" to="/login" aria-label="irl home"><Logo tone="light" /></Link>
+        <Link className="auth-brand" to="/" aria-label="IRL landing page"><Logo tone="light" /></Link>
         <main className="auth-stage">
           {(['login', 'signup'] as const).map((m) => {
             const p = promos[m];

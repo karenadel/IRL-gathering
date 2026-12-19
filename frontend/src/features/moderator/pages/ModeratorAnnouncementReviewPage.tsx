@@ -139,8 +139,7 @@ function ModeratorAnnouncementReviewPage() {
     {
       key: "organization",
       header: "Organization",
-      width: "16%",
-      minWidth: 130,
+      detailOnly: true,
       render: (announcement) => (
         <span className="admin-table__secondary">
           {announcement.organizationName}
@@ -194,8 +193,7 @@ function ModeratorAnnouncementReviewPage() {
     {
       key: "created",
       header: "Created",
-      width: "12%",
-      nowrap: true,
+      detailOnly: true,
       render: (announcement) => (
         <span className="admin-table__secondary">
           {formatAdminDate(announcement.createdAt)}
@@ -308,7 +306,6 @@ function ModeratorAnnouncementReviewPage() {
             ? "Use the retry action above to load the list again."
             : "Try a different search, state or category."
         }
-        minWidth={980}
       />
 
       {data && (
