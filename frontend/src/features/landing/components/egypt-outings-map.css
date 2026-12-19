@@ -80,7 +80,7 @@
 .landing-map-section__ranking { margin-top: 0; }
 .landing-map-section__ranking button.is-active { color: #b52b6f; }
 .landing-map-section--light .leaflet-tile-pane { filter: saturate(.78) sepia(.1); }
-.landing-map-section--dark .leaflet-tile-pane { filter: brightness(.78) saturate(.65) sepia(.12); }
+.landing-map-section--dark .leaflet-tile-pane { filter: saturate(.78) sepia(.1); }
 .landing-map-section--dark .landing-map-section__heading .landing-section-heading,
 .landing-map-section--dark .landing-map-section__tagline { color: #f7e8e9; }
 .landing-map-section--dark .landing-map-section__tagline em { color: #efa8cc; }

@@ -28,6 +28,8 @@ const SKIP_FILES = new Set([
   "styles/dark.css",
   "styles/dark-generated.css",
   "styles/dark-overrides.css",
+  // The 404 screen deliberately uses the same light brand palette in both modes.
+  "shared/pages/NotFoundPage.css",
 ]);
 
 function walkCss(dir, acc = []) {

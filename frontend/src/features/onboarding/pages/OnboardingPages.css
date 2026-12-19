@@ -202,6 +202,111 @@
   flex-direction: column;
 }
 
+/* Reserve a real footer row: only the catalog scrolls, never behind the action. */
+.auth-root:has(.auth-interests) .auth-stack {
+  overflow: hidden;
+}
+
+.auth-root:has(.auth-interests) .auth-content,
+.auth-interests {
+  height: 100%;
+  min-height: 0;
+}
+
+.auth-interests > .ks-ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.onb-interest-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #d98aae transparent;
+  padding: 2px 6px 8px 0;
+}
+
+.onb-interest-footer {
+  flex: none;
+  padding: 14px;
+  border: 1px solid #e7d6df;
+  border-radius: 20px;
+  background: #fffaf2;
+  color: #482039;
+  text-shadow: none;
+}
+
+.onb-interest-footer__summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 13px;
+}
+
+.onb-interest-footer__summary span { color: #6c4d5e; }
+
+.onb-interest-progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  margin: 10px 0 14px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #eadde3;
+}
+.onb-interest-progress::-webkit-progress-bar { background: #eadde3; }
+.onb-interest-progress::-webkit-progress-value { background: #783b59; border-radius: 999px; }
+.onb-interest-progress::-moz-progress-bar { background: #783b59; border-radius: 999px; }
+.onb-interest-footer__error { margin: 0 0 10px; color: #8f2148; font-size: 13px; }
+
+.onb-slide {
+  position: relative;
+  height: 56px;
+  border-radius: 999px;
+  background: #eadde3;
+  box-shadow: inset 0 2px 5px #48203912;
+  overflow: hidden;
+}
+.onb-slide__label {
+  position: absolute;
+  inset: 0 12px 0 64px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.onb-slide__handle {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 48px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: #482039;
+  color: #fffaf2;
+  font-size: 25px;
+  transform: translateX(var(--slide-offset, 0px));
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.onb-slide__handle:active { cursor: grabbing; }
+.onb-slide__handle:focus-visible { outline: 2px solid #783b59; outline-offset: 2px; }
+.onb-slide.is-disabled { opacity: .6; }
+.onb-slide__handle:disabled { cursor: not-allowed; }
+
 .auth-interests .ks-display-title {
   font-size: clamp(22px, 2.8vw, 30px);
   font-weight: 500;
@@ -249,6 +354,9 @@
 }
 
 .auth-root:has(.auth-interests) .auth-glass {
+  /* This page fills its card. Content-measured --auth-h would feed the card's
+     animated height back into itself through AuthLayout's ResizeObserver. */
+  transition-property: left;
   box-shadow:
     inset 0 1.5px 0 rgba(250, 247, 240, 0.55),
     inset 1.5px 0 0 rgba(250, 247, 240, 0.18),
@@ -259,13 +367,13 @@
 
 @media (min-width: 861px) {
   .auth-root:has(.auth-interests) .auth-glass {
-    height: min(calc(var(--auth-h, 560px) + 56px), calc(100dvh - 192px));
+    height: min(720px, calc(100dvh - 192px));
   }
 }
 
 @media (max-width: 860px) {
   .auth-root:has(.auth-interests) .auth-glass {
-    height: min(calc(var(--auth-h, 560px) + 40px), calc(100dvh - 168px));
+    height: min(720px, calc(100dvh - 168px));
   }
 }
 
@@ -284,6 +392,150 @@
   border-color: var(--ks-berry);
   background: #fff4f8;
   color: var(--ks-plum);
+}
+
+/* Onboarding has one light-glass palette, including when the app uses dark mode.
+   Scope and specificity keep generated dark styles from painting solid panels. */
+html:root .auth-root:has(.auth-interests) {
+  color-scheme: light;
+}
+
+html:root .auth-root:has(.auth-interests) .auth-glass {
+  background: linear-gradient(135deg, rgb(255 250 242 / 16%), rgb(120 75 99 / 12%));
+  border-color: rgb(255 250 242 / 22%);
+  -webkit-backdrop-filter: blur(10px) saturate(110%);
+  backdrop-filter: blur(10px) saturate(110%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 12px 40px rgb(37 17 30 / 10%);
+  text-shadow: none;
+}
+
+html:root .auth-root .auth-interests > .ks-ticket {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+html:root .auth-root .auth-interests .keepsake-page {
+  --ks-deep-plum: #25111e;
+  --ks-plum: #482039;
+  --ks-berry: #783b59;
+  --ks-ink: #25111e;
+  --ks-muted: #604454;
+  color: var(--ks-ink);
+}
+
+html:root .auth-root .auth-interests :is(.ks-display-title, .ks-journey-mark, .ks-subtitle) {
+  color: #25111e;
+  text-shadow: 0 1px 8px rgb(255 255 255 / 35%);
+}
+
+html:root .auth-root .auth-interests :is(.ks-search-input, .ks-btn--primary, .ks-btn--secondary, .ks-add-tile, .ks-empty-card, .ks-alert, .ks-delete-chip-btn) {
+  background: rgb(255 250 245 / 36%);
+  border-color: rgb(72 32 57 / 38%);
+  color: #321526;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%);
+}
+
+html:root .auth-root .auth-interests :is(.ks-btn--primary, .ks-btn--secondary, .ks-add-tile):hover:not(:disabled) {
+  background: rgb(255 250 245 / 52%);
+  color: #482039;
+}
+
+html:root .auth-root .auth-interests .ks-token-tile .ks-token-tile__badge {
+  background: rgb(255 250 245 / 30%);
+  color: #482039;
+}
+
+html:root .auth-root .auth-interests .ks-search-input::placeholder {
+  color: #604454;
+  opacity: 1;
+}
+
+html:root .auth-root .auth-interests .ks-token-tile:not(.is-selected) {
+  background: rgb(255 250 245 / 30%);
+  border-color: rgb(72 32 57 / 35%);
+  color: #321526;
+  font-weight: 500;
+}
+
+html:root .auth-root .auth-interests .ks-token-tile:not(.is-selected):hover:not(:disabled) {
+  background: rgb(255 250 245 / 50%);
+  border-color: rgb(120 59 89 / 50%);
+}
+
+html:root .auth-root .auth-interests .ks-token-tile.is-selected,
+html:root .auth-root .auth-interests .ks-token-tile.is-selected:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgb(92 38 66 / 82%), rgb(120 59 89 / 70%));
+  border-color: rgb(255 230 242 / 65%);
+  color: #fff8f1;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 50%);
+}
+
+html:root .auth-root:has(.auth-interests) .onb-interest-footer {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: #fff8f1;
+  box-shadow: none;
+}
+
+html:root .auth-root:has(.auth-interests) .onb-interest-footer__summary span {
+  color: rgb(255 248 241 / 90%);
+}
+
+html:root .auth-root:has(.auth-interests) .onb-interest-footer__error {
+  color: #ffe0e8;
+  margin: 8px 0;
+  font-size: 14px;
+}
+
+html:root .auth-root:has(.auth-interests) .onb-slide {
+  background: rgb(255 250 242 / 20%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgb(255 250 242 / 35%);
+}
+
+/* The action lives in the right promo column; on phones it gets its own
+   area below the card instead of disappearing with the usual promo copy. */
+@media (max-width: 860px) {
+  html:root .auth-root:has(.auth-interests) .auth-promo--signup {
+    display: block;
+    bottom: 24px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(400px, calc(100vw - 64px));
+  }
+  html:root .auth-root:has(.auth-interests) .auth-promo--signup h2 {
+    display: none;
+  }
+  html:root .auth-root:has(.auth-interests) .auth-glass {
+    top: 100px;
+    transform: translateX(-50%);
+    height: calc(100dvh - 300px);
+  }
+}
+
+html:root .auth-root:has(.auth-interests) :is(.onb-interest-progress, .onb-slide) {
+  background: rgb(72 32 57 / 16%);
+}
+
+html:root .auth-root:has(.auth-interests) .onb-interest-progress::-webkit-progress-bar {
+  background: rgb(72 32 57 / 16%);
+}
+html:root .auth-root:has(.auth-interests) .onb-interest-progress::-webkit-progress-value {
+  background: rgb(92 38 66 / 85%);
+}
+html:root .auth-root:has(.auth-interests) .onb-interest-progress::-moz-progress-bar {
+  background: rgb(92 38 66 / 85%);
+}
+
+html:root .auth-root:has(.auth-interests) .onb-slide__handle {
+  background: linear-gradient(135deg, rgb(92 38 66 / 82%), rgb(120 59 89 / 70%));
+  border: 1px solid rgb(255 255 255 / 75%);
+  color: #fff8f1;
+  box-shadow: 0 2px 8px rgb(72 32 57 / 12%), inset 0 1px 0 rgb(255 255 255 / 55%);
 }
 
 .fun-top {

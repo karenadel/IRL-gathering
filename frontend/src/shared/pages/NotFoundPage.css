@@ -1,0 +1,67 @@
+.not-found {
+  /* This recovery screen intentionally keeps one palette in either app theme. */
+  color-scheme: light;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+  box-sizing: border-box;
+  color: #482039;
+  background: radial-gradient(ellipse at 15% 20%, rgb(244 183 210 / 36%), transparent 60%),
+    radial-gradient(ellipse at 90% 85%, rgb(185 165 232 / 24%), transparent 55%), #fbf7ef;
+}
+
+.not-found__card {
+  width: min(100%, 520px);
+  text-align: center;
+}
+
+/* Match the light sidebar branding on this page's light background. */
+html:root .not-found .not-found__logo {
+  color: #7c0e44;
+}
+
+html:root .not-found .not-found__logo i {
+  color: rgb(216, 101, 150);
+}
+
+.not-found__code {
+  margin: 20px 0 0;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(96px, 22vw, 168px);
+  line-height: 1;
+  letter-spacing: -.06em;
+  color: #783b59;
+}
+
+.not-found h1 {
+  color: #482039;
+  margin: 20px 0 14px;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(28px, 6vw, 40px);
+}
+
+.not-found__message {
+  max-width: 38ch;
+  margin: 0 auto 28px;
+  line-height: 1.7;
+  color: #6c4d5e;
+}
+
+.not-found__home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 1px solid rgb(120 59 89 / 30%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 55%);
+  color: #482039;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.not-found__home:hover { background: rgb(244 183 210 / 35%); }
+.not-found__home:focus-visible { outline: 3px solid #783b59; outline-offset: 4px; }

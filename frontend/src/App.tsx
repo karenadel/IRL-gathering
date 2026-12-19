@@ -7,6 +7,7 @@ import { useAuth } from "./features/auth/hooks/useAuth";
 import { nextAuthStep } from "./features/auth/utils/nextAuthStep";
 import { accountRestrictionInfo } from "./features/auth/utils/accountRestriction";
 import RestrictedAccountPage from "./features/auth/pages/RestrictedAccountPage";
+const NotFoundPage = lazy(() => import("./shared/pages/NotFoundPage"));
 const StudentQuestsPage = lazy(() => import("./features/quests/pages/StudentQuestsPage"));
 const InvitationRedirect = lazy(() => import("./features/invitations/InvitationRedirect"));
 const StaffSignupPage = lazy(() => import("./features/auth/pages/StaffSignupPage"));
@@ -277,6 +278,7 @@ function App() {
           </Route>
         </Route>
       </Route>
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
     </Suspense>
   );

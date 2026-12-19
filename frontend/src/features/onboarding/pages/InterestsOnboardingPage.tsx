@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   getInterests,
   getMyInterestIds,
@@ -8,8 +8,9 @@ import type { Interest } from "../../interests/types/interests.types";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { saveMyInterests } from "../api/onboarding.api";
-import { AuthScene } from "../../../components/auth/AuthLayout";
+import { AuthPromoContent, AuthScene } from "../../../components/auth/AuthLayout";
 import { useFinishStep } from "../hooks/useFinishStep";
+import SlideToContinue from "../components/SlideToContinue";
 import "./OnboardingPages.css";
 
 const MIN_INTERESTS = 1;
@@ -34,6 +35,7 @@ function InterestsOnboardingPage() {
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,11 +100,13 @@ function InterestsOnboardingPage() {
   }
 
   async function handleContinue() {
+    if (submitting.current || isLoading || loadError) return;
     if (selected.length < MIN_INTERESTS) {
       setError("Pick at least one interest to continue.");
       return;
     }
 
+    submitting.current = true;
     setBusy(true);
     setError(null);
 
@@ -111,6 +115,7 @@ function InterestsOnboardingPage() {
       await finishStep();
     } catch (err) {
       setError(getApiError(err).message);
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -125,69 +130,59 @@ function InterestsOnboardingPage() {
           title: firstName
             ? `${firstName}, what are you into?`
             : "What are you into?",
-          body: "Pick the things you'd actually go out for. We'll use them to suggest outings and people. You can update your shelf anytime.",
+          body: "",
         }}
       />
 
       <div className="auth-interests">
         <div className="ks-ticket" style={{ padding: "22px 20px" }}>
-          <InterestsShelfExperience
-            interests={interests}
-            selectedIds={selected}
-            isLoading={isLoading}
-            loadError={loadError}
-            busy={busy}
-            title="What's your world made of?"
-            subtitle={vibe(selected.length)}
-            journeyLabel="ONBOARDING · PICK YOUR INTERESTS"
-            showShelf={false}
-            showCategories={false}
-            onToggle={toggle}
-            onSurpriseMe={surpriseMe}
-            onRetry={retry}
-            onCatalogChange={setInterests}
-            onRemovedFromSelection={(id) =>
-              setSelected((prev) => prev.filter((item) => item !== id))
-            }
-            footer={
-              <div className="ks-world-footer">
-                <div>
-                  <strong style={{ fontSize: 14, color: "var(--ks-plum)" }}>
-                    {selected.length} picked
-                  </strong>
-                  {error ? (
-                    <p
-                      role="alert"
-                      style={{ margin: "4px 0 0", fontSize: 13, color: "var(--color-danger, #8f2148)" }}
-                    >
-                      {error}
-                    </p>
-                  ) : (
-                    <p
-                      style={{
-                        margin: "2px 0 0",
-                        fontSize: 12.5,
-                        color: "var(--ks-muted)",
-                      }}
-                    >
-                      Pick at least {MIN_INTERESTS} interest to unlock IRL.
-                    </p>
-                  )}
-                </div>
+          <div className="onb-interest-scroll">
+            <InterestsShelfExperience
+              interests={interests}
+              selectedIds={selected}
+              isLoading={isLoading}
+              loadError={loadError}
+              busy={busy}
+              title="What's your world made of?"
+              subtitle={vibe(selected.length)}
+              journeyLabel="ONBOARDING · PICK YOUR INTERESTS"
+              footer={null}
+              showShelf={false}
+              showCategories={false}
+              onToggle={toggle}
+              onSurpriseMe={surpriseMe}
+              onRetry={retry}
+              onCatalogChange={setInterests}
+              onRemovedFromSelection={(id) =>
+                setSelected((prev) => prev.filter((item) => item !== id))
+              }
+            />
+          </div>
 
-                <button
-                  type="button"
-                  className="ks-btn ks-btn--primary"
-                  onClick={handleContinue}
-                  disabled={busy || interests.length === 0}
-                >
-                  {busy ? "Saving…" : "Let's go →"}
-                </button>
-              </div>
-            }
-          />
         </div>
       </div>
+      <AuthPromoContent>
+          <footer className="onb-interest-footer">
+            <div className="onb-interest-footer__summary" aria-live="polite">
+              <strong>{selected.length} picked</strong>
+              <span>{selected.length >= MIN_INTERESTS
+                ? "Minimum met — you're ready!"
+                : `Pick at least ${MIN_INTERESTS} interest`}</span>
+            </div>
+            <progress
+              className="onb-interest-progress"
+              max={MIN_INTERESTS}
+              value={Math.min(selected.length, MIN_INTERESTS)}
+              aria-label="Minimum interests selected"
+            />
+            {error && <p className="onb-interest-footer__error" role="alert">{error}</p>}
+            <SlideToContinue
+              disabled={busy || isLoading || Boolean(loadError) || selected.length < MIN_INTERESTS}
+              busy={busy}
+              onContinue={() => void handleContinue()}
+            />
+          </footer>
+      </AuthPromoContent>
     </>
   );
 }

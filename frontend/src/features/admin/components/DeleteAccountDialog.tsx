@@ -65,19 +65,24 @@ function DeleteAccountDialog({
         There is no restore action. Enter the separate owner deletion password
         to continue.
       </p>
-      <label className="admin-field" htmlFor="account-deletion-password">
-        <span>Owner deletion password</span>
-        <input
-          id="account-deletion-password"
-          type="password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          minLength={MIN_DELETION_PASSWORD_LENGTH}
-          autoComplete="off"
-          disabled={isBusy}
-          required
-        />
-      </label>
+      {/* Keep password managers from pairing this owner secret with directory search.
+          Submission remains an explicit click on the confirmation button. */}
+      <form autoComplete="off" onSubmit={(event) => event.preventDefault()}>
+        <label className="admin-field" htmlFor="account-deletion-password">
+          <span>Owner deletion password</span>
+          <input
+            id="account-deletion-password"
+            name="owner-deletion-password"
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            minLength={MIN_DELETION_PASSWORD_LENGTH}
+            autoComplete="new-password"
+            disabled={isBusy}
+            required
+          />
+        </label>
+      </form>
     </ConfirmDialog>
   );
 }
