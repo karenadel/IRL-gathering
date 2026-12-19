@@ -560,8 +560,7 @@ function SavedOutingsPage() {
           </h1>
           <p className="sp-subtitle">
             Outings you want to remember, reminders so you don&apos;t miss them,
-            and campus announcements worth a second look — all in one tidy
-            corner.
+            and campus announcements worth a second look.
           </p>
         </div>
 

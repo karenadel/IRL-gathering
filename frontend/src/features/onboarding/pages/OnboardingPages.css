@@ -205,7 +205,68 @@
 .auth-interests .ks-display-title {
   font-size: clamp(22px, 2.8vw, 30px);
   font-weight: 500;
-  color: #8a5a72;
+  color: #ffffff;
+}
+
+.auth-interests .ks-header .ks-journey-mark {
+  color: #ffffff;
+}
+
+.auth-interests .ks-header .ks-subtitle {
+  color: #ffffff;
+}
+
+/* Softer shadows across the onboarding card */
+.auth-interests .ks-ticket {
+  box-shadow:
+    0 4px 12px rgba(37, 17, 30, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.auth-interests .ks-ticket .ks-token-tile.is-selected,
+.auth-interests .ks-ticket .ks-token-tile.is-selected:hover:not(:disabled) {
+  box-shadow: 0 2px 6px rgba(72, 32, 57, 0.1);
+}
+
+.auth-interests .ks-ticket .ks-btn--primary,
+.auth-interests .ks-ticket .ks-btn--primary:hover:not(:disabled) {
+  box-shadow: 0 2px 8px rgba(72, 32, 57, 0.12);
+}
+
+.auth-interests .ks-ticket .ks-world-footer {
+  box-shadow: none;
+  text-shadow: none;
+}
+
+.auth-interests .ks-ticket .ks-search-input:focus {
+  box-shadow: 0 0 0 3px rgba(217, 138, 174, 0.12);
+}
+
+.auth-interests .ks-ticket .ks-delete-chip-btn,
+.auth-interests .ks-ticket .ks-empty-card,
+.auth-interests .ks-ticket .ks-alert {
+  box-shadow: none;
+}
+
+.auth-root:has(.auth-interests) .auth-glass {
+  box-shadow:
+    inset 0 1.5px 0 rgba(250, 247, 240, 0.55),
+    inset 1.5px 0 0 rgba(250, 247, 240, 0.18),
+    inset 0 -1px 0 rgba(250, 247, 240, 0.14),
+    inset 0 0 40px rgba(250, 247, 240, 0.04),
+    0 18px 40px -20px rgba(20, 8, 16, 0.3);
+}
+
+@media (min-width: 861px) {
+  .auth-root:has(.auth-interests) .auth-glass {
+    height: min(calc(var(--auth-h, 560px) + 56px), calc(100dvh - 192px));
+  }
+}
+
+@media (max-width: 860px) {
+  .auth-root:has(.auth-interests) .auth-glass {
+    height: min(calc(var(--auth-h, 560px) + 40px), calc(100dvh - 168px));
+  }
 }
 
 .auth-interests .ks-tab:not(.is-active) {
@@ -213,9 +274,9 @@
 }
 
 .auth-interests .ks-token-tile:not(.is-selected) {
-  border-color: rgba(120, 59, 89, 0.12);
-  background: rgba(255, 255, 255, 0.52);
-  color: #8a6a7b;
+  border-color: rgba(120, 59, 89, 0.09);
+  background: rgba(255, 255, 255, 0.42);
+  color: #4b2f3f;
   font-weight: 400;
 }
 

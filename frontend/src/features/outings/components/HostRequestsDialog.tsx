@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Skeleton } from "../../../shared/components/Skeleton";
 import Modal from "../../admin/components/Modal";
+import "../../admin/components/admin-ui.css";
 import { approveParticipation, rejectParticipation, getParticipationRequests } from "../services/outingService";
 import type { ParticipationRequestItem } from "../types/outing.types";
 import { getApiError } from "../../../shared/utils/getErrorMessage";

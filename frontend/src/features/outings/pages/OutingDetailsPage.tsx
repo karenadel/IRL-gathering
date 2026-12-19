@@ -26,6 +26,7 @@ import Toast from "../../../shared/components/Toast";
 import ProfileAvatar from "../../../shared/components/ProfileAvatar";
 import ContactConsentClasp from "../../keepsakes/components/ContactConsentClasp";
 import Modal from "../../admin/components/Modal";
+import "../../admin/components/admin-ui.css";
 import {
   completeOuting,
   getOutingDetails,
@@ -827,6 +828,15 @@ function OutingDetailsPage() {
                   </div>
                 </section>
 
+                {actionError && (
+                  <p className="outing-inline-error" role="alert">
+                    {actionError}
+                  </p>
+                )}
+
+                {/* F. Join Outing / Host Action */}
+                {renderActionSection(outing)}
+
                 {/* E. Accepted Participants */}
                 <section className="outing-details-section">
                   <h2 className="outing-details-section__title">
@@ -869,15 +879,6 @@ function OutingDetailsPage() {
                     </div>
                   )}
                 </section>
-
-                {actionError && (
-                  <p className="outing-inline-error" role="alert">
-                    {actionError}
-                  </p>
-                )}
-
-                {/* F. Join Outing / Host Action */}
-                {renderActionSection(outing)}
 
                 {/* F2. Outing Memories (Completed outings) */}
                 {outing.status === "completed" && (
