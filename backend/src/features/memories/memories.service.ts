@@ -243,6 +243,27 @@ export async function removeOwnComment(auth: AuthContext, outingId: number, memo
   if (!removed.count) throw new AppError(404, "COMMENT_NOT_FOUND", "Comment not found");
 }
 
+export async function updateOwnComment(auth: AuthContext, outingId: number, memoryId: number, commentId: number, content: string) {
+  const comment = await prisma.memoryComment.findUnique({
+    where: { commentId }, select: { studentId: true, memoryId: true, memory: { select: { outingId: true } } },
+  });
+  if (!comment || comment.memoryId !== memoryId || comment.memory.outingId !== outingId) {
+    throw new AppError(404, "COMMENT_NOT_FOUND", "Comment not found");
+  }
+  if (comment.studentId !== auth.user.userId) {
+    throw new AppError(403, "COMMENT_EDIT_FORBIDDEN", "Only the comment author may edit it");
+  }
+  const updated = await prisma.memoryComment.update({
+    where: { commentId }, data: { content }, select: { createdAt: true },
+  }).catch((error: unknown) => {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
+      throw new AppError(404, "COMMENT_NOT_FOUND", "Comment not found");
+    }
+    throw error;
+  });
+  return { id: String(commentId), author: author(auth.user.userId, auth.user), content, createdAt: updated.createdAt };
+}
+
 export async function removeOwnMemory(auth: AuthContext, outingId: number, memoryId: number) {
   await prisma.$transaction(async (tx) => {
     const [locked] = await tx.$queryRaw<{ memoryId: number }[]>`

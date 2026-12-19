@@ -251,9 +251,14 @@
 
 .quest-paths {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 470px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 22px;
   align-items: start;
+}
+.quest-paths__column { display: grid; gap: 22px; align-content: start; min-width: 0; }
+@media (max-width: 1000px) {
+  .quest-paths { grid-template-columns: minmax(0, 1fr); }
+  .quest-paths__column { display: contents; }
 }
 .quest-paths__title { margin: 3px 0 17px; color: var(--plum-900); font: 500 27px var(--font-display); }
 
@@ -284,6 +289,8 @@
   place-items: center;
   width: 48px;
   height: 48px;
+  border: 0;
+  padding: 0;
   border-radius: 16px;
   background: white;
   color: var(--path-accent);
@@ -302,6 +309,10 @@
   font-weight: 800;
 }
 .quest-path__levels { margin: 0; padding: 22px 22px 24px; list-style: none; }
+.quest-path__levels[hidden] { display: none; }
+.quest-path__icon { cursor: pointer; }
+.quest-path__icon:hover { filter: brightness(.96); }
+.quest-path__icon:focus-visible { outline: 2px solid var(--path-accent); outline-offset: 3px; }
 .quest-level { display: flex; gap: 16px; position: relative; }
 .quest-level:not(:last-child) { padding-bottom: 22px; }
 .quest-level:not(:last-child)::before {

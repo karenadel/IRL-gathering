@@ -64,6 +64,19 @@ export const memoryOpenApiPaths = {
     },
   },
   "/api/outings/{outingId}/memories/{memoryId}/comments/{commentId}": {
+    patch: {
+      tags: ["Memories"], summary: "Edit my Memory comment",
+      description: "Only the comment author may edit its content; outing and Memory IDs must match.",
+      security: [{ cookieAuth: [] }], parameters: [outingId, memoryId,
+        { name: "commentId", in: "path", required: true, schema: { type: "integer", minimum: 1 } }],
+      requestBody: { required: true, content: { "application/json": { schema: {
+        type: "object", required: ["content"], additionalProperties: false,
+        properties: { content: { type: "string", minLength: 1, maxLength: 2000 } },
+      } } } },
+      responses: { "200": { description: "Updated comment", content: { "application/json": { schema: comment } } }, ...common,
+        "403": { description: "Wrong role or not the comment author" },
+        "404": { description: "Comment not found under this Memory and outing" } },
+    },
     delete: {
       tags: ["Memories"], summary: "Remove my Memory comment",
       description: "Only its student author may remove it; outing and Memory IDs must match.",

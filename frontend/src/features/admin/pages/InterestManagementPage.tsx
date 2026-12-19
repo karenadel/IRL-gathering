@@ -1,6 +1,6 @@
 import { INTEREST_ICONS } from "../../interests/utils/interestIcons";
 import { useMemo, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Pencil, Sparkles, Trash2 } from "lucide-react";
 import AdminPageHeader from "../components/AdminPageHeader";
 import CollapsibleSection from "../components/CollapsibleSection";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -178,9 +178,6 @@ function InterestManagementPage() {
       ),
     },
     {
-      key: "id", header: "Interest ID", detailOnly: true, render: (interest) => interest.id,
-    },
-    {
       key: "category",
       header: "Category",
       width: "22%",
@@ -210,15 +207,29 @@ function InterestManagementPage() {
         <div className="admin-table__actions">
           <button
             type="button"
-            className="admin-button admin-button--small"
-            onClick={() => openEdit(interest)}
-          >
-            Edit
+             className="admin-button admin-button--small admin-table__edit"
+             aria-label={`Edit ${interest.name}`}
+             title={`Edit ${interest.name}`}
+             onClick={() => openEdit(interest)}
+           >
+             <Pencil size={15} aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            className="admin-button admin-button--small"
-            onClick={() => setSelectedId(interest.id)}
+           <button
+             type="button"
+             className="admin-button admin-button--small admin-button--danger admin-table__delete"
+             aria-label={`Delete ${interest.name}`}
+             title={`Delete ${interest.name}`}
+             onClick={() => {
+               setRemoveError(null);
+               setRemoveTarget(interest);
+             }}
+           >
+             <Trash2 size={15} aria-hidden="true" />
+           </button>
+           <button
+             type="button"
+             className="admin-button admin-button--small"
+             onClick={() => setSelectedId(interest.id)}
           >
             View
           </button>
@@ -226,16 +237,6 @@ function InterestManagementPage() {
                onClick={() => { setDeleteError(null); setDeleteTarget(interest); }}>
                {interest.isActive ? "Deactivate" : "Activate"}
             </button>
-          <button
-            type="button"
-            className="admin-button admin-button--small admin-button--danger"
-            onClick={() => {
-              setRemoveError(null);
-              setRemoveTarget(interest);
-            }}
-          >
-            Delete
-          </button>
         </div>
       ),
     },

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import {
   CalendarHeart,
   Camera,
+  Check,
   Heart,
   ImagePlus,
   MessageCircle,
@@ -26,6 +27,7 @@ import {
   createMemory,
   deleteMemory,
   deleteMemoryComment,
+  updateMemoryComment,
   getOutingMemories,
   setMemoryReaction,
   updateMemory as updateMemoryRequest,
@@ -163,6 +165,9 @@ function MemoriesPage() {
   const [confirmMemoryKey, setConfirmMemoryKey] = useState<string | null>(null);
   const [deletingMemoryKey, setDeletingMemoryKey] = useState<string | null>(null);
   const [confirmCommentKey, setConfirmCommentKey] = useState<string | null>(null);
+  const [editingCommentKey, setEditingCommentKey] = useState<string | null>(null);
+  const [commentEditDraft, setCommentEditDraft] = useState("");
+  const [savingComment, setSavingComment] = useState(false);
   const [deletingCommentKey, setDeletingCommentKey] = useState<string | null>(null);
   const [editingMemoryKey, setEditingMemoryKey] = useState<string | null>(null);
   const [editNote, setEditNote] = useState("");
@@ -428,6 +433,23 @@ function MemoriesPage() {
       });
     } finally {
       setDeletingCommentKey(null);
+    }
+  };
+
+  const handleSaveComment = async (item: FeedItem, commentId: string) => {
+    const content = commentEditDraft.trim();
+    if (!content || savingComment) return;
+    setSavingComment(true);
+    try {
+      const updated = await updateMemoryComment(item.outing.id, item.memory.id, commentId, content);
+      updateMemory(feedKey(item.outing.id, item.memory.id), (memory) => ({
+        ...memory, comments: memory.comments.map((comment) => comment.id === commentId ? { ...comment, content: updated.content } : comment),
+      }));
+      setEditingCommentKey(null);
+    } catch (error) {
+      setToast({ label: "Couldn't edit comment", message: getApiError(error).message });
+    } finally {
+      setSavingComment(false);
     }
   };
 
@@ -1000,8 +1022,14 @@ function MemoriesPage() {
                                           Cancel
                                         </button>
                                       </span>
-                                    ) : (
-                                      <button
+                                     ) : (
+                                       <>
+                                       <button type="button" className="mem-comment__delete"
+                                         disabled={savingComment} aria-label="Edit comment" title="Edit comment"
+                                         onClick={() => { setEditingCommentKey(commentKey); setCommentEditDraft(comment.content); setConfirmCommentKey(null); }}>
+                                         <Pencil size={12} aria-hidden="true" />
+                                       </button>
+                                       <button
                                         type="button"
                                         className="mem-comment__delete"
                                         disabled={Boolean(deletingCommentKey)}
@@ -1011,12 +1039,20 @@ function MemoriesPage() {
                                         aria-label="Delete comment"
                                       >
                                         <Trash2 size={12} aria-hidden="true" />
-                                      </button>
-                                    )
+                                       </button>
+                                       </>
+                                     )
                                   ) : null}
                                 </div>
                               </div>
-                              <p>{comment.content}</p>
+                               {editingCommentKey === commentKey ? (
+                                 <form className="mem-comment-edit" onSubmit={(event) => { event.preventDefault(); void handleSaveComment(item, comment.id); }}>
+                                   <input aria-label="Edit comment" value={commentEditDraft} maxLength={2000}
+                                     onChange={(event) => setCommentEditDraft(event.target.value)} disabled={savingComment} />
+                                   <button type="submit" aria-label="Save comment" title="Save comment" disabled={savingComment || !commentEditDraft.trim()}><Check size={14} aria-hidden="true" /></button>
+                                   <button type="button" aria-label="Cancel editing" title="Cancel editing" disabled={savingComment} onClick={() => setEditingCommentKey(null)}><X size={14} aria-hidden="true" /></button>
+                                 </form>
+                               ) : <p>{comment.content}</p>}
                             </div>
                           </li>
                         );

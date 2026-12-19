@@ -829,6 +829,13 @@
   background: #f7f0ea;
 }
 
+.mem-comment-edit { display: flex; align-items: center; gap: 5px; margin-top: 5px; }
+.mem-comment-edit input { flex: 1 1 auto; width: 0; min-width: 0; height: 30px; padding: 5px 8px; border: 1px solid rgba(124,14,68,.22); border-radius: 8px; background: #fffdfa; color: #43142c; font-size: 12px; }
+.mem-comment-edit input:focus-visible { outline: 2px solid #9d3269; outline-offset: 1px; }
+.mem-comment-edit button { display: inline-grid; flex: 0 0 28px; place-items: center; width: 28px; height: 28px; padding: 0; cursor: pointer; border: 1px solid rgba(124,14,68,.24); border-radius: 8px; background: #fff8fb; color: #8d2458; }
+.mem-comment-edit button:hover:not(:disabled) { background: #f8e8f0; }
+.mem-comment-edit button:disabled { cursor: not-allowed; opacity: .5; }
+
 .mem-comment__meta {
   display: flex;
   align-items: center;

@@ -26,6 +26,7 @@ test("Memory eligibility, comments/reactions, parent visibility and deleted iden
   assert.ok(paths["/api/outings/{outingId}/memories/{memoryId}/reaction"].put);
   assert.ok(paths["/api/outings/{outingId}/memories/{memoryId}"].delete);
   assert.ok(paths["/api/outings/{outingId}/memories/{memoryId}/comments/{commentId}"].delete);
+  assert.ok(paths["/api/outings/{outingId}/memories/{memoryId}/comments/{commentId}"].patch);
   const suffix = `${Date.now()}-${process.pid}`;
   const password = "Test-only passphrase!42";
   const hash = await bcrypt.hash(password, 4);
@@ -103,6 +104,15 @@ test("Memory eligibility, comments/reactions, parent visibility and deleted iden
     assert.equal((await send(hostCookie, undefined, "POST", { photoUrl: "https://example.com/one.jpg" })).status, 201);
     const nested = `/${outingId}/memories/${row.id}`;
     const ownComment = await (await send(hostCookie, `${nested}/comments`, "POST", { content: "Mine" })).json();
+    const commentPath = `${nested}/comments/${ownComment.id}`;
+    assert.equal((await send(outsiderCookie, commentPath, "PATCH", { content: "Not mine" })).status, 403);
+    assert.equal((await send(hostCookie, `/${secondOutingId}/memories/${row.id}/comments/${ownComment.id}`, "PATCH", { content: "Wrong" })).status, 404);
+    assert.equal((await send(hostCookie, commentPath, "PATCH", { content: " " })).status, 400);
+    assert.equal((await send(hostCookie, commentPath, "PATCH", { content: "x".repeat(2001) })).status, 400);
+    const editedComment = await send(hostCookie, commentPath, "PATCH", { content: "  Updated  " });
+    assert.equal(editedComment.status, 200);
+    assert.equal((await editedComment.json()).content, "Updated");
+    assert.equal((await send(hostCookie, commentPath, "PATCH", { content: "Updated again" })).status, 200);
     assert.equal((await send(outsiderCookie, `${nested}/comments/${ownComment.id}`, "DELETE")).status, 403);
     assert.equal((await send(hostCookie, `/${secondOutingId}/memories/${row.id}/comments/${ownComment.id}`, "DELETE")).status, 404);
     assert.equal((await send(hostCookie, `${nested}/comments/${ownComment.id}`, "DELETE")).status, 204);

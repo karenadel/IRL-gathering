@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { MapPin } from "lucide-react";
+import { MapPin, Pencil, Trash2 } from "lucide-react";
 import {
   createAdminVenue,
   deleteAdminVenue,
@@ -294,10 +294,24 @@ function VenueManagementPage() {
         <div className="admin-table__actions">
           <button
             type="button"
-            className="admin-button admin-button--small"
+            className="admin-button admin-button--small admin-table__edit"
+            aria-label={`Edit ${venue.name}`}
+            title={`Edit ${venue.name}`}
             onClick={() => openEdit(venue)}
           >
-            Edit
+            <Pencil size={15} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="admin-button admin-button--small admin-button--danger admin-table__delete"
+            aria-label={`Delete ${venue.name}`}
+            title={`Delete ${venue.name}`}
+            onClick={() => {
+              setRemoveError(null);
+              setRemoveTarget(venue);
+            }}
+          >
+            <Trash2 size={15} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -309,16 +323,6 @@ function VenueManagementPage() {
            <button type="button" className="admin-button admin-button--small"
              onClick={() => { setDeleteError(null); setDeleteTarget(venue); }}>
              {venue.isActive ? "Deactivate" : "Activate"}
-          </button>
-          <button
-            type="button"
-            className="admin-button admin-button--small admin-button--danger"
-            onClick={() => {
-              setRemoveError(null);
-              setRemoveTarget(venue);
-            }}
-          >
-            Delete
           </button>
         </div>
       ),

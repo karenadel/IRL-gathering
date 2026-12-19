@@ -31,6 +31,22 @@ html[data-theme="dark"] select option {
   color: #f7eef2;
 }
 
+html[data-theme="dark"] .mem-comment-edit input {
+  background: #281c26;
+  border-color: rgba(239, 170, 204, .38);
+  color: #f7eef2;
+  -webkit-text-fill-color: #f7eef2;
+  color-scheme: dark;
+}
+html[data-theme="dark"] .mem-comment-edit button {
+  background: #392633;
+  border-color: rgba(239, 170, 204, .3);
+  color: #efaacc;
+}
+html[data-theme="dark"] .mem-comment-edit button:hover:not(:disabled) {
+  background: #522a40;
+}
+
 /* Images with white backing (logos, polaroid pins) stay legible without a
    harsh white box. */
 html[data-theme="dark"] img {

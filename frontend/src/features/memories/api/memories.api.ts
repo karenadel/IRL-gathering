@@ -97,6 +97,19 @@ export const deleteMemoryComment = async (
   );
 };
 
+export const updateMemoryComment = async (
+  outingId: string,
+  memoryId: string,
+  commentId: string,
+  content: string,
+): Promise<MemoryComment> => {
+  const response = await api.patch<MemoryComment>(
+    `${memoriesPath(outingId)}/${encodeURIComponent(memoryId)}/comments/${encodeURIComponent(commentId)}`,
+    { content },
+  );
+  return response.data;
+};
+
 export const setMemoryReaction = async (
   outingId: string,
   memoryId: string,

@@ -9,6 +9,8 @@ import {
   Crown,
   Sparkles,
   Search,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { TableStateBadge } from "../components/StatusBadge";
 import { useCallback, useEffect, useState } from "react";
@@ -293,10 +295,12 @@ function QuestsBadgesPage() {
         <div className="admin-table__actions">
           <button
             type="button"
-            className="admin-button admin-button--small"
+            className="admin-button admin-button--small admin-table__edit"
+            aria-label={`Edit ${quest.name}`}
+            title={`Edit ${quest.name}`}
             onClick={() => setQuestForm({ quest })}
           >
-            Edit
+            <Pencil size={15} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -312,13 +316,15 @@ function QuestsBadgesPage() {
           </button>
           <button
             type="button"
-            className="admin-button admin-button--small admin-button--danger"
+            className="admin-button admin-button--small admin-button--danger admin-table__delete"
+            aria-label={`Delete ${quest.name}`}
+            title={`Delete ${quest.name}`}
             onClick={() => {
               setDeleteError(null);
               setDeleteQuestTarget(quest);
             }}
           >
-            Delete
+            <Trash2 size={15} aria-hidden="true" />
           </button>
         </div>
       ),
@@ -377,20 +383,24 @@ function QuestsBadgesPage() {
         <div className="admin-table__actions">
           <button
             type="button"
-            className="admin-button admin-button--small"
+            className="admin-button admin-button--small admin-table__edit"
+            aria-label={`Edit ${badge.name}`}
+            title={`Edit ${badge.name}`}
             onClick={() => setBadgeForm({ badge })}
           >
-            Edit
+            <Pencil size={15} aria-hidden="true" />
           </button>
           <button
             type="button"
-            className="admin-button admin-button--small admin-button--danger"
+            className="admin-button admin-button--small admin-button--danger admin-table__delete"
+            aria-label={`Delete ${badge.name}`}
+            title={`Delete ${badge.name}`}
             onClick={() => {
               setDeleteError(null);
               setDeleteBadgeTarget(badge);
             }}
           >
-            Delete
+            <Trash2 size={15} aria-hidden="true" />
           </button>
         </div>
       ),

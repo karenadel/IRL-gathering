@@ -64,7 +64,7 @@ function DataTable<T>({
 
         <thead>
           <tr>
-            <th scope="col" className="ws-disclosure">More</th>
+            {details.length > 0 && <th scope="col" className="ws-disclosure">More</th>}
             {columns.map((column) => (
               <th
                 key={column.key}
@@ -89,7 +89,7 @@ function DataTable<T>({
                 className="ws-skeleton-row"
                 aria-hidden={rowIndex > 0 ? "true" : undefined}
               >
-                <td />
+                 {details.length > 0 && <td />}
                 {columns.map((column, columnIndex) => (
                   <td
                     key={column.key}
@@ -113,8 +113,7 @@ function DataTable<T>({
             ))
           ) : showEmpty ? (
             <tr>
-            <th scope="col" className="ws-disclosure">More</th>
-              <td colSpan={columns.length + 1}>
+              <td colSpan={columns.length + (details.length > 0 ? 1 : 0)}>
                 <div className="admin-table__state">
                   {emptyIcon && (
                     <span className="admin-table__state-icon" aria-hidden="true">
@@ -134,7 +133,7 @@ function DataTable<T>({
               return (
                 <Fragment key={key}>
                   <tr className="ws-summary" data-open={open}>
-                    <td className="ws-disclosure">
+                     {details.length > 0 && <td className="ws-disclosure">
                       <button
                         type="button"
                         aria-expanded={open}
@@ -144,7 +143,7 @@ function DataTable<T>({
                       >
                         <ChevronDown size={16} aria-hidden="true" />
                       </button>
-                    </td>
+                     </td>}
                     {columns.map((column) => (
                       <td
                         key={column.key}
