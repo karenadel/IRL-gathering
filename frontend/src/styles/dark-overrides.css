@@ -47,6 +47,31 @@ html[data-theme="dark"] .mem-comment-edit button:hover:not(:disabled) {
   background: #522a40;
 }
 
+/* The landing map switches to a detailed dark basemap; keep its surrounding
+   copy and controls warm and legible instead of flattening them into the map. */
+html[data-theme="dark"] .landing-map-section {
+  background: radial-gradient(ellipse at 75% 20%, #51253c 0%, transparent 52%), linear-gradient(135deg, #271724, #1a111d);
+  color: #f9ebf1;
+}
+html[data-theme="dark"] .landing-map-section__intro h2 { color: #fff0ed; }
+html[data-theme="dark"] .landing-map-section__intro h2 em,
+html[data-theme="dark"] .landing-map-section__eyebrow { color: #f1a6cb; }
+html[data-theme="dark"] .landing-map-section__intro > p,
+html[data-theme="dark"] .landing-map-section__footnote { color: #e3c8d7; }
+html[data-theme="dark"] .landing-map-section__total { color: #ffdaae !important; }
+html[data-theme="dark"] .landing-map-section__ranking-title { color: #f0a6c8; }
+html[data-theme="dark"] .landing-map-section__ranking button { color: #f8e8ee; }
+html[data-theme="dark"] .landing-map-section__ranking button:hover,
+html[data-theme="dark"] .landing-map-section__ranking button:focus-visible { color: #ffdaae; }
+html[data-theme="dark"] .landing-map-section__ranking-bar { background: #4a2b3c; }
+html[data-theme="dark"] .landing-map-section__spotlight { border-color: #925b76; background: #3d2637; }
+html[data-theme="dark"] .landing-map-section__spotlight span { color: #f1a6cb; }
+html[data-theme="dark"] .landing-map-section__spotlight strong { color: #fff2ec; }
+html[data-theme="dark"] .landing-map-section__link { background: #b63575; color: #fff8f2 !important; }
+html[data-theme="dark"] .landing-map { border-color: #684159; background: #26212b; box-shadow: 0 25px 65px #0d081344; }
+html[data-theme="dark"] .landing-map__bottom { background: #30212e; border-color: #684159; color: #ead2df; }
+html[data-theme="dark"] .landing-map .leaflet-tooltip { background: #332132; border-color: #bf79a1; color: #fff2ed; }
+
 /* Images with white backing (logos, polaroid pins) stay legible without a
    harsh white box. */
 html[data-theme="dark"] img {

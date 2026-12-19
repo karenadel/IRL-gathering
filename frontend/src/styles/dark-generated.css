@@ -3069,6 +3069,96 @@ html[data-theme="dark"] .ks-place-tag.selected {
     }
 }
 
+html[data-theme="dark"] .landing-map-section {
+    background: radial-gradient(ellipse at 85% 22%, #492233 0%, transparent 50%), linear-gradient(135deg, #39262f, #39252e);
+    color: #c7a8b9
+}
+
+html[data-theme="dark"] .landing-map-section__eyebrow {
+    color: #e69bbf
+}
+
+html[data-theme="dark"] .landing-map-section__intro h2 {
+    color: #f8e8f0
+}
+
+html[data-theme="dark"] .landing-map-section__intro h2 em {
+    color: #e195b8
+}
+
+html[data-theme="dark"] .landing-map-section__intro > p {
+    color: #c0afb8
+}
+
+html[data-theme="dark"] .landing-map-section__total {
+    color: #e0aac4 !important
+}
+
+html[data-theme="dark"] .landing-map-section__ranking-title {
+    color: #d9a3bf
+}
+
+html[data-theme="dark"] .landing-map-section__ranking button {
+    color: #c4abb8
+}
+
+html[data-theme="dark"] .landing-map-section__ranking button:hover,
+html[data-theme="dark"] .landing-map-section__ranking button:focus-visible {
+    color: #eb98bd
+}
+
+html[data-theme="dark"] .landing-map-section__ranking-bar {
+    background: rgba(171, 53, 114, 0.12)
+}
+
+html[data-theme="dark"] .landing-map-section__ranking-bar i {
+    background: linear-gradient(90deg, #b6266b, #55232b)
+}
+
+html[data-theme="dark"] .landing-map-section__spotlight {
+    border: 1px solid rgba(220, 157, 192, 0.28);
+    background: #431b2c
+}
+
+html[data-theme="dark"] .landing-map-section__spotlight span {
+    color: #e89cbf
+}
+
+html[data-theme="dark"] .landing-map-section__spotlight strong {
+    color: #f8e8f0
+}
+
+html[data-theme="dark"] .landing-map-section__link {
+    background: #b72f70
+}
+
+html[data-theme="dark"] .landing-map {
+    border: 1px solid rgba(227, 160, 192, 0.288);
+    background: #3a2527;
+    box-shadow: 0 25px 65px rgba(8, 3, 7, 0.221)
+}
+
+html[data-theme="dark"] .landing-map__bottom {
+    border-top: 1px solid rgba(227, 160, 192, 0.192);
+    background: #39262f;
+    color: #c0afb8
+}
+
+html[data-theme="dark"] .landing-map .leaflet-tooltip {
+    border: 1px solid rgba(217, 160, 189, 0.28);
+    background: #39262f;
+    color: #e2bed7;
+    box-shadow: 0 8px 20px rgba(8, 3, 7, 0.29)
+}
+
+html[data-theme="dark"] .landing-map .leaflet-control-zoom a {
+    color: #e8a5c5
+}
+
+html[data-theme="dark"] .landing-map-section__footnote {
+    color: #c0afb8
+}
+
 html[data-theme="dark"] .irl-landing {
     background: #39262f
 }

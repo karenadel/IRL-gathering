@@ -8,6 +8,7 @@ import {
   requireVerifiedEmail,
 } from "../auth/middleware";
 import { uploadOutingImage } from "./outing-image.service";
+import { createdOutingsHeatmap } from "./outing-heatmap.service";
 import {
   cancelOuting,
   completeOuting,
@@ -95,6 +96,10 @@ outingsRouter.get("/public", async (_request, response) => {
   const result = await listPublicOutings();
 
   response.status(200).json(result);
+});
+
+outingsRouter.get("/public/heatmap", async (_request, response) => {
+  response.status(200).json(await createdOutingsHeatmap());
 });
 
 outingsRouter.get(

@@ -10,6 +10,24 @@ const errorResponse = (description: string) => ({
 // The existing outing module did not yet have Swagger entries. Document the
 // student reads whose visibility is affected by a deleted host in this slice.
 export const outingOpenApiPaths = {
+  "/api/outings/public/heatmap": {
+    get: {
+      tags: ["Outings"],
+      summary: "Created outing counts by mapped Egyptian neighborhood or area",
+      description: "Public aggregate for the landing map. Created outings in any status count, except removed outings and outings from deleted hosts. Locations come from recognizable venue general areas; ambiguous or missing areas are reported as unmapped, never guessed. No venue or user identifiers are returned.",
+      responses: {
+        "200": { description: "Mapped areas and counts", content: { "application/json": { schema: {
+          type: "object", properties: {
+            areas: { type: "array", items: { type: "object", properties: {
+              id: { type: "string" }, name: { type: "string" },
+              latitude: { type: "number" }, longitude: { type: "number" }, count: { type: "integer" },
+            } } },
+            mappedCount: { type: "integer" }, unmappedCount: { type: "integer" },
+          },
+        } } } },
+      },
+    },
+  },
   "/api/outings/saved": {
     get: {
       tags: ["Outings"],
