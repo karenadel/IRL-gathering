@@ -7,7 +7,7 @@ import "../../student-home/styles/student-home.css";
 import "../styles/discover-outings.css";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
-import { Skeleton } from "../../../shared/components/Skeleton";
+import { OutingCardSkeleton, Skeleton } from "../../../shared/components/Skeleton";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import Toast from "../../../shared/components/Toast";
 import OutingCard from "../components/OutingCard";
@@ -27,6 +27,7 @@ import type {
   Venue,
 } from "../types/outing.types";
 import { localDateToEndIso, localDateToStartIso } from "../utils/outingFormatters";
+import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
 
 const VALID_SORTS: DiscoverySort[] = [
   "soonest",
@@ -362,6 +363,7 @@ function DiscoverOutingsPage() {
       <StudentSidebar />
 
       <main className="student-home-main">
+        <PageThemeToggle />
         <div className="discover-page">
           <header className="discover-header">
             <div className="discover-header__copy">
@@ -646,9 +648,9 @@ function DiscoverOutingsPage() {
 
           {/* CONTENT STATES */}
           {isLoading ? (
-            <div className="discover-skeleton-grid" role="status" aria-label="Loading upcoming outings">
+            <div className="discover-grid" role="status" aria-label="Loading upcoming outings">
               {[0, 1, 2, 3, 4, 5].map((index) => (
-                <Skeleton key={index} height={320} radius={24} />
+                <OutingCardSkeleton key={index} />
               ))}
             </div>
           ) : hasValidationError ? (

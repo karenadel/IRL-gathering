@@ -16,6 +16,8 @@ import type {
   MyCarpoolsOutingOption,
   MyCarpoolsTab,
 } from "../types/carpool.types";
+import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
+import { TicketSkeleton } from "../../../shared/components/Skeleton";
 
 const TABS: Array<{ value: MyCarpoolsTab; label: string }> = [
   { value: "all", label: "All" },
@@ -142,6 +144,7 @@ function MyCarpoolsPage() {
       <StudentSidebar />
 
       <main className="student-home-main">
+        <PageThemeToggle />
         <div className="keepsake-page">
           <header className="ks-header">
             <div>
@@ -261,9 +264,9 @@ function MyCarpoolsPage() {
               aria-busy="true"
               aria-label="Loading carpools"
             >
-              <div className="ks-skeleton-ticket" />
-              <div className="ks-skeleton-ticket" />
-              <div className="ks-skeleton-ticket" />
+              <TicketSkeleton />
+              <TicketSkeleton />
+              <TicketSkeleton />
             </div>
           ) : error ? (
             <div className="ks-empty-card" role="alert">

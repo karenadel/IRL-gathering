@@ -11,6 +11,7 @@ import {
   getPublicOutings,
 } from "../../outings/services/outingService";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
+import { OutingCardSkeleton } from "../../../shared/components/Skeleton";
 
 interface DiscoverShowcaseSectionProps {
   user: CurrentUser | null;
@@ -89,9 +90,9 @@ export default function DiscoverShowcaseSection({
           role="status"
           aria-label="Loading outings"
         >
-          <div />
-          <div />
-          <div />
+          {[0, 1, 2].map((index) => (
+            <OutingCardSkeleton key={index} />
+          ))}
         </div>
       ) : state.error ? (
         <div

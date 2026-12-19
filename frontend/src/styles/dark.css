@@ -1,0 +1,489 @@
+/* ==========================================================================
+   IRL DARK THEME — curated tokens & feature-level overrides
+   Loaded before `dark-generated.css`, which handles the literal colour rules
+   across the feature stylesheets. The palette stays close to the IRL identity:
+   deep plum surfaces, cream text, berry/pink accents and lavender highlights.
+   ========================================================================== */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ------------------------------------------------------------------
+     Raw palette remaps that are safe to change globally (surfaces/text)
+     ------------------------------------------------------------------ */
+  --white: #2a1a25;
+  --black: #000000;
+  --plum-950: #150c13;
+  --plum-900: #1a0e17;
+  --plum-850: #21131d;
+  --plum-800: #291824;
+  --plum-750: #33202d;
+  --plum-700: #43142c;
+  --berry-700: #ffc0de;
+  --berry-500: #f0a0c4;
+  --pink-300: #ffc0de;
+  --pink-200: #ffd0e6;
+  --pink-150: #ffd6e8;
+  --pink-100: #3a1f2f;
+  --pink-75: #34202c;
+  --pink-50: #321e2a;
+  --pink-25: #2f1b29;
+  --rose-400: #e6a6a6;
+  --lavender-400: #c9b5e0;
+  --lavender-100: #2f2440;
+  --lavender-75: #2c2236;
+  --blush-200: #4a2d3d;
+  --blush-150: #3d2434;
+  --cream-100: #fff4de;
+  --cream-75: #fffad3;
+  --cream-50: #fbf7ef;
+  --cream-200: #f4f0e2;
+  --sand-100: #1a0e17;
+  --sand-200: #3a2433;
+  --sand-300: #4a3040;
+  --mauve-gray-600: #c2aab7;
+
+  /* Brand */
+  --color-primary: #f4a6c8;
+  --color-primary-hover: #ffc0de;
+  --color-primary-soft: #3a1f2f;
+  --color-accent: #ffc0de;
+  --color-accent-hover: #ffd0e6;
+  --color-accent-strong: #f4a6c8;
+  --color-lavender: #c9b5e0;
+
+  /* Backgrounds / surfaces */
+  --bg-page: #1a0e17;
+  --bg-page-alt: #21131d;
+  --bg-dark: #150c13;
+  --bg-dark-alt: #1c1019;
+  --bg-card: #2a1a25;
+  --bg-chip: #3a2231;
+  --bg-input: #241621;
+  --bg-subtle: #2f1b29;
+  --bg-overlay: rgba(12, 6, 10, 0.78);
+  --bg-glass-dark: rgba(255, 244, 222, 0.08);
+  --bg-hero-gradient: radial-gradient(
+    120% 120% at 85% 15%,
+    #471a36 0%,
+    #291724 45%,
+    #150c13 100%
+  );
+
+  /* Text */
+  --text-primary: #fff4de;
+  --text-body: #efe0e6;
+  --text-muted: #c2aab7;
+  --text-on-dark: #fff4de;
+  --text-on-dark-muted: rgba(255, 244, 222, 0.78);
+  --text-accent: #ffc0de;
+  --text-accent-on-dark: #ffc0de;
+  --text-on-accent: #43142c;
+  --text-on-primary: #2a1020;
+
+  /* Borders */
+  --border-light: rgba(255, 244, 222, 0.14);
+  --border-card: rgba(255, 244, 222, 0.1);
+  --border-on-dark: rgba(255, 244, 222, 0.22);
+  --border-strong: rgba(255, 244, 222, 0.24);
+  --border-focus: #ffc0de;
+
+  /* Buttons */
+  --btn-primary-bg: #ffc0de;
+  --btn-primary-bg-hover: #ffd2e7;
+  --btn-primary-text: #43142c;
+  --btn-cream-bg: #fff4de;
+  --btn-cream-text: #2a1020;
+  --btn-ghost-bg: rgba(255, 244, 222, 0.08);
+  --btn-ghost-border: rgba(255, 244, 222, 0.25);
+  --btn-ghost-text: #fff4de;
+  --btn-solid-bg: #c2477f;
+  --btn-solid-bg-hover: #d86596;
+  --btn-solid-text: #fff4de;
+
+  /* Status */
+  --color-success: #8fe0bb;
+  --color-success-bg: rgba(47, 122, 90, 0.24);
+  --color-warning: #f3c56f;
+  --color-warning-bg: rgba(183, 121, 31, 0.22);
+  --color-danger: #ff9d9d;
+  --color-danger-bg: rgba(179, 38, 30, 0.24);
+  --color-info: #c9b5e0;
+  --color-info-bg: rgba(91, 74, 158, 0.26);
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.24), 0 12px 32px rgba(0, 0, 0, 0.28);
+  --shadow-card-hover: 0 4px 10px rgba(0, 0, 0, 0.3),
+    0 20px 44px rgba(0, 0, 0, 0.38);
+  --shadow-pop: 0 10px 30px rgba(0, 0, 0, 0.5);
+  --shadow-focus: 0 0 0 3px rgba(255, 192, 222, 0.35);
+  --shadow-profile: 0 22px 48px -18px rgba(0, 0, 0, 0.55),
+    0 6px 18px -6px rgba(255, 192, 222, 0.08);
+  --shadow-chip-hover: 0 8px 18px -6px rgba(0, 0, 0, 0.45);
+  --border-profile: rgba(255, 192, 222, 0.16);
+
+  /* Profile surface & category tints */
+  --tint-blush-bg: #3a1f2e;
+  --tint-blush-border: rgba(255, 192, 222, 0.22);
+  --tint-lavender-bg: #2f2440;
+  --tint-lavender-border: rgba(201, 181, 224, 0.24);
+  --tint-cream-bg: #34251f;
+  --tint-cream-border: rgba(243, 197, 111, 0.22);
+  --tint-rose-bg: #3b1f2c;
+  --tint-rose-border: rgba(216, 101, 150, 0.32);
+  --tint-plum-bg: #2f1b29;
+  --tint-plum-border: rgba(255, 192, 222, 0.16);
+  --tint-sand-bg: #2c1d28;
+  --tint-sand-border: rgba(255, 244, 222, 0.16);
+}
+
+html[data-theme="dark"] body {
+  background: var(--bg-page);
+  color: var(--text-body);
+}
+
+html[data-theme="dark"] ::selection {
+  background: rgba(255, 192, 222, 0.32);
+  color: #fff4de;
+}
+
+/* --------------------------------------------------------------------------
+   Admin & Moderator workspace design system
+   (gradient tokens live in CSS custom properties, so they are curated here)
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] {
+  --admin-canvas: #1a0e17;
+  --admin-surface-glass: rgba(34, 20, 31, 0.88);
+  --admin-surface-card: linear-gradient(
+    155deg,
+    rgba(48, 30, 43, 0.96) 0%,
+    rgba(37, 23, 34, 0.92) 100%
+  );
+  --admin-surface-tinted: linear-gradient(
+    135deg,
+    rgba(76, 32, 54, 0.46) 0%,
+    rgba(49, 36, 64, 0.4) 52%,
+    rgba(42, 26, 37, 0.92) 100%
+  );
+  --admin-surface-modal: linear-gradient(
+    165deg,
+    rgba(48, 30, 43, 0.97) 0%,
+    rgba(33, 20, 30, 0.96) 100%
+  );
+  --admin-border-subtle: rgba(255, 244, 222, 0.1);
+  --admin-border-brand: rgba(255, 192, 222, 0.24);
+  --admin-border-glass: rgba(255, 244, 222, 0.14);
+  --admin-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --admin-shadow-card: inset 0 1px 0 rgba(255, 244, 222, 0.06),
+    0 2px 6px rgba(0, 0, 0, 0.24), 0 12px 32px rgba(0, 0, 0, 0.28);
+  --admin-shadow-card-hover: inset 0 1px 0 rgba(255, 244, 222, 0.08),
+    0 6px 14px rgba(0, 0, 0, 0.28), 0 20px 44px rgba(0, 0, 0, 0.36);
+  --admin-shadow-modal: inset 0 1px 0 rgba(255, 244, 222, 0.08),
+    0 32px 84px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* --------------------------------------------------------------------------
+   Keepsake inline styles (carpool / interests pages) use raw tokens
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] .keepsake-page {
+  --ks-deep-plum: #f7eef2;
+  --ks-plum: #f3dfe9;
+  --ks-berry: #ffc0de;
+  --ks-ink: #f7eef2;
+  --ks-muted: #c8b2bd;
+  --ks-cream: #fff4de;
+  --ks-ivory: #21131d;
+  --ks-paper: #2a1a25;
+  --ks-rose: #e58ab3;
+  --ks-pink: #f4b7d2;
+  --ks-lavender: #c9b5e0;
+}
+
+/* --------------------------------------------------------------------------
+   Announcement cards — keep category hues but darken tints & lift ink
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] .ann-card {
+  --ann-accent: #f6cf72;
+  --ann-soft: #3a2f22;
+  --ann-ink: #f6cf72;
+}
+html[data-theme="dark"] .ann-theme-1 {
+  --ann-accent: #f4a9c1;
+  --ann-soft: #3a2130;
+  --ann-ink: #ffc0de;
+}
+html[data-theme="dark"] .ann-theme-2 {
+  --ann-accent: #c9b5e0;
+  --ann-soft: #2e2440;
+  --ann-ink: #dccbf2;
+}
+html[data-theme="dark"] .ann-theme-3 {
+  --ann-accent: #9fd9bd;
+  --ann-soft: #20342c;
+  --ann-ink: #a6e5c8;
+}
+html[data-theme="dark"] .ann-theme-4 {
+  --ann-accent: #a9c8ff;
+  --ann-soft: #202c42;
+  --ann-ink: #b9d2ff;
+}
+html[data-theme="dark"] .ann-theme-5 {
+  --ann-accent: #f3b58d;
+  --ann-soft: #38261f;
+  --ann-ink: #f8c9a7;
+}
+
+/* --------------------------------------------------------------------------
+   Quests — cards, badges and podium
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] .qcard {
+  --q-accent: #f3a8c3;
+  --q-soft: #3a2130;
+  --q-ink: #ffc0de;
+}
+html[data-theme="dark"] .qcard--sun {
+  --q-accent: #f6cf72;
+  --q-soft: #3a2f22;
+  --q-ink: #f6cf72;
+}
+html[data-theme="dark"] .qcard--mint {
+  --q-accent: #9fd9bd;
+  --q-soft: #20342c;
+  --q-ink: #a6e5c8;
+}
+html[data-theme="dark"] .qcard--sky {
+  --q-accent: #a9c8ff;
+  --q-soft: #202c42;
+  --q-ink: #b9d2ff;
+}
+html[data-theme="dark"] .qcard--lilac {
+  --q-accent: #c9b5e0;
+  --q-soft: #2e2440;
+  --q-ink: #dccbf2;
+}
+html[data-theme="dark"] .qcard--peach {
+  --q-accent: #f3b58d;
+  --q-soft: #38261f;
+  --q-ink: #f8c9a7;
+}
+
+html[data-theme="dark"] .qbadge {
+  --b-metal: #d8a06d;
+  --b-metal-2: #6b4a32;
+  --b-ink: #f8dcc2;
+  --b-soft: #35261f;
+}
+html[data-theme="dark"] .qbadge--silver {
+  --b-metal: #a9b4c4;
+  --b-metal-2: #4a5262;
+  --b-ink: #e2e8f2;
+  --b-soft: #262c36;
+}
+html[data-theme="dark"] .qbadge--gold {
+  --b-metal: #e2ad2f;
+  --b-metal-2: #6e5520;
+  --b-ink: #ffe8a6;
+  --b-soft: #352c1c;
+}
+
+html[data-theme="dark"] .podium-card {
+  --p-bg: #33251f;
+  --p-ink: #f6cf72;
+}
+html[data-theme="dark"] .podium-card--1 {
+  --p-bg: linear-gradient(165deg, #4a3718, #36270f);
+  --p-ink: #ffe3a0;
+}
+html[data-theme="dark"] .podium-card--2 {
+  --p-bg: linear-gradient(165deg, #32283f, #241c30);
+  --p-ink: #d9c8ee;
+}
+html[data-theme="dark"] .podium-card--3 {
+  --p-bg: linear-gradient(165deg, #3d2a20, #2b1d17);
+  --p-ink: #f8c9a7;
+}
+
+/* --------------------------------------------------------------------------
+   Workspace design-system tokens (admin-ui.css defines them on :root)
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] {
+  --ws-bg: #1a0e17;
+  --ws-surface: #2a1a25;
+  --ws-surface-soft: #21131d;
+  --ws-line: rgba(255, 244, 222, 0.1);
+  --ws-line-strong: rgba(255, 244, 222, 0.18);
+  --ws-ink: #f7eef2;
+  --ws-muted: #c2aab7;
+  --ws-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28), 0 4px 14px rgba(0, 0, 0, 0.24);
+  --ws-shadow-md: 0 2px 6px rgba(0, 0, 0, 0.28), 0 14px 36px rgba(0, 0, 0, 0.3);
+  --ws-shadow-lg: 0 6px 18px rgba(0, 0, 0, 0.3), 0 24px 60px rgba(0, 0, 0, 0.42);
+}
+
+/* Keepsake tokens are also read by inline styles (e.g. carpool cards) that may
+   render outside `.keepsake-page` (sheets/modals); expose the text-safe values
+   at the root as well. */
+html[data-theme="dark"] {
+  --ks-deep-plum: #f7eef2;
+  --ks-plum: #f3dfe9;
+  --ks-berry: #ffc0de;
+  --ks-ink: #f7eef2;
+  --ks-muted: #c8b2bd;
+  --ks-cream: #fff4de;
+  --ks-ivory: #21131d;
+  --ks-paper: #2a1a25;
+  --ks-rose: #e58ab3;
+  --ks-pink: #f4b7d2;
+  --ks-lavender: #c9b5e0;
+}
+
+/* --------------------------------------------------------------------------
+   Notification bell / account actions
+   (workspace-account-actions sets its own light-mode variables inline)
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] .workspace-account-actions,
+html[data-theme="dark"] .workspace-account-actions--dark {
+  --notification-ink: #ffc0de;
+  --notification-edge: rgba(255, 192, 222, 0.24);
+  --notification-button: rgba(255, 244, 222, 0.08);
+}
+
+/* --------------------------------------------------------------------------
+   Organizer workspace — organizer-layout.css re-declares raw palette,
+   semantic text tokens and --org-* tokens on .organizer-layout itself.
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] .organizer-layout {
+  --plum-950: #150c13;
+  --plum-850: #21131d;
+  --plum-700: #43142c;
+  --berry-700: #ffc0de;
+  --berry-500: #f0a0c4;
+  --pink-300: #ffc0de;
+  --pink-100: #3a1f2f;
+  --pink-25: #2f1b29;
+  --lavender-400: #c9b5e0;
+  --lavender-100: #2f2440;
+  --cream-100: #fff4de;
+  --cream-50: #2a1a25;
+  --sand-300: #4a3040;
+
+  --text-primary: #fff4de;
+  --text-muted: #c2aab7;
+  --text-on-dark-muted: rgba(255, 244, 222, 0.78);
+  --danger: #ff9d9d;
+  --danger-bg: rgba(179, 38, 30, 0.24);
+
+  --org-maroon: #ffc0de;
+  --org-maroon-soft: #f4a6c8;
+  --org-maroon-deep: #43142c;
+  --org-plum: #2a1220;
+  --org-plum-dark: #150c13;
+  --org-pink: #ffc0de;
+  --org-pink-soft: #3a1f2f;
+  --org-blush: #34202c;
+  --org-lavender: #2f2440;
+  --org-lavender-strong: #c9b5e0;
+  --org-cream: #2a1a25;
+  --org-cream-deep: #241621;
+  --org-surface: #1a0e17;
+  --org-surface-warm: #21131d;
+  --org-card: #2a1a25;
+  --org-ink: #f7eef2;
+  --org-ink-soft: #e3cfd7;
+  --org-muted: #c2aab7;
+  --org-border: rgba(255, 244, 222, 0.12);
+  --org-border-strong: rgba(255, 244, 222, 0.22);
+  --org-success: #8fe0bb;
+  --org-success-bg: rgba(47, 122, 90, 0.24);
+  --org-success-strong: #a6e5c8;
+  --org-lavender-text: #c9b5e0;
+  --org-lavender-text-strong: #dccbf2;
+  --org-warning: #f3c56f;
+  --org-warning-bg: rgba(183, 121, 31, 0.22);
+  --org-warning-strong: #f6cf72;
+  --org-danger: #ff9d9d;
+  --org-danger-bg: rgba(179, 38, 30, 0.24);
+
+  --org-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --org-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28),
+    0 10px 28px rgba(0, 0, 0, 0.26);
+  --org-shadow-lift: 0 4px 10px rgba(0, 0, 0, 0.3),
+    0 22px 46px rgba(0, 0, 0, 0.38);
+  --org-shadow-hero: 0 18px 42px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 244, 222, 0.12);
+}
+
+/* --------------------------------------------------------------------------
+   Landing page local tokens
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] .irl-landing,
+html[data-theme="dark"] .irl-intro-overlay {
+  --landing-plum-dark: #150c13;
+  --landing-plum: #2a1220;
+  --landing-berry: #7c2a55;
+  --landing-rose: #e58ab3;
+  --landing-pink: #f4b7d2;
+  --landing-lavender: #c9b5e0;
+  --landing-cream: #fff4de;
+  --landing-experience-bg: #21131d;
+  --landing-footer-bg: #150c13;
+  --landing-body-muted: #c2aab7;
+  --landing-caption-muted: #bda5b3;
+  --landing-border-light: rgba(255, 244, 222, 0.14);
+  --landing-border-medium: rgba(255, 244, 222, 0.18);
+  --landing-border-on-dark: rgba(255, 244, 222, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   Student home & shared student pages
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] .sh-main {
+  --sh-burgundy: #351226;
+  --sh-wine: #501333;
+  --sh-raspberry: #e07aa6;
+  --sh-pink: #f4b7d2;
+  --sh-lavender: #c9b5e0;
+  --sh-lilac: #2e2440;
+  --sh-peach: #f3b58d;
+  --sh-cream: #fff4de;
+  --sh-ink: #f7eef2;
+  --sh-muted: #c2aab7;
+}
+
+html[data-theme="dark"] .student-shell-layout {
+  --sp-ink: #f7eef2;
+  --sp-muted: #c2aab7;
+  --sp-cream: #21131d;
+  --sp-line: rgba(255, 244, 222, 0.12);
+  --sp-sun: #f6cf72;
+  --sp-sun-soft: #3a2f22;
+  --sp-mint: #8fe0bb;
+  --sp-mint-soft: #20342c;
+  --sp-sky: #a9c8ff;
+  --sp-sky-soft: #202c42;
+  --sp-peach: #f3b58d;
+  --sp-peach-soft: #38261f;
+  --sp-lilac: #c9b5e0;
+  --sp-lilac-soft: #2e2440;
+  --sp-pink-soft: #3a2130;
+}
+
+/* --------------------------------------------------------------------------
+   Outing form (--line-* tokens on .outing-page-main)
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] .outing-page-main {
+  --line-deep-plum: #f7eef2;
+  --line-burgundy: #d86596;
+  --line-plum: #f3dfe9;
+  --line-berry: #ffd0e6;
+  --line-rose: #e58ab3;
+  --line-pink: #f4b7d2;
+  --line-peach: #ffc9a8;
+  --line-coral: #ff9d9d;
+  --line-lavender: #c9b5e0;
+  --line-purple: #b9a5e8;
+  --line-cream: #fff4de;
+  --line-mint: #8fe0bb;
+  --line-ink: #f7eef2;
+  --line-muted: #c2aab7;
+}

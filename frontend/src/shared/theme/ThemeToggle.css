@@ -1,0 +1,81 @@
+.theme-toggle--icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-light, rgba(72, 32, 57, 0.14));
+  background: var(--bg-card, #fff);
+  color: var(--text-primary, #281421);
+  cursor: pointer;
+  transition:
+    background var(--duration-fast, 150ms) ease,
+    color var(--duration-fast, 150ms) ease,
+    border-color var(--duration-fast, 150ms) ease,
+    transform var(--duration-fast, 150ms) ease;
+}
+
+.theme-toggle--icon:hover {
+  background: var(--color-primary-soft, #f3dfe9);
+  color: var(--color-primary, #7c0e44);
+  transform: translateY(-1px);
+}
+
+.theme-toggle--icon:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus, 0 0 0 3px rgba(216, 101, 150, 0.32));
+}
+
+.theme-toggle--tone-dark {
+  border-color: rgba(255, 244, 222, 0.32);
+  background: rgba(37, 17, 30, 0.4);
+  color: #fff4de;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.theme-toggle--tone-dark:hover {
+  border-color: #fff4de;
+  background: rgba(124, 14, 68, 0.72);
+  color: #fff4de;
+}
+
+/* Landing navbar action */
+.landing-nav-actions .theme-toggle--icon {
+  flex-shrink: 0;
+}
+
+/* Profile topbar */
+.profile-topbar__left .theme-toggle--icon {
+  width: 36px;
+  height: 36px;
+}
+
+/* Page-level toggle pinned to the top-left of each workspace content area. */
+.page-theme-toggle {
+  position: absolute;
+  top: 18px;
+  left: 28px;
+  z-index: 30;
+}
+
+.page-theme-toggle .theme-toggle--icon {
+  width: 38px;
+  height: 38px;
+  box-shadow: var(--shadow-xs, 0 1px 2px rgba(40, 20, 33, 0.08));
+}
+
+@media (max-width: 900px) {
+  .page-theme-toggle {
+    top: 12px;
+    left: 18px;
+  }
+}
+
+@media (max-width: 560px) {
+  .page-theme-toggle {
+    top: 10px;
+    left: 14px;
+  }
+}

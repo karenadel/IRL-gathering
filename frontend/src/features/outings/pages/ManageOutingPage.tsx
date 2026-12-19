@@ -50,6 +50,7 @@ import {
   formatOutingDateTime,
 } from "../utils/outingFormatters";
 import { getOutingCoverSrc, handleOutingImageError } from "../utils/outingMedia";
+import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
 
 type ConfirmActionType = "complete" | "cancel" | null;
 
@@ -283,6 +284,7 @@ function ManageOutingPage() {
       <StudentSidebar />
 
       <main className="student-home-main">
+        <PageThemeToggle />
         <div className="manage-outing-page">
           <div className="manage-breadcrumb">
             <Link to="/student/outings" className="outing-details-back">

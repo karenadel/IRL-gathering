@@ -3,6 +3,7 @@ import { Sparkles } from "lucide-react";
 import StudentSidebar from "../../student-home/components/StudentSidebar";
 import OutingForm from "../components/OutingForm";
 import "../styles/outing-form.css";
+import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
 
 function CreateOutingPage() {
   return (
@@ -10,6 +11,7 @@ function CreateOutingPage() {
       <StudentSidebar />
 
       <main className="student-home-main outing-page-main">
+        <PageThemeToggle />
         <div className="outing-journey-shell">
           <header className="outing-journey-hero">
             <div className="outing-journey-orb outing-journey-orb--one" aria-hidden="true" />

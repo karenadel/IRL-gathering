@@ -21,6 +21,11 @@ import {
 
 import StudentPageShell from "../../student-home/components/StudentPageShell";
 import WorkspaceFooter from "../../../shared/components/WorkspaceFooter";
+import {
+  LeaderboardSkeleton,
+  QuestCardSkeleton,
+  Skeleton,
+} from "../../../shared/components/Skeleton";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getInitials } from "../../../shared/utils/initials";
@@ -429,10 +434,30 @@ function StudentQuestsPage() {
       ) : null}
 
       {isLoading && quests.length === 0 ? (
-        <div className="sp-skeleton-grid quests-skeleton" role="status" aria-label="Loading quests">
-          <div className="sp-skeleton" />
-          <div className="sp-skeleton" />
-          <div className="sp-skeleton" />
+        <div role="status" aria-label="Loading quests">
+          {activeTab === "quests" ? (
+            <div className="quests-grid">
+              {[0, 1, 2].map((index) => (
+                <QuestCardSkeleton key={index} />
+              ))}
+            </div>
+          ) : activeTab === "badges" ? (
+            <div className="quests-badge-grid">
+              {[0, 1, 2].map((index) => (
+                <div className="qbadge" key={index} aria-hidden="true">
+                  <Skeleton width={62} height={62} radius={999} />
+                  <div className="qbadge__copy sk-qbadge-copy">
+                    <Skeleton width={72} height={9} radius={999} />
+                    <Skeleton width="68%" height={16} radius={6} />
+                    <Skeleton width="92%" height={10} radius={999} />
+                    <Skeleton width={104} height={9} radius={999} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <LeaderboardSkeleton />
+          )}
         </div>
       ) : (
         <>

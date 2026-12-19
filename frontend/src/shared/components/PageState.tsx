@@ -27,13 +27,53 @@ export function LoadingState({
       aria-label={message}
     >
       <div className="page-state__skeleton" aria-hidden="true">
-        <Skeleton width={140} height={13} radius={999} />
-        <Skeleton width="min(380px, 72vw)" height={38} radius={12} />
-        <SkeletonText lines={2} className="page-state__skeleton-copy" />
+        <div className="page-state__skeleton-head">
+          <Skeleton width={140} height={13} radius={999} />
+          <Skeleton width="min(380px, 72vw)" height={38} radius={12} />
+          <SkeletonText lines={2} className="page-state__skeleton-copy" />
+        </div>
         <div className="page-state__skeleton-grid">
-          <Skeleton height={156} radius={20} />
-          <Skeleton height={156} radius={20} />
-          <Skeleton height={156} radius={20} />
+          {[0, 1, 2].map((index) => (
+            <div className="page-state__card" key={index}>
+              <div className="page-state__card-cover">
+                <Skeleton width="100%" height="100%" radius={0} />
+                <Skeleton
+                  width={88}
+                  height={22}
+                  radius={999}
+                  className="page-state__card-tag"
+                />
+              </div>
+              <div className="page-state__card-body">
+                <div className="page-state__card-badges">
+                  <Skeleton width={72} height={18} radius={999} />
+                  <Skeleton width={52} height={18} radius={999} />
+                </div>
+                <div className="page-state__card-title">
+                  <Skeleton width="88%" height={17} radius={6} />
+                  <Skeleton width="58%" height={17} radius={6} />
+                </div>
+                <div className="page-state__card-meta">
+                  <div>
+                    <Skeleton width={14} height={14} radius={999} />
+                    <Skeleton width="72%" height={10} radius={999} />
+                  </div>
+                  <div>
+                    <Skeleton width={14} height={14} radius={999} />
+                    <Skeleton width="60%" height={10} radius={999} />
+                  </div>
+                  <div>
+                    <Skeleton width={14} height={14} radius={999} />
+                    <Skeleton width="66%" height={10} radius={999} />
+                  </div>
+                </div>
+                <div className="page-state__card-footer">
+                  <Skeleton width={54} height={14} radius={999} />
+                  <Skeleton width={78} height={28} radius={999} />
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
       <span className="page-state__sr-only">{message}</span>

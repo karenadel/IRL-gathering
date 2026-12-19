@@ -13,6 +13,7 @@ import type { OutingDetailResponse } from "../types/outing.types";
 
 import "../styles/outing-details.css";
 import "../styles/outing-form.css";
+import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
 
 function EditOutingPage() {
   const { outingId } = useParams<{ outingId: string }>();
@@ -81,6 +82,7 @@ function EditOutingPage() {
       <StudentSidebar />
 
       <main className="student-home-main outing-page-main">
+        <PageThemeToggle />
         <div className="outing-journey-shell">
           <div style={{ marginBottom: "14px" }}>
             <Link

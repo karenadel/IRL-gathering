@@ -19,7 +19,10 @@ import {
 
 import StudentSidebar from "../components/StudentSidebar";
 import WorkspaceFooter from "../../../shared/components/WorkspaceFooter";
-import { Skeleton } from "../../../shared/components/Skeleton";
+import {
+  RecommendedOutingSkeleton,
+  Skeleton,
+} from "../../../shared/components/Skeleton";
 import "../styles/student-home.css";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
@@ -44,6 +47,7 @@ import {
   getOutingCoverSrc,
   handleOutingImageError,
 } from "../../outings/utils/outingMedia";
+import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
 
 type StatTone = "pink" | "lavender" | "peach" | "burgundy";
 
@@ -588,6 +592,7 @@ function StudentHomePage() {
       <StudentSidebar />
 
       <main className="student-home-main sh-main">
+        <PageThemeToggle />
         <div className="student-dashboard sh-dashboard">
           {/* 1. HERO */}
           <section className="sh-hero" aria-label="Welcome hero">
@@ -653,12 +658,28 @@ function StudentHomePage() {
             </div>
 
             {upcomingLoading ? (
-              <div className="sh-skeleton-strip" role="status" aria-label="Loading upcoming plans">
-                <div className="sh-skeleton-pulse" />
-                <div className="sh-skeleton-strip-copy">
-                  <Skeleton width={124} height={11} radius={999} />
+              <div
+                className="sh-upcoming-card sh-upcoming-card--skeleton"
+                role="status"
+                aria-label="Loading upcoming plans"
+                aria-hidden="true"
+              >
+                <Skeleton width={76} height={84} radius={18} />
+                <div className="sh-upcoming-body">
+                  <div className="sh-upcoming-badges">
+                    <Skeleton width={76} height={20} radius={999} />
+                    <Skeleton width={68} height={20} radius={999} />
+                  </div>
                   <Skeleton width="min(320px, 68%)" height={24} radius={10} />
-                  <Skeleton width="min(210px, 46%)" height={11} radius={999} />
+                  <div className="sk-upcoming-meta">
+                    <Skeleton width={92} height={11} radius={999} />
+                    <Skeleton width={124} height={11} radius={999} />
+                    <Skeleton width={84} height={11} radius={999} />
+                  </div>
+                </div>
+                <div className="sh-upcoming-aside">
+                  <Skeleton width={112} height={78} radius={16} />
+                  <Skeleton width={108} height={30} radius={999} />
                 </div>
               </div>
             ) : hostedState.error && participatingState.error ? (
@@ -1191,10 +1212,10 @@ function StudentHomePage() {
             </div>
 
             {isRecommendedLoading ? (
-              <div className="sh-skeleton-grid" role="status" aria-label="Finding outings picked for you">
-                <div className="sh-skeleton-card" />
-                <div className="sh-skeleton-card" />
-                <div className="sh-skeleton-card" />
+              <div className="sh-recommended-grid" role="status" aria-label="Finding outings picked for you">
+                {[0, 1, 2].map((index) => (
+                  <RecommendedOutingSkeleton key={index} />
+                ))}
               </div>
             ) : recommendedState.error ? (
               <div className="dashboard-state-box dashboard-state-box--error" role="alert">

@@ -22,6 +22,7 @@ import ProfileHero from "../components/profile/ProfileHero";
 import StatTile from "../components/profile/StatTile";
 import InterestChip from "../components/profile/InterestChip";
 import EmptyState from "../components/profile/EmptyState";
+import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
 
 const COLLAPSED_INTEREST_LIMIT = 12;
 
@@ -95,6 +96,7 @@ function StudentPublicProfilePage() {
       <StudentSidebar />
 
       <main className="student-home-main">
+        <PageThemeToggle />
         <div className="sp-page">
           <button
             type="button"
