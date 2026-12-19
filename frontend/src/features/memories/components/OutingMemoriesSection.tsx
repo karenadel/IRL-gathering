@@ -5,6 +5,8 @@ import {
   Heart,
   ImagePlus,
   MessageCircle,
+  Pencil,
+  Check,
   Plus,
   Send,
   Sparkles,
@@ -22,8 +24,10 @@ import {
   createMemory,
   deleteMemory,
   deleteMemoryComment,
+  updateMemoryComment,
   getOutingMemories,
   setMemoryReaction,
+  updateMemory as updateMemoryRequest,
   type MemoryItem,
 } from "../api/memories.api";
 import "../pages/memories.css";
@@ -62,7 +66,15 @@ function OutingMemoriesSection({
   const [confirmMemoryId, setConfirmMemoryId] = useState<string | null>(null);
   const [deletingMemoryId, setDeletingMemoryId] = useState<string | null>(null);
   const [confirmCommentKey, setConfirmCommentKey] = useState<string | null>(null);
+  const [editingCommentKey, setEditingCommentKey] = useState<string | null>(null);
+  const [commentEditDraft, setCommentEditDraft] = useState("");
+  const [savingComment, setSavingComment] = useState(false);
   const [deletingCommentKey, setDeletingCommentKey] = useState<string | null>(null);
+  const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
+  const [editNote, setEditNote] = useState("");
+  const [editPhoto, setEditPhoto] = useState<File | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
 
   const [composerOpen, setComposerOpen] = useState(false);
   const [note, setNote] = useState("");
@@ -178,6 +190,72 @@ function OutingMemoriesSection({
     }
   };
 
+  const startEditMemory = (memory: MemoryItem) => {
+    setConfirmMemoryId(null);
+    setEditingMemoryId(memory.id);
+    setEditNote(memory.note ?? "");
+    setEditPhoto(null);
+    setEditError(null);
+  };
+
+  const cancelEditMemory = () => {
+    if (editSaving) return;
+    setEditingMemoryId(null);
+    setEditPhoto(null);
+    setEditError(null);
+  };
+
+  const handleEditPhotoChange = (file: File | null) => {
+    setEditError(null);
+    if (!file) {
+      setEditPhoto(null);
+      return;
+    }
+    if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
+      setEditError("Use a JPEG, PNG or WebP photo.");
+      setEditPhoto(null);
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      setEditError("That photo is over 5 MB. Pick a smaller one.");
+      setEditPhoto(null);
+      return;
+    }
+    setEditPhoto(file);
+  };
+
+  const handleSaveMemoryEdit = async (memory: MemoryItem) => {
+    if (editSaving) return;
+    const trimmed = editNote.trim();
+    if (!trimmed && !editPhoto && !memory.photoUrl) {
+      setEditError("Add a note or a photo.");
+      return;
+    }
+    setEditSaving(true);
+    setEditError(null);
+    try {
+      let photoUrl = memory.photoUrl;
+      if (editPhoto) photoUrl = await uploadOutingImage(editPhoto);
+      const updated = await updateMemoryRequest(outingId, memory.id, {
+        note: trimmed || null,
+        photoUrl: photoUrl ?? null,
+      });
+      updateMemory(memory.id, () => updated);
+      setEditingMemoryId(null);
+      setEditNote("");
+      setEditPhoto(null);
+      setEditError(null);
+      onToast({
+        label: "Memory updated",
+        message: "Your changes were saved.",
+      });
+    } catch (error) {
+      setEditError(getApiError(error).message);
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
   const handleDeleteComment = async (memoryId: string, commentId: string) => {
     const commentKey = `${memoryId}:${commentId}`;
     if (deletingCommentKey) return;
@@ -202,6 +280,23 @@ function OutingMemoriesSection({
       });
     } finally {
       setDeletingCommentKey(null);
+    }
+  };
+
+  const handleSaveComment = async (memoryId: string, commentId: string) => {
+    const content = commentEditDraft.trim();
+    if (!content || savingComment) return;
+    setSavingComment(true);
+    try {
+      const updated = await updateMemoryComment(outingId, memoryId, commentId, content);
+      updateMemory(memoryId, (memory) => ({
+        ...memory, comments: memory.comments.map((comment) => comment.id === commentId ? { ...comment, content: updated.content } : comment),
+      }));
+      setEditingCommentKey(null);
+    } catch (error) {
+      onToast({ label: "Couldn't edit comment", message: getApiError(error).message });
+    } finally {
+      setSavingComment(false);
     }
   };
 
@@ -407,6 +502,7 @@ function OutingMemoriesSection({
               memory.author.id !== null && memory.author.id === user?.id;
             const isConfirmingMemory = confirmMemoryId === memory.id;
             const isDeletingMemory = deletingMemoryId === memory.id;
+            const isEditingMemory = editingMemoryId === memory.id;
 
             return (
               <article
@@ -446,20 +542,36 @@ function OutingMemoriesSection({
                       </div>
                     </div>
                     {isOwnMemory && (
-                      <button
-                        type="button"
-                        className="mem-icon-delete"
-                        onClick={() =>
-                          setConfirmMemoryId(
-                            isConfirmingMemory ? null : memory.id,
-                          )
-                        }
-                        disabled={isDeletingMemory}
-                        aria-label="Delete memory"
-                        aria-expanded={isConfirmingMemory}
-                      >
-                        <Trash2 size={15} aria-hidden="true" />
-                      </button>
+                      <div className="mem-card__head-right">
+                        <button
+                          type="button"
+                          className="mem-icon-edit"
+                          onClick={() =>
+                            isEditingMemory
+                              ? cancelEditMemory()
+                              : startEditMemory(memory)
+                          }
+                          disabled={isDeletingMemory || editSaving}
+                          aria-label="Edit memory"
+                          aria-expanded={isEditingMemory}
+                        >
+                          <Pencil size={14} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="mem-icon-delete"
+                          onClick={() =>
+                            setConfirmMemoryId(
+                              isConfirmingMemory ? null : memory.id,
+                            )
+                          }
+                          disabled={isDeletingMemory || editSaving}
+                          aria-label="Delete memory"
+                          aria-expanded={isConfirmingMemory}
+                        >
+                          <Trash2 size={15} aria-hidden="true" />
+                        </button>
+                      </div>
                     )}
                   </header>
 
@@ -487,7 +599,82 @@ function OutingMemoriesSection({
                     </div>
                   )}
 
-                  {memory.note && <p className="mem-card__note">{memory.note}</p>}
+                  {isOwnMemory && isEditingMemory && (
+                    <form
+                      className="mem-edit-form"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void handleSaveMemoryEdit(memory);
+                      }}
+                    >
+                      <label className="mem-field">
+                        <span>Edit note</span>
+                        <textarea
+                          value={editNote}
+                          onChange={(event) => setEditNote(event.target.value)}
+                          rows={3}
+                          maxLength={2000}
+                          disabled={editSaving}
+                          placeholder="Share a moment from this outing…"
+                        />
+                        <small>{editNote.length}/2000</small>
+                      </label>
+
+                      <div className="mem-field">
+                        <span>
+                          {memory.photoUrl
+                            ? "Replace photo (optional)"
+                            : "Add a photo (optional)"}
+                        </span>
+                        <label className="mem-upload">
+                          <ImagePlus size={18} aria-hidden="true" />
+                          <span>
+                            {editPhoto
+                              ? editPhoto.name
+                              : memory.photoUrl
+                                ? "Keep the current photo or choose a new one"
+                                : "Choose a JPEG, PNG or WebP up to 5 MB"}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            disabled={editSaving}
+                            onChange={(event) =>
+                              handleEditPhotoChange(
+                                event.target.files?.[0] ?? null,
+                              )
+                            }
+                          />
+                        </label>
+                      </div>
+
+                      {editError && (
+                        <p className="mem-form-error" role="alert">
+                          {editError}
+                        </p>
+                      )}
+
+                      <div className="mem-composer__actions">
+                        <button
+                          type="button"
+                          className="outing-btn outing-btn--secondary"
+                          onClick={cancelEditMemory}
+                          disabled={editSaving}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="outing-btn outing-btn--primary"
+                          disabled={editSaving}
+                        >
+                          {editSaving ? "Saving…" : "Save changes"}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  {!isEditingMemory && memory.note && <p className="mem-card__note">{memory.note}</p>}
 
                   <div className="mem-card__actions">
                     <button
@@ -565,7 +752,13 @@ function OutingMemoriesSection({
                                         </button>
                                       </span>
                                     ) : (
-                                      <button
+                                      <>
+                                      <button type="button" className="mem-comment__delete"
+                                        disabled={savingComment} aria-label="Edit comment" title="Edit comment"
+                                        onClick={() => { setEditingCommentKey(commentKey); setCommentEditDraft(comment.content); setConfirmCommentKey(null); }}>
+                                        <Pencil size={12} aria-hidden="true" />
+                                      </button>
+                                       <button
                                         type="button"
                                         className="mem-comment__delete"
                                         disabled={Boolean(deletingCommentKey)}
@@ -575,12 +768,20 @@ function OutingMemoriesSection({
                                         aria-label="Delete comment"
                                       >
                                         <Trash2 size={12} aria-hidden="true" />
-                                      </button>
+                                       </button>
+                                      </>
                                     )}
                                   </div>
                                 )}
                               </div>
-                              <p>{comment.content}</p>
+                              {editingCommentKey === commentKey ? (
+                                <form className="mem-comment-edit" onSubmit={(event) => { event.preventDefault(); void handleSaveComment(memory.id, comment.id); }}>
+                                  <input aria-label="Edit comment" value={commentEditDraft} maxLength={2000}
+                                    onChange={(event) => setCommentEditDraft(event.target.value)} disabled={savingComment} />
+                                  <button type="submit" aria-label="Save comment" title="Save comment" disabled={savingComment || !commentEditDraft.trim()}><Check size={14} aria-hidden="true" /></button>
+                                  <button type="button" aria-label="Cancel editing" title="Cancel editing" disabled={savingComment} onClick={() => setEditingCommentKey(null)}><X size={14} aria-hidden="true" /></button>
+                                </form>
+                              ) : <p>{comment.content}</p>}
                             </div>
                           </li>
                         );

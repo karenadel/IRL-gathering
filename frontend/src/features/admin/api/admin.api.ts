@@ -254,6 +254,28 @@ export const setAdminInterestAvailability = async (id: string, isActive: boolean
   await api.patch(`/admin/interests/${encodeURIComponent(id)}/availability`, { isActive });
 };
 
+export interface UpdateAdminInterestInput {
+  name?: string;
+  category?: string | null;
+  icon?: string | null;
+}
+
+export const updateAdminInterest = async (
+  id: string,
+  input: UpdateAdminInterestInput
+): Promise<AdminInterest> => {
+  const response = await api.patch<AdminInterest>(
+    `/admin/interests/${encodeURIComponent(id)}`,
+    input
+  );
+
+  return response.data;
+};
+
+export const deleteAdminInterest = async (id: string): Promise<void> => {
+  await api.delete(`/admin/interests/${encodeURIComponent(id)}`);
+};
+
 export const listAdminVenues = async (): Promise<AdminVenue[]> => {
   const response = await api.get<{ venues: AdminVenue[] }>(VENUES_BASE);
 
@@ -271,6 +293,22 @@ export const createAdminVenue = async (
 
 export const setAdminVenueAvailability = async (id: string, isActive: boolean): Promise<void> => {
   await api.patch(`${VENUES_BASE}/${encodeURIComponent(id)}/availability`, { isActive });
+};
+
+export const updateAdminVenue = async (
+  id: string,
+  input: CreateVenueInput
+): Promise<AdminVenue> => {
+  const response = await api.patch<AdminVenue>(
+    `${VENUES_BASE}/${encodeURIComponent(id)}`,
+    input
+  );
+
+  return response.data;
+};
+
+export const deleteAdminVenue = async (id: string): Promise<void> => {
+  await api.delete(`${VENUES_BASE}/${encodeURIComponent(id)}`);
 };
 
 export const deactivateAdminAccount = async (

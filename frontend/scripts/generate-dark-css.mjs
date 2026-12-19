@@ -593,8 +593,19 @@ const SKIP_PROPS = new Set([
 ]);
 
 function prefixSelector(selector) {
-  return selector
-    .split(",")
+  const parts = [];
+  let start = 0;
+  let depth = 0;
+  for (let index = 0; index < selector.length; index++) {
+    if (selector[index] === "(") depth++;
+    else if (selector[index] === ")") depth--;
+    else if (selector[index] === "," && depth === 0) {
+      parts.push(selector.slice(start, index));
+      start = index + 1;
+    }
+  }
+  parts.push(selector.slice(start));
+  return parts
     .map((part) => {
       const s = part.trim();
       if (!s) return s;

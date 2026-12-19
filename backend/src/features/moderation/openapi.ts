@@ -58,9 +58,14 @@ export const moderationOpenApiSchemas = {
     properties: {
       id: { type: "string" },
       receivedByUserId: { type: "string" },
+      receivedByName: { type: "string", description: "Display name of the sanctioned user" },
       issuedByUserId: { type: "string" },
+      issuedByName: { type: "string", description: "Display name of the issuer" },
       revokedByUserId: { type: "string", nullable: true },
+      revokedByName: { type: "string", nullable: true },
       reportId: { type: "string", nullable: true },
+      reportReason: { type: "string", nullable: true },
+      reportSeverity: { type: "string", nullable: true },
       type: {
         type: "string",
         enum: ["warning", "suspension", "ban"],

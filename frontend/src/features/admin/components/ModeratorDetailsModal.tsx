@@ -108,7 +108,7 @@ function ModeratorDetailsModal({
     <>
       <Modal
         title={request.fullName}
-        description={`Moderator · #${request.userId}`}
+        description="Moderator account"
         onClose={onClose}
         size="lg"
         footer={

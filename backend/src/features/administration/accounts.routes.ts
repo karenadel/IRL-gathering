@@ -94,23 +94,45 @@ adminAccountsRouter.get(
       }),
       prisma.user.count({ where }),
     ]);
+    const adminNameIds = [...new Set(admins.flatMap((user) => [
+      user.deletedByAdminId,
+      user.administrator?.createdByAdminId ?? null,
+    ]).filter((id): id is number => id !== null))];
+    const adminNameRows = adminNameIds.length
+      ? await prisma.user.findMany({
+          where: { userId: { in: adminNameIds } },
+          select: { userId: true, fullName: true },
+        })
+      : [];
+    const adminNameById = new Map(adminNameRows.map((row) => [row.userId, row.fullName]));
     response.json({
-      administrators: admins.map((user) => ({
-        id: String(user.userId),
-        fullName: user.fullName,
-        ...(user.profilePhotoUrl ? { profilePhotoUrl: user.profilePhotoUrl } : {}),
-        email: user.email,
-        accountState: user.accountState,
-        deactivationReason: user.deactivationReason,
-        deactivatedAt: user.deactivatedAt,
-        deactivatedByAdminId: user.deactivatedByAdminId === null ? null : String(user.deactivatedByAdminId),
-        deletedAt: user.deletedAt,
-        createdAt: user.createdAt,
-        isAbsolute: user.administrator?.isAbsolute ?? false,
-        createdByAdminId: user.administrator?.createdByAdminId === null || !user.administrator
-          ? null
-          : String(user.administrator.createdByAdminId),
-      })),
+      administrators: admins.map((user) => {
+        const createdByAdminId = user.administrator?.createdByAdminId ?? null;
+        return {
+          id: String(user.userId),
+          fullName: user.fullName,
+          ...(user.profilePhotoUrl ? { profilePhotoUrl: user.profilePhotoUrl } : {}),
+          email: user.email,
+          accountState: user.accountState,
+          deactivationReason: user.deactivationReason,
+          deactivatedAt: user.deactivatedAt,
+          deactivatedByAdminId: user.deactivatedByAdminId === null ? null : String(user.deactivatedByAdminId),
+          deactivatedByName: user.deactivatedByAdminId === null
+            ? null
+            : adminNameById.get(user.deactivatedByAdminId) ?? null,
+          deletedAt: user.deletedAt,
+          deletedByAdminId: user.deletedByAdminId === null ? null : String(user.deletedByAdminId),
+          deletedByName: user.deletedByAdminId === null
+            ? null
+            : adminNameById.get(user.deletedByAdminId) ?? null,
+          createdAt: user.createdAt,
+          isAbsolute: user.administrator?.isAbsolute ?? false,
+          createdByAdminId: createdByAdminId === null ? null : String(createdByAdminId),
+          createdByName: createdByAdminId === null
+            ? null
+            : adminNameById.get(createdByAdminId) ?? null,
+        };
+      }),
       page,
       pageSize,
       total,
@@ -164,7 +186,14 @@ adminAccountsRouter.get(
     });
     if (!user) throw new AppError(404, "USER_NOT_FOUND", "Account not found");
 
-    const [reportsAgainst, activeSanctions, completedOutings] = await Promise.all([
+    const relatedAdminIds = [...new Set([
+      user.deletedByAdminId,
+      user.deactivatedByAdminId,
+      user.administrator?.createdByAdminId ?? null,
+      user.moderator?.createdByAdminId ?? null,
+      user.moderator?.decidedByAdminId ?? null,
+    ].filter((id): id is number => id !== null))];
+    const [reportsAgainst, activeSanctions, completedOutings, relatedAdmins] = await Promise.all([
       prisma.report.count({ where: { targetUserId: userId } }),
       prisma.accountSanction.count({
         where: { receivedByUserId: userId, revokedAt: null },
@@ -172,7 +201,14 @@ adminAccountsRouter.get(
       user.student
         ? prisma.outing.count({ where: { hostStudentId: userId, status: "completed" } })
         : Promise.resolve(0),
+      relatedAdminIds.length
+        ? prisma.user.findMany({
+            where: { userId: { in: relatedAdminIds } },
+            select: { userId: true, fullName: true },
+          })
+        : Promise.resolve([] as { userId: number; fullName: string }[]),
     ]);
+    const relatedAdminName = new Map(relatedAdmins.map((row) => [row.userId, row.fullName]));
 
     response.status(200).json({
       account: {
@@ -184,8 +220,19 @@ adminAccountsRouter.get(
         gender: user.gender,
         role: user.role,
         accountState: user.accountState,
+        deactivationReason: user.deactivationReason,
+        deactivatedAt: user.deactivatedAt,
+        deactivatedByAdminId: user.deactivatedByAdminId === null
+          ? null
+          : String(user.deactivatedByAdminId),
+        deactivatedByName: user.deactivatedByAdminId === null
+          ? null
+          : relatedAdminName.get(user.deactivatedByAdminId) ?? null,
         deletedAt: user.deletedAt,
         deletedByAdminId: user.deletedByAdminId === null ? null : String(user.deletedByAdminId),
+        deletedByName: user.deletedByAdminId === null
+          ? null
+          : relatedAdminName.get(user.deletedByAdminId) ?? null,
         emailVerifiedAt: user.emailVerifiedAt,
         createdAt: user.createdAt,
         student: user.student
@@ -216,6 +263,15 @@ adminAccountsRouter.get(
               createdByAdminId: user.moderator.createdByAdminId === null
                 ? null
                 : String(user.moderator.createdByAdminId),
+              createdByName: user.moderator.createdByAdminId === null
+                ? null
+                : relatedAdminName.get(user.moderator.createdByAdminId) ?? null,
+              decidedByAdminId: user.moderator.decidedByAdminId === null
+                ? null
+                : String(user.moderator.decidedByAdminId),
+              decidedByName: user.moderator.decidedByAdminId === null
+                ? null
+                : relatedAdminName.get(user.moderator.decidedByAdminId) ?? null,
             }
           : null,
         administrator: user.administrator
@@ -224,6 +280,9 @@ adminAccountsRouter.get(
               createdByAdminId: user.administrator.createdByAdminId === null
                 ? null
                 : String(user.administrator.createdByAdminId),
+              createdByName: user.administrator.createdByAdminId === null
+                ? null
+                : relatedAdminName.get(user.administrator.createdByAdminId) ?? null,
             }
           : null,
         counts: { reportsAgainst, activeSanctions, completedOutings },

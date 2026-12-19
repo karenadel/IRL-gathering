@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import type { AccountSanction } from "../types/admin.types";
-import {
-  SANCTION_TYPE_LABELS,
-} from "../config/adminPresentation";
+import { SANCTION_TYPE_LABELS } from "../config/adminPresentation";
 import { formatAdminDate } from "../utils/formatAdminDate";
 import { Skeleton } from "../../../shared/components/Skeleton";
 import DataTable, { type DataTableColumn } from "./DataTable";
@@ -23,8 +21,13 @@ interface SanctionsHistoryPanelProps {
   currentUserId?: string;
 }
 
-function actorLabel(userId: string, currentUserId?: string): string {
-  return userId === currentUserId ? "You" : `#${userId}`;
+function actorLabel(
+  userId: string,
+  name: string | null | undefined,
+  currentUserId?: string,
+): string {
+  if (userId === currentUserId) return "You";
+  return name?.trim() || `#${userId}`;
 }
 
 function SanctionStateBadge({
@@ -45,10 +48,7 @@ function SanctionStateBadge({
     );
   }
 
-  if (
-    sanction.expiresAt &&
-    new Date(sanction.expiresAt).getTime() <= now
-  ) {
+  if (sanction.expiresAt && new Date(sanction.expiresAt).getTime() <= now) {
     return (
       <StatusBadge
         tone="neutral"
@@ -98,7 +98,7 @@ function SanctionsHistoryPanel({
           isActive: !isRevoked && !isExpired,
         };
       }),
-    [sanctions, now]
+    [sanctions, now],
   );
 
   const totals = useMemo(() => {
@@ -149,9 +149,14 @@ function SanctionsHistoryPanel({
       return [
         sanction.reason,
         sanction.receivedByUserId,
+        sanction.receivedByName ?? "",
         sanction.issuedByUserId,
+        sanction.issuedByName ?? "",
         sanction.revokedByUserId ?? "",
+        sanction.revokedByName ?? "",
         sanction.reportId ?? "",
+        sanction.reportReason ?? "",
+        sanction.reportSeverity ?? "",
         SANCTION_TYPE_LABELS[sanction.type],
       ]
         .join(" ")
@@ -164,18 +169,18 @@ function SanctionsHistoryPanel({
     {
       key: "target",
       header: "Account",
-      width: "10%",
-      nowrap: true,
+      width: "12%",
+      minWidth: 120,
       render: (item) => (
         <span className="admin-table__primary">
-          #{item.sanction.receivedByUserId}
+          {item.sanction.receivedByName ?? `#${item.sanction.receivedByUserId}`}
         </span>
       ),
     },
     {
       key: "type",
       header: "Sanction",
-      width: "14%",
+      width: "12%",
       nowrap: true,
       render: (item) => <SanctionTypeBadge type={item.sanction.type} />,
     },
@@ -198,14 +203,18 @@ function SanctionsHistoryPanel({
       detailOnly: true,
       render: (item) => (
         <span className="admin-table__secondary">
-          {actorLabel(item.sanction.issuedByUserId, currentUserId)}
+          {actorLabel(
+            item.sanction.issuedByUserId,
+            item.sanction.issuedByName,
+            currentUserId,
+          )}
         </span>
       ),
     },
     {
       key: "issuedAt",
       header: "Issued",
-      width: "12%",
+      width: "11%",
       nowrap: true,
       render: (item) => (
         <span className="admin-table__secondary">
@@ -216,7 +225,7 @@ function SanctionsHistoryPanel({
     {
       key: "state",
       header: "State",
-      width: "12%",
+      width: "10%",
       nowrap: true,
       render: (item) => (
         <SanctionStateBadge sanction={item.sanction} now={now} />
@@ -225,61 +234,88 @@ function SanctionsHistoryPanel({
     {
       key: "report",
       header: "Report",
-      width: "8%",
-      nowrap: true,
+      width: "13%",
+      minWidth: 120,
       render: (item) => (
-        <span className="admin-table__secondary">
-          {item.sanction.reportId ? `#${item.sanction.reportId}` : "—"}
+        <span
+          className="admin-table__secondary"
+          title={
+            item.sanction.reportId
+              ? `Report #${item.sanction.reportId}`
+              : undefined
+          }
+        >
+          {item.sanction.reportId
+            ? (item.sanction.reportReason ?? `#${item.sanction.reportId}`)
+            : "—"}
         </span>
       ),
     },
   ];
 
   const isFiltered =
-    type !== "all" ||
-    state !== "all" ||
-    search.trim().length > 0 ||
-    mineOnly;
+    type !== "all" || state !== "all" || search.trim().length > 0 || mineOnly;
 
   return (
     <div>
-      <div
-        className="admin-history-stats"
-        aria-label="Sanction history totals"
-      >
+      <div className="admin-history-stats" aria-label="Sanction history totals">
         <div className="admin-history-chip admin-history-chip--lavender">
           <strong className="admin-history-chip__value">
-            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.total}
+            {isLoading ? (
+              <Skeleton width={30} height={18} radius={6} />
+            ) : (
+              totals.total
+            )}
           </strong>
           <span className="admin-history-chip__label">Total</span>
         </div>
         <div className="admin-history-chip admin-history-chip--warning">
           <strong className="admin-history-chip__value">
-            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.active}
+            {isLoading ? (
+              <Skeleton width={30} height={18} radius={6} />
+            ) : (
+              totals.active
+            )}
           </strong>
           <span className="admin-history-chip__label">Active</span>
         </div>
         <div className="admin-history-chip">
           <strong className="admin-history-chip__value">
-            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.revoked}
+            {isLoading ? (
+              <Skeleton width={30} height={18} radius={6} />
+            ) : (
+              totals.revoked
+            )}
           </strong>
           <span className="admin-history-chip__label">Revoked</span>
         </div>
         <div className="admin-history-chip admin-history-chip--cream">
           <strong className="admin-history-chip__value">
-            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.warnings}
+            {isLoading ? (
+              <Skeleton width={30} height={18} radius={6} />
+            ) : (
+              totals.warnings
+            )}
           </strong>
           <span className="admin-history-chip__label">Warnings</span>
         </div>
         <div className="admin-history-chip admin-history-chip--pink">
           <strong className="admin-history-chip__value">
-            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.suspensions}
+            {isLoading ? (
+              <Skeleton width={30} height={18} radius={6} />
+            ) : (
+              totals.suspensions
+            )}
           </strong>
           <span className="admin-history-chip__label">Suspensions</span>
         </div>
         <div className="admin-history-chip admin-history-chip--danger">
           <strong className="admin-history-chip__value">
-            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.bans}
+            {isLoading ? (
+              <Skeleton width={30} height={18} radius={6} />
+            ) : (
+              totals.bans
+            )}
           </strong>
           <span className="admin-history-chip__label">Bans</span>
         </div>
@@ -288,11 +324,7 @@ function SanctionsHistoryPanel({
       {error && (
         <Notice tone="error" title="Couldn't load sanction history">
           {error}{" "}
-          <button
-            type="button"
-            className="admin-link-button"
-            onClick={onRetry}
-          >
+          <button type="button" className="admin-link-button" onClick={onRetry}>
             Try again
           </button>
         </Notice>
@@ -305,7 +337,7 @@ function SanctionsHistoryPanel({
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Reason, account or report ID"
+            placeholder="Reason, account, issuer or report"
             maxLength={150}
             autoComplete="off"
           />

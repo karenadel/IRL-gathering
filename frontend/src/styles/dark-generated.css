@@ -904,6 +904,75 @@ html[data-theme="dark"] .workspace-page .admin-page-head__eyebrow {
     color: #efaacc
 }
 
+html[data-theme="dark"] .ws-disclosure button {
+    border: 1px solid rgba(222, 156, 190, 0.14);
+    background: #431b2c;
+    color: #efaacc
+}
+
+html[data-theme="dark"] .ws-disclosure button:is(:hover, [aria-expanded="true"]) {
+    background: #ae1f65;
+    color: #ffffff
+}
+
+html[data-theme="dark"] .ws-disclosure button:focus-visible {
+    outline: 2px solid rgba(222, 156, 184, 0.14)
+}
+
+html[data-theme="dark"] .ws-summary .ws-identity__icon {
+    color: #efaacc;
+    background: linear-gradient(140deg, #39262f, #431b2d)
+}
+
+html[data-theme="dark"] .ws-points {
+    color: #efaacc
+}
+
+html[data-theme="dark"] .ws-table-card .ws-summary .ws-points {
+    color: #eec8a8;
+    background: #39262f
+}
+
+@container (min-width: 901px) {
+    html[data-theme="dark"] .admin-table-wrap.ws-table-card .admin-table thead tr {
+        background: radial-gradient(ellipse at 82% 125%, #a73265, transparent 60%),
+      linear-gradient(105deg, #40142f, #ad1e62)
+    }
+    html[data-theme="dark"] .admin-table-wrap.ws-table-card .admin-table .ws-summary:nth-child(even) td {
+        background: #39262f
+    }
+    html[data-theme="dark"] .admin-table-wrap.ws-table-card .admin-table .ws-summary:hover td {
+        background: #431b2e
+    }
+    html[data-theme="dark"] .admin-table-wrap.ws-table-card .admin-table .ws-summary:is(:hover, [data-open="true"]) td:first-child {
+        box-shadow: inset 4px 0 rgba(8, 3, 7, 0.65)
+    }
+}
+
+html[data-theme="dark"] .admin-table-wrap.ws-table-card .admin-table .ws-summary[data-open="true"] td {
+    background: #431b2a
+}
+
+html[data-theme="dark"] .admin-table-wrap.ws-table-card .admin-table .ws-expanded td {
+    background: linear-gradient(#431b2a, #39262f)
+}
+
+html[data-theme="dark"] .ws-expanded dl {
+    border-top: 1px solid rgba(222, 156, 190, 0.14)
+}
+
+html[data-theme="dark"] .ws-expanded dt,
+html[data-theme="dark"] .ws-summary td::before {
+    color: #efaacc
+}
+
+@container (max-width: 900px) {
+    html[data-theme="dark"] .ws-table-card .admin-table tbody .ws-summary {
+        background: linear-gradient(105deg,#431b2d,#2d2229 65%);
+        border-bottom: 1px solid rgba(222, 156, 190, 0.14)
+    }
+}
+
 html[data-theme="dark"] .admin-workflow-ribbon {
     border: 1px solid rgba(227, 160, 193, 0.18);
     background: linear-gradient(
@@ -1686,6 +1755,85 @@ html[data-theme="dark"] .admin-coming-soon__eyebrow {
 
 html[data-theme="dark"] .admin-coming-soon h2 {
     color: #f7eef2
+}
+
+html[data-theme="dark"] .quest-filters button,
+html[data-theme="dark"] .quest-search {
+    border: 1px solid rgba(222, 156, 190, 0.14);
+    background: #2d2229;
+    color: #f8e7f0
+}
+
+html[data-theme="dark"] .quest-filters b {
+    background: #3f1f2f;
+    color: #efaacc
+}
+
+html[data-theme="dark"] .quest-filters button[aria-pressed="true"] {
+    color: #ffffff;
+    background: #ae1f65
+}
+
+html[data-theme="dark"] .quest-filters button:hover,
+html[data-theme="dark"] .quest-search:focus-within {
+    border-color: rgba(222, 156, 184, 0.14)
+}
+
+html[data-theme="dark"] .quest-search {
+    color: #efaacc
+}
+
+html[data-theme="dark"] .quest-search input {
+    color: #f7eef2
+}
+
+html[data-theme="dark"] .quest-search:focus-within {
+    outline: 2px solid rgba(222, 156, 184, 0.14)
+}
+
+html[data-theme="dark"] .quest-mark {
+    background: linear-gradient(140deg,#402b36,#48303c);
+    color: #eec6a8
+}
+
+html[data-theme="dark"] .quest-mark--outings_attended {
+    background: linear-gradient(135deg,#431b2a,#4c1f30);
+    color: #eea7c6
+}
+
+html[data-theme="dark"] .quest-mark--memories_shared {
+    background: linear-gradient(135deg,#39262f,#402b36);
+    color: #c5a8e5
+}
+
+html[data-theme="dark"] .quest-mark--interests_explored {
+    background: linear-gradient(135deg,#352a2f,#42363c);
+    color: #b3eddf
+}
+
+html[data-theme="dark"] .quest-mark--comments_written {
+    background: linear-gradient(135deg,#39262f,#3f2c36);
+    color: #afc6e6
+}
+
+html[data-theme="dark"] .quest-prize {
+    color: #f8e7f0
+}
+
+html[data-theme="dark"] .quest-prize svg {
+    color: #de7da7
+}
+
+html[data-theme="dark"] .quest-count {
+    color: #f7eef2
+}
+
+html[data-theme="dark"] .quest-count > span {
+    background: #38272f
+}
+
+html[data-theme="dark"] .quest-count i {
+    background: linear-gradient(90deg,#b9216c,#e2739f)
 }
 
 html[data-theme="dark"] .staff-invitations-overview {
@@ -3582,7 +3730,8 @@ html[data-theme="dark"] .mem-card--note .mem-card__body::before {
     color: rgba(239, 170, 204, 0.25)
 }
 
-html[data-theme="dark"] .mem-icon-delete {
+html[data-theme="dark"] .mem-icon-delete,
+html[data-theme="dark"] .mem-icon-edit {
     border: 1px solid rgba(227, 161, 195, 0.18);
     background: #2d2229;
     color: #c0afb8
@@ -3592,6 +3741,12 @@ html[data-theme="dark"] .mem-icon-delete:hover:not(:disabled) {
     border-color: rgba(227, 160, 174, 0.42);
     background: #431b1b;
     color: #ec9cad
+}
+
+html[data-theme="dark"] .mem-icon-edit:hover:not(:disabled) {
+    border-color: rgba(227, 160, 193, 0.3);
+    background: #421c2c;
+    color: #efaacc
 }
 
 html[data-theme="dark"] .mem-delete-confirm {
@@ -3716,6 +3871,26 @@ html[data-theme="dark"] .mem-comments {
 
 html[data-theme="dark"] .mem-comment__bubble {
     background: #332b2f
+}
+
+html[data-theme="dark"] .mem-comment-edit input {
+    border: 1px solid rgba(227, 160, 193, 0.264);
+    background: #39262f;
+    color: #f8e7f0
+}
+
+html[data-theme="dark"] .mem-comment-edit input:focus-visible {
+    outline: 2px solid rgba(225, 162, 195, 0.6)
+}
+
+html[data-theme="dark"] .mem-comment-edit button {
+    border: 1px solid rgba(227, 160, 193, 0.288);
+    background: #431b2c;
+    color: #e8a5c6
+}
+
+html[data-theme="dark"] .mem-comment-edit button:hover:not(:disabled) {
+    background: #3d212f
 }
 
 html[data-theme="dark"] .mem-comment__meta strong {
@@ -7045,6 +7220,88 @@ html[data-theme="dark"] .quests-alert--success {
 html[data-theme="dark"] .quests-alert__icon {
     background: #46313c;
     color: #faf2e5
+}
+
+html[data-theme="dark"] .quest-paths__title {
+    color: #c8a7b9
+}
+
+html[data-theme="dark"] .quest-path {
+    border: 1px solid rgba(227, 160, 193, 0.18);
+    background: #39262f;
+    box-shadow: 0 15px 38px rgba(8, 3, 7, 0.18)
+}
+
+html[data-theme="dark"] .quest-path__header {
+    background: linear-gradient(110deg, #431b2b, #39262f);
+    border-bottom: 1px solid rgba(227, 160, 193, 0.18)
+}
+
+html[data-theme="dark"] .quest-path__icon {
+    background: #2d2229;
+    box-shadow: 0 5px 12px rgba(8, 3, 7, 0.18)
+}
+
+html[data-theme="dark"] .quest-path__header h3 {
+    color: #c8a7b9
+}
+
+html[data-theme="dark"] .quest-path__header p {
+    color: #c0afb8
+}
+
+html[data-theme="dark"] .quest-path__count {
+    background: #2d2229
+}
+
+html[data-theme="dark"] .quest-level:not(:last-child)::before {
+    background: linear-gradient(var(--path-accent), #3f2c36)
+}
+
+html[data-theme="dark"] .quest-level__number {
+    background: #2d2229
+}
+
+html[data-theme="dark"] .quest-level--claimed .quest-level__number {
+    color: #ffffff
+}
+
+html[data-theme="dark"] .quest-level--ready .quest-level__number {
+    box-shadow: 0 0 0 5px rgba(255, 244, 222, 0.14)
+}
+
+html[data-theme="dark"] .quest-level__body {
+    border-bottom: 1px solid rgba(206, 171, 181, 0.28)
+}
+
+html[data-theme="dark"] .quest-level h4 {
+    color: #c8a7b9
+}
+
+html[data-theme="dark"] .quest-level__points {
+    background: #39262f;
+    color: #eecca7
+}
+
+html[data-theme="dark"] .quest-level__description,
+html[data-theme="dark"] .quest-level__details p {
+    color: #c0afb8
+}
+
+html[data-theme="dark"] .quest-level__progress-label {
+    color: #c0afb8
+}
+
+html[data-theme="dark"] .quest-level__progress {
+    background: #38272f
+}
+
+html[data-theme="dark"] .quest-level__progress span {
+    background: linear-gradient(90deg, var(--path-accent), #522637)
+}
+
+html[data-theme="dark"] .quest-level__meta {
+    color: #c0afb8
 }
 
 html[data-theme="dark"] .quests-group__head h3 {

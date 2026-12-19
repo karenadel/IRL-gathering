@@ -3,7 +3,7 @@ import type { AuthContext } from "../auth/middleware";
 import { requireAuth, requireRole } from "../auth/middleware";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
-import { createVenue, getVenues } from "../catalog/venues.service";
+import { createVenue, deleteVenue, getVenues, updateVenue } from "../catalog/venues.service";
 export const adminVenuesRouter = Router();
 
 adminVenuesRouter.get(
@@ -85,5 +85,41 @@ adminVenuesRouter.patch(
     response.json({ id: String(venue.venueId), name: venue.venueName, generalArea: venue.generalArea,
       address: venue.address, locationLink: venue.locationLink, createdAt: venue.createdAt,
       isActive: venue.isActive });
+  },
+);
+
+function adminVenueIdFrom(raw: unknown): number {
+  if (typeof raw !== "string" || !/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
+    throw new AppError(400, "VALIDATION_ERROR", "Venue ID must be a positive integer");
+  }
+  return Number(raw);
+}
+
+adminVenuesRouter.patch(
+  "/:id",
+  requireAuth,
+  requireRole("administrator"),
+  async (request, response) => {
+    const venueId = adminVenueIdFrom(request.params.id);
+    const venue = await updateVenue(venueId, request.body as Record<string, unknown> | undefined);
+    response.json({
+      id: String(venue.venueId),
+      name: venue.venueName,
+      generalArea: venue.generalArea,
+      address: venue.address,
+      locationLink: venue.locationLink,
+      createdAt: venue.createdAt,
+      isActive: venue.isActive,
+    });
+  },
+);
+
+adminVenuesRouter.delete(
+  "/:id",
+  requireAuth,
+  requireRole("administrator"),
+  async (request, response) => {
+    await deleteVenue(adminVenueIdFrom(request.params.id));
+    response.status(204).send();
   },
 );

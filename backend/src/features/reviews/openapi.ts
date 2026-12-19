@@ -1,4 +1,5 @@
 const outingId = { name: "outingId", in: "path", required: true, schema: { type: "integer", minimum: 1 } };
+const reviewId = { name: "reviewId", in: "path", required: true, schema: { type: "integer", minimum: 1 } };
 const review = {
   type: "object",
   properties: {
@@ -48,6 +49,43 @@ export const reviewOpenApiPaths = {
         "403": { description: "Role/email/attendance not eligible" },
         "404": { description: "Outing not visible" },
         "409": { description: "Outing not completed or already reviewed" },
+      },
+    },
+  },
+  "/api/outings/{outingId}/reviews/{reviewId}": {
+    patch: {
+      tags: ["Reviews"],
+      summary: "Edit my review for an outing",
+      description: "Only the student who wrote the review may edit it. Uses the same rating and optional comment validation as creation.",
+      security: [{ cookieAuth: [] }],
+      parameters: [outingId, reviewId],
+      requestBody: {
+        required: true,
+        content: { "application/json": { schema: { type: "object", required: ["rating"], additionalProperties: false, properties: {
+          rating: { type: "integer", minimum: 1, maximum: 5 },
+          comment: { type: "string", nullable: true, maxLength: 2000 },
+        } } } },
+      },
+      responses: {
+        "200": { description: "Review updated", content: { "application/json": { schema: review } } },
+        "400": { description: "Invalid rating, comment or ID" },
+        "401": { description: "Authentication required" },
+        "403": { description: "Student role or email unverified, or not the review author" },
+        "404": { description: "Review not found under this outing" },
+      },
+    },
+    delete: {
+      tags: ["Reviews"],
+      summary: "Delete my review for an outing",
+      description: "Only the student who wrote the review may delete it.",
+      security: [{ cookieAuth: [] }],
+      parameters: [outingId, reviewId],
+      responses: {
+        "204": { description: "Review deleted" },
+        "400": { description: "Invalid ID" },
+        "401": { description: "Authentication required" },
+        "403": { description: "Student role or email unverified, or not the review author" },
+        "404": { description: "Review not found under this outing" },
       },
     },
   },

@@ -188,6 +188,7 @@ function StudentQuestsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [completingId, setCompletingId] = useState<string | null>(null);
   const [confetti, setConfetti] = useState<ConfettiPiece[] | null>(null);
+  const [collapsedPaths, setCollapsedPaths] = useState<QuestType[]>([]);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -501,15 +502,25 @@ function StudentQuestsPage() {
               </div>
             ) : (
               <div className="quest-paths">
-                {paths.map(({ type, milestones }) => {
+                {[0, 1].map((column) => (
+                  <div className="quest-paths__column" key={column}>
+                  {paths.filter((_, index) => index % 2 === column).map(({ type, milestones }) => {
                   const meta = QUEST_META[type];
                   const Icon = meta.icon;
                   const claimed = milestones.filter((quest) => quest.completed).length;
                   const next = milestones.find((quest) => !quest.completed && quest.state === "active");
                   return (
-                    <article key={type} className={`quest-path quest-path--${meta.tone}`}>
+                     <article key={type} className={`quest-path quest-path--${meta.tone}`}
+                       style={{ order: paths.findIndex((path) => path.type === type) }}>
                       <header className="quest-path__header">
-                        <span className="quest-path__icon" aria-hidden="true"><Icon size={25} /></span>
+                         <button type="button" className="quest-path__icon"
+                           aria-label={`${collapsedPaths.includes(type) ? "Show" : "Hide"} ${meta.label} levels`}
+                           aria-expanded={!collapsedPaths.includes(type)}
+                           aria-controls={`quest-path-levels-${type}`}
+                           onClick={() => setCollapsedPaths((current) =>
+                             current.includes(type) ? current.filter((item) => item !== type) : [...current, type])}>
+                           <Icon size={25} aria-hidden="true" />
+                         </button>
                         <div>
                           <span className="sp-eyebrow">Quest path</span>
                           <h3>{meta.label}</h3>
@@ -519,7 +530,7 @@ function StudentQuestsPage() {
                         </div>
                         <span className="quest-path__count">{claimed}/{milestones.length} levels</span>
                       </header>
-                      <ol className="quest-path__levels">
+                       <ol id={`quest-path-levels-${type}`} className="quest-path__levels" hidden={collapsedPaths.includes(type)}>
                         {milestones.map((quest, index) => {
                           const deadline = deadlineLabel(quest.endAt);
                           const status = quest.completed ? "claimed"
@@ -580,7 +591,9 @@ function StudentQuestsPage() {
                       </ol>
                     </article>
                   );
-                })}
+                  })}
+                  </div>
+                ))}
               </div>
             )}
           </section>

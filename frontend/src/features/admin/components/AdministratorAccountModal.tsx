@@ -174,7 +174,7 @@ function AdministratorAccountModal({
               <span className="admin-detail__label">Created by admin</span>
               <span className="admin-detail__value">
                 {administrator.createdByAdminId
-                  ? `#${administrator.createdByAdminId}`
+                  ? administrator.createdByName ?? `#${administrator.createdByAdminId}`
                   : "Seed / initial account"}
               </span>
             </div>
@@ -223,7 +223,7 @@ function AdministratorAccountModal({
                     <span className="admin-detail__label">Deleted by admin</span>
                     <span className="admin-detail__value">
                       {detail.deletedByAdminId
-                        ? `#${detail.deletedByAdminId}`
+                        ? detail.deletedByName ?? `#${detail.deletedByAdminId}`
                         : "Unknown"}
                     </span>
                   </div>
@@ -240,6 +240,9 @@ function AdministratorAccountModal({
             {detail?.deactivationReason && (
               <p className="admin-muted">
                 Last manual deactivation: {detail.deactivationReason}
+                {detail.deactivatedByAdminId
+                  ? ` — by ${detail.deactivatedByName ?? `#${detail.deactivatedByAdminId}`}`
+                  : ""}
               </p>
             )}
             <p className="admin-muted">Deactivation ends sessions but can be reversed. It does not delete this administrator.</p>

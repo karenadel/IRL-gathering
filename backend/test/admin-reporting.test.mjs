@@ -23,7 +23,7 @@ const { openApiDocument } = await import("../dist/src/openapi.js");
 const tag = `reporting-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const password = "CorrectHorse!2345";
 const ids = [];
-let admin, student, moderator, target, unverified, deleted;
+let admin, secondAdmin, student, moderator, target, unverified, deleted;
 let reportPending, reportResolved, reportDismissed, linked, standalone, outing, venue, interest;
 let baseline, server, baseUrl, adminCookie, studentCookie, moderatorCookie;
 
@@ -88,6 +88,11 @@ before(async () => {
       select: { studentId: true, quest: { select: { badgeId: true } } } }),
   ]);
   admin = await user("administrator", "admin");
+  secondAdmin = await user("administrator", "second-admin");
+  await prisma.administrator.update({
+    where: { userId: secondAdmin.userId },
+    data: { createdByAdminId: admin.userId },
+  });
   student = await user("student", "reporter");
   target = await user("student", "target");
   unverified = await user("student", "unverified", { emailVerifiedAt: null });
@@ -161,7 +166,8 @@ after(async () => {
     await tx.moderator.deleteMany({ where: { userId: moderator.userId } });
     await tx.student.deleteMany({ where: { userId: { in: ids } } });
     await tx.user.update({ where: { userId: deleted.userId }, data: { deletedByAdminId: null, deletedAt: null } });
-    await tx.administrator.deleteMany({ where: { userId: admin.userId } });
+    await tx.administrator.updateMany({ where: { userId: { in: ids } }, data: { createdByAdminId: null } });
+    await tx.administrator.deleteMany({ where: { userId: { in: ids } } });
     await tx.user.deleteMany({ where: { userId: { in: ids } } });
   });
   await prisma.$disconnect();
@@ -213,8 +219,30 @@ test("moderation archive contains decided reports and both linked and standalone
   assert.equal(all.status, 200);
   assert.equal(all.body.decisionTotal, baseline[3] + 2);
   assert.equal(all.body.sanctionTotal, baseline[4] + 2);
-  assert.ok(all.body.decisions.find((row) => row.id === String(reportResolved.reportId) &&
-    row.targetId === String(deleted.userId) && row.decisionType === "resolved"));
+  const resolvedDecision = all.body.decisions.find((row) => row.id === String(reportResolved.reportId));
+  assert.ok(resolvedDecision && resolvedDecision.targetId === String(deleted.userId) &&
+    resolvedDecision.decisionType === "resolved");
+  assert.equal(resolvedDecision.submittedByName, student.fullName);
+  assert.equal(resolvedDecision.targetName, deleted.fullName);
+  assert.equal(resolvedDecision.decidedByName, moderator.fullName);
+  const dismissedDecision = all.body.decisions.find((row) => row.id === String(reportDismissed.reportId));
+  assert.ok(dismissedDecision);
+  assert.equal(dismissedDecision.submittedByName, student.fullName);
+  assert.equal(dismissedDecision.targetName, target.fullName);
+  assert.equal(dismissedDecision.decidedByName, moderator.fullName);
+  const linkedSanction = all.body.sanctions.find((row) => row.id === String(linked.sanctionId));
+  assert.ok(linkedSanction);
+  assert.equal(linkedSanction.receivedByName, deleted.fullName);
+  assert.equal(linkedSanction.issuedByName, admin.fullName);
+  assert.equal(linkedSanction.revokedByName, null);
+  assert.equal(linkedSanction.reportReason, "Resolved report");
+  assert.equal(linkedSanction.reportSeverity, "high");
+  const standaloneSanction = all.body.sanctions.find((row) => row.id === String(standalone.sanctionId));
+  assert.ok(standaloneSanction);
+  assert.equal(standaloneSanction.receivedByName, target.fullName);
+  assert.equal(standaloneSanction.issuedByName, admin.fullName);
+  assert.equal(standaloneSanction.reportReason, null);
+  assert.equal(standaloneSanction.reportSeverity, null);
   assert.ok(!all.body.decisions.some((row) => row.id === String(reportPending.reportId)));
   const resolved = await call("/api/admin/reports/moderation?decision=resolved&sanctionType=warning&sort=oldest", adminCookie);
   assert.equal(resolved.status, 200);
@@ -234,6 +262,31 @@ test("moderation archive contains decided reports and both linked and standalone
   assert.deepEqual(emptyPage.body.decisions, []);
   assert.deepEqual(emptyPage.body.sanctions, []);
   assert.ok(openApiDocument.paths["/api/admin/reports/moderation"].get.responses["200"]);
+});
+
+test("account details and administrator listings include actor names", async () => {
+  const moderatorDetail = await call(`/api/admin/accounts/${moderator.userId}`, adminCookie);
+  assert.equal(moderatorDetail.status, 200, JSON.stringify(moderatorDetail.body));
+  assert.equal(moderatorDetail.body.account.moderator.decidedByName, admin.fullName);
+  assert.equal(moderatorDetail.body.account.moderator.createdByName, null);
+  assert.equal(moderatorDetail.body.account.deletedByName, null);
+  assert.equal(moderatorDetail.body.account.deactivatedByName, null);
+
+  const deletedDetail = await call(`/api/admin/accounts/${deleted.userId}`, adminCookie);
+  assert.equal(deletedDetail.status, 200, JSON.stringify(deletedDetail.body));
+  assert.equal(deletedDetail.body.account.deletedByName, admin.fullName);
+
+  const secondDetail = await call(`/api/admin/accounts/${secondAdmin.userId}`, adminCookie);
+  assert.equal(secondDetail.status, 200, JSON.stringify(secondDetail.body));
+  assert.equal(secondDetail.body.account.administrator.createdByName, admin.fullName);
+
+  const listing = await call(`/api/admin/administrators?search=${encodeURIComponent(secondAdmin.email)}`, adminCookie);
+  assert.equal(listing.status, 200, JSON.stringify(listing.body));
+  const entry = listing.body.administrators.find((row) => row.id === String(secondAdmin.userId));
+  assert.ok(entry);
+  assert.equal(entry.createdByName, admin.fullName);
+  assert.equal(entry.deletedByName, null);
+  assert.equal(entry.deactivatedByName, null);
 });
 
 test("both endpoints reject non-admins and bad report filters", async () => {

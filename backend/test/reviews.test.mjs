@@ -21,6 +21,8 @@ const { openApiDocument } = await import("../dist/src/openapi.js");
 test("completed-outing review eligibility, duplicates, visibility and deleted-author masking", async () => {
   const path = openApiDocument.paths["/api/outings/{outingId}/reviews"];
   assert.ok(path.get && path.post);
+  const itemPath = openApiDocument.paths["/api/outings/{outingId}/reviews/{reviewId}"];
+  assert.ok(itemPath && itemPath.patch && itemPath.delete);
   assert.match(path.get.description, /Deleted account/);
   const suffix = `${Date.now()}-${process.pid}`;
   const password = "Test-only passphrase!42";
@@ -81,6 +83,12 @@ test("completed-outing review eligibility, duplicates, visibility and deleted-au
       headers: { Cookie: cookie, Origin: base, ...(body ? { "Content-Type": "application/json" } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
+    const sendReview = (cookie, reviewId, method = "GET", body, outing = outingId) =>
+      fetch(`${base}/api/outings/${outing}/reviews/${reviewId}`, {
+        method,
+        headers: { Cookie: cookie, Origin: base, ...(body ? { "Content-Type": "application/json" } : {}) },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
     assert.equal((await send(attendedCookie, "POST", { rating: 5 })).status, 409);
     await prisma.outing.update({ where: { outingId }, data: { status: "completed" } });
     assert.equal((await send(noShowCookie, "POST", { rating: 4 })).status, 403);
@@ -90,9 +98,39 @@ test("completed-outing review eligibility, duplicates, visibility and deleted-au
     const attempts = await Promise.all([send(attendedCookie, "POST", { rating: 5 }), send(attendedCookie, "POST", { rating: 5 })]);
     assert.deepEqual(attempts.map((result) => result.status).sort(), [201, 409]);
     assert.equal((await send(hostCookie, "POST", { rating: 3 })).status, 409);
+    const beforeEdit = await (await send(outsiderCookie)).json();
+    const hostReview = beforeEdit.reviews.find((item) => item.rating === 4);
+    assert.ok(hostReview, "host review should be listed");
+    const forbiddenEdit = await sendReview(outsiderCookie, hostReview.id, "PATCH", { rating: 2, comment: "Hijack" });
+    assert.equal(forbiddenEdit.status, 403);
+    assert.equal((await forbiddenEdit.json()).error.code, "REVIEW_FORBIDDEN");
+    const forbiddenDelete = await sendReview(outsiderCookie, hostReview.id, "DELETE");
+    assert.equal(forbiddenDelete.status, 403);
+    assert.equal((await forbiddenDelete.json()).error.code, "REVIEW_FORBIDDEN");
+    for (const invalid of [{ rating: 9 }, { rating: 4, comment: 3 }, { rating: 4, extra: true }]) {
+      assert.equal((await sendReview(hostCookie, hostReview.id, "PATCH", invalid)).status, 400);
+    }
+    assert.equal((await sendReview(hostCookie, "not-an-id", "PATCH", { rating: 4 })).status, 400);
+    assert.equal((await sendReview(hostCookie, "999999999", "DELETE")).status, 404);
+    const edited = await sendReview(hostCookie, hostReview.id, "PATCH", { rating: 2, comment: "  Updated  " });
+    assert.equal(edited.status, 200);
+    const editedBody = await edited.json();
+    assert.equal(editedBody.id, hostReview.id);
+    assert.equal(editedBody.rating, 2);
+    assert.equal(editedBody.comment, "Updated");
+    assert.equal(editedBody.author.id, String(host.userId));
+    const wrongOutingEdit = await sendReview(hostCookie, hostReview.id, "PATCH", { rating: 2 }, 999999999);
+    assert.equal(wrongOutingEdit.status, 404);
+    assert.equal((await wrongOutingEdit.json()).error.code, "REVIEW_NOT_FOUND");
+    const editedList = await (await send(outsiderCookie)).json();
+    assert.equal(editedList.reviews.find((item) => item.id === hostReview.id).rating, 2);
+    assert.equal(editedList.reviews.find((item) => item.id === hostReview.id).comment, "Updated");
+    assert.equal((await sendReview(hostCookie, hostReview.id, "DELETE")).status, 204);
+    assert.equal((await sendReview(hostCookie, hostReview.id, "DELETE")).status, 404);
+    assert.equal((await sendReview(hostCookie, hostReview.id, "PATCH", { rating: 4 })).status, 404);
     await prisma.user.update({ where: { userId: attended.userId }, data: { accountState: "deactivated", deletedAt: new Date(), deletedByAdminId: (await prisma.administrator.findFirst({ where: { isAbsolute: true }, select: { userId: true } })).userId } });
     const list = await (await send(outsiderCookie)).json();
-    assert.equal(list.reviews.length, 2);
+    assert.equal(list.reviews.length, 1);
     assert.deepEqual(list.reviews.find((item) => item.rating === 5).author, { id: null, fullName: "Deleted account" });
     await prisma.userBlock.create({ data: { blockingUserId: host.userId, blockedUserId: outsider.userId } });
     assert.equal((await send(outsiderCookie)).status, 404);

@@ -139,7 +139,7 @@ function ModeratorAccountModal({
     <>
       <Modal
         title={account.fullName}
-        description={`${ROLE_LABELS[account.role]} · #${account.id}`}
+        description={`${ROLE_LABELS[account.role]} account`}
         onClose={onClose}
         size="lg"
         footer={
@@ -174,11 +174,6 @@ function ModeratorAccountModal({
 
         <CollapsibleSection title="Profile facts" defaultOpen>
           <div className="admin-detail-grid">
-            <div className="admin-detail">
-              <span className="admin-detail__label">Account ID</span>
-              <span className="admin-detail__value">#{account.id}</span>
-            </div>
-
             <div className="admin-detail">
               <span className="admin-detail__label">Email</span>
               <span className="admin-detail__value"><EmailCell email={account.email} /></span>

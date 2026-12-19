@@ -19,7 +19,7 @@ function StaffAccessModal({
   return (
     <Modal
       title={administrator.fullName}
-      description={`Administrator · #${administrator.id}`}
+      description="Administrator account"
       onClose={onClose}
       size="lg"
       footer={
@@ -65,7 +65,7 @@ function StaffAccessModal({
             <dt>Created by admin</dt>
             <dd>
               {administrator.createdByAdminId
-                ? `#${administrator.createdByAdminId}`
+                ? administrator.createdByName ?? `#${administrator.createdByAdminId}`
                 : "Primary administrator"}
             </dd>
           </div>

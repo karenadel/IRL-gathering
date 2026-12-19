@@ -20,6 +20,12 @@ export function reviewInputFrom(value: unknown): { rating: number; comment: stri
   return { rating: body.rating as number, comment: comment || null };
 }
 
+export function reviewIdFrom(value: unknown): number {
+  const id = typeof value === "string" && /^[1-9]\d*$/.test(value) ? Number(value) : NaN;
+  if (!Number.isSafeInteger(id)) throw new AppError(400, "VALIDATION_ERROR", "Invalid review ID");
+  return id;
+}
+
 async function visibleOuting(auth: AuthContext, outingId: number) {
   // Reuse the student detail rule: blocks, audience and deleted hosts must not leak via reviews.
   await getOutingDetails(auth, outingId);
@@ -82,4 +88,56 @@ export async function createReview(
     }
     throw error;
   }
+}
+
+async function ownReview(auth: AuthContext, outingId: number, reviewId: number) {
+  const review = await prisma.review.findUnique({
+    where: { reviewId },
+    select: { reviewId: true, studentId: true, outingId: true },
+  });
+  if (!review || review.outingId !== outingId) {
+    throw new AppError(404, "REVIEW_NOT_FOUND", "Review does not exist");
+  }
+  if (review.studentId !== auth.user.userId) {
+    throw new AppError(403, "REVIEW_FORBIDDEN", "Only the review author may change it");
+  }
+  return review;
+}
+
+export async function updateOwnReview(
+  auth: AuthContext,
+  outingId: number,
+  reviewId: number,
+  input: { rating: number; comment: string | null },
+) {
+  await ownReview(auth, outingId, reviewId);
+  const review = await prisma.review.update({
+    where: { reviewId },
+    data: input,
+    select: { reviewId: true, rating: true, comment: true, createdAt: true },
+  }).catch((error: unknown) => {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
+      throw new AppError(404, "REVIEW_NOT_FOUND", "Review does not exist");
+    }
+    throw error;
+  });
+  return {
+    id: String(review.reviewId),
+    author: { id: String(auth.user.userId), fullName: auth.user.fullName },
+    rating: review.rating,
+    comment: review.comment,
+    createdAt: review.createdAt,
+  };
+}
+
+export async function deleteOwnReview(
+  auth: AuthContext,
+  outingId: number,
+  reviewId: number,
+) {
+  await ownReview(auth, outingId, reviewId);
+  const removed = await prisma.review.deleteMany({
+    where: { reviewId, outingId, studentId: auth.user.userId },
+  });
+  if (!removed.count) throw new AppError(404, "REVIEW_NOT_FOUND", "Review does not exist");
 }

@@ -43,7 +43,14 @@ function positiveId(value: unknown, field: string): number {
   return id;
 }
 
-function sanctionDto(sanction: {
+const sanctionInclude = {
+  receivedBy: { select: { fullName: true } },
+  issuedBy: { select: { fullName: true } },
+  revokedBy: { select: { fullName: true } },
+  report: { select: { reason: true, severity: true } },
+} as const;
+
+type SanctionWithNames = {
   sanctionId: number;
   receivedByUserId: number;
   issuedByUserId: number;
@@ -54,14 +61,25 @@ function sanctionDto(sanction: {
   issuedAt: Date;
   expiresAt: Date | null;
   revokedAt: Date | null;
-}) {
+  receivedBy: { fullName: string };
+  issuedBy: { fullName: string };
+  revokedBy: { fullName: string } | null;
+  report: { reason: string; severity: string } | null;
+};
+
+function sanctionDto(sanction: SanctionWithNames) {
   return {
     id: String(sanction.sanctionId),
     receivedByUserId: String(sanction.receivedByUserId),
+    receivedByName: sanction.receivedBy.fullName,
     issuedByUserId: String(sanction.issuedByUserId),
+    issuedByName: sanction.issuedBy.fullName,
     revokedByUserId:
       sanction.revokedByUserId === null ? null : String(sanction.revokedByUserId),
+    revokedByName: sanction.revokedBy?.fullName ?? null,
     reportId: sanction.reportId === null ? null : String(sanction.reportId),
+    reportReason: sanction.report?.reason ?? null,
+    reportSeverity: sanction.report?.severity ?? null,
     type: sanction.sanctionType,
     reason: sanction.reason,
     issuedAt: sanction.issuedAt,
@@ -203,6 +221,7 @@ accountRestrictionsRouter.get(
           : { revokedAt: status === "active" ? null : { not: null } }),
       },
       orderBy: { issuedAt: "desc" },
+      include: sanctionInclude,
     });
 
     response.status(200).json({
@@ -334,6 +353,7 @@ accountRestrictionsRouter.post(
           reason,
           reportId: reportId as number | undefined,
         },
+        include: sanctionInclude,
       });
 
       if (type === "suspension" || type === "ban") {
@@ -405,6 +425,7 @@ accountRestrictionsRouter.post(
       }
       const updated = await tx.accountSanction.findUniqueOrThrow({
         where: { sanctionId },
+        include: sanctionInclude,
       });
 
       if (RESTRICTING_TYPES.includes(current.sanctionType) && target.accountState !== "deactivated") {

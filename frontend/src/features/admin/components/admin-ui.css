@@ -693,7 +693,12 @@
   flex-wrap: nowrap;
   align-items: center;
   gap: 7px;
+  justify-content: flex-end;
 }
+
+/* Keep destructive and edit actions together at the right edge of every row. */
+.admin-table__actions .admin-table__edit { order: 1; }
+.admin-table__actions .admin-table__delete { order: 2; }
 
 .admin-table__actions .admin-button {
   flex-shrink: 0;

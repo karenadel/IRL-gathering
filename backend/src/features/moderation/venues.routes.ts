@@ -66,6 +66,12 @@ moderatorVenuesRouter.get("/", async (request, response) => {
         locationLink: true,
         createdByStudentId: true,
         createdByAdminId: true,
+        createdByStudent: {
+          select: { user: { select: { fullName: true } } },
+        },
+        createdByAdmin: {
+          select: { user: { select: { fullName: true } } },
+        },
         createdAt: true,
         _count: { select: { outings: true } },
       },
@@ -89,6 +95,10 @@ moderatorVenuesRouter.get("/", async (request, response) => {
         venue.createdByAdminId === null
           ? null
           : String(venue.createdByAdminId),
+      createdByName:
+        venue.createdByStudent?.user.fullName ??
+        venue.createdByAdmin?.user.fullName ??
+        null,
       createdAt: venue.createdAt,
       outingCount: venue._count.outings,
     })),

@@ -189,6 +189,44 @@ export const catalogOpenApiPaths = {
       },
     },
   },
+  "/api/admin/interests/{id}": {
+    patch: {
+      tags: ["Catalog"],
+      summary: "Edit an interest",
+      description: "Verified administrator only. Updates any provided name, category or icon. Duplicate names ignoring case return 409.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "id", required: true, schema: { type: "integer", minimum: 1 } }],
+      requestBody: { required: true, ...jsonContent({ type: "object", additionalProperties: false,
+        properties: {
+          name: { type: "string", minLength: 2, maxLength: 100 },
+          category: { type: "string", nullable: true, maxLength: 100 },
+          icon: { type: "string", nullable: true, enum: [...INTEREST_ICONS, null] },
+        } }) },
+      responses: {
+        "200": { description: "Updated interest", ...jsonContent({ $ref: "#/components/schemas/Interest" }) },
+        "400": errorResponse("Invalid interest ID or body"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified administrator required"),
+        "404": errorResponse("Interest not found"),
+        "409": errorResponse("Interest name already exists"),
+      },
+    },
+    delete: {
+      tags: ["Catalog"],
+      summary: "Delete an unused interest",
+      description: "Verified administrator only. Interests referenced by student selections or outings return 409; deactivate them instead.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "id", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: {
+        "204": { description: "Interest deleted" },
+        "400": errorResponse("Invalid interest ID"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified administrator required"),
+        "404": errorResponse("Interest not found"),
+        "409": errorResponse("Interest is in use"),
+      },
+    },
+  },
   "/api/admin/interests/{id}/availability": {
     patch: {
       tags: ["Catalog"],
@@ -237,6 +275,45 @@ export const catalogOpenApiPaths = {
     "administrator",
     "#/components/schemas/Venue",
   ),
+  "/api/admin/venues/{id}": {
+    patch: {
+      tags: ["Catalog"],
+      summary: "Edit a venue",
+      description: "Administrator only. Reuses the create validation for name, area, address and location link and prevents duplicate name/address pairs excluding this venue.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "id", required: true, schema: { type: "integer", minimum: 1 } }],
+      requestBody: { required: true, ...jsonContent({ type: "object", required: ["name", "address"],
+        properties: {
+          name: { type: "string", minLength: 1, maxLength: 150 },
+          generalArea: { type: "string", nullable: true, maxLength: 150 },
+          address: { type: "string", minLength: 1, maxLength: 500 },
+          locationLink: { type: "string", nullable: true, maxLength: 2048 },
+        } }) },
+      responses: {
+        "200": { description: "Updated venue", ...jsonContent({ $ref: "#/components/schemas/Venue" }) },
+        "400": errorResponse("Invalid venue or location link"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Administrator required"),
+        "404": errorResponse("Venue not found"),
+        "409": errorResponse("A venue with this name and address already exists"),
+      },
+    },
+    delete: {
+      tags: ["Catalog"],
+      summary: "Delete an unused venue",
+      description: "Administrator only. Venues referenced by outings return 409; deactivate them instead.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "id", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: {
+        "204": { description: "Venue deleted" },
+        "400": errorResponse("Invalid venue ID"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Administrator required"),
+        "404": errorResponse("Venue not found"),
+        "409": errorResponse("Venue is in use"),
+      },
+    },
+  },
   "/api/admin/venues/{id}/availability": {
     patch: {
       tags: ["Catalog"],

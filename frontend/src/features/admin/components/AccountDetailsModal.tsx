@@ -211,7 +211,7 @@ function AccountDetailsModal({
     <>
       <Modal
         title={account.fullName}
-        description={`${ROLE_LABELS[account.role]} · #${account.id}`}
+        description={`${ROLE_LABELS[account.role]} account`}
         onClose={onClose}
         size="lg"
         footer={
@@ -339,6 +339,9 @@ function AccountDetailsModal({
         <CollapsibleSection title="Account actions" defaultOpen>
           {detail?.deactivationReason && <p className="admin-muted">
             Last manual deactivation: {detail.deactivationReason}
+            {detail.deactivatedByAdminId
+              ? ` — by ${detail.deactivatedByName ?? `#${detail.deactivatedByAdminId}`}`
+              : ""}
           </p>}
           {!account.deletedAt && (detail?.accountState ?? account.accountState) !== "deactivated" && (
             <form

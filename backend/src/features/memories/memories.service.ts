@@ -66,26 +66,33 @@ const author = (
   ? { id: null, fullName: "Deleted account" }
   : { id: String(id), fullName: user.fullName, ...photoField(user.profilePhotoUrl ?? null) };
 
-export async function listMemories(auth: AuthContext, outingId: number) {
-  await visibleOuting(auth, outingId);
-  const rows = await prisma.memory.findMany({
-    where: { outingId },
-    orderBy: [{ createdAt: "desc" }, { memoryId: "desc" }],
+const memorySelect = (viewerId: number) => ({
+  memoryId: true, studentId: true, note: true, photoUrl: true, createdAt: true,
+  student: { select: { user: { select: { fullName: true, deletedAt: true, profilePhotoUrl: true } } } },
+  comments: {
+    orderBy: [{ createdAt: "asc" as const }, { commentId: "asc" as const }],
     select: {
-      memoryId: true, studentId: true, note: true, photoUrl: true, createdAt: true,
+      commentId: true, studentId: true, content: true, createdAt: true,
       student: { select: { user: { select: { fullName: true, deletedAt: true, profilePhotoUrl: true } } } },
-      comments: {
-        orderBy: [{ createdAt: "asc" }, { commentId: "asc" }],
-        select: {
-          commentId: true, studentId: true, content: true, createdAt: true,
-          student: { select: { user: { select: { fullName: true, deletedAt: true, profilePhotoUrl: true } } } },
-        },
-      },
-      _count: { select: { reactions: true } },
-      reactions: { where: { studentId: auth.user.userId }, select: { studentId: true } },
     },
-  });
-  return rows.map((row) => ({
+  },
+  _count: { select: { reactions: true } },
+  reactions: { where: { studentId: viewerId }, select: { studentId: true } },
+});
+
+type MemoryRow = {
+  memoryId: number; studentId: number; note: string | null; photoUrl: string | null; createdAt: Date;
+  student: { user: { fullName: string; deletedAt: Date | null; profilePhotoUrl: string | null } };
+  comments: {
+    commentId: number; studentId: number; content: string; createdAt: Date;
+    student: { user: { fullName: string; deletedAt: Date | null; profilePhotoUrl: string | null } };
+  }[];
+  _count: { reactions: number };
+  reactions: { studentId: number }[];
+};
+
+function memoryView(row: MemoryRow) {
+  return {
     id: String(row.memoryId),
     author: author(row.studentId, row.student.user),
     note: row.note, photoUrl: row.photoUrl, createdAt: row.createdAt,
@@ -96,7 +103,17 @@ export async function listMemories(auth: AuthContext, outingId: number) {
       author: author(comment.studentId, comment.student.user),
       content: comment.content, createdAt: comment.createdAt,
     })),
-  }));
+  };
+}
+
+export async function listMemories(auth: AuthContext, outingId: number) {
+  await visibleOuting(auth, outingId);
+  const rows = await prisma.memory.findMany({
+    where: { outingId },
+    orderBy: [{ createdAt: "desc" }, { memoryId: "desc" }],
+    select: memorySelect(auth.user.userId),
+  });
+  return rows.map(memoryView);
 }
 
 export async function createMemory(auth: AuthContext, outingId: number, input: ReturnType<typeof memoryInputFrom>) {
@@ -120,6 +137,35 @@ export async function createMemory(auth: AuthContext, outingId: number, input: R
   });
   return { id: String(row.memoryId), author: { id: String(studentId), fullName: auth.user.fullName },
     note: row.note, photoUrl: row.photoUrl, createdAt: row.createdAt, reactionCount: 0, hasReacted: false, comments: [] };
+}
+
+export async function updateOwnMemory(
+  auth: AuthContext,
+  outingId: number,
+  memoryId: number,
+  input: ReturnType<typeof memoryInputFrom>,
+) {
+  const memory = await prisma.memory.findUnique({
+    where: { memoryId },
+    select: { studentId: true, outingId: true },
+  });
+  if (!memory || memory.outingId !== outingId) {
+    throw new AppError(404, "MEMORY_NOT_FOUND", "Memory not found");
+  }
+  if (memory.studentId !== auth.user.userId) {
+    throw new AppError(403, "MEMORY_EDIT_FORBIDDEN", "Only the Memory author may edit it");
+  }
+  const updated = await prisma.memory.update({
+    where: { memoryId },
+    data: input,
+    select: memorySelect(auth.user.userId),
+  }).catch((error: unknown) => {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
+      throw new AppError(404, "MEMORY_NOT_FOUND", "Memory not found");
+    }
+    throw error;
+  });
+  return memoryView(updated);
 }
 
 export async function addComment(auth: AuthContext, outingId: number, memoryId: number, content: string) {
@@ -195,6 +241,27 @@ export async function removeOwnComment(auth: AuthContext, outingId: number, memo
     where: { commentId, memoryId, studentId: auth.user.userId },
   });
   if (!removed.count) throw new AppError(404, "COMMENT_NOT_FOUND", "Comment not found");
+}
+
+export async function updateOwnComment(auth: AuthContext, outingId: number, memoryId: number, commentId: number, content: string) {
+  const comment = await prisma.memoryComment.findUnique({
+    where: { commentId }, select: { studentId: true, memoryId: true, memory: { select: { outingId: true } } },
+  });
+  if (!comment || comment.memoryId !== memoryId || comment.memory.outingId !== outingId) {
+    throw new AppError(404, "COMMENT_NOT_FOUND", "Comment not found");
+  }
+  if (comment.studentId !== auth.user.userId) {
+    throw new AppError(403, "COMMENT_EDIT_FORBIDDEN", "Only the comment author may edit it");
+  }
+  const updated = await prisma.memoryComment.update({
+    where: { commentId }, data: { content }, select: { createdAt: true },
+  }).catch((error: unknown) => {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
+      throw new AppError(404, "COMMENT_NOT_FOUND", "Comment not found");
+    }
+    throw error;
+  });
+  return { id: String(commentId), author: author(auth.user.userId, auth.user), content, createdAt: updated.createdAt };
 }
 
 export async function removeOwnMemory(auth: AuthContext, outingId: number, memoryId: number) {

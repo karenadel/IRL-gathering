@@ -463,7 +463,7 @@ function ModeratorAnnouncementReviewPage() {
                     <span className="admin-detail__label">Removed by</span>
                     <span className="admin-detail__value">
                       {selected.removedBy
-                        ? `${selected.removedBy.fullName} (#${selected.removedBy.id})`
+                        ? selected.removedBy.fullName
                         : "—"}
                     </span>
                   </div>
