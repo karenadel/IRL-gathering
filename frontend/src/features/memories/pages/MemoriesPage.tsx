@@ -17,6 +17,7 @@ import {
 
 import StudentPageShell from "../../student-home/components/StudentPageShell";
 import Toast from "../../../shared/components/Toast";
+import { MemoryCardSkeleton } from "../../../shared/components/Skeleton";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { getInitials } from "../../../shared/utils/initials";
@@ -644,11 +645,10 @@ function MemoriesPage() {
       </div>
 
       {isLoading ? (
-        <div className="sp-skeleton-grid" role="status" aria-label="Loading memories">
-          <div className="sp-skeleton" />
-          <div className="sp-skeleton" />
-          <div className="sp-skeleton" />
-          <div className="sp-skeleton" />
+        <div className="mem-feed" role="status" aria-label="Loading memories">
+          {[0, 1].map((index) => (
+            <MemoryCardSkeleton key={index} />
+          ))}
         </div>
       ) : state.error ? (
         <div className="sp-state sp-state--error" role="alert">

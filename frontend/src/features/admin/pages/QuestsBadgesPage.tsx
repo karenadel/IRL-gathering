@@ -1,3 +1,16 @@
+import {
+  Trophy,
+  Award,
+  Compass,
+  Camera,
+  MessagesSquare,
+  Footprints,
+  Star,
+  Crown,
+  Sparkles,
+  Search,
+} from "lucide-react";
+import { TableStateBadge } from "../components/StatusBadge";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
@@ -33,6 +46,24 @@ const TYPE_LABELS: Record<QuestType, string> = {
   interests_explored: "Attend distinct outing interests",
 };
 
+const questIcons = {
+  outings_attended: Footprints,
+  outings_hosted: Crown,
+  reviews_written: Star,
+  memories_shared: Camera,
+  comments_written: MessagesSquare,
+  interests_explored: Compass,
+};
+
+function QuestMark({ type }: { type: QuestType }) {
+  const Icon = questIcons[type] ?? Trophy;
+  return (
+    <span className={`quest-mark quest-mark--${type}`}>
+      <Icon size={22} />
+    </span>
+  );
+}
+
 function formatWindow(quest: AdminQuest) {
   return `${formatAdminDate(quest.startAt)} → ${formatAdminDate(quest.endAt)}`;
 }
@@ -45,15 +76,25 @@ function QuestsBadgesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyQuestId, setBusyQuestId] = useState<string | null>(null);
-  const [questForm, setQuestForm] = useState<{ quest?: AdminQuest } | null>(null);
-  const [badgeForm, setBadgeForm] = useState<{ badge?: AdminBadge } | null>(null);
-  const [deleteQuestTarget, setDeleteQuestTarget] = useState<AdminQuest | null>(null);
-  const [deleteBadgeTarget, setDeleteBadgeTarget] = useState<AdminBadge | null>(null);
+  const [questForm, setQuestForm] = useState<{ quest?: AdminQuest } | null>(
+    null,
+  );
+  const [badgeForm, setBadgeForm] = useState<{ badge?: AdminBadge } | null>(
+    null,
+  );
+  const [deleteQuestTarget, setDeleteQuestTarget] = useState<AdminQuest | null>(
+    null,
+  );
+  const [deleteBadgeTarget, setDeleteBadgeTarget] = useState<AdminBadge | null>(
+    null,
+  );
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const tab: QuestsTab = location.pathname.endsWith("/badges") ? "badges" : "quests";
+  const tab: QuestsTab = location.pathname.endsWith("/badges")
+    ? "badges"
+    : "quests";
   const isPreview = location.pathname.startsWith("/preview");
   const basePath = isPreview ? "/preview/admin/quests" : "/admin/quests";
 
@@ -88,7 +129,9 @@ function QuestsBadgesPage() {
     setError(null);
     try {
       await setAdminQuestEnabled(quest.id, !quest.isEnabled);
-      setNotice(`${quest.name} is now ${quest.isEnabled ? "paused" : "enabled"}.`);
+      setNotice(
+        `${quest.name} is now ${quest.isEnabled ? "paused" : "enabled"}.`,
+      );
       await load();
     } catch (caught) {
       setError(getApiError(caught).message);
@@ -130,41 +173,115 @@ function QuestsBadgesPage() {
   }
 
   function changeTab(next: string) {
+    setSearch("");
+    setFilter("all");
     navigate(next === "badges" ? `${basePath}/badges` : basePath);
   }
+
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const matches = (text: string) =>
+    text.toLowerCase().includes(search.toLowerCase().trim());
+  const visibleQuests = quests
+    .filter(
+      (q) =>
+        (filter === "all" || filter === q.state) &&
+        matches([q.name, TYPE_LABELS[q.questType], q.badge?.name].join(" ")),
+    )
+    .sort(
+      (a, b) =>
+        a.questType.localeCompare(b.questType) || a.targetValue - b.targetValue,
+    );
+  const levels = new Map(
+    quests.map((quest) => {
+      const path = quests
+        .filter((item) => item.questType === quest.questType)
+        .sort((a, b) => a.targetValue - b.targetValue);
+      return [
+        quest.id,
+        `Level ${path.findIndex((item) => item.id === quest.id) + 1} of ${path.length}`,
+      ] as const;
+    }),
+  );
+  const visibleBadges = badges.filter((b) =>
+    matches([b.name, b.description].join(" ")),
+  );
+  const peak = Math.max(1, ...quests.map((q) => q.completionCount));
 
   const questColumns: DataTableColumn<AdminQuest>[] = [
     {
       key: "name",
       header: "Quest name",
-      width: "24%",
+      width: "34%",
       minWidth: 180,
       render: (quest) => (
         <IdentityCell
           name={quest.name}
-          secondary={quest.description ?? undefined}
+          icon={<QuestMark type={quest.questType} />}
+          secondary={`${levels.get(quest.id)} · ${TYPE_LABELS[quest.questType] ?? quest.questType} · Target ${quest.targetValue}`}
         />
       ),
     },
     {
-      key: "type",
-      header: "Quest type",
-      width: "15%",
-      minWidth: 120,
-      render: (quest) => <span className="admin-table__secondary">{TYPE_LABELS[quest.questType] ?? `Legacy: ${quest.questType}`}</span>,
+      key: "description",
+      header: "Description",
+      detailOnly: true,
+      render: (quest) => quest.description ?? "—",
     },
-    { key: "target", header: "Target", width: "8%", nowrap: true, render: (quest) => quest.targetValue },
-    { key: "reward", header: "Reward points", width: "10%", nowrap: true, render: (quest) => quest.rewardPoints },
-    { key: "badge", header: "Badge", width: "14%", minWidth: 120, render: (quest) => quest.badge?.name ?? "—" },
-    { key: "window", header: "Availability window", width: "19%", minWidth: 170, render: formatWindow },
+    {
+      key: "badge",
+      header: "Badge",
+      render: (quest) =>
+        quest.badge ? (
+          <span className="quest-prize">
+            <Award size={17} aria-hidden />
+            {quest.badge.name}
+          </span>
+        ) : (
+          "—"
+        ),
+    },
+    {
+      key: "reward",
+      header: "Reward",
+      width: "10%",
+      nowrap: true,
+      render: (quest) => (
+        <strong className="ws-points">
+          <Sparkles size={14} aria-hidden /> {quest.rewardPoints} pts
+        </strong>
+      ),
+    },
+    {
+      key: "completions",
+      header: "Completions",
+      width: "16%",
+      render: (quest) => (
+        <span
+          className="quest-count"
+          title={`Most completions on any quest: ${peak}`}
+        >
+          {quest.completionCount}
+          <span aria-hidden>
+            <i style={{ width: `${(100 * quest.completionCount) / peak}%` }} />
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: "window",
+      header: "Availability window",
+      detailOnly: true,
+      render: formatWindow,
+    },
     {
       key: "state",
-      header: "Lifecycle",
+      header: "Status",
       width: "10%",
       nowrap: true,
       render: (quest) => (
         <span className="admin-table__secondary">
-          {quest.state} · {quest.completionCount} completed
+          <TableStateBadge value={quest.state} />
         </span>
       ),
     },
@@ -187,7 +304,11 @@ function QuestsBadgesPage() {
             disabled={busyQuestId === quest.id}
             onClick={() => void toggleQuest(quest)}
           >
-            {busyQuestId === quest.id ? "Saving…" : quest.isEnabled ? "Pause" : "Enable"}
+            {busyQuestId === quest.id
+              ? "Saving…"
+              : quest.isEnabled
+                ? "Pause"
+                : "Enable"}
           </button>
           <button
             type="button"
@@ -211,28 +332,43 @@ function QuestsBadgesPage() {
       width: "19%",
       minWidth: 150,
       render: (badge) => (
-        <IdentityCell name={badge.name} src={badge.imageUrl} />
+        <IdentityCell
+          name={badge.name}
+          src={badge.imageUrl}
+          icon={badge.imageUrl ? undefined : <Award size={21} />}
+        />
       ),
     },
     {
       key: "description",
       header: "Description",
-      width: "27%",
-      minWidth: 190,
-      render: (badge) => <span className="admin-table__secondary">{badge.description ?? "—"}</span>,
+      detailOnly: true,
+      render: (badge) => (
+        <span className="admin-table__secondary">
+          {badge.description ?? "—"}
+        </span>
+      ),
     },
     {
       key: "image",
       header: "Image URL",
-      width: "26%",
-      minWidth: 190,
+      detailOnly: true,
       render: (badge) => (
-        <span className="admin-table__secondary" title={badge.imageUrl ?? undefined}>
+        <span
+          className="admin-table__secondary"
+          title={badge.imageUrl ?? undefined}
+        >
           {badge.imageUrl ?? "—"}
         </span>
       ),
     },
-    { key: "quests", header: "Associated quests", width: "12%", nowrap: true, render: (badge) => badge.questCount },
+    {
+      key: "quests",
+      header: "Associated quests",
+      width: "12%",
+      nowrap: true,
+      render: (badge) => badge.questCount,
+    },
     {
       key: "actions",
       header: "Actions",
@@ -264,10 +400,25 @@ function QuestsBadgesPage() {
   return (
     <section className="admin-page workspace-page">
       <AdminPageHeader
-        title={tab === "badges" ? <>Badge <em>management</em></> : <>Quest <em>management</em></>}
+        title={
+          tab === "badges" ? (
+            <>
+              Badge <em>management</em>
+            </>
+          ) : (
+            <>
+              Quest <em>management</em>
+            </>
+          )
+        }
         actions={
-          <button type="button" className="admin-button admin-button--primary"
-            onClick={() => (tab === "badges" ? setBadgeForm({}) : setQuestForm({}))}>
+          <button
+            type="button"
+            className="admin-button admin-button--primary"
+            onClick={() =>
+              tab === "badges" ? setBadgeForm({}) : setQuestForm({})
+            }
+          >
             {tab === "badges" ? "New badge" : "New quest"}
           </button>
         }
@@ -286,7 +437,11 @@ function QuestsBadgesPage() {
       {error && (
         <Notice tone="error" title="Couldn't load quest data">
           {error}{" "}
-          <button type="button" className="admin-link-button" onClick={() => void load()}>
+          <button
+            type="button"
+            className="admin-link-button"
+            onClick={() => void load()}
+          >
             Try again
           </button>
         </Notice>
@@ -294,33 +449,79 @@ function QuestsBadgesPage() {
       {notice && (
         <Notice tone="success" title="Saved">
           {notice}{" "}
-          <button type="button" className="admin-link-button" onClick={() => setNotice(null)}>
+          <button
+            type="button"
+            className="admin-link-button"
+            onClick={() => setNotice(null)}
+          >
             Dismiss
           </button>
         </Notice>
       )}
 
+      <div className="quest-tools">
+        {tab === "quests" && (
+          <div
+            className="quest-filters"
+            role="group"
+            aria-label="Filter quests by status"
+          >
+            {["all", "active", "paused", "scheduled", "ended"].map((state) => {
+              const count =
+                state === "all"
+                  ? quests.length
+                  : quests.filter((q) => q.state === state).length;
+              if (!count && filter !== state && state !== "all") return null;
+              return (
+                <button
+                  type="button"
+                  key={state}
+                  aria-pressed={filter === state}
+                  onClick={() => setFilter(state)}
+                >
+                  {state === "all"
+                    ? "All quests"
+                    : state[0].toUpperCase() + state.slice(1)}{" "}
+                  <b>{count}</b>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <label className="quest-search">
+          <Search size={16} aria-hidden />
+          <input
+            type="search"
+            aria-label={`Search ${tab}`}
+            placeholder={`Search ${tab}…`}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+      </div>
       {tab === "quests" ? (
         <DataTable
           columns={questColumns}
-          rows={quests}
+          rows={visibleQuests}
           getRowKey={(quest) => quest.id}
           isLoading={isLoading}
           caption="Quests"
-          emptyTitle="No quests yet"
-          emptyMessage="Create the first quest to start awarding progress."
-          minWidth={1060}
+          emptyTitle={quests.length ? "No matching quests" : "No quests yet"}
+          emptyMessage={
+            quests.length
+              ? "Try a different name or status."
+              : "Create the first quest to start awarding progress."
+          }
         />
       ) : (
         <DataTable
           columns={badgeColumns}
-          rows={badges}
+          rows={visibleBadges}
           getRowKey={(badge) => badge.id}
           isLoading={isLoading}
           caption="Badges"
-          emptyTitle="No badges yet"
+          emptyTitle={badges.length ? "No matching badges" : "No badges yet"}
           emptyMessage="Create a badge, then attach it to a quest."
-          minWidth={980}
         />
       )}
 
@@ -356,7 +557,9 @@ function QuestsBadgesPage() {
           tone="danger"
           isBusy={deleting}
           error={deleteError}
-          onClose={() => { if (!deleting) setDeleteQuestTarget(null); }}
+          onClose={() => {
+            if (!deleting) setDeleteQuestTarget(null);
+          }}
           onConfirm={() => void confirmDeleteQuest()}
         >
           <p>
@@ -372,7 +575,9 @@ function QuestsBadgesPage() {
           tone="danger"
           isBusy={deleting}
           error={deleteError}
-          onClose={() => { if (!deleting) setDeleteBadgeTarget(null); }}
+          onClose={() => {
+            if (!deleting) setDeleteBadgeTarget(null);
+          }}
           onConfirm={() => void confirmDeleteBadge()}
         >
           <p>

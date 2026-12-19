@@ -25,6 +25,8 @@ import {
   hasAcceptedPassengerRide,
   hasActiveOfferedRide,
 } from "../utils/carpoolStatus";
+import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
+import { TicketSkeleton } from "../../../shared/components/Skeleton";
 
 const STATUS_TABS: Array<{ value: RideStatus | "all"; label: string }> = [
   { value: "all", label: "All rides" },
@@ -131,6 +133,7 @@ function OutingCarpoolPage() {
       <StudentSidebar />
 
       <main className="student-home-main">
+        <PageThemeToggle />
         <div className="keepsake-page">
           <div
             style={{
@@ -167,9 +170,9 @@ function OutingCarpoolPage() {
 
           {isLoading && !outing ? (
             <div className="ks-categories-stack" aria-busy="true">
-              <div className="ks-skeleton-ticket" style={{ height: 170 }} />
-              <div className="ks-skeleton-ticket" />
-              <div className="ks-skeleton-ticket" />
+              <TicketSkeleton height={170} />
+              <TicketSkeleton />
+              <TicketSkeleton />
             </div>
           ) : error ? (
             <div className="ks-empty-card" role="alert">
@@ -339,8 +342,8 @@ function OutingCarpoolPage() {
 
               {isLoading ? (
                 <div className="ks-categories-stack" aria-busy="true">
-                  <div className="ks-skeleton-ticket" />
-                  <div className="ks-skeleton-ticket" />
+                  <TicketSkeleton />
+                  <TicketSkeleton />
                 </div>
               ) : rides.length === 0 ? (
                 <div className="ks-empty-card">

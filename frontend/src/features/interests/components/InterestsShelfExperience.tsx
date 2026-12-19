@@ -18,6 +18,7 @@ import {
 } from "../api/interests.api";
 import type { Interest } from "../types/interests.types";
 import "../../keepsakes/styles/keepsakes.css";
+import { TicketSkeleton } from "../../../shared/components/Skeleton";
 
 interface FlyingToken {
   id: number;
@@ -442,8 +443,8 @@ function InterestsShelfExperience({
 
       {isLoading ? (
         <div className="ks-categories-stack" aria-busy="true" aria-label="Loading interests">
-          <div className="ks-skeleton-ticket" />
-          <div className="ks-skeleton-ticket" />
+          <TicketSkeleton />
+          <TicketSkeleton />
         </div>
       ) : loadError ? (
         <div className="ks-empty-card" role="alert">
@@ -666,9 +667,9 @@ function InterestsShelfExperience({
               style={{
                 padding: "11px 16px",
                 borderRadius: 14,
-                background: "#f4fbf7",
-                border: "1px solid rgba(28, 107, 71, 0.24)",
-                color: "#1a5b3c",
+                background: "var(--color-success-bg, #f4fbf7)",
+                border: "1px solid var(--color-success, #1a5b3c)",
+                color: "var(--color-success, #1a5b3c)",
                 fontSize: 13.5,
                 fontWeight: 500,
               }}

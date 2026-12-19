@@ -4,6 +4,7 @@ import { Check, Search, Sparkles, X } from "lucide-react";
 import { interestEmoji } from "../../interests/utils/interestCategoryEmoji";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
+import { InterestCardSkeleton } from "../../../shared/components/Skeleton";
 import { getInterests as getSharedInterests } from "../../interests/api/interests.api";
 import {
   InterestIcon,
@@ -137,9 +138,9 @@ function InterestStep({
       </div>
 
       {isLoading && (
-        <div className="outing-interests-skeleton" role="status" aria-label="Loading interests">
+        <div className="outing-interests-grid" role="status" aria-label="Loading interests">
           {Array.from({ length: 6 }, (_, index) => (
-            <div key={index} className="outing-interest-skeleton-card" />
+            <InterestCardSkeleton key={index} />
           ))}
         </div>
       )}

@@ -121,6 +121,13 @@
   padding: 22px 0 6px;
 }
 
+.profile-topbar__left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
 .profile-topbar__brand {
   display: inline-flex;
   align-items: center;

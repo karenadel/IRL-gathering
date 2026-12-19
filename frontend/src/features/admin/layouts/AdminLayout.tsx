@@ -4,6 +4,7 @@ import GenericSidebar from "../../../shared/components/Sidebar/GenericSidebar";
 import WorkspaceFooter from "../../../shared/components/WorkspaceFooter";
 import type { NavItem } from "../../../shared/components/Sidebar/sidebar.types";
 import WorkspaceActions from "../../notifications/WorkspaceActions";
+import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
 import { useAuth } from "../../auth/hooks/useAuth";
 import {
   adminNavItems,
@@ -40,6 +41,8 @@ function AdminLayout({
       </div>
 
       <div className="admin-main">
+        <PageThemeToggle />
+
         <main className="admin-content">
           <Outlet />
         </main>

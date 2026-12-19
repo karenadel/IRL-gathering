@@ -7,7 +7,7 @@ import "../../student-home/styles/student-home.css";
 import "../styles/discover-outings.css";
 import "../styles/student-outings.css";
 import { useAuth } from "../../auth/hooks/useAuth";
-import { Skeleton } from "../../../shared/components/Skeleton";
+import { OutingCardSkeleton } from "../../../shared/components/Skeleton";
 import { getApiError, type ApiError } from "../../../shared/utils/getErrorMessage";
 import {
   completeOuting,
@@ -32,6 +32,7 @@ import Modal from "../../admin/components/Modal";
 import "../../admin/components/admin-ui.css";
 import { refreshNotifications } from "../../notifications/notification-context";
 import "../styles/outing-actions.css";
+import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
 type OutingsTab = "hosting" | "participating" | "history";
 type HostScope = "all" | "upcoming" | "completed" | "cancelled";
 type ParticipatingScope = "all" | "accepted" | "pending";
@@ -227,6 +228,7 @@ function MyOutingsPage() {
       {completeTarget && <Modal title="Complete outing?" onClose={() => { if (!completing) setCompleteTarget(null); }}><p>Mark “{completeTarget.title}” as completed?</p>{completeError && <p role="alert">{completeError}</p>}<button type="button" className="admin-button" disabled={completing} onClick={() => setCompleteTarget(null)}>Back</button><button type="button" className="admin-button admin-button--primary" disabled={completing} onClick={() => void finishOuting()}>{completing ? "Completing…" : "Complete outing"}</button></Modal>}
 
       <main className="student-home-main">
+        <PageThemeToggle />
         <div className="student-outings-page">
           <header className="student-outings-header">
             <div>
@@ -326,9 +328,9 @@ function MyOutingsPage() {
             </div>
           )}
           {isLoading ? (
-            <div className="student-outings-skeleton-grid" role="status" aria-label="Loading your outings">
+            <div className="discover-grid" role="status" aria-label="Loading your outings">
               {[0, 1, 2, 3].map((index) => (
-                <Skeleton key={index} height={250} radius={24} />
+                <OutingCardSkeleton key={index} />
               ))}
             </div>
           ) : listState.error ? (

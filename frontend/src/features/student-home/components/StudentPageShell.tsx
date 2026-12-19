@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import StudentSidebar from "./StudentSidebar";
 import WorkspaceFooter from "../../../shared/components/WorkspaceFooter";
+import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
 import "../styles/student-home.css";
 import "../styles/student-pages.css";
 
@@ -24,6 +25,7 @@ function StudentPageShell({
     <div className="student-home-layout student-shell-layout">
       <StudentSidebar />
       <main className="student-home-main student-shell-main">
+        <PageThemeToggle />
         <div
           className={["student-shell-page", className]
             .filter(Boolean)

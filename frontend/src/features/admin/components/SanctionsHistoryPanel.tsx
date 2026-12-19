@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import type { AccountSanction } from "../types/admin.types";
-import {
-  SANCTION_TYPE_LABELS,
-} from "../config/adminPresentation";
+import { SANCTION_TYPE_LABELS } from "../config/adminPresentation";
 import { formatAdminDate } from "../utils/formatAdminDate";
 import { Skeleton } from "../../../shared/components/Skeleton";
 import DataTable, { type DataTableColumn } from "./DataTable";
@@ -50,10 +48,7 @@ function SanctionStateBadge({
     );
   }
 
-  if (
-    sanction.expiresAt &&
-    new Date(sanction.expiresAt).getTime() <= now
-  ) {
+  if (sanction.expiresAt && new Date(sanction.expiresAt).getTime() <= now) {
     return (
       <StatusBadge
         tone="neutral"
@@ -103,7 +98,7 @@ function SanctionsHistoryPanel({
           isActive: !isRevoked && !isExpired,
         };
       }),
-    [sanctions, now]
+    [sanctions, now],
   );
 
   const totals = useMemo(() => {
@@ -192,8 +187,7 @@ function SanctionsHistoryPanel({
     {
       key: "reason",
       header: "Reason",
-      width: "27%",
-      minWidth: 190,
+      detailOnly: true,
       render: (item) => (
         <span
           className="admin-table__secondary admin-table__reason"
@@ -206,8 +200,7 @@ function SanctionsHistoryPanel({
     {
       key: "issuer",
       header: "Issued by",
-      width: "15%",
-      minWidth: 120,
+      detailOnly: true,
       render: (item) => (
         <span className="admin-table__secondary">
           {actorLabel(
@@ -253,7 +246,7 @@ function SanctionsHistoryPanel({
           }
         >
           {item.sanction.reportId
-            ? item.sanction.reportReason ?? `#${item.sanction.reportId}`
+            ? (item.sanction.reportReason ?? `#${item.sanction.reportId}`)
             : "—"}
         </span>
       ),
@@ -261,50 +254,68 @@ function SanctionsHistoryPanel({
   ];
 
   const isFiltered =
-    type !== "all" ||
-    state !== "all" ||
-    search.trim().length > 0 ||
-    mineOnly;
+    type !== "all" || state !== "all" || search.trim().length > 0 || mineOnly;
 
   return (
     <div>
-      <div
-        className="admin-history-stats"
-        aria-label="Sanction history totals"
-      >
+      <div className="admin-history-stats" aria-label="Sanction history totals">
         <div className="admin-history-chip admin-history-chip--lavender">
           <strong className="admin-history-chip__value">
-            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.total}
+            {isLoading ? (
+              <Skeleton width={30} height={18} radius={6} />
+            ) : (
+              totals.total
+            )}
           </strong>
           <span className="admin-history-chip__label">Total</span>
         </div>
         <div className="admin-history-chip admin-history-chip--warning">
           <strong className="admin-history-chip__value">
-            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.active}
+            {isLoading ? (
+              <Skeleton width={30} height={18} radius={6} />
+            ) : (
+              totals.active
+            )}
           </strong>
           <span className="admin-history-chip__label">Active</span>
         </div>
         <div className="admin-history-chip">
           <strong className="admin-history-chip__value">
-            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.revoked}
+            {isLoading ? (
+              <Skeleton width={30} height={18} radius={6} />
+            ) : (
+              totals.revoked
+            )}
           </strong>
           <span className="admin-history-chip__label">Revoked</span>
         </div>
         <div className="admin-history-chip admin-history-chip--cream">
           <strong className="admin-history-chip__value">
-            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.warnings}
+            {isLoading ? (
+              <Skeleton width={30} height={18} radius={6} />
+            ) : (
+              totals.warnings
+            )}
           </strong>
           <span className="admin-history-chip__label">Warnings</span>
         </div>
         <div className="admin-history-chip admin-history-chip--pink">
           <strong className="admin-history-chip__value">
-            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.suspensions}
+            {isLoading ? (
+              <Skeleton width={30} height={18} radius={6} />
+            ) : (
+              totals.suspensions
+            )}
           </strong>
           <span className="admin-history-chip__label">Suspensions</span>
         </div>
         <div className="admin-history-chip admin-history-chip--danger">
           <strong className="admin-history-chip__value">
-            {isLoading ? <Skeleton width={30} height={18} radius={6} /> : totals.bans}
+            {isLoading ? (
+              <Skeleton width={30} height={18} radius={6} />
+            ) : (
+              totals.bans
+            )}
           </strong>
           <span className="admin-history-chip__label">Bans</span>
         </div>
@@ -313,11 +324,7 @@ function SanctionsHistoryPanel({
       {error && (
         <Notice tone="error" title="Couldn't load sanction history">
           {error}{" "}
-          <button
-            type="button"
-            className="admin-link-button"
-            onClick={onRetry}
-          >
+          <button type="button" className="admin-link-button" onClick={onRetry}>
             Try again
           </button>
         </Notice>
@@ -398,7 +405,6 @@ function SanctionsHistoryPanel({
               ? "Try a different type, state, search term or action filter."
               : "Warnings, suspensions and bans will appear here as they are issued."
         }
-        minWidth={1080}
       />
     </div>
   );

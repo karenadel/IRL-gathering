@@ -53,6 +53,8 @@ import { getOutingCoverSrc, handleOutingImageError } from "../utils/outingMedia"
 import OutingMemoriesSection from "../../memories/components/OutingMemoriesSection";
 
 import ReminderButton from "../components/ReminderButton";
+import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
+import { TicketSkeleton } from "../../../shared/components/Skeleton";
 interface DetailsLocationState {
   fromDiscover?: string;
 }
@@ -537,6 +539,7 @@ function OutingDetailsPage() {
       <StudentSidebar />
 
       <main className="student-home-main">
+        <PageThemeToggle />
         <div className="outing-details-page">
           <Link to={backPath} className="outing-details-back">
             <ArrowLeft size={16} aria-hidden="true" />
@@ -897,7 +900,7 @@ function OutingDetailsPage() {
                       Host &amp; participant contact
                     </h2>
                     {participationLoading && !ownParticipation ? (
-                      <div className="ks-skeleton-ticket" style={{ height: 112 }} />
+                      <TicketSkeleton height={112} />
                     ) : participationError ? (
                       <div className="outing-details-action-box">
                         <div className="outing-details-action-copy">

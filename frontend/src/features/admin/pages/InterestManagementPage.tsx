@@ -173,9 +173,12 @@ function InterestManagementPage() {
         <IdentityCell
           name={interest.name}
           icon={interestEmoji(interest.name, interest.category, interest.icon)}
-          secondary={`${interest.category ?? "Uncategorized"}${!interest.isActive ? " · Inactive" : ""}`}
+          secondary={interest.isActive ? "Active" : "Inactive"}
         />
       ),
+    },
+    {
+      key: "id", header: "Interest ID", detailOnly: true, render: (interest) => interest.id,
     },
     {
       key: "category",
