@@ -16,7 +16,10 @@ import {
   type ReportSeverity,
 } from "../../reports/api/reports.api";
 import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
-import { Skeleton } from "../../../shared/components/Skeleton";
+import {
+  AnnouncementCardSkeleton,
+  Skeleton,
+} from "../../../shared/components/Skeleton";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import AnnouncementCard from "../components/AnnouncementCard";
@@ -423,10 +426,34 @@ function AnnouncementsPage() {
       </div>
 
       {isLoading ? (
-        <div className="sp-skeleton-grid" role="status" aria-label="Loading announcements">
-          <div className="sp-skeleton" />
-          <div className="sp-skeleton" />
-          <div className="sp-skeleton" />
+        <div className="ann-board-layout" role="status" aria-label="Loading announcements">
+          <div className="ann-feed">
+            {[0, 1, 2].map((index) => (
+              <AnnouncementCardSkeleton key={index} />
+            ))}
+          </div>
+          <aside className="ann-hot-aside" aria-hidden="true">
+            <div className="ann-hot-card">
+              <div className="ann-hot-card__head">
+                <Skeleton width={42} height={42} radius={14} />
+                <div className="sk-ann-org">
+                  <Skeleton width={110} height={10} radius={999} />
+                  <Skeleton width={168} height={18} radius={6} />
+                </div>
+              </div>
+              <div className="ann-hot-skeleton">
+                {[0, 1, 2].map((index) => (
+                  <div className="ann-hot-skeleton__row" key={index}>
+                    <Skeleton width={26} height={26} radius={9} />
+                    <div className="ann-hot-skeleton__copy">
+                      <Skeleton width="78%" height={12} radius={999} />
+                      <Skeleton width="56%" height={10} radius={999} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </aside>
         </div>
       ) : board.error ? (
         <div className="sp-state sp-state--error" role="alert">

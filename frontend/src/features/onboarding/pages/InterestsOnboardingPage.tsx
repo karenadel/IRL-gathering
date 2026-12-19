@@ -158,7 +158,7 @@ function InterestsOnboardingPage() {
                   {error ? (
                     <p
                       role="alert"
-                      style={{ margin: "4px 0 0", fontSize: 13, color: "#8f2148" }}
+                      style={{ margin: "4px 0 0", fontSize: 13, color: "var(--color-danger, #8f2148)" }}
                     >
                       {error}
                     </p>

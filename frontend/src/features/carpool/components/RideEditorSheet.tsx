@@ -205,7 +205,7 @@ function RideEditorSheet({
             <span className="ks-stamp ks-stamp--open">OPEN</span>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "135px 1fr", padding: 16, gap: 14 }}>
-            <div style={{ borderRight: "1.5px dashed rgba(120, 59, 89, 0.24)", paddingRight: 12 }}>
+            <div style={{ borderRight: "1.5px dashed var(--border-light, rgba(120, 59, 89, 0.24))", paddingRight: 12 }}>
               <div className="ks-stub__time" style={{ fontSize: 24 }}>{previewTime}</div>
               <div className="ks-stub__date">{previewDate}</div>
               <div className="ks-stub__area" style={{ marginTop: 8, fontSize: 12.5 }}>

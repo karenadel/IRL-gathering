@@ -21,6 +21,10 @@ import {
   type ApiError,
 } from "../../../shared/utils/getErrorMessage";
 import Toast from "../../../shared/components/Toast";
+import {
+  AnnouncementCardSkeleton,
+  OutingCardSkeleton,
+} from "../../../shared/components/Skeleton";
 import AnnouncementCard from "../../announcements/components/AnnouncementCard";
 import {
   getSavedAnnouncements,
@@ -230,10 +234,10 @@ function SavedOutingsPanel({
       ) : null}
 
       {isLoading ? (
-        <div className="sp-skeleton-grid" role="status" aria-label="Loading saved outings">
-          <div className="sp-skeleton" />
-          <div className="sp-skeleton" />
-          <div className="sp-skeleton" />
+        <div className="discover-grid saved-outings-grid" role="status" aria-label="Loading saved outings">
+          {[0, 1, 2].map((index) => (
+            <OutingCardSkeleton key={index} />
+          ))}
         </div>
       ) : savedState.error ? (
         <div className="sp-state sp-state--error" role="alert">
@@ -488,9 +492,10 @@ function SavedAnnouncementsPanel({
       </div>
 
       {isLoading ? (
-        <div className="sp-skeleton-grid" role="status" aria-label="Loading saved announcements">
-          <div className="sp-skeleton" />
-          <div className="sp-skeleton" />
+        <div className="ann-grid saved-ann-grid" role="status" aria-label="Loading saved announcements">
+          {[0, 1].map((index) => (
+            <AnnouncementCardSkeleton key={index} variant="card" />
+          ))}
         </div>
       ) : state.error ? (
         <div className="sp-state sp-state--error" role="alert">

@@ -6,6 +6,7 @@ import { getVenues } from "../services/venueService";
 import type { Venue, OutingFormData } from "../types/outing.types";
 import CreateVenueForm from "./CreateVenueForm";
 import "../../keepsakes/styles/keepsakes.css";
+import { TicketSkeleton } from "../../../shared/components/Skeleton";
 
 interface VenueStepProps {
   formData: OutingFormData;
@@ -208,7 +209,7 @@ function VenueStep({
           </div>
 
           {isLoading && (
-            <div className="ks-skeleton-ticket" style={{ height: 76 }} />
+            <TicketSkeleton height={76} />
           )}
 
           {error && (
@@ -251,14 +252,14 @@ function VenueStep({
                     <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
                       <MapPin
                         size={16}
-                        style={{ color: "#783b59", marginTop: 2, flexShrink: 0 }}
+                        style={{ color: "var(--text-accent, #783b59)", marginTop: 2, flexShrink: 0 }}
                         aria-hidden="true"
                       />
                       <div>
                         <strong style={{ display: "block", fontSize: 14 }}>
                           {venue.name}
                         </strong>
-                        <span style={{ fontSize: 12.5, color: "#6c4d5e" }}>
+                        <span style={{ fontSize: 12.5, color: "var(--text-muted, #6c4d5e)" }}>
                           {venue.generalArea || "Cairo area"}
                         </span>
                       </div>
@@ -271,8 +272,8 @@ function VenueStep({
                           width: 24,
                           height: 24,
                           borderRadius: "50%",
-                          background: "#482039",
-                          color: "#fff4de",
+                          background: "var(--btn-solid-bg, #482039)",
+                          color: "var(--btn-solid-text, #fff4de)",
                           display: "inline-flex",
                           alignItems: "center",
                           justifyContent: "center",

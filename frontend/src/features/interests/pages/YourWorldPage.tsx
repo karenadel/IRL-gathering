@@ -13,6 +13,7 @@ import InterestsShelfExperience from "../../interests/components/InterestsShelfE
 import type { Interest } from "../../interests/types/interests.types";
 import StudentSidebar from "../../student-home/components/StudentSidebar";
 import "../../student-home/styles/student-home.css";
+import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
 
 function YourWorldPage() {
   const [interests, setInterests] = useState<Interest[]>([]);
@@ -113,6 +114,7 @@ function YourWorldPage() {
       <StudentSidebar />
 
       <main className="student-home-main">
+        <PageThemeToggle />
         <div style={{ maxWidth: 960, margin: "0 auto 14px" }}>
           <Link
             to="/profile"
@@ -122,7 +124,7 @@ function YourWorldPage() {
               gap: 6,
               fontSize: 13.5,
               fontWeight: 600,
-              color: "#783b59",
+              color: "var(--text-accent, #783b59)",
             }}
           >
             <ArrowLeft size={15} aria-hidden="true" />
@@ -156,7 +158,7 @@ function YourWorldPage() {
                 {saveError ? (
                   <p
                     role="alert"
-                    style={{ margin: "4px 0 0", fontSize: 13, color: "#8f2148" }}
+                    style={{ margin: "4px 0 0", fontSize: 13, color: "var(--color-danger, #8f2148)" }}
                   >
                     {saveError}
                   </p>

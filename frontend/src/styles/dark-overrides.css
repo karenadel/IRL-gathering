@@ -1,0 +1,81 @@
+/* ==========================================================================
+   Hand-tuned dark theme overrides that sit on top of the generated rules.
+   Keep this file small: tokens belong in dark.css.
+   ========================================================================== */
+
+/* Landing navbar: when scrolled the bar switches to a light translucent
+   surface in light mode; in dark mode keep it plum. */
+html[data-theme="dark"] .landing-navbar.is-scrolled {
+  background: rgba(26, 14, 23, 0.86);
+  border-bottom-color: rgba(255, 244, 222, 0.12);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+/* Card elevation in the dark theme: lift cards slightly above the page. */
+html[data-theme="dark"] .sh-card,
+html[data-theme="dark"] .ann-card,
+html[data-theme="dark"] .qcard,
+html[data-theme="dark"] .qbadge,
+html[data-theme="dark"] .mem-card {
+  background-color: #2f1d2a;
+}
+
+/* Inputs / selects / textareas: keep them readable and plum-tinted. */
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  color-scheme: dark;
+}
+html[data-theme="dark"] select option {
+  background: #241621;
+  color: #f7eef2;
+}
+
+/* Images with white backing (logos, polaroid pins) stay legible without a
+   harsh white box. */
+html[data-theme="dark"] img {
+  color-scheme: dark;
+}
+
+/* Interest picker cards (Create/Edit Outing) set their category colours via
+   inline custom properties; remap them to dark plum surfaces while keeping the
+   selected state close to the brand gradient. */
+html[data-theme="dark"] .outing-interest-card {
+  --card-surface: linear-gradient(150deg, #33212e 0%, #291a25 100%) !important;
+  --card-selected-bg: linear-gradient(135deg, #5a1230 0%, #8e4577 64%, #b9a5e8 100%) !important;
+  --card-border: rgba(255, 192, 222, 0.18) !important;
+  --card-selected-border: #ffc0de !important;
+  --bubble-bg: linear-gradient(135deg, #7c2a55 0%, #4a2a63 100%) !important;
+  --bubble-color: #fff4de !important;
+  --badge-bg: rgba(255, 192, 222, 0.14) !important;
+  --badge-color: #ffc0de !important;
+}
+
+/* Landing CTA pills: the generated pass darkens the background gradient but
+   leaves the plum button label in place, so keep the brand-pink pills. */
+html[data-theme="dark"] .landing-primary-button {
+  background: linear-gradient(120deg, #ffe1ed 0%, #f4b7d2 70%, #e9a1c4 100%);
+  color: #25111e;
+}
+html[data-theme="dark"] .landing-primary-button:hover {
+  background: linear-gradient(120deg, #fff0f6 0%, #ffd2e4 100%);
+  color: #25111e;
+}
+html[data-theme="dark"] .landing-hero-actions .landing-primary-button {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: linear-gradient(120deg, #ffe1ed 0%, #f4b7d2 70%, #e9a1c4 100%);
+  color: #25111e;
+  box-shadow: 0 8px 28px rgba(18, 5, 14, 0.35),
+    inset 0 1px rgba(255, 255, 255, 0.55);
+}
+html[data-theme="dark"] .landing-hero-actions .landing-primary-button:hover {
+  background: linear-gradient(120deg, #fff0f6 0%, #ffd2e4 100%);
+}
+html[data-theme="dark"] .landing-hero-actions .landing-primary-button span {
+  background: #25111e;
+  color: #fff4de;
+}
+html[data-theme="dark"] .landing-hero-actions .landing-primary-button:hover span {
+  background: #68304e;
+}
+

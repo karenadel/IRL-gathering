@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 
 import Logo from "../../../shared/components/Logo";
+import ThemeToggle from "../../../shared/theme/ThemeToggle";
 import type { CurrentUser } from "../../auth/types/auth.types";
 
 interface LandingNavbarProps {
@@ -126,6 +127,7 @@ export default function LandingNavbar({
       </nav>
 
       <div className="landing-nav-actions">
+        <ThemeToggle tone="dark" />
         {user ? (
           <Link
             to={workspaceDestination(user)}

@@ -46,6 +46,7 @@ import {
 } from "../utils/carpoolStatus";
 import RideEditorSheet from "./RideEditorSheet";
 import "../../keepsakes/styles/keepsakes.css";
+import { TicketSkeleton } from "../../../shared/components/Skeleton";
 
 interface CarpoolRideCardProps {
   ride: CarpoolRide;
@@ -591,7 +592,7 @@ function CarpoolRideCard({
                           <button
                             type="button"
                             className="ks-filter-option"
-                            style={{ color: "#8f2148" }}
+                            style={{ color: "var(--color-danger, #8f2148)" }}
                             onClick={() => {
                               setMenuOpen(false);
                               setConfirmMode("cancel");
@@ -714,7 +715,11 @@ function CarpoolRideCard({
                 className="ks-btn ks-btn--primary ks-btn--compact"
                 style={
                   activeConfirmMode === "cancel"
-                    ? { background: "#8f2148" }
+                    ? {
+                        background: "var(--color-danger-bg, #8f2148)",
+                        borderColor: "var(--color-danger, #8f2148)",
+                        color: "var(--color-danger, #8f2148)",
+                      }
                     : undefined
                 }
                 onClick={() => handleCloseOrCancelRide(activeConfirmMode)}
@@ -777,7 +782,7 @@ function CarpoolRideCard({
               </div>
 
               {requestsLoading ? (
-                <div className="ks-skeleton-ticket" style={{ height: 84 }} />
+                <TicketSkeleton height={84} />
               ) : requestsError ? (
                 <div className="ks-alert" role="alert">
                   {requestsError}
@@ -848,7 +853,7 @@ function CarpoolRideCard({
               </div>
 
               {requestsLoading ? (
-                <div className="ks-skeleton-ticket" style={{ height: 96 }} />
+                <TicketSkeleton height={96} />
               ) : requestsError ? (
                 <div className="ks-alert" role="alert">
                   {requestsError}

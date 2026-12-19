@@ -2563,15 +2563,8 @@ html.landing-scroll-snap {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
+    align-items: stretch;
     width: 100%;
-}
-
-.landing-discover-skeletons div {
-    height: 280px;
-    border-radius: 21px;
-    background: linear-gradient(90deg, #f3dfe9 25%, #fbf7ef 50%, #f3dfe9 75%);
-    background-size: 200% 100%;
-    animation: landingShimmer 1.5s infinite linear;
 }
 
 @keyframes landingShimmer {

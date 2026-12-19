@@ -3,6 +3,7 @@ import { Outlet } from "react-router-dom";
 import GenericSidebar from "../../../shared/components/Sidebar/GenericSidebar";
 import WorkspaceFooter from "../../../shared/components/WorkspaceFooter";
 import WorkspaceActions from "../../notifications/WorkspaceActions";
+import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
 import {
   organizerNavItems,
   organizerWorkspaceLabel,
@@ -28,6 +29,8 @@ function OrganizerLayout() {
       </div>
 
       <div className="organizer-main">
+        <PageThemeToggle />
+
         <main className="organizer-content">
           <Outlet />
         </main>

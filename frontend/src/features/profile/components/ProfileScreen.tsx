@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import NotificationBell from "../../notifications/NotificationBell";
 import Logo from "../../../shared/components/Logo";
 import WorkspaceFooter from "../../../shared/components/WorkspaceFooter";
+import ThemeToggle from "../../../shared/theme/ThemeToggle";
 import { ROLE_PRESENTATION } from "../config/profilePresentation";
 import type {
   OwnProfile,
@@ -80,11 +81,14 @@ function ProfileScreen({
       </div>
 
       <header className="profile-topbar">
-        <Link to="/" className="profile-topbar__brand" aria-label="IRL home">
-          <Logo className="profile-topbar__logo" />
-          <span className="profile-topbar__divider" aria-hidden="true" />
-          <span className="profile-topbar__label">Profile</span>
-        </Link>
+        <div className="profile-topbar__left">
+          <ThemeToggle />
+          <Link to="/" className="profile-topbar__brand" aria-label="IRL home">
+            <Logo className="profile-topbar__logo" />
+            <span className="profile-topbar__divider" aria-hidden="true" />
+            <span className="profile-topbar__label">Profile</span>
+          </Link>
+        </div>
 
         <div className="profile-topbar__right">
           {!preview && <NotificationBell />}
