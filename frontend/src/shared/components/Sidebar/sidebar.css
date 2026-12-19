@@ -121,11 +121,53 @@
   flex-direction: column;
   gap: 6px;
   margin-top: 20px;
+  padding-right: 3px;
   flex: 1;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  scrollbar-width: thin;
+  scroll-behavior: smooth;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.sidebar-nav::-webkit-scrollbar-track {
+  background: rgba(120, 59, 89, 0.08);
+  border-radius: 999px;
+  margin: 4px 0;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #783b59 0%, #482039 100%);
+  border-radius: 999px;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #8a4668 0%, #5a2a47 100%);
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb:active {
+  background: #3d182f;
+}
+
+.sidebar-nav::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.sidebar-nav::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .sidebar-nav {
+    scrollbar-width: thin;
+    scrollbar-color: #783b59 rgba(120, 59, 89, 0.08);
+  }
 }
 
 .sidebar-nav-link {
@@ -262,6 +304,7 @@
 /* RESPONSIVE ICON RAIL */
 
 @media (max-width: 900px) {
+
   .student-sidebar--resizable,
   .student-sidebar--resizable.student-sidebar--collapsed {
     width: 76px;
@@ -307,6 +350,7 @@
 /* REDUCED MOTION */
 
 @media (prefers-reduced-motion: reduce) {
+
   .sidebar-nav-link,
   .sidebar-nav-label {
     transition: none;
@@ -471,6 +515,7 @@
 /* RESPONSIVE ICON RAIL */
 
 @media (max-width: 900px) {
+
   .student-sidebar--resizable,
   .student-sidebar--resizable.student-sidebar--collapsed {
     width: 76px;
@@ -505,6 +550,14 @@
     font-size: 2rem;
   }
 
+  .student-sidebar--resizable .sidebar-nav {
+    padding-right: 0;
+  }
+
+  .student-sidebar--resizable .sidebar-nav::-webkit-scrollbar {
+    width: 5px;
+  }
+
   .student-sidebar--resizable .sidebar-nav-link,
   .student-sidebar--resizable .sidebar-bottom-button {
     justify-content: center;
@@ -513,7 +566,19 @@
   }
 }
 
+.student-sidebar--collapsed .sidebar-nav {
+  padding-right: 0;
+}
+
+.student-sidebar--collapsed .sidebar-nav::-webkit-scrollbar {
+  width: 5px;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .sidebar-nav {
+    scroll-behavior: auto;
+  }
+
   .student-sidebar,
   .sidebar-brand-tagline,
   .sidebar-workspace-label,
@@ -524,6 +589,7 @@
     transition: none;
   }
 }
+
 /* FOOTER */
 .sidebar-footer {
   display: flex;
