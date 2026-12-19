@@ -2575,8 +2575,8 @@ html.landing-scroll-snap {
 /* 5. CINEMATIC INFINITE PHOTOGRAPHIC FILM STRIP (12 APPROVED ASSETS) */
 
 .landing-feature-strip-section {
-    min-height: 100svh;
-    padding: clamp(110px, 12svh, 140px) 0 clamp(62px, 7vw, 88px);
+    min-height: 0;
+    padding: clamp(86px, 10svh, 110px) 0 28px;
     background: linear-gradient(180deg, #faf0f3 0%, #f4e3e9 50%, #faf0f3 100%);
     border-top: 1px solid rgba(72, 32, 57, 0.1);
     border-bottom: 1px solid rgba(72, 32, 57, 0.1);

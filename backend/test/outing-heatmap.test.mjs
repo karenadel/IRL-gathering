@@ -10,6 +10,10 @@ const { outingOpenApiPaths } = await import("../dist/src/features/outings/openap
 test("maps only recognizable Egyptian venue areas", () => {
   assert.equal(egyptAreaFor("Zamalek")?.id, "zamalek");
   assert.equal(egyptAreaFor("Maadi")?.id, "maadi");
+  assert.equal(egyptAreaFor("Garden City")?.id, "garden-city");
+  assert.equal(egyptAreaFor("المنيل")?.id, "manial");
+  assert.equal(egyptAreaFor("El Rehab, New Cairo")?.id, "rehab");
+  assert.equal(egyptAreaFor("Cairo University, Giza")?.id, "giza-campus");
   assert.equal(egyptAreaFor("الجيزة")?.id, "giza");
   assert.equal(egyptAreaFor("Alexandria")?.id, "alexandria");
   assert.equal(egyptAreaFor(null), null);
