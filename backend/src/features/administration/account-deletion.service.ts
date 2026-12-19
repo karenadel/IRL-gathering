@@ -1,5 +1,7 @@
+import { randomBytes } from "node:crypto";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
+import { hashPassword } from "../auth/password";
 
 export function deletionPermission(
   actorId: number,
@@ -13,6 +15,10 @@ export function deletionPermission(
 }
 
 export async function deleteAccount(actorId: number, targetId: number): Promise<void> {
+  // A random tombstone frees the original email without allowing the old
+  // password to authenticate, even if somebody guesses the tombstone address.
+  const tombstoneEmail = `deleted-${targetId}-${randomBytes(12).toString("hex")}@irlg.invalid`;
+  const unusablePasswordHash = await hashPassword(randomBytes(32).toString("hex"));
   await prisma.$transaction(async (tx) => {
     if (actorId === targetId) {
       throw new AppError(403, "ACCOUNT_DELETION_FORBIDDEN", "You cannot delete your own account");
@@ -105,7 +111,7 @@ export async function deleteAccount(actorId: number, targetId: number): Promise<
     // already refused below unless the actor carries the absolute flag.
     const target = await tx.user.findUniqueOrThrow({
       where: { userId: targetId },
-      select: { role: true, deletedAt: true, administrator: { select: { isAbsolute: true } } },
+      select: { role: true, email: true, deletedAt: true, administrator: { select: { isAbsolute: true } } },
     });
     if (!deletionPermission(
       actorId,
@@ -120,9 +126,16 @@ export async function deleteAccount(actorId: number, targetId: number): Promise<
       throw new AppError(409, "ACCOUNT_ALREADY_DELETED", "Account was already deleted");
     }
 
+    const deletedAt = new Date();
     const changed = await tx.user.updateMany({
       where: { userId: targetId, deletedAt: null },
-      data: { deletedAt: new Date(), deletedByAdminId: actorId, accountState: "deactivated" },
+      data: {
+        deletedAt, deletedByAdminId: actorId, accountState: "deactivated",
+        email: tombstoneEmail, fullName: "Deleted user", contact: "",
+        gender: "redacted", profilePhotoUrl: null,
+        passwordHash: unusablePasswordHash, emailVerifiedAt: null,
+        deactivationReason: null,
+      },
     });
     if (changed.count !== 1) {
       throw new AppError(409, "ACCOUNT_ALREADY_DELETED", "Account was already deleted");
@@ -131,14 +144,62 @@ export async function deleteAccount(actorId: number, targetId: number): Promise<
       UPDATE "Session" SET "revokedAt" = clock_timestamp()
       WHERE "userId" = ${targetId} AND "revokedAt" IS NULL
     `;
-    const now = new Date();
-    await tx.passwordReset.updateMany({
-      where: { userId: targetId, consumedAt: null },
-      data: { consumedAt: now },
+    await tx.passwordReset.deleteMany({ where: { userId: targetId } });
+    await tx.emailVerification.deleteMany({ where: { userId: targetId } });
+    await tx.staffInvitation.updateMany({
+      where: {
+        status: "pending",
+        OR: [{ invitedUserId: targetId }, { invitedByAdminId: targetId }],
+      },
+      data: { status: "revoked", decidedAt: deletedAt },
     });
-    await tx.emailVerification.updateMany({
-      where: { userId: targetId, consumedAt: null },
-      data: { consumedAt: now },
+    await tx.staffSignupInvitation.updateMany({
+      where: { email: target.email, status: "pending" },
+      data: { status: "revoked" },
+    });
+    await tx.staffSignupInvitation.updateMany({
+      where: { invitedByAdminId: targetId, status: "pending" },
+      data: { status: "revoked" },
+    });
+    await tx.staffSignupInvitation.updateMany({
+      where: { email: target.email },
+      data: { email: tombstoneEmail },
+    });
+    // Role changes retain earlier Student/Organizer subtype rows and history.
+    // Clean those records even when the current User.role is a staff role.
+    await tx.student.updateMany({
+      where: { userId: targetId },
+      data: { academicYear: 0, budgetPreference: null },
+    });
+    await tx.studentInterest.deleteMany({ where: { studentId: targetId } });
+    await tx.savedOuting.deleteMany({ where: { studentId: targetId } });
+    await tx.savedAnnouncement.deleteMany({ where: { studentId: targetId } });
+    await tx.participation.updateMany({
+      where: { studentId: targetId },
+      data: { studentContactConsent: false, hostContactConsent: false },
+    });
+    await tx.carpoolRequest.updateMany({
+      where: { studentId: targetId },
+      data: { passengerContactConsent: false, driverContactConsent: false },
+    });
+    // A photo-only Memory must retain a note to satisfy Memory_content_check.
+    await tx.$executeRaw`
+      UPDATE "Memory"
+      SET "note" = CASE WHEN nullif(btrim("note"), '') IS NULL
+        THEN 'Image removed with deleted account' ELSE "note" END,
+        "photoUrl" = NULL
+      WHERE "studentId" = ${targetId} AND "photoUrl" IS NOT NULL
+    `;
+    await tx.outing.updateMany({
+      where: { hostStudentId: targetId }, data: { imageUrl: null },
+    });
+    await tx.organization.updateMany({
+      where: { organizerId: targetId },
+      data: { contactEmail: null, contactPhone: null },
+    });
+    await tx.notificationRead.deleteMany({ where: { userId: targetId } });
+    await tx.userBlock.deleteMany({
+      where: { OR: [{ blockingUserId: targetId }, { blockedUserId: targetId }] },
     });
   });
 }

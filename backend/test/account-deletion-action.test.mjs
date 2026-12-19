@@ -180,6 +180,13 @@ test("only the owner password plus an eligible administrator deletes an account"
     assert.ok(row.deletedAt instanceof Date);
     assert.equal(row.deletedByAdminId, adminA.userId);
     assert.equal(row.accountState, "deactivated");
+    assert.match(row.email, /^deleted-\d+-[a-f0-9]{24}@irlg\.invalid$/);
+    assert.notEqual(row.email, target.email);
+    assert.equal(row.fullName, "Deleted user");
+    assert.equal(row.contact, "");
+    assert.equal(row.gender, "redacted");
+    assert.equal(row.emailVerifiedAt, null);
+    assert.equal(await prisma.user.findUnique({ where: { email: target.email } }), null);
     const sessions = await prisma.session.findMany({ where: { userId: target.userId } });
     assert.ok(sessions.length >= 1);
     assert.ok(sessions.every((session) => session.revokedAt instanceof Date));
@@ -196,8 +203,19 @@ test("only the owner password plus an eligible administrator deletes an account"
       method: "POST",
       body: { email: target.email, password: accountPassword },
     });
-    assert.equal(relogin.status, 403);
-    assert.equal(relogin.json.error.code, "ACCOUNT_SUSPENDED");
+    assert.equal(relogin.status, 401);
+    assert.equal(relogin.json.error.code, "INVALID_CREDENTIALS");
+    const replacement = await call("/api/auth/register/student", {
+      method: "POST",
+      body: {
+        email: target.email, fullName: "New Account Holder",
+        password: "Different account password 2026", gender: "female",
+        contact: "+201000000099", academicYear: 2,
+      },
+    });
+    assert.equal(replacement.status, 201, JSON.stringify(replacement.json));
+    assert.notEqual(replacement.json.user.id, String(target.userId));
+    users.push(Number(replacement.json.user.id));
 
     const repeated = await deleteAs(adminACookie, target.userId);
     assert.equal(repeated.status, 409);
@@ -280,6 +298,22 @@ test("only the owner password plus an eligible administrator deletes an account"
     });
     assert.equal(absoluteDeleted.deletedByAdminId, absolute.userId);
     assert.equal(absoluteDeleted.accountState, "deactivated");
+    const formerStudentAdmin = await create("student", "former-student-admin");
+    await prisma.$transaction(async (tx) => {
+      await tx.administrator.create({ data: { userId: formerStudentAdmin.userId } });
+      await tx.user.update({
+        where: { userId: formerStudentAdmin.userId },
+        data: { role: "administrator" },
+      });
+    });
+    await deleteAccount(absolute.userId, formerStudentAdmin.userId);
+    assert.equal(
+      (await prisma.student.findUniqueOrThrow({
+        where: { userId: formerStudentAdmin.userId },
+      })).academicYear,
+      0,
+      "retained historical Student details must be anonymized after a role change",
+    );
     await assert.rejects(
       () => deleteAccount(adminTarget.userId, deletedActorTarget.userId),
       (error) => error.status === 403,

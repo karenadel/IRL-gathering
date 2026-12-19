@@ -414,12 +414,13 @@ test("users can read and edit only their own validated profile fields", async ()
 
   const partial = await call("/api/profile/me", {
     method: "PATCH",
-    body: { gender: "female" },
+    body: { contact: "+201000000077" },
     cookie: login.sessionCookie,
   });
   assert.equal(partial.status, 200, JSON.stringify(partial.json));
   assert.equal(partial.json.profile.gender, "female");
   assert.equal(partial.json.profile.fullName, "Updated Student");
+  assert.equal(partial.json.profile.contact, "+201000000077");
   assert.equal(partial.json.profile.academicYear, 4);
   const stored = await prisma.user.findUniqueOrThrow({
     where: { userId: Number(partial.json.profile.id) },

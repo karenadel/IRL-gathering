@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
@@ -15,6 +16,7 @@ import {
 // Repeatable F00 seed.
 //   SEED_MODE=bootstrap  reference data + initial administrator (default)
 //   SEED_MODE=demo       reference data + administrator + fictional demo dataset
+//   SEED_MODE=showcase   fictional, non-loginable sample data around an existing admin
 // Never sends email, never creates sessions/OTP/password-reset rows, never
 // overwrites an existing password or user-edited record.
 
@@ -29,13 +31,19 @@ const prisma = new PrismaClient({
 });
 
 const mode = (process.env.SEED_MODE ?? "bootstrap").toLowerCase();
-if (mode !== "bootstrap" && mode !== "demo") {
-  console.error(`SEED_MODE must be "bootstrap" or "demo" (got "${mode}")`);
+if (mode !== "bootstrap" && mode !== "demo" && mode !== "showcase") {
+  console.error(`SEED_MODE must be "bootstrap", "demo" or "showcase" (got "${mode}")`);
   process.exit(1);
 }
 
-// Demo credentials must come from the operator, not a shared default.
-const demoPassword = process.env.SEED_DEMO_PASSWORD;
+// Showcase accounts have random, undisclosed passwords and unrouteable email
+// addresses. They cannot be mistaken for real students or receive OTP mail.
+if (mode === "showcase" && process.env.SEED_SHOWCASE_CONFIRM !== "seed-fictional-data") {
+  throw new Error("Showcase seed requires SEED_SHOWCASE_CONFIRM=seed-fictional-data");
+}
+const demoPassword = mode === "showcase"
+  ? randomBytes(32).toString("hex")
+  : process.env.SEED_DEMO_PASSWORD;
 const databaseIdentity = (raw: string) => {
   const url = new URL(raw);
   return [
@@ -57,7 +65,7 @@ if (
   );
 }
 // Keep each demo dataset separate from existing or user-edited sample records.
-const demoNamespace = process.env.SEED_DEMO_NAMESPACE ?? "demo-v2";
+const demoNamespace = mode === "showcase" ? "sample" : process.env.SEED_DEMO_NAMESPACE ?? "demo-v2";
 if (!/^[a-z0-9-]{1,40}$/.test(demoNamespace)) {
   throw new Error("SEED_DEMO_NAMESPACE must contain 1–40 lowercase letters, digits or hyphens");
 }
@@ -101,6 +109,13 @@ type AccountInput = {
 async function ensureAccount(input: AccountInput) {
   if (mode === "demo" && input.email !== process.env.SEED_ADMIN_EMAIL) {
     input = { ...input, email: demoEmail(input.email) };
+  } else if (mode === "showcase") {
+    // Never claim a real faculty mailbox or reuse the live administrator.
+    input = {
+      ...input,
+      email: `sample.${input.email.split("@")[0]}@accounts.irlg.invalid`,
+      contact: "0000000000",
+    };
   }
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.upsert({
@@ -260,7 +275,7 @@ const outingTitles = [
   "Nile cleanup volunteering",
   "Downtown food crawl",
   "Islamic Cairo museum tour",
-  "Morning stadium run",
+  "Tennis doubles morning",
   "Weekend hiking trip",
   "Street photography jam",
   "Catan tournament",
@@ -270,10 +285,39 @@ const outingTitles = [
   "Koshary tasting tour",
   "Coptic Museum visit",
   "Five-a-side football",
-  "Rooftop yoga",
+  "Garden nature walk",
   "Film photography basics",
   "Quiz night",
   "Campus coding sprint",
+] as const;
+
+// Keep the public showcase coherent: each activity has a matching interest,
+// plausible meeting venue and a concrete reason to join.
+const showcaseOutingDetails = [
+  ["Football", "Cairo Stadium Park", "A relaxed five-a-side game with teams mixed on arrival; all skill levels welcome."],
+  ["Basketball", "Dokki Sports Centre", "Warm up together, then rotate through short pickup games."],
+  ["Hiking", "Wadi Degla Protectorate", "Explore an easy marked trail with water breaks and a shared route briefing."],
+  ["Photography", "Al Azhar Park", "Practice portraits and golden-hour framing in small groups."],
+  ["Board Games", "Nasr City Board Game Cafe", "Learn a new tabletop game, then join a friendly team round."],
+  ["Coding", "New Cairo Makerspace", "Build a tiny TypeScript project with peers and take home the source."],
+  ["Music", "Rawabet Townhouse", "Bring an instrument or simply listen to short student performances."],
+  ["Volunteering", "Maadi Corniche", "Join a supervised riverside cleanup with supplies provided by the group."],
+  ["Food Tours", "Downtown Culture Centre", "Compare affordable local snacks on a short walk with a clear budget."],
+  ["Museums", "Downtown Culture Centre", "Meet for a guided heritage route and discuss favorite exhibits afterward."],
+  ["Tennis", "Dokki Sports Centre", "Start with simple doubles drills and rotate partners for casual sets."],
+  ["Hiking", "Wadi Degla Protectorate", "Take a beginner-friendly weekend trail with planned rest stops."],
+  ["Photography", "Zamalek Art Gallery", "Try street composition prompts and share three favorite frames."],
+  ["Board Games", "Nasr City Board Game Cafe", "Play a friendly Catan bracket with a rules refresher first."],
+  ["Coding", "New Cairo Makerspace", "Pair up on small open-source issues and review each other's work."],
+  ["Music", "Downtown Culture Centre", "Listen to jazz together and learn the stories behind a few recordings."],
+  ["Volunteering", "Cairo University Library", "Help younger students with a structured peer-learning session."],
+  ["Food Tours", "Downtown Culture Centre", "Taste several koshary styles and vote on favorite toppings."],
+  ["Museums", "Downtown Culture Centre", "Meet for a museum visit and a short conversation about the collection."],
+  ["Football", "Cairo Stadium Park", "Join a casual five-a-side match with balanced teams and breaks."],
+  ["Hiking", "Orman Botanical Garden", "Try gentle stretching and yoga outdoors at a beginner pace."],
+  ["Photography", "Zamalek Art Gallery", "Learn film-camera basics and practice composing a photo story."],
+  ["Debating", "Heliopolis Community Hall", "Form teams for a light quiz covering campus life and Cairo culture."],
+  ["Coding", "New Cairo Makerspace", "Build a small app together and finish with a peer demo."],
 ] as const;
 
 async function ensureReferenceData(adminUserId?: number) {
@@ -306,6 +350,14 @@ async function ensureReferenceData(adminUserId?: number) {
 }
 
 async function ensureAdministrator() {
+  if (mode === "showcase") {
+    const owner = await prisma.administrator.findFirst({
+      where: { isAbsolute: true, user: { accountState: "active", deletedAt: null } },
+      include: { user: true },
+    });
+    if (!owner) throw new Error("Showcase seed needs an existing active absolute administrator");
+    return owner.user;
+  }
   const email = process.env.SEED_ADMIN_EMAIL;
   const password = process.env.SEED_ADMIN_PASSWORD;
   const fullName = process.env.SEED_ADMIN_NAME ?? "IRL Administrator";
@@ -391,16 +443,18 @@ async function seedDemo(adminUserId: number) {
   // Never replace an existing account password just to support a demo.
   // These two dedicated accounts instead use the operator's private demo
   // password on first creation, without affecting any existing user.
-  await ensureAccount({
-    email: "demo.admin@irlg.test",
-    fullName: "IRL Demo Administrator",
-    role: "administrator",
-    passwordHash,
-    gender: "female",
-    contact: "+201000009901",
-    emailVerified: true,
-    administrator: { createdByAdminId: adminUserId, isAbsolute: false },
-  });
+  if (mode === "demo") {
+    await ensureAccount({
+      email: "demo.admin@irlg.test",
+      fullName: "IRL Demo Administrator",
+      role: "administrator",
+      passwordHash,
+      gender: "female",
+      contact: "+201000009901",
+      emailVerified: true,
+      administrator: { createdByAdminId: adminUserId, isAbsolute: false },
+    });
+  }
   const demoStudent = await ensureAccount({
     email: "demo.student@eng-st.cu.edu.eg",
     fullName: "IRL Demo Explorer",
@@ -566,9 +620,15 @@ async function seedDemo(adminUserId: number) {
   for (let i = 0; i < outingTitles.length; i += 1) {
     const title = demoLabel(outingTitles[i]);
     const host = i === outingTitles.length - 1 ? demoStudent : students[i % students.length];
-    const venue = venues[i % venues.length];
-    const interest = interests[i % interests.length];
-    const startAt = at(i < 16 ? i - 20 : i - 12);
+    const details = mode === "showcase" ? showcaseOutingDetails[i] : null;
+    const venue = details
+      ? venues.find((item) => item.venueName === details[1])
+      : venues[i % venues.length];
+    const interest = details
+      ? interests.find((item) => item.interestName === details[0])
+      : interests[i % interests.length];
+    if (!venue || !interest) throw new Error(`Missing catalog match for ${title}`);
+    const startAt = at(i < 16 ? i - 20 : mode === "showcase" ? 7 + (i - 16) * 3 : i - 12);
     const outing = await findOrCreate(
       () => prisma.outing.findFirst({ where: { title } }),
       () =>
@@ -578,7 +638,7 @@ async function seedDemo(adminUserId: number) {
             venueId: venue.venueId,
             interestId: interest.interestId,
             title,
-            description: `${title} organised for ${interest.interestName.toLowerCase()} fans.`,
+            description: details?.[2] ?? `${title} organised for ${interest.interestName.toLowerCase()} fans.`,
             startAt,
             endAt: new Date(startAt.getTime() + 3 * 60 * 60 * 1000),
             budgetPerPerson: 50 + i * 10,
@@ -810,11 +870,39 @@ async function seedDemo(adminUserId: number) {
   }
 
   // --- Announcements ----------------------------------------------------
+  const showcaseAnnouncements = [
+    ["Build Your First Sensor", "Try a beginner Arduino build with a volunteer mentor."],
+    ["Open Mic Signups", "Reserve a short performance slot or come cheer for student artists."],
+    ["Nile Cleanup Volunteers", "Choose a morning shift and learn what supplies are provided."],
+    ["Weekend Five-a-Side Teams", "Join a mixed-skill football team for a friendly weekend match."],
+    ["Campus Code Review Circle", "Bring a small project and exchange practical feedback."],
+    ["Photo Story Showcase", "Share a three-image story from your neighborhood."],
+    ["Green Campus Repair Day", "Help repair reusable items and reduce campus waste."],
+    ["Beginner Trail Walk", "Learn the route, safety basics and what to bring for a short hike."],
+    ["Open Source Pairing Hour", "Pick a small issue and work alongside another contributor."],
+    ["Acoustic Jam Invitation", "Bring a song idea or listen to informal student sets."],
+    ["Community Tutoring Signup", "Volunteer for a guided peer-learning session."],
+    ["Basketball Skills Clinic", "Practice passing and shooting before a friendly scrimmage."],
+    ["Robotics Mini Challenge", "Build and test a simple robot behavior in teams."],
+    ["Museum Sketch Afternoon", "Try quick observational sketches and share your favorite."],
+    ["Low-Waste Picnic Planning", "Help plan an inclusive picnic with reusable supplies."],
+    ["Cycling Route Briefing", "Review a beginner route and basic riding safety together."],
+    ["TypeScript Study Sprint", "Work through a small coding challenge with peer help."],
+    ["Student Music Listening Club", "Discover new artists and discuss one favorite track."],
+    ["Neighborhood Food Drive", "Coordinate a short collection shift with the volunteer team."],
+    ["Weekend Movement Meetup", "Join gentle group exercise at your own pace."],
+  ] as const;
+  const announcementTitles = Array.from({ length: 20 }, (_, index) =>
+    mode === "showcase" ? showcaseAnnouncements[index][0]
+      : `Announcement ${index + 1}: ${["technology", "arts", "volunteering", "sports"][index % 4]} ${["meetup", "workshop", "challenge", "showcase"][Math.floor(index / 4) % 4]}`);
   for (let i = 0; i < 20; i += 1) {
-    const { user: organizerUser, organization } =
-      organizations[i % organizations.length];
     const category = ["technology", "arts", "volunteering", "sports"][i % 4];
-    const title = demoLabel(`Announcement ${i + 1}: ${category} ${["meetup", "workshop", "challenge", "showcase"][Math.floor(i / 4) % 4]}`);
+    const organizersForCategory = organizations.filter(({ organization }) =>
+      organization.organizationType.toLowerCase() === category);
+    const { user: organizerUser, organization } = mode === "showcase"
+      ? organizersForCategory[Math.floor(i / 4) % organizersForCategory.length]
+      : organizations[i % organizations.length];
+    const title = demoLabel(announcementTitles[i]);
     const announcement = await findOrCreate(
       () => prisma.announcement.findFirst({ where: { title } }),
       () =>
@@ -823,7 +911,9 @@ async function seedDemo(adminUserId: number) {
             organizationId: organization.organizationId,
             createdByOrganizerId: organizerUser.userId,
             title,
-            description: `Details for ${title.toLowerCase()}.`,
+            description: mode === "showcase"
+              ? showcaseAnnouncements[i][1]
+              : `Details for ${title.toLowerCase()}.`,
             category,
             locationOrLink: "https://example.test/announcements",
             publishStartAt: at(-5),
@@ -884,16 +974,14 @@ async function seedDemo(adminUserId: number) {
         : {
             reason: `Announcement ${index + 2}: please clarify ${topic} for students`,
             severity: "low",
-            targetAnnouncementTitle: `Announcement ${index + 2}: ${
-              ["technology", "arts", "volunteering", "sports"][(index + 1) % 4]
-            } ${["meetup", "workshop", "challenge", "showcase"][Math.floor((index + 1) / 4) % 4]}`,
+            targetAnnouncementTitle: announcementTitles[(index + 1) % announcementTitles.length],
           };
     }),
   ];
 
   for (const spec of reportSpecs) {
     const targetAnnouncement = await prisma.announcement.findFirst({
-      where: { title: demoLabel(spec.targetAnnouncementTitle ?? "Announcement 1: technology meetup") },
+      where: { title: demoLabel(spec.targetAnnouncementTitle ?? announcementTitles[0]) },
     });
     const report = await findOrCreate(
       () => prisma.report.findFirst({ where: { reason: demoLabel(spec.reason) } }),
@@ -950,8 +1038,30 @@ async function seedDemo(adminUserId: number) {
     "Adventure Seeker", "Gathering Guide", "Insightful Voice", "Shared Moments",
     "Friendly Presence", "Open Mind", "Trail Blazer", "Campus Legend",
   ];
+  const showcaseBadgeDescriptions = [
+    "Your first completed adventure with the community.",
+    "For returning to share more weekends with others.",
+    "For welcoming others to an outing you hosted.",
+    "For thoughtful feedback that helps the next group.",
+    "For preserving a moment your group can revisit.",
+    "For exploring more than one kind of activity.",
+    "For showing up and joining the group.",
+    "For building a steady habit of shared experiences.",
+    "For reviews that help others choose confidently.",
+    "For telling a story from your adventures.",
+    "For encouraging someone else in the community.",
+    "For trying an interest beyond your usual plans.",
+    "For showing curiosity across several outings.",
+    "For hosting again and making space for newcomers.",
+    "For reliable, detailed activity reviews.",
+    "For sharing several memorable moments.",
+    "For starting meaningful conversations.",
+    "For exploring a wider mix of interests.",
+    "For leading multiple well-run outings.",
+    "For a sustained record of participation.",
+  ];
   const badges: Badge[] = [];
-  for (const badgeName of badgeNames) {
+  for (const [index, badgeName] of badgeNames.entries()) {
     badges.push(
       await findOrCreate(
         () => prisma.badge.findFirst({ where: { badgeName: demoLabel(badgeName) } }),
@@ -959,7 +1069,9 @@ async function seedDemo(adminUserId: number) {
           prisma.badge.create({
             data: {
               badgeName: demoLabel(badgeName),
-              description: `${badgeName} badge`,
+              description: mode === "showcase"
+                ? showcaseBadgeDescriptions[index]
+                : `${badgeName} badge`,
               createdByAdminId: adminUserId,
             },
           }),
@@ -1006,7 +1118,7 @@ async function seedDemo(adminUserId: number) {
     },
     { questName: "Find Your Crew", questType: "outings_attended", targetValue: 2, rewardPoints: 45 },
     { questName: "Community Regular", questType: "outings_attended", targetValue: 4, rewardPoints: 95 },
-    { questName: "Two Good Reviews", questType: "reviews_written", targetValue: 3, rewardPoints: 70 },
+    { questName: "Three Good Reviews", questType: "reviews_written", targetValue: 3, rewardPoints: 70 },
     { questName: "Remember Together", questType: "memories_shared", targetValue: 2, rewardPoints: 70 },
     { questName: "Two Conversations", questType: "comments_written", targetValue: 2, rewardPoints: 35 },
     { questName: "Beyond the Familiar", questType: "interests_explored", targetValue: 3, rewardPoints: 110 },
@@ -1020,6 +1132,14 @@ async function seedDemo(adminUserId: number) {
     { questName: "Campus Legend", questType: "outings_attended", targetValue: 8, rewardPoints: 180 },
   ];
   const quests: Quest[] = [];
+  const actionDescriptions: Record<string, string> = {
+    outings_attended: "Attend completed outings",
+    outings_hosted: "Host completed outings",
+    reviews_written: "Write helpful outing reviews",
+    memories_shared: "Share Memories from distinct outings",
+    comments_written: "Comment on distinct Memories",
+    interests_explored: "Attend outings from distinct interests",
+  };
   for (let i = 0; i < questSpecs.length; i += 1) {
     const spec = questSpecs[i];
     quests.push(
@@ -1031,12 +1151,14 @@ async function seedDemo(adminUserId: number) {
               createdByAdminId: adminUserId,
               badgeId: badges[i].badgeId,
               questName: demoLabel(spec.questName),
-              description: spec.questName,
+              description: mode === "showcase"
+                ? `${actionDescriptions[spec.questType]}: reach ${spec.targetValue} during this quest to earn ${spec.rewardPoints} points and the ${badgeNames[i]} badge.`
+                : spec.questName,
               questType: spec.questType,
               targetValue: spec.targetValue,
               rewardPoints: spec.rewardPoints,
               startAt: at(-30),
-              endAt: at(30),
+              endAt: at(mode === "showcase" ? 90 : 30),
               isEnabled: true,
             },
           }),
@@ -1147,10 +1269,10 @@ async function main() {
     quests: await prisma.quest.count(),
   };
 
-  console.log("Demo seed complete:", counts);
-  console.log(
-    "Demo credentials were supplied privately; no password is printed.",
-  );
+  console.log(`${mode === "showcase" ? "Showcase" : "Demo"} seed complete:`, counts);
+  console.log(mode === "showcase"
+    ? "Fictional account passwords were generated privately and are not recoverable."
+    : "Demo credentials were supplied privately; no password is printed.");
   console.log(
     `Students: ${demo.students.length}, outings: ${demo.outings.length}`,
   );

@@ -183,8 +183,8 @@ export const administrationOpenApiPaths = {
     },
     delete: {
       tags: ["Administration"],
-      summary: "Soft-delete an account with the separate owner password",
-      description: "Administrators may delete non-admins; only the designated absolute administrator may delete another regular administrator. Never deletes the actor or the absolute administrator. Preserves history, invalidates sessions and reset codes, and sets the account state to deactivated. Currently implemented public outings and announcements by the deleted owner are hidden; memories, comments and reactions are future routes and are not covered yet. No restore action exists.",
+      summary: "Anonymize an account with the separate owner password",
+      description: "Administrators may delete non-admins; only the designated absolute administrator may delete another regular administrator. Never deletes the actor or the absolute administrator. Preserves historical relationships under a Deleted user identity, removes personal account details and contact preferences, invalidates sessions and reset codes, and frees the original email for a new signup. The deleted account cannot be restored.",
       security: [{ cookieAuth: [] }],
       parameters: [{
         in: "path",
@@ -203,7 +203,7 @@ export const administrationOpenApiPaths = {
         }),
       },
       responses: {
-        "204": { description: "Account soft-deleted; historical records retained" },
+        "204": { description: "Account anonymized; original email is available for signup" },
         "400": errorResponse("Invalid user ID"),
         "401": errorResponse("Authentication required"),
         "403": errorResponse("Role, target or deletion password forbidden"),

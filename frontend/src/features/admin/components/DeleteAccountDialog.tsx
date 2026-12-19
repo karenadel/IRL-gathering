@@ -13,7 +13,7 @@ interface DeleteAccountDialogProps {
 
 const MIN_DELETION_PASSWORD_LENGTH = 12;
 
-/** Confirms a soft deletion with the separate owner-controlled password. */
+/** Confirms anonymization with the separate owner-controlled password. */
 function DeleteAccountDialog({
   accountId,
   accountName,
@@ -56,9 +56,10 @@ function DeleteAccountDialog({
       }}
     >
       <p>
-        This soft-deletes <strong>{accountName}</strong>. Their sessions end,
-        their public posts are hidden, and their history stays available to
-        administrators.
+        This deletes <strong>{accountName}</strong>&apos;s account access and personal
+        details. Their sessions end, public posts are hidden, and historical
+        records remain under “Deleted user.” Their email can be used for a new
+        signup.
       </p>
       <p className="admin-muted">
         There is no restore action. Enter the separate owner deletion password
