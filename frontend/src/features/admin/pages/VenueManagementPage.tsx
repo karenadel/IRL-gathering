@@ -201,8 +201,7 @@ function VenueManagementPage() {
     {
       key: "area",
       header: "General area",
-      width: "15%",
-      minWidth: 130,
+      detailOnly: true,
       render: (venue) => (
         <span className="admin-table__secondary">
           {venue.generalArea ?? "—"}
@@ -212,8 +211,7 @@ function VenueManagementPage() {
     {
       key: "address",
       header: "Address",
-      width: "30%",
-      minWidth: 200,
+      detailOnly: true,
       render: (venue) => (
         <span className="admin-table__secondary" title={venue.address}>
           {venue.address}

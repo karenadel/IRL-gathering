@@ -60,8 +60,7 @@ function AccountManagementPage() {
     {
       key: "email",
       header: "Email",
-      width: "28%",
-      minWidth: 220,
+      detailOnly: true,
       render: (account) => <EmailCell email={account.email} />,
     },
     {

@@ -1132,13 +1132,13 @@ async function seedDemo(adminUserId: number) {
     { questName: "Campus Legend", questType: "outings_attended", targetValue: 8, rewardPoints: 180 },
   ];
   const quests: Quest[] = [];
-  const actionDescriptions: Record<string, string> = {
-    outings_attended: "Attend completed outings",
-    outings_hosted: "Host completed outings",
-    reviews_written: "Write helpful outing reviews",
-    memories_shared: "Share Memories from distinct outings",
-    comments_written: "Comment on distinct Memories",
-    interests_explored: "Attend outings from distinct interests",
+  const questInstructions: Record<string, (target: number) => string> = {
+    outings_attended: (target) => `Join ${target} outings and have your attendance marked “attended” after they are completed. Only outings that finish within this quest’s availability window count.`,
+    outings_hosted: (target) => `Host ${target} outings that reach completed status within this quest’s availability window. Creating an outing alone does not count.`,
+    reviews_written: (target) => `Write ${target} reviews of outings you attended. Submit them during this quest’s availability window.`,
+    memories_shared: (target) => `Post Memories from ${target} different completed outings during this quest’s availability window. Extra posts from the same outing count once.`,
+    comments_written: (target) => `Comment on ${target} different Memories during this quest’s availability window. Multiple comments on one Memory count once.`,
+    interests_explored: (target) => `Attend completed outings from ${target} different interests. Your attendance must be marked “attended”, and each outing must finish within this quest’s availability window.`,
   };
   for (let i = 0; i < questSpecs.length; i += 1) {
     const spec = questSpecs[i];
@@ -1151,9 +1151,7 @@ async function seedDemo(adminUserId: number) {
               createdByAdminId: adminUserId,
               badgeId: badges[i].badgeId,
               questName: demoLabel(spec.questName),
-              description: mode === "showcase"
-                ? `${actionDescriptions[spec.questType]}: reach ${spec.targetValue} during this quest to earn ${spec.rewardPoints} points and the ${badgeNames[i]} badge.`
-                : spec.questName,
+              description: `${questInstructions[spec.questType](spec.targetValue)} Once your progress reaches ${spec.targetValue}, claim ${spec.rewardPoints} points and the ${badgeNames[i]} badge while the quest is active.`,
               questType: spec.questType,
               targetValue: spec.targetValue,
               rewardPoints: spec.rewardPoints,
@@ -1236,6 +1234,27 @@ async function seedDemo(adminUserId: number) {
 
 async function main() {
   console.log(`Seeding in ${mode} mode.`);
+  if (mode === "demo" && demoNamespace === "showcase-20261217" &&
+    await prisma.outing.findFirst({
+      where: { title: "Campus coding sprint",
+        host: { user: { email: `${demoNamespace}.demo.student@eng-st.cu.edu.eg` } } },
+      select: { outingId: true },
+    })) {
+    console.log("Curated presentation dataset already present. Skipping the original demo seed.");
+    return;
+  }
+  // The editorial refresh removes the old [sample] lookup prefix.
+  // Refuse to duplicate an existing showcase under its original names.
+  if (mode === "showcase" && await prisma.outing.findFirst({
+    where: {
+      host: { user: { email: { endsWith: "@accounts.irlg.invalid" } } },
+      title: { in: [...outingTitles] },
+    },
+    select: { outingId: true },
+  })) {
+    console.log("Refreshed showcase already present. Skipping the original seed.");
+    return;
+  }
 
   const admin = await ensureAdministrator();
 
