@@ -141,6 +141,7 @@ function InterestsOnboardingPage() {
             subtitle={vibe(selected.length)}
             journeyLabel="ONBOARDING · PICK YOUR INTERESTS"
             showShelf={false}
+            showCategories={false}
             onToggle={toggle}
             onSurpriseMe={surpriseMe}
             onRetry={retry}

@@ -149,6 +149,20 @@ export default function ReportQueuePage() {
     }
   }
 
+  function toggleReport(report: Report) {
+    if (selected?.id === report.id) {
+      setSelected(null);
+      setDetailLoading(false);
+      setReason("");
+      setDecision("resolved");
+      setConfirmRemoval(false);
+      setError(null);
+      setNotice(null);
+      return;
+    }
+    void select(report);
+  }
+
   async function recordDecision() {
     if (!selected || busy) return;
     if (reason.trim().length > 1000) {
@@ -405,9 +419,6 @@ export default function ReportQueuePage() {
                   <strong>{data.total}</strong>{" "}
                   {data.total === 1 ? "report" : "reports"}
                 </span>
-                <span className="report-chip">
-                  Page <strong>{data.page}</strong>
-                </span>
                 <span className="report-chip report-chip--lavender">
                   {data.reports.length} shown
                 </span>
@@ -434,7 +445,7 @@ export default function ReportQueuePage() {
                         className={`report-card ${
                           isSelected ? "report-card--selected" : ""
                         }`}
-                        onClick={() => void select(report)}
+                        onClick={() => toggleReport(report)}
                         aria-pressed={isSelected}
                       >
                         <span className="report-card__top">

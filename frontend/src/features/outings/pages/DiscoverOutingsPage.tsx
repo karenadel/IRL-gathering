@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Plus, Search, SlidersHorizontal } from "lucide-react";
 
 import StudentSidebar from "../../student-home/components/StudentSidebar";
 import "../../student-home/styles/student-home.css";
@@ -351,6 +351,11 @@ function DiscoverOutingsPage() {
 
   const outings = discoverState.outings;
   const pagination = discoverState.pagination;
+  const isDiscoverEmpty =
+    !isLoading &&
+    !hasValidationError &&
+    !discoverState.error &&
+    outings.length === 0;
 
   return (
     <div className="student-home-layout">
@@ -368,9 +373,11 @@ function DiscoverOutingsPage() {
               </p>
             </div>
 
-            <Link to="/student/outings/create" className="discover-host-button">
-              + Host an outing
-            </Link>
+            {!isDiscoverEmpty && (
+              <Link to="/student/outings/create" className="discover-host-button">
+                + Host an outing
+              </Link>
+            )}
           </header>
 
           {/* SEARCH + SORT + FILTER TOGGLE */}
@@ -668,25 +675,34 @@ function DiscoverOutingsPage() {
             </div>
           ) : outings.length === 0 ? (
             <div className="discover-empty-state">
-              <h2>No matching outings found</h2>
+              <span className="discover-empty-state__icon" aria-hidden="true">
+                {hasAnyCriteria ? <Search size={26} /> : <Plus size={26} />}
+              </span>
+              <h2>
+                {hasAnyCriteria
+                  ? "No matching outings found"
+                  : "Create your first outing"}
+              </h2>
               <p>
                 {hasAnyCriteria
                   ? "Try clearing some filters or searching with different keywords."
-                  : "There are no open upcoming outings matching your profile right now."}
+                  : "There are no open upcoming outings matching your profile right now. Start your own campus hangout and invite students who share your interests."}
               </p>
-              {hasAnyCriteria ? (
-                <button
-                  type="button"
-                  className="discover-host-button"
-                  onClick={handleResetAll}
-                >
-                  Reset all filters
-                </button>
-              ) : (
-                <Link to="/student/outings/create" className="discover-host-button">
-                  + Host the first outing
-                </Link>
-              )}
+              <div className="discover-empty-state__actions">
+                {hasAnyCriteria ? (
+                  <button
+                    type="button"
+                    className="discover-host-button"
+                    onClick={handleResetAll}
+                  >
+                    Reset all filters
+                  </button>
+                ) : (
+                  <Link to="/student/outings/create" className="discover-host-button">
+                    + Host the first outing
+                  </Link>
+                )}
+              </div>
             </div>
           ) : (
             <>
