@@ -88,10 +88,7 @@ export async function getVenues(
  * 5. Return the new venue ID so the frontend can select it.
  */
 
-export async function createVenue(
-  body: Record<string, unknown> | undefined,
-  creator: VenueCreator,
-) {
+function venueInputFrom(body: Record<string, unknown> | undefined) {
   const name = requiredString(body?.name, "name", 150);
   const generalArea = optionalString(body?.generalArea, "generalArea", 150);
   const address = requiredString(body?.address, "address", 500);
@@ -116,8 +113,17 @@ export async function createVenue(
     }
   }
 
+  return { name, generalArea, address, locationLink };
+}
+
+async function assertVenueUnique(
+  name: string,
+  address: string,
+  excludeVenueId?: number,
+): Promise<void> {
   const existingVenue = await prisma.venue.findFirst({
     where: {
+      ...(excludeVenueId === undefined ? {} : { venueId: { not: excludeVenueId } }),
       venueName: {
         equals: name,
         mode: "insensitive",
@@ -139,6 +145,14 @@ export async function createVenue(
       "A venue with this name and address already exists",
     );
   }
+}
+
+export async function createVenue(
+  body: Record<string, unknown> | undefined,
+  creator: VenueCreator,
+) {
+  const { name, generalArea, address, locationLink } = venueInputFrom(body);
+  await assertVenueUnique(name, address);
 
   return prisma.venue.create({
     data: {
@@ -160,5 +174,74 @@ export async function createVenue(
       locationLink: true,
       isActive: true,
     },
+  });
+}
+
+export async function updateVenue(
+  venueId: number,
+  body: Record<string, unknown> | undefined,
+) {
+  const existing = await prisma.venue.findUnique({
+    where: { venueId },
+    select: { venueId: true },
+  });
+  if (!existing) {
+    throw new AppError(404, "VENUE_NOT_FOUND", "Venue not found");
+  }
+  const { name, generalArea, address, locationLink } = venueInputFrom(body);
+  await assertVenueUnique(name, address, venueId);
+
+  return prisma.venue.update({
+    where: { venueId },
+    data: {
+      venueName: name,
+      generalArea,
+      address,
+      locationLink,
+    },
+    select: {
+      venueId: true,
+      venueName: true,
+      generalArea: true,
+      address: true,
+      locationLink: true,
+      createdAt: true,
+      isActive: true,
+    },
+  }).catch((error: unknown) => {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
+      throw new AppError(404, "VENUE_NOT_FOUND", "Venue not found");
+    }
+    throw error;
+  });
+}
+
+export async function deleteVenue(venueId: number): Promise<void> {
+  const venue = await prisma.venue.findUnique({
+    where: { venueId },
+    select: { venueId: true, _count: { select: { outings: true } } },
+  });
+  if (!venue) {
+    throw new AppError(404, "VENUE_NOT_FOUND", "Venue not found");
+  }
+  if (venue._count.outings > 0) {
+    throw new AppError(
+      409,
+      "VENUE_IN_USE",
+      "This venue is used by outings; deactivate it instead",
+    );
+  }
+  await prisma.venue.delete({ where: { venueId } }).catch((error: unknown) => {
+    if (typeof error === "object" && error !== null && "code" in error) {
+      if (error.code === "P2025") throw new AppError(404, "VENUE_NOT_FOUND", "Venue not found");
+      if (error.code === "P2003") {
+        throw new AppError(
+          409,
+          "VENUE_IN_USE",
+          "This venue is used by outings; deactivate it instead",
+        );
+      }
+    }
+    throw error;
   });
 }

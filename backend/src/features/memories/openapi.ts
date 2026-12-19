@@ -40,6 +40,20 @@ export const memoryOpenApiPaths = {
     },
   },
   "/api/outings/{outingId}/memories/{memoryId}": {
+    patch: {
+      tags: ["Memories"], summary: "Edit my Memory",
+      description: "Only its student author may edit the note or photo URL, using the same validation as creation. The author can still edit when the outing is no longer publicly visible.",
+      security: [{ cookieAuth: [] }], parameters: [outingId, memoryId],
+      requestBody: { required: true, content: { "application/json": { schema: {
+        type: "object", additionalProperties: false, properties: {
+          note: { type: "string", maxLength: 2000, nullable: true },
+          photoUrl: { type: "string", maxLength: 2048, format: "uri", nullable: true },
+        },
+      } } } },
+      responses: { "200": { description: "Updated", content: { "application/json": { schema: memory } } }, ...common,
+        "403": { description: "Wrong role or not the author" },
+        "404": { description: "Memory not found under this outing" } },
+    },
     delete: {
       tags: ["Memories"], summary: "Remove my Memory and its comments/reactions",
       description: "Only its student author may remove it; the author can still delete when the outing is no longer publicly visible. No staff delete privilege is granted.",

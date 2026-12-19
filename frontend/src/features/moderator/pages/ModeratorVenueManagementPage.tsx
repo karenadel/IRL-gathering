@@ -310,9 +310,10 @@ function ModeratorVenueManagementPage() {
               <div className="admin-detail">
                 <span className="admin-detail__label">Submitted by</span>
                 <span className="admin-detail__value">
-                  {selected.source === "student"
-                    ? `Student #${selected.createdByStudentId}`
-                    : `Admin #${selected.createdByAdminId ?? "—"}`}
+                  {selected.createdByName ??
+                    (selected.source === "student"
+                      ? `Student #${selected.createdByStudentId}`
+                      : `Admin #${selected.createdByAdminId ?? "—"}`)}
                 </span>
               </div>
               <div className="admin-detail">
@@ -320,10 +321,6 @@ function ModeratorVenueManagementPage() {
                 <span className="admin-detail__value">
                   {formatAdminDate(selected.createdAt)}
                 </span>
-              </div>
-              <div className="admin-detail admin-detail--cream">
-                <span className="admin-detail__label">Venue ID</span>
-                <span className="admin-detail__value">#{selected.id}</span>
               </div>
             </div>
           </CollapsibleSection>

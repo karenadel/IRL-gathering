@@ -474,7 +474,8 @@
   min-width: 0;
 }
 
-.mem-icon-delete {
+.mem-icon-delete,
+.mem-icon-edit {
   display: grid;
   place-items: center;
   flex: 0 0 32px;
@@ -494,9 +495,22 @@
   color: #a11e3b;
 }
 
-.mem-icon-delete:disabled {
+.mem-icon-edit:hover:not(:disabled) {
+  border-color: rgba(124, 14, 68, 0.25);
+  background: #fbe6ef;
+  color: var(--berry-700);
+}
+
+.mem-icon-delete:disabled,
+.mem-icon-edit:disabled {
   opacity: 0.55;
   cursor: wait;
+}
+
+.mem-edit-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
 }
 
 .mem-delete-confirm {

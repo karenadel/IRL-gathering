@@ -21,6 +21,7 @@ const { openApiDocument } = await import("../dist/src/openapi.js");
 test("Memory eligibility, comments/reactions, parent visibility and deleted identity", async () => {
   const paths = openApiDocument.paths;
   assert.ok(paths["/api/outings/{outingId}/memories"].get && paths["/api/outings/{outingId}/memories"].post);
+  assert.ok(paths["/api/outings/{outingId}/memories/{memoryId}"].patch);
   assert.ok(paths["/api/outings/{outingId}/memories/{memoryId}/comments"].post);
   assert.ok(paths["/api/outings/{outingId}/memories/{memoryId}/reaction"].put);
   assert.ok(paths["/api/outings/{outingId}/memories/{memoryId}"].delete);
@@ -118,6 +119,37 @@ test("Memory eligibility, comments/reactions, parent visibility and deleted iden
     assert.equal(reload.memories.find(m => m.id === row.id).hasReacted, true);
     const differentViewer = await (await send(hostCookie)).json();
     assert.equal(differentViewer.memories.find(m => m.id === row.id).hasReacted, false);
+    const forbiddenEdit = await send(hostCookie, nested, "PATCH", { note: "Not mine" });
+    assert.equal(forbiddenEdit.status, 403);
+    assert.equal((await forbiddenEdit.json()).error.code, "MEMORY_EDIT_FORBIDDEN");
+    const wrongOutingEdit = await send(attendedCookie, `/${secondOutingId}/memories/${row.id}`, "PATCH", { note: "Wrong" });
+    assert.equal(wrongOutingEdit.status, 404);
+    assert.equal((await wrongOutingEdit.json()).error.code, "MEMORY_NOT_FOUND");
+    assert.equal((await send(attendedCookie, `/${outingId}/memories/999999999`, "PATCH", { note: "Gone" })).status, 404);
+    assert.equal((await send(attendedCookie, `/${outingId}/memories/not-an-id`, "PATCH", { note: "Bad" })).status, 400);
+    for (const invalid of [{}, { note: "  " }, { note: null, photoUrl: null }, { note: 3 }, { photoUrl: "http://example.com/x.jpg" }, { note: "X", extra: true }]) {
+      assert.equal((await send(attendedCookie, nested, "PATCH", invalid)).status, 400, JSON.stringify(invalid));
+    }
+    const editedResponse = await send(attendedCookie, nested, "PATCH", { note: "  Edited memory  ", photoUrl: "https://example.com/edited.jpg" });
+    assert.equal(editedResponse.status, 200);
+    const editedRow = await editedResponse.json();
+    assert.equal(editedRow.id, row.id);
+    assert.equal(editedRow.note, "Edited memory");
+    assert.equal(editedRow.photoUrl, "https://example.com/edited.jpg");
+    assert.equal(editedRow.author.id, String(attended.userId));
+    assert.equal(editedRow.hasReacted, false, "viewer-specific reaction flag is returned for the editor");
+    const photoOnly = await send(attendedCookie, nested, "PATCH", { note: null, photoUrl: "https://example.com/only.jpg" });
+    assert.equal(photoOnly.status, 200);
+    const photoOnlyRow = await photoOnly.json();
+    assert.equal(photoOnlyRow.note, null);
+    assert.equal(photoOnlyRow.photoUrl, "https://example.com/only.jpg");
+    const noteOnly = await send(attendedCookie, nested, "PATCH", { note: "  Restored note  " });
+    assert.equal(noteOnly.status, 200);
+    const noteOnlyRow = await noteOnly.json();
+    assert.equal(noteOnlyRow.note, "Restored note");
+    assert.equal(noteOnlyRow.photoUrl, null);
+    const editedList = await (await send(outsiderCookie)).json();
+    assert.equal(editedList.memories.find(m => m.id === row.id).note, "Restored note");
     const notifications = async cookie => {
       const response = await send(cookie, "/memories/notifications");
       assert.equal(response.status, 200);

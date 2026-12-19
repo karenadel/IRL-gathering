@@ -9,7 +9,12 @@ import { IdentityCell } from "../components/WorkspaceUI";
 import Modal from "../components/Modal";
 import Notice from "../components/Notice";
 import { StatusBadge } from "../components/StatusBadge";
-import { createAdminInterest, setAdminInterestAvailability } from "../api/admin.api";
+import {
+  createAdminInterest,
+  deleteAdminInterest,
+  setAdminInterestAvailability,
+  updateAdminInterest,
+} from "../api/admin.api";
 import { interestEmoji } from "../../interests/utils/interestCategoryEmoji";
 import useInterests from "../hooks/useInterests";
 import type { AdminInterest } from "../types/admin.types";
@@ -33,6 +38,60 @@ function InterestManagementPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminInterest | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [editTarget, setEditTarget] = useState<AdminInterest | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editCategory, setEditCategory] = useState("");
+  const [editIcon, setEditIcon] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState<AdminInterest | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
+
+  function openEdit(interest: AdminInterest) {
+    setEditTarget(interest);
+    setEditName(interest.name);
+    setEditCategory(interest.category ?? "");
+    setEditIcon(interest.icon ?? null);
+    setEditError(null);
+  }
+  async function submitEdit() {
+    if (!editTarget || editing) return;
+    setEditing(true);
+    setEditError(null);
+    try {
+      const updated = await updateAdminInterest(editTarget.id, {
+        name: editName.trim(),
+        category: editCategory.trim() || null,
+        icon: editIcon,
+      });
+      setNotice(`${updated.name} updated.`);
+      setEditTarget(null);
+      refetch();
+    } catch (error) {
+      setEditError(getApiError(error).message);
+    } finally {
+      setEditing(false);
+    }
+  }
+
+  async function confirmRemove() {
+    if (!removeTarget || removing) return;
+    setRemoving(true);
+    setRemoveError(null);
+    try {
+      await deleteAdminInterest(removeTarget.id);
+      setNotice(`${removeTarget.name} deleted.`);
+      if (selectedId === removeTarget.id) setSelectedId(null);
+      setRemoveTarget(null);
+      refetch();
+    } catch (error) {
+      setRemoveError(getApiError(error).message);
+    } finally {
+      setRemoving(false);
+    }
+  }
+
   async function confirmDelete() {
     if (!deleteTarget || deleting) return;
     setDeleting(true);
@@ -149,6 +208,13 @@ function InterestManagementPage() {
           <button
             type="button"
             className="admin-button admin-button--small"
+            onClick={() => openEdit(interest)}
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            className="admin-button admin-button--small"
             onClick={() => setSelectedId(interest.id)}
           >
             View
@@ -157,6 +223,16 @@ function InterestManagementPage() {
                onClick={() => { setDeleteError(null); setDeleteTarget(interest); }}>
                {interest.isActive ? "Deactivate" : "Activate"}
             </button>
+          <button
+            type="button"
+            className="admin-button admin-button--small admin-button--danger"
+            onClick={() => {
+              setRemoveError(null);
+              setRemoveTarget(interest);
+            }}
+          >
+            Delete
+          </button>
         </div>
       ),
     },
@@ -329,6 +405,75 @@ function InterestManagementPage() {
         </Modal>
       )}
 
+      {editTarget && (
+        <Modal
+          title={`Edit ${editTarget.name}`}
+          size="lg"
+          onClose={() => { if (!editing) setEditTarget(null); }}
+          footer={
+            <>
+              <button type="button" className="admin-button" disabled={editing}
+                onClick={() => setEditTarget(null)}>Cancel</button>
+              <button type="submit" form="admin-interest-edit-form"
+                className="admin-button admin-button--primary" disabled={editing}>
+                {editing ? "Saving…" : "Save changes"}
+              </button>
+            </>
+          }
+        >
+          <form
+            id="admin-interest-edit-form"
+            className="admin-modal-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submitEdit();
+            }}
+          >
+            <div className="admin-modal-card">
+              <div className="admin-modal-card__head">
+                <span className="admin-modal-card__icon" aria-hidden="true">
+                  <Sparkles size={18} />
+                </span>
+                <div>
+                  <h3>Interest details</h3>
+                  <p>Names are matched case-insensitively across official and custom interests.</p>
+                </div>
+              </div>
+
+              <div className="admin-modal-form__grid">
+                <label className="admin-field" htmlFor="admin-interest-edit-name">
+                  <span>Name</span>
+                  <input id="admin-interest-edit-name" value={editName} required minLength={2}
+                    maxLength={100} disabled={editing} placeholder="Board Games"
+                    onChange={(event) => setEditName(event.target.value)} />
+                  <span className="admin-field__hint">{editName.trim().length}/100 characters</span>
+                </label>
+                <label className="admin-field" htmlFor="admin-interest-edit-category">
+                  <span>Category (optional)</span>
+                  <input id="admin-interest-edit-category" value={editCategory}
+                    maxLength={100} disabled={editing} placeholder="Social"
+                    onChange={(event) => setEditCategory(event.target.value)} />
+                </label>
+              </div>
+            </div>
+
+            <fieldset className="interest-icon-picker" disabled={editing}>
+              <legend>Choose an icon</legend>
+              <button type="button" className="admin-button admin-button--small" aria-pressed={editIcon === null} onClick={() => setEditIcon(null)}>
+                <span aria-hidden="true">{interestEmoji(editName, editCategory)}</span> Suggested for this interest
+              </button>
+              <div className="interest-icon-picker__grid">
+                {INTEREST_ICONS.map((icon, index) => <button type="button" key={icon}
+                  className="interest-icon-picker__option" aria-label={`Choose ${icon} icon ${index + 1}`}
+                  aria-pressed={editIcon === icon} onClick={() => setEditIcon(icon)}>{icon}</button>)}
+              </div>
+            </fieldset>
+
+            {editError && <Notice tone="error" title="Couldn't update interest">{editError}</Notice>}
+          </form>
+        </Modal>
+      )}
+
       {deleteTarget && (
         <ConfirmDialog
            title={`${deleteTarget.isActive ? "Deactivate" : "Activate"} ${deleteTarget.name}?`}
@@ -342,6 +487,24 @@ function InterestManagementPage() {
            <p>{deleteTarget.isActive
              ? "New selections and outings cannot use this interest; existing history stays. You can reactivate it later."
              : "This interest will be available for new selections and outings again."}</p>
+        </ConfirmDialog>
+      )}
+
+      {removeTarget && (
+        <ConfirmDialog
+          title={`Delete ${removeTarget.name}?`}
+          confirmLabel="Delete interest"
+          tone="danger"
+          isBusy={removing}
+          error={removeError}
+          onClose={() => { if (!removing) setRemoveTarget(null); }}
+          onConfirm={() => void confirmRemove()}
+        >
+          <p>
+            This permanently removes the interest from the catalog. Interests
+            already used by students or outings cannot be deleted; deactivate
+            them instead.
+          </p>
         </ConfirmDialog>
       )}
 
@@ -406,9 +569,11 @@ function InterestManagementPage() {
               </div>
 
               <div className="admin-detail admin-detail--cream">
-                <span className="admin-detail__label">Interest ID</span>
+                <span className="admin-detail__label">Status</span>
                 <span className="admin-detail__value">
-                  #{selectedInterest.id}
+                  <StatusBadge tone={selectedInterest.isActive ? "success" : "danger"}>
+                    {selectedInterest.isActive ? "Active" : "Inactive"}
+                  </StatusBadge>
                 </span>
               </div>
             </div>

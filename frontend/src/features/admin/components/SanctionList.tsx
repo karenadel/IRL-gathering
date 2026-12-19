@@ -140,11 +140,21 @@ function SanctionList({
                 <span>Revoked {formatAdminDate(sanction.revokedAt)}</span>
               )}
               {sanction.reportId && (
-                <span>Report #{sanction.reportId}</span>
+                <span title={`Report #${sanction.reportId}`}>
+                  {sanction.reportReason
+                    ? `Report: ${sanction.reportReason}`
+                    : `Report #${sanction.reportId}`}
+                </span>
               )}
-              <span>Issued by #{sanction.issuedByUserId}</span>
+              <span>
+                Issued by{" "}
+                {sanction.issuedByName ?? `#${sanction.issuedByUserId}`}
+              </span>
               {sanction.revokedByUserId && (
-                <span>Revoked by #{sanction.revokedByUserId}</span>
+                <span>
+                  Revoked by{" "}
+                  {sanction.revokedByName ?? `#${sanction.revokedByUserId}`}
+                </span>
               )}
             </div>
           </article>

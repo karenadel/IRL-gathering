@@ -23,8 +23,13 @@ interface SanctionsHistoryPanelProps {
   currentUserId?: string;
 }
 
-function actorLabel(userId: string, currentUserId?: string): string {
-  return userId === currentUserId ? "You" : `#${userId}`;
+function actorLabel(
+  userId: string,
+  name: string | null | undefined,
+  currentUserId?: string,
+): string {
+  if (userId === currentUserId) return "You";
+  return name?.trim() || `#${userId}`;
 }
 
 function SanctionStateBadge({
@@ -149,9 +154,14 @@ function SanctionsHistoryPanel({
       return [
         sanction.reason,
         sanction.receivedByUserId,
+        sanction.receivedByName ?? "",
         sanction.issuedByUserId,
+        sanction.issuedByName ?? "",
         sanction.revokedByUserId ?? "",
+        sanction.revokedByName ?? "",
         sanction.reportId ?? "",
+        sanction.reportReason ?? "",
+        sanction.reportSeverity ?? "",
         SANCTION_TYPE_LABELS[sanction.type],
       ]
         .join(" ")
@@ -164,26 +174,26 @@ function SanctionsHistoryPanel({
     {
       key: "target",
       header: "Account",
-      width: "10%",
-      nowrap: true,
+      width: "12%",
+      minWidth: 120,
       render: (item) => (
         <span className="admin-table__primary">
-          #{item.sanction.receivedByUserId}
+          {item.sanction.receivedByName ?? `#${item.sanction.receivedByUserId}`}
         </span>
       ),
     },
     {
       key: "type",
       header: "Sanction",
-      width: "14%",
+      width: "12%",
       nowrap: true,
       render: (item) => <SanctionTypeBadge type={item.sanction.type} />,
     },
     {
       key: "reason",
       header: "Reason",
-      width: "30%",
-      minWidth: 200,
+      width: "27%",
+      minWidth: 190,
       render: (item) => (
         <span
           className="admin-table__secondary admin-table__reason"
@@ -196,18 +206,22 @@ function SanctionsHistoryPanel({
     {
       key: "issuer",
       header: "Issued by",
-      width: "13%",
-      minWidth: 110,
+      width: "15%",
+      minWidth: 120,
       render: (item) => (
         <span className="admin-table__secondary">
-          {actorLabel(item.sanction.issuedByUserId, currentUserId)}
+          {actorLabel(
+            item.sanction.issuedByUserId,
+            item.sanction.issuedByName,
+            currentUserId,
+          )}
         </span>
       ),
     },
     {
       key: "issuedAt",
       header: "Issued",
-      width: "12%",
+      width: "11%",
       nowrap: true,
       render: (item) => (
         <span className="admin-table__secondary">
@@ -218,7 +232,7 @@ function SanctionsHistoryPanel({
     {
       key: "state",
       header: "State",
-      width: "12%",
+      width: "10%",
       nowrap: true,
       render: (item) => (
         <SanctionStateBadge sanction={item.sanction} now={now} />
@@ -227,11 +241,20 @@ function SanctionsHistoryPanel({
     {
       key: "report",
       header: "Report",
-      width: "8%",
-      nowrap: true,
+      width: "13%",
+      minWidth: 120,
       render: (item) => (
-        <span className="admin-table__secondary">
-          {item.sanction.reportId ? `#${item.sanction.reportId}` : "—"}
+        <span
+          className="admin-table__secondary"
+          title={
+            item.sanction.reportId
+              ? `Report #${item.sanction.reportId}`
+              : undefined
+          }
+        >
+          {item.sanction.reportId
+            ? item.sanction.reportReason ?? `#${item.sanction.reportId}`
+            : "—"}
         </span>
       ),
     },
@@ -307,7 +330,7 @@ function SanctionsHistoryPanel({
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Reason, account or report ID"
+            placeholder="Reason, account, issuer or report"
             maxLength={150}
             autoComplete="off"
           />
@@ -375,7 +398,7 @@ function SanctionsHistoryPanel({
               ? "Try a different type, state, search term or action filter."
               : "Warnings, suspensions and bans will appear here as they are issued."
         }
-        minWidth={1020}
+        minWidth={1080}
       />
     </div>
   );

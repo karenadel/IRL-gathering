@@ -1,6 +1,11 @@
 import { useMemo, useState } from "react";
 import { MapPin } from "lucide-react";
-import { createAdminVenue, setAdminVenueAvailability } from "../api/admin.api";
+import {
+  createAdminVenue,
+  deleteAdminVenue,
+  setAdminVenueAvailability,
+  updateAdminVenue,
+} from "../api/admin.api";
 import AdminPageHeader from "../components/AdminPageHeader";
 import CollapsibleSection from "../components/CollapsibleSection";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -69,6 +74,7 @@ function VenueManagementPage() {
   const [area, setArea] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingVenue, setEditingVenue] = useState<AdminVenue | null>(null);
   const [source, setSource] = useState<"all" | "official" | "student">("all");
   const [form, setForm] = useState<VenueFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
@@ -77,6 +83,26 @@ function VenueManagementPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminVenue | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState<AdminVenue | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
+
+  async function confirmRemove() {
+    if (!removeTarget || removing) return;
+    setRemoving(true);
+    setRemoveError(null);
+    try {
+      await deleteAdminVenue(removeTarget.id);
+      setNotice(`“${removeTarget.name}” was deleted from the venue catalog.`);
+      if (selectedId === removeTarget.id) setSelectedId(null);
+      setRemoveTarget(null);
+      refetch();
+    } catch (error) {
+      setRemoveError(getApiError(error).message);
+    } finally {
+      setRemoving(false);
+    }
+  }
 
   async function confirmDelete() {
     if (!deleteTarget || deleting) return;
@@ -139,15 +165,29 @@ function VenueManagementPage() {
   }
 
   function openCreate() {
+    setEditingVenue(null);
     setForm(EMPTY_FORM);
     setFormError(null);
     setCreateOpen(true);
+  }
+
+  function openEdit(venue: AdminVenue) {
+    setCreateOpen(false);
+    setEditingVenue(venue);
+    setForm({
+      name: venue.name,
+      generalArea: venue.generalArea ?? "",
+      address: venue.address,
+      locationLink: venue.locationLink ?? "",
+    });
+    setFormError(null);
   }
 
   function closeCreate() {
     if (isSubmitting) return;
 
     setCreateOpen(false);
+    setEditingVenue(null);
     setFormError(null);
   }
 
@@ -173,11 +213,20 @@ function VenueManagementPage() {
     setFormError(null);
 
     try {
-      const venue = await createAdminVenue(input);
-      setCreateOpen(false);
-      setForm(EMPTY_FORM);
-      setNotice(`“${venue.name}” was added to the venue catalog.`);
-      refetch();
+      if (editingVenue) {
+        const venue = await updateAdminVenue(editingVenue.id, input);
+        setCreateOpen(false);
+        setEditingVenue(null);
+        setForm(EMPTY_FORM);
+        setNotice(`“${venue.name}” was updated in the venue catalog.`);
+        refetch();
+      } else {
+        const venue = await createAdminVenue(input);
+        setCreateOpen(false);
+        setForm(EMPTY_FORM);
+        setNotice(`“${venue.name}” was added to the venue catalog.`);
+        refetch();
+      }
     } catch (err) {
       setFormError(getApiError(err).message);
     } finally {
@@ -248,6 +297,13 @@ function VenueManagementPage() {
           <button
             type="button"
             className="admin-button admin-button--small"
+            onClick={() => openEdit(venue)}
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            className="admin-button admin-button--small"
             onClick={() => setSelectedId(venue.id)}
           >
             View
@@ -255,6 +311,16 @@ function VenueManagementPage() {
            <button type="button" className="admin-button admin-button--small"
              onClick={() => { setDeleteError(null); setDeleteTarget(venue); }}>
              {venue.isActive ? "Deactivate" : "Activate"}
+          </button>
+          <button
+            type="button"
+            className="admin-button admin-button--small admin-button--danger"
+            onClick={() => {
+              setRemoveError(null);
+              setRemoveTarget(venue);
+            }}
+          >
+            Delete
           </button>
         </div>
       ),
@@ -431,11 +497,6 @@ function VenueManagementPage() {
                 </span>
               </div>
 
-              <div className="admin-detail">
-                <span className="admin-detail__label">Venue ID</span>
-                <span className="admin-detail__value">#{selectedVenue.id}</span>
-              </div>
-
               <div className="admin-detail admin-detail--cream">
                 <span className="admin-detail__label">Added</span>
                 <span className="admin-detail__value">
@@ -449,9 +510,9 @@ function VenueManagementPage() {
         </Modal>
       )}
 
-      {createOpen && (
+      {(createOpen || editingVenue) && (
         <Modal
-          title="Add venue"
+          title={editingVenue ? `Edit ${editingVenue.name}` : "Add venue"}
           size="lg"
           onClose={closeCreate}
           footer={
@@ -470,13 +531,24 @@ function VenueManagementPage() {
                 className="admin-button admin-button--primary"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "Adding…" : "Add venue"}
+                {isSubmitting
+                  ? editingVenue
+                    ? "Saving…"
+                    : "Adding…"
+                  : editingVenue
+                    ? "Save changes"
+                    : "Add venue"}
               </button>
             </>
           }
         >
-          <Notice tone="info" title="Official shared venue">
-            Added venues become immediately selectable when students propose new outings.
+          <Notice
+            tone="info"
+            title={editingVenue ? "Update shared venue" : "Official shared venue"}
+          >
+            {editingVenue
+              ? "Changes apply to the catalog entry; existing outings keep their recorded venue details."
+              : "Added venues become immediately selectable when students propose new outings."}
           </Notice>
 
           <form
@@ -573,6 +645,22 @@ function VenueManagementPage() {
            <p>{deleteTarget.isActive
              ? "New outings cannot use this venue; existing outings stay recorded. You can reactivate it later."
              : "This venue will be available for new outings again."}</p>
+        </ConfirmDialog>
+      )}
+      {removeTarget && (
+        <ConfirmDialog
+          title={`Delete ${removeTarget.name}?`}
+          confirmLabel="Delete venue"
+          tone="danger"
+          isBusy={removing}
+          error={removeError}
+          onClose={() => { if (!removing) setRemoveTarget(null); }}
+          onConfirm={() => void confirmRemove()}
+        >
+          <p>
+            This permanently removes the venue from the catalog. Venues used by
+            outings cannot be deleted; deactivate them instead.
+          </p>
         </ConfirmDialog>
       )}
     </section>

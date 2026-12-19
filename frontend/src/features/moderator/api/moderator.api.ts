@@ -43,6 +43,7 @@ export interface ModeratorVenue {
   source: VenueSource;
   createdByStudentId: string | null;
   createdByAdminId: string | null;
+  createdByName?: string | null;
   createdAt: string;
   outingCount: number;
 }

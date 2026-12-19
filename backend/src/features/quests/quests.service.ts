@@ -140,6 +140,122 @@ export function questEnabledFrom(value: unknown) {
   return body.isEnabled;
 }
 
+export interface QuestUpdateInput {
+  name: string;
+  description: string | null | undefined;
+  questType?: QuestType;
+  targetValue?: number;
+  rewardPoints?: number;
+  startAt: Date;
+  endAt: Date;
+  isEnabled?: boolean;
+  badgeId?: number | null;
+}
+
+export function questUpdateInputFrom(value: unknown): QuestUpdateInput {
+  const body = bodyObject(value, [
+    "name", "description", "questType", "targetValue", "rewardPoints",
+    "startAt", "endAt", "isEnabled", "badgeId",
+  ]);
+  const name = textField(body.name, "Quest name", 150)!;
+  const description = body.description === undefined
+    ? undefined
+    : body.description == null ? null : textField(body.description, "Description", 4000, false);
+  let questType: QuestType | undefined;
+  if (body.questType !== undefined) {
+    if (typeof body.questType !== "string" || !QUEST_TYPES.includes(body.questType as QuestType)) {
+      throw new AppError(400, "VALIDATION_ERROR", `Quest type must be one of: ${QUEST_TYPES.join(", ")}`);
+    }
+    questType = body.questType as QuestType;
+  }
+  let targetValue: number | undefined;
+  if (body.targetValue !== undefined) {
+    if (!Number.isInteger(body.targetValue) || (body.targetValue as number) < 1 ||
+      (body.targetValue as number) > 1000) {
+      throw new AppError(400, "VALIDATION_ERROR", "Target must be a whole number from 1 to 1000");
+    }
+    targetValue = body.targetValue as number;
+  }
+  let rewardPoints: number | undefined;
+  if (body.rewardPoints !== undefined) {
+    if (!Number.isInteger(body.rewardPoints) || (body.rewardPoints as number) < 0 ||
+      (body.rewardPoints as number) > 10000) {
+      throw new AppError(400, "VALIDATION_ERROR", "Reward points must be a whole number from 0 to 10000");
+    }
+    rewardPoints = body.rewardPoints as number;
+  }
+  const startAt = dateField(body.startAt, "Start time");
+  const endAt = dateField(body.endAt, "End time");
+  if (endAt <= startAt) throw new AppError(400, "VALIDATION_ERROR", "End time must be after start time");
+  if (body.isEnabled !== undefined && typeof body.isEnabled !== "boolean") {
+    throw new AppError(400, "VALIDATION_ERROR", "isEnabled must be a boolean");
+  }
+  let badgeId: number | null | undefined;
+  if (body.badgeId !== undefined) {
+    if (body.badgeId !== null && (!Number.isInteger(body.badgeId) || (body.badgeId as number) < 1)) {
+      throw new AppError(400, "VALIDATION_ERROR", "Invalid badge ID");
+    }
+    badgeId = body.badgeId as number | null;
+  }
+  return {
+    name,
+    description,
+    questType,
+    targetValue,
+    rewardPoints,
+    startAt,
+    endAt,
+    ...(body.isEnabled === undefined ? {} : { isEnabled: body.isEnabled as boolean }),
+    ...(badgeId === undefined ? {} : { badgeId }),
+  };
+}
+
+export function badgeUpdateInputFrom(value: unknown) {
+  const body = bodyObject(value, ["name", "description", "imageUrl"]);
+  const badgeName = textField(body.name, "Badge name", 100)!;
+  const description = body.description == null
+    ? null
+    : textField(body.description, "Description", 2000, false);
+  const imageUrl = body.imageUrl == null
+    ? null
+    : textField(body.imageUrl, "Badge image URL", 2048, false)!;
+  if (imageUrl && !/^https:\/\//i.test(imageUrl)) {
+    throw new AppError(400, "VALIDATION_ERROR", "Badge image URL must use HTTPS");
+  }
+  return { badgeName, description, badgeImageUrl: imageUrl };
+}
+
+const adminQuestSelect = {
+  questId: true, questName: true, description: true, questType: true,
+  targetValue: true, rewardPoints: true, startAt: true, endAt: true, isEnabled: true,
+  badge: { select: { badgeId: true, badgeName: true, description: true, badgeImageUrl: true } },
+  _count: { select: { completions: true } },
+} as const;
+
+type AdminQuestRow = {
+  questId: number; questName: string; description: string | null; questType: string;
+  targetValue: number; rewardPoints: number; startAt: Date; endAt: Date; isEnabled: boolean;
+  badge: { badgeId: number; badgeName: string; description: string | null; badgeImageUrl: string | null } | null;
+  _count: { completions: number };
+};
+
+function questAdminView(quest: AdminQuestRow, now = new Date()) {
+  return {
+    id: String(quest.questId),
+    name: quest.questName,
+    description: quest.description,
+    questType: quest.questType,
+    targetValue: quest.targetValue,
+    rewardPoints: quest.rewardPoints,
+    startAt: quest.startAt,
+    endAt: quest.endAt,
+    isEnabled: quest.isEnabled,
+    state: questState(quest, now),
+    badge: badgeView(quest.badge),
+    completionCount: quest._count.completions,
+  };
+}
+
 const badgeView = (badge: { badgeId: number; badgeName: string; description: string | null; badgeImageUrl: string | null } | null) =>
   badge ? {
     id: String(badge.badgeId),
@@ -192,26 +308,89 @@ export async function createQuest(auth: AuthContext, input: ReturnType<typeof qu
   }
   const quest = await prisma.quest.create({
     data: { ...input, createdByAdminId: auth.user.userId },
+    select: adminQuestSelect,
+  });
+  return questAdminView(quest);
+}
+
+export async function updateQuest(questId: number, input: QuestUpdateInput) {
+  const existing = await prisma.quest.findUnique({
+    where: { questId },
     select: {
-      questId: true, questName: true, description: true, questType: true,
-      targetValue: true, rewardPoints: true, startAt: true, endAt: true, isEnabled: true,
-      badge: { select: { badgeId: true, badgeName: true, description: true, badgeImageUrl: true } },
+      questId: true, description: true, questType: true, targetValue: true,
+      rewardPoints: true, badgeId: true,
+      _count: { select: { completions: true } },
     },
   });
-  return {
-    id: String(quest.questId),
-    name: quest.questName,
-    description: quest.description,
-    questType: quest.questType,
-    targetValue: quest.targetValue,
-    rewardPoints: quest.rewardPoints,
-    startAt: quest.startAt,
-    endAt: quest.endAt,
-    isEnabled: quest.isEnabled,
-    state: questState(quest),
-    badge: badgeView(quest.badge),
-    completionCount: 0,
-  };
+  if (!existing) throw new AppError(404, "QUEST_NOT_FOUND", "Quest does not exist");
+  const rewardsLocked = existing._count.completions > 0;
+  if (rewardsLocked) {
+    const lockedChanged =
+      (input.questType !== undefined && input.questType !== existing.questType) ||
+      (input.targetValue !== undefined && input.targetValue !== existing.targetValue) ||
+      (input.rewardPoints !== undefined && input.rewardPoints !== existing.rewardPoints) ||
+      (input.badgeId !== undefined && input.badgeId !== existing.badgeId);
+    if (lockedChanged) {
+      throw new AppError(
+        409,
+        "QUEST_REWARDS_LOCKED",
+        "Completed quests keep their type, target, reward and badge",
+      );
+    }
+  }
+  const nextBadgeId = input.badgeId === undefined ? existing.badgeId : input.badgeId;
+  if (!rewardsLocked && nextBadgeId !== null && input.badgeId !== undefined) {
+    const badge = await prisma.badge.findUnique({
+      where: { badgeId: nextBadgeId }, select: { badgeId: true },
+    });
+    if (!badge) throw new AppError(404, "BADGE_NOT_FOUND", "Badge does not exist");
+  }
+  const updated = await prisma.quest.update({
+    where: { questId },
+    data: {
+      questName: input.name,
+      ...(input.description === undefined ? {} : { description: input.description }),
+      startAt: input.startAt,
+      endAt: input.endAt,
+      ...(input.isEnabled === undefined ? {} : { isEnabled: input.isEnabled }),
+      ...(rewardsLocked ? {} : {
+        questType: input.questType ?? (existing.questType),
+        targetValue: input.targetValue ?? existing.targetValue,
+        rewardPoints: input.rewardPoints ?? existing.rewardPoints,
+        badgeId: nextBadgeId,
+      }),
+    },
+    select: adminQuestSelect,
+  });
+  return questAdminView(updated);
+}
+
+export async function deleteQuest(questId: number) {
+  const quest = await prisma.quest.findUnique({
+    where: { questId },
+    select: { questId: true, _count: { select: { completions: true } } },
+  });
+  if (!quest) throw new AppError(404, "QUEST_NOT_FOUND", "Quest does not exist");
+  if (quest._count.completions > 0) {
+    throw new AppError(
+      409,
+      "QUEST_HAS_COMPLETIONS",
+      "Quests with completed student progress cannot be deleted; pause it instead",
+    );
+  }
+  await prisma.quest.delete({ where: { questId } }).catch((error: unknown) => {
+    if (typeof error === "object" && error !== null && "code" in error) {
+      if (error.code === "P2025") throw new AppError(404, "QUEST_NOT_FOUND", "Quest does not exist");
+      if (error.code === "P2003") {
+        throw new AppError(
+          409,
+          "QUEST_HAS_COMPLETIONS",
+          "Quests with completed student progress cannot be deleted; pause it instead",
+        );
+      }
+    }
+    throw error;
+  });
 }
 
 export async function setQuestEnabled(questId: number, isEnabled: boolean) {
@@ -253,6 +432,36 @@ export async function createBadge(auth: AuthContext, input: ReturnType<typeof ba
     select: { badgeId: true, badgeName: true, description: true, badgeImageUrl: true },
   });
   return { ...badgeView(badge), questCount: 0 };
+}
+
+export async function updateBadge(badgeId: number, input: ReturnType<typeof badgeUpdateInputFrom>) {
+  const updated = await prisma.badge.update({
+    where: { badgeId },
+    data: input,
+    select: {
+      badgeId: true, badgeName: true, description: true, badgeImageUrl: true,
+      _count: { select: { quests: true } },
+    },
+  }).catch((error: unknown) => {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
+      throw new AppError(404, "BADGE_NOT_FOUND", "Badge does not exist");
+    }
+    throw error;
+  });
+  return { ...badgeView(updated), questCount: updated._count.quests };
+}
+
+export async function deleteBadge(badgeId: number) {
+  const badge = await prisma.badge.findUnique({
+    where: { badgeId }, select: { badgeId: true },
+  });
+  if (!badge) throw new AppError(404, "BADGE_NOT_FOUND", "Badge does not exist");
+  await prisma.badge.delete({ where: { badgeId } }).catch((error: unknown) => {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
+      throw new AppError(404, "BADGE_NOT_FOUND", "Badge does not exist");
+    }
+    throw error;
+  });
 }
 
 type AchievementRows = {
@@ -617,3 +826,4 @@ export async function questLeaderboard(auth: AuthContext) {
 }
 
 export const questIdFrom = (value: unknown) => positiveId(value, "quest ID");
+export const badgeIdFrom = (value: unknown) => positiveId(value, "badge ID");

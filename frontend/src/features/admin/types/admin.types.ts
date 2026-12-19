@@ -47,9 +47,11 @@ export interface AccountDetail {
   deactivationReason: string | null;
   deactivatedAt: string | null;
   deactivatedByAdminId: string | null;
+  deactivatedByName?: string | null;
   createdAt: string;
   emailVerifiedAt: string | null;
   deletedByAdminId: string | null;
+  deletedByName?: string | null;
   student: {
     academicYear: number;
     budgetPreference: string | null;
@@ -64,8 +66,15 @@ export interface AccountDetail {
     decidedAt: string | null;
     decisionReason: string | null;
     createdByAdminId: string | null;
+    createdByName?: string | null;
+    decidedByAdminId?: string | null;
+    decidedByName?: string | null;
   } | null;
-  administrator: { createdByAdminId: string | null; isAbsolute: boolean } | null;
+  administrator: {
+    createdByAdminId: string | null;
+    createdByName?: string | null;
+    isAbsolute: boolean;
+  } | null;
   counts: {
     reportsAgainst: number;
     activeSanctions: number;
@@ -83,6 +92,9 @@ export interface AdministratorEntry {
   isAbsolute: boolean;
   createdAt: string;
   createdByAdminId: string | null;
+  createdByName?: string | null;
+  deletedByName?: string | null;
+  deactivatedByName?: string | null;
 }
 
 export interface AdministratorListResponse {
@@ -148,14 +160,22 @@ export interface ModerationDecisionRecord {
   decisionReason: string | null;
   decidedAt: string;
   decidedByModeratorId: string | null;
+  decidedByName?: string | null;
+  submittedByName?: string | null;
+  targetName?: string | null;
 }
 
 export interface ModerationSanctionRecord {
   id: string;
   reportId: string | null;
+  reportReason?: string | null;
+  reportSeverity?: string | null;
   receivedByUserId: string;
+  receivedByName?: string | null;
   issuedByUserId: string;
+  issuedByName?: string | null;
   revokedByUserId: string | null;
+  revokedByName?: string | null;
   sanctionType: AccountSanctionType;
   reason: string;
   issuedAt: string;
@@ -175,9 +195,14 @@ export interface ModerationArchive {
 export interface AccountSanction {
   id: string;
   receivedByUserId: string;
+  receivedByName?: string | null;
   issuedByUserId: string;
+  issuedByName?: string | null;
   revokedByUserId: string | null;
+  revokedByName?: string | null;
   reportId: string | null;
+  reportReason?: string | null;
+  reportSeverity?: string | null;
   type: AccountSanctionType;
   reason: string;
   issuedAt: string;

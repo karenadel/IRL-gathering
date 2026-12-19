@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import BadgeFormModal from "../components/BadgeFormModal";
+import ConfirmDialog from "../components/ConfirmDialog";
 import DataTable, { type DataTableColumn } from "../components/DataTable";
 import { IdentityCell } from "../components/WorkspaceUI";
 import AdminPageHeader from "../components/AdminPageHeader";
@@ -9,6 +10,8 @@ import AdminTabs from "../components/AdminTabs";
 import Notice from "../components/Notice";
 import QuestFormModal from "../components/QuestFormModal";
 import {
+  deleteAdminBadge,
+  deleteAdminQuest,
   getAdminBadges,
   getAdminQuests,
   setAdminQuestEnabled,
@@ -42,8 +45,12 @@ function QuestsBadgesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyQuestId, setBusyQuestId] = useState<string | null>(null);
-  const [questOpen, setQuestOpen] = useState(false);
-  const [badgeOpen, setBadgeOpen] = useState(false);
+  const [questForm, setQuestForm] = useState<{ quest?: AdminQuest } | null>(null);
+  const [badgeForm, setBadgeForm] = useState<{ badge?: AdminBadge } | null>(null);
+  const [deleteQuestTarget, setDeleteQuestTarget] = useState<AdminQuest | null>(null);
+  const [deleteBadgeTarget, setDeleteBadgeTarget] = useState<AdminBadge | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const tab: QuestsTab = location.pathname.endsWith("/badges") ? "badges" : "quests";
@@ -87,6 +94,38 @@ function QuestsBadgesPage() {
       setError(getApiError(caught).message);
     } finally {
       setBusyQuestId(null);
+    }
+  }
+
+  async function confirmDeleteQuest() {
+    if (!deleteQuestTarget || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteAdminQuest(deleteQuestTarget.id);
+      setNotice(`${deleteQuestTarget.name} deleted.`);
+      setDeleteQuestTarget(null);
+      await load();
+    } catch (caught) {
+      setDeleteError(getApiError(caught).message);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function confirmDeleteBadge() {
+    if (!deleteBadgeTarget || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteAdminBadge(deleteBadgeTarget.id);
+      setNotice(`${deleteBadgeTarget.name} deleted.`);
+      setDeleteBadgeTarget(null);
+      await load();
+    } catch (caught) {
+      setDeleteError(getApiError(caught).message);
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -138,10 +177,27 @@ function QuestsBadgesPage() {
           <button
             type="button"
             className="admin-button admin-button--small"
+            onClick={() => setQuestForm({ quest })}
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            className="admin-button admin-button--small"
             disabled={busyQuestId === quest.id}
             onClick={() => void toggleQuest(quest)}
           >
             {busyQuestId === quest.id ? "Saving…" : quest.isEnabled ? "Pause" : "Enable"}
+          </button>
+          <button
+            type="button"
+            className="admin-button admin-button--small admin-button--danger"
+            onClick={() => {
+              setDeleteError(null);
+              setDeleteQuestTarget(quest);
+            }}
+          >
+            Delete
           </button>
         </div>
       ),
@@ -177,6 +233,32 @@ function QuestsBadgesPage() {
       ),
     },
     { key: "quests", header: "Associated quests", width: "12%", nowrap: true, render: (badge) => badge.questCount },
+    {
+      key: "actions",
+      header: "Actions",
+      nowrap: true,
+      render: (badge) => (
+        <div className="admin-table__actions">
+          <button
+            type="button"
+            className="admin-button admin-button--small"
+            onClick={() => setBadgeForm({ badge })}
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            className="admin-button admin-button--small admin-button--danger"
+            onClick={() => {
+              setDeleteError(null);
+              setDeleteBadgeTarget(badge);
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      ),
+    },
   ];
 
   return (
@@ -185,7 +267,7 @@ function QuestsBadgesPage() {
         title={tab === "badges" ? <>Badge <em>management</em></> : <>Quest <em>management</em></>}
         actions={
           <button type="button" className="admin-button admin-button--primary"
-            onClick={() => (tab === "badges" ? setBadgeOpen(true) : setQuestOpen(true))}>
+            onClick={() => (tab === "badges" ? setBadgeForm({}) : setQuestForm({}))}>
             {tab === "badges" ? "New badge" : "New quest"}
           </button>
         }
@@ -227,7 +309,7 @@ function QuestsBadgesPage() {
           caption="Quests"
           emptyTitle="No quests yet"
           emptyMessage="Create the first quest to start awarding progress."
-          minWidth={1000}
+          minWidth={1060}
         />
       ) : (
         <DataTable
@@ -238,30 +320,66 @@ function QuestsBadgesPage() {
           caption="Badges"
           emptyTitle="No badges yet"
           emptyMessage="Create a badge, then attach it to a quest."
-          minWidth={820}
+          minWidth={980}
         />
       )}
 
-      {questOpen && (
+      {questForm && (
         <QuestFormModal
           badges={badges}
-          onClose={() => setQuestOpen(false)}
+          quest={questForm.quest}
+          onClose={() => setQuestForm(null)}
           onCreated={() => {
-            setQuestOpen(false);
-            setNotice("Quest created.");
+            const wasEdit = Boolean(questForm.quest);
+            setQuestForm(null);
+            setNotice(wasEdit ? "Quest updated." : "Quest created.");
             void load();
           }}
         />
       )}
-      {badgeOpen && (
+      {badgeForm && (
         <BadgeFormModal
-          onClose={() => setBadgeOpen(false)}
+          badge={badgeForm.badge}
+          onClose={() => setBadgeForm(null)}
           onCreated={() => {
-            setBadgeOpen(false);
-            setNotice("Badge created.");
+            const wasEdit = Boolean(badgeForm.badge);
+            setBadgeForm(null);
+            setNotice(wasEdit ? "Badge updated." : "Badge created.");
             void load();
           }}
         />
+      )}
+      {deleteQuestTarget && (
+        <ConfirmDialog
+          title={`Delete ${deleteQuestTarget.name}?`}
+          confirmLabel="Delete quest"
+          tone="danger"
+          isBusy={deleting}
+          error={deleteError}
+          onClose={() => { if (!deleting) setDeleteQuestTarget(null); }}
+          onConfirm={() => void confirmDeleteQuest()}
+        >
+          <p>
+            This permanently deletes the quest definition. Quests with recorded
+            student completions cannot be deleted; pause them instead.
+          </p>
+        </ConfirmDialog>
+      )}
+      {deleteBadgeTarget && (
+        <ConfirmDialog
+          title={`Delete ${deleteBadgeTarget.name}?`}
+          confirmLabel="Delete badge"
+          tone="danger"
+          isBusy={deleting}
+          error={deleteError}
+          onClose={() => { if (!deleting) setDeleteBadgeTarget(null); }}
+          onConfirm={() => void confirmDeleteBadge()}
+        >
+          <p>
+            This permanently deletes the badge. Quests that referenced it stay
+            in place without a badge.
+          </p>
+        </ConfirmDialog>
       )}
     </section>
   );

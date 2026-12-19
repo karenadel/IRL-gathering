@@ -60,28 +60,28 @@ const OUTING_COLUMNS: DataTableColumn<OutingActivityRow>[] = [
 
 const DECISION_COLUMNS: DataTableColumn<ModerationDecisionRecord>[] = [
   { key: "report", header: "Report", width: "7%", nowrap: true, render: (row) => `#${row.id}` },
-  { key: "target", header: "Target", width: "10%", minWidth: 110, render: (row) => `${row.targetType} #${row.targetId}` },
-  { key: "reporter", header: "Reporter ID", width: "11%", minWidth: 120, render: (row) => row.submittedByStudentId },
+  { key: "target", header: "Target", width: "12%", minWidth: 130, render: (row) => `${row.targetType}: ${row.targetName ?? `#${row.targetId}`}` },
+  { key: "reporter", header: "Reporter", width: "11%", minWidth: 120, render: (row) => row.submittedByName ?? `#${row.submittedByStudentId}` },
   { key: "submitted", header: "Submitted", width: "10%", nowrap: true, render: (row) => formatAdminDate(row.submittedAt) },
   { key: "severity", header: "Severity", width: "8%", nowrap: true, render: (row) => row.severity },
   { key: "reason", header: "Report reason", width: "15%", minWidth: 150, render: (row) => row.reason },
   { key: "decision", header: "Decision", width: "9%", nowrap: true, render: (row) => row.decisionType },
   { key: "decisionReason", header: "Decision reason", width: "14%", minWidth: 140, render: (row) => row.decisionReason ?? "—" },
-  { key: "reviewer", header: "Moderator ID", width: "10%", minWidth: 110, render: (row) => row.decidedByModeratorId ?? "—" },
+  { key: "reviewer", header: "Moderator", width: "10%", minWidth: 110, render: (row) => row.decidedByName ?? (row.decidedByModeratorId ? `#${row.decidedByModeratorId}` : "—") },
   { key: "decided", header: "Decided", width: "9%", nowrap: true, render: (row) => formatAdminDate(row.decidedAt) },
 ];
 
 const SANCTION_COLUMNS: DataTableColumn<ModerationSanctionRecord>[] = [
   { key: "id", header: "Sanction", width: "7%", nowrap: true, render: (row) => `#${row.id}` },
-  { key: "report", header: "Linked report", width: "9%", nowrap: true, render: (row) => row.reportId ? `#${row.reportId}` : "Standalone" },
-  { key: "recipient", header: "Recipient ID", width: "11%", minWidth: 120, render: (row) => row.receivedByUserId },
-  { key: "issuer", header: "Issuer ID", width: "11%", minWidth: 120, render: (row) => row.issuedByUserId },
+  { key: "report", header: "Linked report", width: "12%", minWidth: 120, render: (row) => row.reportId ? (row.reportReason ?? `#${row.reportId}`) : "Standalone" },
+  { key: "recipient", header: "Recipient", width: "11%", minWidth: 120, render: (row) => row.receivedByName ?? `#${row.receivedByUserId}` },
+  { key: "issuer", header: "Issuer", width: "11%", minWidth: 120, render: (row) => row.issuedByName ?? `#${row.issuedByUserId}` },
   { key: "type", header: "Type", width: "9%", nowrap: true, render: (row) => row.sanctionType },
-  { key: "reason", header: "Reason", width: "17%", minWidth: 150, render: (row) => row.reason },
+  { key: "reason", header: "Reason", width: "15%", minWidth: 150, render: (row) => row.reason },
   { key: "issued", header: "Issued", width: "9%", nowrap: true, render: (row) => formatAdminDate(row.issuedAt) },
   { key: "expires", header: "Expires", width: "9%", nowrap: true, render: (row) => formatAdminDate(row.expiresAt) },
   { key: "revoked", header: "Revoked", width: "9%", nowrap: true, render: (row) => formatAdminDate(row.revokedAt) },
-  { key: "revoker", header: "Revoked by ID", width: "9%", minWidth: 110, render: (row) => row.revokedByUserId ?? "—" },
+  { key: "revoker", header: "Revoked by", width: "10%", minWidth: 110, render: (row) => row.revokedByName ?? (row.revokedByUserId ? `#${row.revokedByUserId}` : "—") },
 ];
 
 

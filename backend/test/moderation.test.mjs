@@ -236,6 +236,18 @@ test("approved moderator suspends, sessions are revoked, and admin revokes", asy
   );
   assert.equal(issued.status, 201, JSON.stringify(issued.json));
   assert.equal(issued.json.sanction.type, "suspension");
+  assert.equal(issued.json.sanction.receivedByName, users.studentB.fullName);
+  assert.equal(issued.json.sanction.issuedByName, users.moderator.fullName);
+  assert.equal(issued.json.sanction.revokedByName, null);
+  assert.equal(issued.json.sanction.reportReason, null);
+  const moderatorHistory = await call(
+    `/api/moderation/account-sanctions?userId=${users.studentB.userId}&status=all`,
+    { cookie: moderatorCookie },
+  );
+  assert.equal(moderatorHistory.status, 200, JSON.stringify(moderatorHistory.json));
+  assert.equal(moderatorHistory.json.sanctions.find(
+    (row) => row.id === issued.json.sanction.id,
+  ).issuedByName, users.moderator.fullName);
 
   const duplicate = await call(
     `/api/moderation/users/${users.studentB.userId}/account-sanctions`,
@@ -280,6 +292,7 @@ test("approved moderator suspends, sessions are revoked, and admin revokes", asy
   );
   assert.equal(revoked.status, 200, JSON.stringify(revoked.json));
   assert.ok(revoked.json.sanction.revokedAt);
+  assert.equal(revoked.json.sanction.revokedByName, users.admin.fullName);
 
   const stillBanned = await call("/api/auth/login", {
     method: "POST",
@@ -328,6 +341,10 @@ test("resolved reports can be linked to one sanction on the reported account", a
   const issued = await call(endpoint, { method: "POST", cookie: moderatorCookie, body: sanctionBody });
   assert.equal(issued.status, 201, JSON.stringify(issued.json));
   assert.equal(issued.json.sanction.reportId, String(reportId));
+  assert.equal(issued.json.sanction.receivedByName, users.studentB.fullName);
+  assert.equal(issued.json.sanction.issuedByName, users.moderator.fullName);
+  assert.equal(issued.json.sanction.reportReason, "Report needing a linked warning");
+  assert.equal(issued.json.sanction.reportSeverity, "medium");
   const stored = await prisma.accountSanction.findUniqueOrThrow({
     where: { sanctionId: Number(issued.json.sanction.id) },
   });

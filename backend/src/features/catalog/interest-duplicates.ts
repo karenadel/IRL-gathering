@@ -7,9 +7,15 @@ export function interestAlreadyExists(): AppError {
 
 // The read gives a useful response for existing rows; the unique index is
 // still required because two student/admin submissions can pass this read.
-export async function assertInterestNameAvailable(name: string): Promise<void> {
+export async function assertInterestNameAvailable(
+  name: string,
+  excludeInterestId?: number,
+): Promise<void> {
   const existing = await prisma.interest.findFirst({
-    where: { interestName: { equals: name, mode: "insensitive" } },
+    where: {
+      interestName: { equals: name, mode: "insensitive" },
+      ...(excludeInterestId === undefined ? {} : { interestId: { not: excludeInterestId } }),
+    },
     select: { interestId: true },
   });
   if (existing) throw interestAlreadyExists();

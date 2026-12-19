@@ -154,6 +154,10 @@ export const updateAdminQuest = async (
   return response.data;
 };
 
+export const deleteAdminQuest = async (questId: string): Promise<void> => {
+  await api.delete(`/admin/quests/${encodeURIComponent(questId)}`);
+};
+
 export const getAdminBadges = async (): Promise<AdminBadge[]> => {
   const response = await api.get<{ badges: AdminBadge[] }>("/admin/badges");
   return response.data.badges;
@@ -175,6 +179,10 @@ export const updateAdminBadge = async (
     input
   );
   return response.data.badge;
+};
+
+export const deleteAdminBadge = async (badgeId: string): Promise<void> => {
+  await api.delete(`/admin/badges/${encodeURIComponent(badgeId)}`);
 };
 
 type StudentQuestsResponse = { quests: StudentQuest[]; summary: QuestSummary };

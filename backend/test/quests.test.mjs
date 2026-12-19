@@ -336,6 +336,123 @@ test("quest definitions, derived progress, one-time procedure award and leaderbo
     } });
     const afterDelete = (await (await send(racerCookie, "/api/quests/leaderboard")).json()).leaderboard;
     assert.equal(afterDelete.some((row) => row.student.id === String(deleted.userId)), false);
+
+    for (const path of ["/api/admin/quests/{questId}", "/api/admin/badges/{badgeId}"]) {
+      assert.ok(openApiDocument.paths[path].patch && openApiDocument.paths[path].delete);
+    }
+
+    const extraBadgeResponse = await send(adminCookie, "/api/admin/badges", "POST", {
+      badgeName: `Editable badge ${suffix}`, description: "Before edit",
+      badgeImageUrl: "https://example.com/before.png",
+    });
+    assert.equal(extraBadgeResponse.status, 201);
+    const extraBadge = await extraBadgeResponse.json();
+    const extraBadgeId = Number(extraBadge.id);
+    badgeIds.push(extraBadgeId);
+    for (const invalid of [
+      { name: "", description: null, imageUrl: null },
+      { name: "Bad extra", description: null, imageUrl: null, extra: true },
+      { name: "Bad image", description: null, imageUrl: "http://example.com/badge.png" },
+    ]) {
+      assert.equal((await send(adminCookie, `/api/admin/badges/${extraBadgeId}`, "PATCH", invalid)).status, 400);
+    }
+    assert.equal((await send(adminCookie, "/api/admin/badges/not-an-id", "PATCH", {
+      name: "Bad", description: null, imageUrl: null,
+    })).status, 400);
+    assert.equal((await send(adminCookie, "/api/admin/badges/999999999", "PATCH", {
+      name: "Missing", description: null, imageUrl: null,
+    })).status, 404);
+    const badgeUpdated = await send(adminCookie, `/api/admin/badges/${extraBadgeId}`, "PATCH", {
+      name: `Edited badge ${suffix}`, description: "After edit",
+      imageUrl: "https://example.com/after.png",
+    });
+    assert.equal(badgeUpdated.status, 200);
+    const updatedBadgeBody = await badgeUpdated.json();
+    assert.equal(updatedBadgeBody.badge.id, String(extraBadgeId));
+    assert.equal(updatedBadgeBody.badge.name, `Edited badge ${suffix}`);
+    assert.equal(updatedBadgeBody.badge.description, "After edit");
+    assert.equal(updatedBadgeBody.badge.imageUrl, "https://example.com/after.png");
+    assert.equal(updatedBadgeBody.badge.questCount, 0);
+
+    const editableQuestResponse = await send(adminCookie, "/api/admin/quests", "POST", {
+      ...window, questName: `Editable quest ${suffix}`, description: "Before edit",
+      questType: "outings_hosted", targetValue: 1, rewardPoints: 7,
+      badgeId: extraBadgeId,
+    });
+    assert.equal(editableQuestResponse.status, 201);
+    const editableQuest = await editableQuestResponse.json();
+    questIds.push(Number(editableQuest.id));
+    for (const invalid of [
+      { name: "Missing dates", startAt: window.startAt },
+      { name: "Unknown key", description: null, startAt: window.startAt, endAt: window.endAt, extra: true },
+      { name: "Backwards", description: null, startAt: window.endAt, endAt: window.startAt },
+      { name: "Bad type", description: null, questType: "free_text", startAt: window.startAt, endAt: window.endAt },
+      { name: "Bad target", description: null, targetValue: 0, startAt: window.startAt, endAt: window.endAt },
+    ]) {
+      const result = await send(adminCookie, `/api/admin/quests/${editableQuest.id}`, "PATCH", invalid);
+      assert.equal(result.status, 400, JSON.stringify(invalid));
+      assert.equal((await result.json()).error.code, "VALIDATION_ERROR");
+    }
+    const missingBadge = await send(adminCookie, `/api/admin/quests/${editableQuest.id}`, "PATCH", {
+      name: `Editable quest ${suffix}`, description: "Before edit", questType: "outings_hosted",
+      targetValue: 1, rewardPoints: 7, startAt: window.startAt, endAt: window.endAt,
+      badgeId: 999999999,
+    });
+    assert.equal(missingBadge.status, 404);
+    assert.equal((await missingBadge.json()).error.code, "BADGE_NOT_FOUND");
+    const editedQuestResponse = await send(adminCookie, `/api/admin/quests/${editableQuest.id}`, "PATCH", {
+      name: `Edited quest ${suffix}`, description: "After edit", questType: "outings_attended",
+      targetValue: 3, rewardPoints: 12, startAt: window.startAt, endAt: window.endAt,
+      isEnabled: false, badgeId: extraBadgeId,
+    });
+    assert.equal(editedQuestResponse.status, 200);
+    const editedQuest = await editedQuestResponse.json();
+    assert.equal(editedQuest.id, editableQuest.id);
+    assert.equal(editedQuest.name, `Edited quest ${suffix}`);
+    assert.equal(editedQuest.description, "After edit");
+    assert.equal(editedQuest.questType, "outings_attended");
+    assert.equal(editedQuest.targetValue, 3);
+    assert.equal(editedQuest.rewardPoints, 12);
+    assert.equal(editedQuest.isEnabled, false);
+    assert.equal(editedQuest.badge.id, String(extraBadgeId));
+    assert.equal(editedQuest.completionCount, 0);
+
+    const lockedEdit = await send(adminCookie, `/api/admin/quests/${hostQuest.id}`, "PATCH", {
+      name: hostQuest.name, description: hostQuest.description, questType: hostQuest.questType,
+      targetValue: hostQuest.targetValue, rewardPoints: hostQuest.rewardPoints + 1,
+      startAt: hostQuest.startAt, endAt: hostQuest.endAt, badgeId: Number(hostQuest.badge.id),
+    });
+    assert.equal(lockedEdit.status, 409);
+    assert.equal((await lockedEdit.json()).error.code, "QUEST_REWARDS_LOCKED");
+    const metadataEdit = await send(adminCookie, `/api/admin/quests/${hostQuest.id}`, "PATCH", {
+      name: `Host quest renamed ${suffix}`, description: "Updated description",
+      questType: hostQuest.questType, targetValue: hostQuest.targetValue,
+      rewardPoints: hostQuest.rewardPoints, startAt: hostQuest.startAt, endAt: hostQuest.endAt,
+      badgeId: Number(hostQuest.badge.id),
+    });
+    assert.equal(metadataEdit.status, 200);
+    const metadataEdited = await metadataEdit.json();
+    assert.equal(metadataEdited.name, `Host quest renamed ${suffix}`);
+    assert.equal(metadataEdited.rewardPoints, hostQuest.rewardPoints);
+    assert.equal(metadataEdited.completionCount, 2);
+
+    assert.equal((await send(adminCookie, `/api/admin/quests/${hostQuest.id}`, "DELETE")).status, 409);
+    assert.equal((await (await send(adminCookie, `/api/admin/quests/${hostQuest.id}`, "DELETE")).json()).error.code, "QUEST_HAS_COMPLETIONS");
+    assert.equal((await send(adminCookie, "/api/admin/quests/not-an-id", "DELETE")).status, 400);
+    assert.equal((await send(adminCookie, "/api/admin/quests/999999999", "DELETE")).status, 404);
+    assert.equal((await send(adminCookie, `/api/admin/quests/${editableQuest.id}`, "PATCH", {
+      name: "Gone", description: null, startAt: window.startAt, endAt: window.endAt,
+    })).status, 200);
+    assert.equal((await send(adminCookie, `/api/admin/badges/${extraBadgeId}`, "DELETE")).status, 204);
+    const afterBadgeDelete = await (await send(adminCookie, "/api/admin/quests")).json();
+    assert.equal(afterBadgeDelete.quests.find((quest) => quest.id === editableQuest.id).badge, null);
+    assert.equal((await send(adminCookie, `/api/admin/badges/${extraBadgeId}`, "DELETE")).status, 404);
+    assert.equal((await send(adminCookie, `/api/admin/badges/${extraBadgeId}`, "PATCH", {
+      name: "Gone", description: null, imageUrl: null,
+    })).status, 404);
+    assert.equal((await send(adminCookie, `/api/admin/badges/not-an-id`, "DELETE")).status, 400);
+    assert.equal((await send(adminCookie, `/api/admin/quests/${editableQuest.id}`, "DELETE")).status, 204);
+    assert.equal((await send(adminCookie, `/api/admin/quests/${editableQuest.id}`, "DELETE")).status, 404);
   } finally {
     if (server) await new Promise((resolve) => server.close(resolve));
     if (questIds.length) await prisma.questCompletion.deleteMany({ where: { questId: { in: questIds } } });

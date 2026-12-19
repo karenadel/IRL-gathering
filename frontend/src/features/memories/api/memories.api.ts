@@ -29,6 +29,11 @@ export interface CreateMemoryInput {
   photoUrl?: string;
 }
 
+export interface UpdateMemoryInput {
+  note?: string | null;
+  photoUrl?: string | null;
+}
+
 const memoriesPath = (outingId: string) =>
   `/outings/${encodeURIComponent(outingId)}/memories`;
 
@@ -46,6 +51,18 @@ export const createMemory = async (
   input: CreateMemoryInput,
 ): Promise<MemoryItem> => {
   const response = await api.post<MemoryItem>(memoriesPath(outingId), input);
+  return response.data;
+};
+
+export const updateMemory = async (
+  outingId: string,
+  memoryId: string,
+  input: UpdateMemoryInput,
+): Promise<MemoryItem> => {
+  const response = await api.patch<MemoryItem>(
+    `${memoriesPath(outingId)}/${encodeURIComponent(memoryId)}`,
+    input,
+  );
   return response.data;
 };
 
