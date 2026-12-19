@@ -25,7 +25,7 @@ function AccountManagementPage() {
   );
   const [role, setRole] = useState<AccountRoleFilter>("all");
   const [state, setState] = useState<AccountStateFilter>("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<AccountDirectoryEntry | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const {
@@ -40,8 +40,10 @@ function AccountManagementPage() {
     appliedSearch,
   } = useAccounts({ search, role, state });
 
-  const selectedAccount =
-    accounts.find((account) => account.id === selectedId) ?? null;
+  // A background refresh/filter must not unmount an open confirmation dialog.
+  const selectedAccount = selected
+    ? accounts.find((account) => account.id === selected.id) ?? selected
+    : null;
 
   const columns: DataTableColumn<AccountDirectoryEntry>[] = [
     {
@@ -93,7 +95,7 @@ function AccountManagementPage() {
           <button
             type="button"
             className="admin-button admin-button--small"
-            onClick={() => setSelectedId(account.id)}
+            onClick={() => setSelected(account)}
           >
             Manage
           </button>
@@ -117,8 +119,12 @@ function AccountManagementPage() {
           <span>Search accounts</span>
           <input
             type="search"
+            name="account-directory-search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              if (!selected) setSearch(event.target.value);
+            }}
+            disabled={selected !== null}
             placeholder="Search by name or email"
             maxLength={150}
             autoComplete="off"
@@ -213,14 +219,15 @@ function AccountManagementPage() {
 
       {selectedAccount && (
         <AccountDetailsModal
+          key={selectedAccount.id}
           account={selectedAccount}
-          onClose={() => setSelectedId(null)}
+          onClose={() => setSelected(null)}
           onAccountChanged={(message) => {
             if (message) setNotice(message);
             void refetch();
           }}
           onDeleted={() => {
-            setSelectedId(null);
+            setSelected(null);
             setNotice(
               `${selectedAccount.fullName} was deleted. Public posts are now hidden.`
             );

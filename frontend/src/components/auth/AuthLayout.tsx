@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import type { ReactNode } from 'react';
 import Logo from '../../shared/components/Logo';
 import '../../styles/auth.css';
 
@@ -12,6 +14,13 @@ export interface AuthPromo {
 interface Scene { mode: AuthMode; promo: AuthPromo }
 
 const SceneContext = createContext<(scene: Scene) => void>(() => {});
+const PromoContentContext = createContext<HTMLDivElement | null>(null);
+
+/** Keep page-owned actions live while displaying them outside the glass card. */
+export function AuthPromoContent({ children }: { children: ReactNode }) {
+  const target = useContext(PromoContentContext);
+  return target ? createPortal(children, target) : null;
+}
 
 /** Rendered by each auth page: tells the shared layout which side/photo focus/promo to use. */
 export function AuthScene({ mode, promo }: Scene) {
@@ -30,6 +39,7 @@ export default function AuthLayout() {
   const [promos, setPromos] = useState<Partial<Record<AuthMode, AuthPromo>>>({});
   const rootRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const [promoTarget, setPromoTarget] = useState<HTMLDivElement | null>(null);
 
   const register = useCallback((s: Scene) => {
     setMode(s.mode);
@@ -50,6 +60,7 @@ export default function AuthLayout() {
 
   return (
     <SceneContext.Provider value={register}>
+      <PromoContentContext.Provider value={promoTarget}>
       <div className="auth-root" data-mode={mode} ref={rootRef}>
         <div className="auth-bg" aria-hidden="true"><div className="auth-bg-img" /></div>
         <Link className="auth-brand" to="/" aria-label="IRL landing page"><Logo tone="light" /></Link>
@@ -61,7 +72,7 @@ export default function AuthLayout() {
                 {p && (
                   <>
                     <h2>{p.title}</h2>
-                    <p>{p.body}</p>
+                    {p.body && <p>{p.body}</p>}
                     {p.cta && (
                       <Link
                         className="auth-pill"
@@ -72,6 +83,7 @@ export default function AuthLayout() {
                         {p.cta.label}
                       </Link>
                     )}
+                    {mode === m && <div ref={setPromoTarget} />}
                   </>
                 )}
               </section>
@@ -84,6 +96,7 @@ export default function AuthLayout() {
           </div>
         </main>
       </div>
+      </PromoContentContext.Provider>
     </SceneContext.Provider>
   );
 }

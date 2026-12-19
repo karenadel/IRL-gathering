@@ -47,30 +47,140 @@ html[data-theme="dark"] .mem-comment-edit button:hover:not(:disabled) {
   background: #522a40;
 }
 
-/* The landing map switches to a detailed dark basemap; keep its surrounding
-   copy and controls warm and legible instead of flattening them into the map. */
+/* The landing map transforms CARTO dark tiles into a deep velvet-plum night
+   basemap with luminous magenta/violet/amber hotspot texture and frosted controls. */
 html[data-theme="dark"] .landing-map-section {
-  background: radial-gradient(ellipse at 75% 20%, #51253c 0%, transparent 52%), linear-gradient(135deg, #271724, #1a111d);
+  background:
+    radial-gradient(ellipse at 74% 22%, rgba(164, 38, 108, 0.36) 0%, transparent 50%),
+    radial-gradient(ellipse at 18% 82%, rgba(92, 46, 148, 0.24) 0%, transparent 46%),
+    linear-gradient(135deg, #211020 0%, #140916 100%);
   color: #f9ebf1;
 }
 html[data-theme="dark"] .landing-map-section__intro h2 { color: #fff0ed; }
 html[data-theme="dark"] .landing-map-section__intro h2 em,
-html[data-theme="dark"] .landing-map-section__eyebrow { color: #f1a6cb; }
+html[data-theme="dark"] .landing-map-section__eyebrow { color: #f49fc9; }
 html[data-theme="dark"] .landing-map-section__intro > p,
 html[data-theme="dark"] .landing-map-section__footnote { color: #e3c8d7; }
-html[data-theme="dark"] .landing-map-section__total { color: #ffdaae !important; }
+html[data-theme="dark"] .landing-map-section__total { color: #ffd49b !important; }
 html[data-theme="dark"] .landing-map-section__ranking-title { color: #f0a6c8; }
 html[data-theme="dark"] .landing-map-section__ranking button { color: #f8e8ee; }
 html[data-theme="dark"] .landing-map-section__ranking button:hover,
-html[data-theme="dark"] .landing-map-section__ranking button:focus-visible { color: #ffdaae; }
-html[data-theme="dark"] .landing-map-section__ranking-bar { background: #4a2b3c; }
-html[data-theme="dark"] .landing-map-section__spotlight { border-color: #925b76; background: #3d2637; }
-html[data-theme="dark"] .landing-map-section__spotlight span { color: #f1a6cb; }
-html[data-theme="dark"] .landing-map-section__spotlight strong { color: #fff2ec; }
-html[data-theme="dark"] .landing-map-section__link { background: #b63575; color: #fff8f2 !important; }
-html[data-theme="dark"] .landing-map { border-color: #684159; background: #26212b; box-shadow: 0 25px 65px #0d081344; }
-html[data-theme="dark"] .landing-map__bottom { background: #30212e; border-color: #684159; color: #ead2df; }
-html[data-theme="dark"] .landing-map .leaflet-tooltip { background: #332132; border-color: #bf79a1; color: #fff2ed; }
+html[data-theme="dark"] .landing-map-section__ranking button:focus-visible,
+html[data-theme="dark"] .landing-map-section__ranking button.is-selected {
+  background: rgba(242, 71, 149, 0.14);
+  color: #ffdaa8;
+}
+html[data-theme="dark"] .landing-map-section__ranking-bar { background: rgba(255, 198, 224, 0.14); }
+html[data-theme="dark"] .landing-map-section__spotlight {
+  border-color: rgba(242, 114, 174, 0.45);
+  background: rgba(58, 28, 49, 0.9);
+  box-shadow: 0 12px 28px rgba(10, 4, 14, 0.45);
+}
+html[data-theme="dark"] .landing-map-section__spotlight span { color: #f4a4cc; }
+html[data-theme="dark"] .landing-map-section__spotlight strong { color: #ffe2b8; }
+html[data-theme="dark"] .landing-map-section__link {
+  background: linear-gradient(120deg, #b82a70 0%, #e04a8a 100%);
+  color: #fff8f2 !important;
+  box-shadow: 0 12px 30px rgba(218, 46, 122, 0.28);
+}
+html[data-theme="dark"] .landing-map-section__link:hover {
+  background: linear-gradient(120deg, #cf3580 0%, #f5629a 100%);
+}
+html[data-theme="dark"] .landing-map {
+  border-color: rgba(228, 122, 178, 0.34);
+  background: #140a18;
+  box-shadow:
+    0 30px 76px rgba(6, 2, 12, 0.62),
+    0 0 42px rgba(202, 46, 122, 0.16),
+    inset 0 1px 0 rgba(255, 210, 232, 0.16);
+}
+html[data-theme="dark"] .landing-map__canvas {
+  background: #120816;
+}
+/* Tint monochrome dark tiles into deep velvety plum/violet with crisp glowing roads. */
+html[data-theme="dark"] .landing-map .leaflet-tile-pane {
+  filter: sepia(0.38) hue-rotate(266deg) saturate(1.8) brightness(1.06) contrast(1.26);
+}
+html[data-theme="dark"] .landing-map__atmosphere {
+  background:
+    radial-gradient(ellipse at 52% 46%, rgba(168, 38, 118, 0.12) 0%, transparent 52%, rgba(14, 5, 18, 0.66) 100%),
+    linear-gradient(180deg, rgba(24, 9, 26, 0.34) 0%, transparent 20%, transparent 80%, rgba(14, 5, 18, 0.48) 100%);
+}
+html[data-theme="dark"] .landing-map__grain {
+  background-image: radial-gradient(rgba(244, 152, 204, 0.11) 0.75px, transparent 0.75px);
+  opacity: 0.42;
+}
+html[data-theme="dark"] .landing-map__beacon {
+  background: radial-gradient(circle, rgba(255, 148, 92, 0.65), rgba(242, 62, 148, 0.25) 60%, transparent 72%);
+  box-shadow: 0 0 14px rgba(242, 71, 149, 0.75), 0 0 24px rgba(176, 86, 240, 0.45);
+}
+html[data-theme="dark"] .landing-map__pin-svg {
+  filter:
+    drop-shadow(0 6px 16px rgba(10, 2, 14, 0.75))
+    drop-shadow(0 0 14px rgba(255, 154, 88, 0.72))
+    drop-shadow(0 0 26px rgba(242, 58, 148, 0.55));
+}
+html[data-theme="dark"] .landing-map__legend {
+  border-color: rgba(235, 134, 184, 0.3);
+  background: rgba(29, 14, 30, 0.84);
+  color: #f4d8e8;
+}
+html[data-theme="dark"] .landing-map__bottom {
+  background: #201020;
+  border-color: rgba(228, 122, 178, 0.22);
+  color: #e4c6d7;
+}
+html[data-theme="dark"] .landing-map__chip {
+  border-color: rgba(235, 134, 184, 0.26);
+  background: rgba(58, 28, 52, 0.78);
+  color: #f6dfec;
+}
+html[data-theme="dark"] .landing-map__chip:hover,
+html[data-theme="dark"] .landing-map__chip:focus-visible {
+  border-color: #f26ca8;
+  background: rgba(114, 38, 82, 0.88);
+  color: #fff6ed;
+}
+html[data-theme="dark"] .landing-map__chip.is-active {
+  border-color: #ffad78;
+  background: linear-gradient(120deg, #b8266d 0%, #e4568a 100%);
+  color: #fffaf4;
+}
+html[data-theme="dark"] .landing-map__caption {
+  color: #cba9be;
+}
+html[data-theme="dark"] .landing-map .leaflet-tooltip {
+  background: rgba(31, 15, 32, 0.96);
+  border-color: #d97cb0;
+  color: #fff2ed;
+  box-shadow: 0 12px 28px rgba(4, 1, 10, 0.62);
+}
+html[data-theme="dark"] .landing-map .leaflet-tooltip-top::before {
+  border-top-color: #d97cb0;
+}
+html[data-theme="dark"] .landing-map__tooltip-content em {
+  color: #ffd096;
+}
+html[data-theme="dark"] .landing-map .leaflet-control-zoom {
+  border-color: rgba(235, 134, 184, 0.34) !important;
+  box-shadow: 0 10px 26px rgba(4, 1, 10, 0.55) !important;
+}
+html[data-theme="dark"] .landing-map .leaflet-control-zoom a {
+  background: rgba(31, 15, 32, 0.9);
+  color: #ffd49b;
+  border-bottom-color: rgba(235, 134, 184, 0.2);
+}
+html[data-theme="dark"] .landing-map .leaflet-control-zoom a:hover {
+  background: #4e2240;
+  color: #fff6ec;
+}
+html[data-theme="dark"] .landing-map .leaflet-control-attribution {
+  background: rgba(22, 10, 24, 0.78) !important;
+  color: #cfaec2 !important;
+}
+html[data-theme="dark"] .landing-map .leaflet-control-attribution a {
+  color: #f49fc9 !important;
+}
 
 /* Images with white backing (logos, polaroid pins) stay legible without a
    harsh white box. */
