@@ -104,7 +104,7 @@ export default function EgyptOutingsMap({ discoverUrl }: { discoverUrl: string }
       }).addTo(map);
       const tooltip = document.createElement("span");
       tooltip.textContent = `${area.name}: ${area.count.toLocaleString()} ${area.count === 1 ? "outing" : "outings"} created`;
-      marker.bindTooltip(tooltip, { direction: "top", offset: [0, -12], permanent: area.count === max, className: "landing-map__area-label" });
+      marker.bindTooltip(tooltip, { direction: "top", offset: [0, -12], permanent: false, className: "landing-map__area-label" });
       marker.on("mouseover", () => setSelected(area.id));
       marker.on("mouseout", () => setSelected(null));
       marker.on("click", () => {
