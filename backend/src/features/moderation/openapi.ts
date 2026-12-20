@@ -302,7 +302,7 @@ export const moderationOpenApiPaths = {
     patch: {
       tags: ["Moderation"],
       summary: "Remove an announcement after resolving its report",
-      description: "An approved verified moderator or administrator may remove an announcement only through a resolved report about that announcement. The announcement, report and saved rows stay stored for audit; student browse, detail and saved views no longer show it. Repeated removal returns 409. Outing removal is a separate feature.",
+      description: "An approved verified moderator or administrator may remove an announcement only through a resolved report about that announcement. The announcement, report and saved rows stay stored for audit; student browse, detail and saved views no longer show it. Repeated removal returns 409.",
       security: [{ cookieAuth: [] }],
       parameters: [{ in: "path", name: "reportId", required: true, schema: { type: "integer", minimum: 1 } }],
       responses: {
@@ -312,6 +312,24 @@ export const moderationOpenApiPaths = {
         "403": errorResponse("Approved verified moderator or administrator required"),
         "404": errorResponse("Report not found or unavailable"),
         "409": errorResponse("Report is unresolved, wrong target or announcement already removed"),
+      },
+    },
+  },
+  "/api/moderation/reports/{reportId}/remove-outing": {
+    patch: {
+      tags: ["Moderation"],
+      summary: "Remove an outing after resolving its report",
+      description: "An approved verified moderator or administrator may remove a reported outing after resolving the report, including after the outing starts. The outing, participation, reviews and report remain stored for audit. Removal hides the outing from student views and records the actor, time and required reason. Repeated removal returns 409.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "reportId", required: true, schema: { type: "integer", minimum: 1 } }],
+      requestBody: { required: true, ...jsonContent({ type: "object", additionalProperties: false, required: ["reason"], properties: { reason: { type: "string", minLength: 1, maxLength: 2000 } } }) },
+      responses: {
+        "204": { description: "Outing hidden; history retained" },
+        "400": errorResponse("Invalid report ID or removal reason"),
+        "401": errorResponse("Authentication required"),
+        "403": errorResponse("Approved verified moderator or administrator required"),
+        "404": errorResponse("Report not found or unavailable"),
+        "409": errorResponse("Report is unresolved, wrong target or outing already removed"),
       },
     },
   },

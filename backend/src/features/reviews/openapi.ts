@@ -15,6 +15,18 @@ const review = {
 };
 
 export const reviewOpenApiPaths = {
+  "/api/outings/reviews/notifications": {
+    get: {
+      tags: ["Reviews"],
+      summary: "List new outing ratings received by the signed-in host",
+      security: [{ cookieAuth: [] }],
+      responses: {
+        "200": { description: "Latest 100 rating alerts for ended outings, excluding blocked or deleted authors" },
+        "401": { description: "Authentication required" },
+        "403": { description: "Student role and verified email required" },
+      },
+    },
+  },
   "/api/outings/{outingId}/reviews": {
     get: {
       tags: ["Reviews"],
@@ -23,7 +35,7 @@ export const reviewOpenApiPaths = {
       security: [{ cookieAuth: [] }],
       parameters: [outingId],
       responses: {
-        "200": { description: "Reviews", content: { "application/json": { schema: { type: "object", properties: { reviews: { type: "array", items: review } } } } } },
+        "200": { description: "Reviews and signed-in student's eligibility", content: { "application/json": { schema: { type: "object", properties: { canReview: { type: "boolean" }, reviews: { type: "array", items: review } } } } } },
         "401": { description: "Authentication required" },
         "403": { description: "Student role and verified email required" },
         "404": { description: "Outing not visible" },
@@ -31,8 +43,8 @@ export const reviewOpenApiPaths = {
     },
     post: {
       tags: ["Reviews"],
-      summary: "Review a completed outing once",
-      description: "Only its host or a student with accepted participation and attended attendance may review a completed, visible outing. One review per student per outing, including simultaneous requests.",
+      summary: "Review an ended outing once",
+      description: "After the end time, a non-host student with accepted participation and attended attendance may review a visible, non-cancelled outing. Host completion is not required. One review per student per outing.",
       security: [{ cookieAuth: [] }],
       parameters: [outingId],
       requestBody: {
@@ -48,7 +60,7 @@ export const reviewOpenApiPaths = {
         "401": { description: "Authentication required" },
         "403": { description: "Role/email/attendance not eligible" },
         "404": { description: "Outing not visible" },
-        "409": { description: "Outing not completed or already reviewed" },
+        "409": { description: "Outing has not ended or review already exists" },
       },
     },
   },

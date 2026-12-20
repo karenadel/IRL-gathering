@@ -51,6 +51,7 @@ import {
 } from "../utils/outingFormatters";
 import { getOutingCoverSrc, handleOutingImageError } from "../utils/outingMedia";
 import OutingMemoriesSection from "../../memories/components/OutingMemoriesSection";
+import OutingReviews from "../components/OutingReviews";
 
 import ReminderButton from "../components/ReminderButton";
 import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
@@ -73,6 +74,7 @@ function OutingDetailsPage() {
     !authLoading && Boolean(user && user.role === "student" && user.emailVerified);
 
   const [completeOpen, setCompleteOpen] = useState(false);
+  const [memoryPromptOutingId, setMemoryPromptOutingId] = useState<string | null>(null);
   const [completeBusy, setCompleteBusy] = useState(false);
   const [completeError, setCompleteError] = useState("");
   const [now, setNow] = useState(Date.now);
@@ -883,14 +885,25 @@ function OutingDetailsPage() {
                   )}
                 </section>
 
-                {/* F2. Outing Memories (Completed outings) */}
-                {outing.status === "completed" && (
+                {/* Post-outing activity opens when the outing has ended and attendance is recorded. */}
+                {outing.status !== "cancelled" && new Date(outing.endAt).getTime() < now && (
+                  <>
+                  <OutingReviews key={outing.id} outingId={outing.id} isHost={isHost}
+                    outingStatus={outing.status}
+                    onCreated={() => setMemoryPromptOutingId(outing.id)} />
+                  {memoryPromptOutingId === outing.id && (
+                    <p role="status" className="outing-review-saved">
+                      Rating saved. You can share a memory in the section below.
+                    </p>
+                  )}
                   <OutingMemoriesSection
+                    key={outing.id}
                     outingId={outing.id}
                     outingTitle={outing.title}
                     canAttemptPost={isHost || outing.myJoinStatus === "accepted"}
                     onToast={setToast}
                   />
+                  </>
                 )}
 
                 {/* F07. Outing Participation Mutual Contact Consent */}

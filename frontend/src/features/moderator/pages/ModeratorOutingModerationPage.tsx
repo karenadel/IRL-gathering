@@ -536,8 +536,8 @@ function ModeratorOutingModerationPage() {
             </>
           }
         >
-          <Notice tone="warning" title="Reversible moderation action">
-            Students will no longer find this outing in discovery, and pending join requests cannot proceed.
+          <Notice tone="warning" title="Remove outing from student views">
+            The outing and its history remain stored for audit. Restoration is available only before the outing starts.
           </Notice>
 
           <form

@@ -37,6 +37,7 @@ interface OutingMemoriesSectionProps {
   outingTitle: string;
   canAttemptPost: boolean;
   onToast: (toast: { label?: string; message: string }) => void;
+  openSignal?: number;
 }
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -47,6 +48,7 @@ function OutingMemoriesSection({
   outingTitle,
   canAttemptPost,
   onToast,
+  openSignal,
 }: OutingMemoriesSectionProps) {
   const { user } = useAuth();
   const { hash } = useLocation();
@@ -77,6 +79,17 @@ function OutingMemoriesSection({
   const [editSaving, setEditSaving] = useState(false);
 
   const [composerOpen, setComposerOpen] = useState(false);
+  useEffect(() => {
+    if (!openSignal) return;
+    window.requestAnimationFrame(() => setComposerOpen(true));
+  }, [openSignal]);
+  useEffect(() => {
+    if (!composerOpen || !openSignal) return;
+    window.requestAnimationFrame(() => {
+      document.getElementById("memory-composer")?.scrollIntoView({ block: "center" });
+      document.getElementById("memory-composer-note")?.focus();
+    });
+  }, [composerOpen, openSignal]);
   const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -403,6 +416,7 @@ function OutingMemoriesSection({
 
       {composerOpen && (
         <form
+          id="memory-composer"
           className="mem-composer mem-composer__form"
           style={{ marginBottom: "16px" }}
           onSubmit={(event) => void handleShare(event)}
@@ -410,6 +424,7 @@ function OutingMemoriesSection({
           <label className="mem-field">
             <span>Note</span>
             <textarea
+              id="memory-composer-note"
               value={note}
               onChange={(event) => setNote(event.target.value)}
               placeholder="Share a moment from this outing…"

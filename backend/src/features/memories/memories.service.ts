@@ -44,7 +44,7 @@ async function visibleOuting(auth: AuthContext, outingId: number) {
   // The shared detail rule covers audience, mutual blocks, removal and deleted hosts.
   await getOutingDetails(auth, outingId);
   const outing = await prisma.outing.findUnique({
-    where: { outingId }, select: { hostStudentId: true, status: true },
+    where: { outingId }, select: { hostStudentId: true, status: true, endAt: true },
   });
   if (!outing) throw new AppError(404, "OUTING_NOT_FOUND", "Outing does not exist");
   return outing;
@@ -118,8 +118,8 @@ export async function listMemories(auth: AuthContext, outingId: number) {
 
 export async function createMemory(auth: AuthContext, outingId: number, input: ReturnType<typeof memoryInputFrom>) {
   const outing = await visibleOuting(auth, outingId);
-  if (outing.status !== "completed") {
-    throw new AppError(409, "OUTING_STATE_CONFLICT", "Only completed outings accept memories");
+  if (outing.status === "cancelled" || outing.endAt >= new Date()) {
+    throw new AppError(409, "OUTING_STATE_CONFLICT", "Memories open after the outing ends");
   }
   const studentId = auth.user.userId;
   if (outing.hostStudentId !== studentId) {

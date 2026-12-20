@@ -11,6 +11,7 @@ const MODERATION_BASE = "/moderation";
 export interface IssueAccountSanctionInput {
   type: AccountSanctionType;
   reason: string;
+  reportId?: number;
 }
 
 /**

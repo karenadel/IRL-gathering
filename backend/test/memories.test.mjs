@@ -59,11 +59,11 @@ test("Memory eligibility, comments/reactions, parent visibility and deleted iden
     const data = {
       title: `Memory outing ${suffix}`, description: "Completed outing",
       hostStudentId: host.userId, venueId: venue.venueId, interestId,
-      startAt: new Date(Date.now() - 172_800_000), endAt: new Date(Date.now() - 86_400_000),
+      startAt: new Date(Date.now() - 172_800_000), endAt: new Date(Date.now() + 86_400_000),
       capacity: 5, status: "open",
     };
     outingId = (await prisma.outing.create({ data })).outingId;
-    secondOutingId = (await prisma.outing.create({ data: { ...data, title: `Second ${suffix}`, status: "completed" } })).outingId;
+    secondOutingId = (await prisma.outing.create({ data: { ...data, title: `Second ${suffix}`, endAt: new Date(Date.now() - 86_400_000), status: "completed" } })).outingId;
     for (const [user, attendanceStatus] of [[attended, "attended"], [noShow, "no_show"]]) {
       await prisma.participation.create({ data: {
         studentId: user.userId, outingId, joinStatus: "accepted", attendanceStatus,
@@ -89,7 +89,7 @@ test("Memory eligibility, comments/reactions, parent visibility and deleted iden
       });
     assert.equal((await fetch(`${base}/api/outings/${outingId}/memories`)).status, 401);
     assert.equal((await send(hostCookie, undefined, "POST", { note: "Early" })).status, 409);
-    await prisma.outing.update({ where: { outingId }, data: { status: "completed" } });
+    await prisma.outing.update({ where: { outingId }, data: { endAt: new Date(Date.now() - 86_400_000) } });
     for (const cookie of [noShowCookie, outsiderCookie]) {
       assert.equal((await send(cookie, undefined, "POST", { note: "No" })).status, 403);
     }

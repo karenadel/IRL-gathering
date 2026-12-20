@@ -188,7 +188,12 @@ function StudentQuestsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [completingId, setCompletingId] = useState<string | null>(null);
   const [confetti, setConfetti] = useState<ConfettiPiece[] | null>(null);
-  const [collapsedPaths, setCollapsedPaths] = useState<QuestType[]>([]);
+  const [expandedPaths, setExpandedPaths] = useState<string[]>([]);
+
+  function togglePath(key: string) {
+    setExpandedPaths((current) =>
+      current.includes(key) ? current.filter((item) => item !== key) : [...current, key]);
+  }
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -246,8 +251,7 @@ function StudentQuestsPage() {
     }
   }
 
-  // Quests keep independent rewards and completion records. Grouping by the
-  // counted activity presents their increasing targets as one visible path.
+  // Keep each visible path short even when many quests count the same activity.
   const paths = useMemo(() => {
     const byType = new Map<QuestType, StudentQuest[]>();
     for (const quest of quests) {
@@ -255,10 +259,14 @@ function StudentQuestsPage() {
       milestones.push(quest);
       byType.set(quest.questType, milestones);
     }
-    return Array.from(byType, ([type, milestones]) => ({
-      type,
-      milestones: milestones.sort((a, b) => a.targetValue - b.targetValue),
-    })).sort((a, b) => {
+    return Array.from(byType, ([type, milestones]) => {
+      const sorted = milestones.sort((a, b) => a.targetValue - b.targetValue);
+      return Array.from({ length: Math.ceil(sorted.length / 2) }, (_, index) => ({
+        type,
+        key: `${type}-${index}`,
+        milestones: sorted.slice(index * 2, index * 2 + 2),
+      }));
+    }).flat().sort((a, b) => {
       const ready = (path: { milestones: StudentQuest[] }) =>
         path.milestones.some((quest) => quest.canComplete) ? 1 : 0;
       return ready(b) - ready(a);
@@ -504,33 +512,35 @@ function StudentQuestsPage() {
               <div className="quest-paths">
                 {[0, 1].map((column) => (
                   <div className="quest-paths__column" key={column}>
-                  {paths.filter((_, index) => index % 2 === column).map(({ type, milestones }) => {
+                  {paths.filter((_, index) => index % 2 === column).map(({ type, key, milestones }) => {
                   const meta = QUEST_META[type];
                   const Icon = meta.icon;
                   const claimed = milestones.filter((quest) => quest.completed).length;
                   const next = milestones.find((quest) => !quest.completed && quest.state === "active");
                   return (
-                     <article key={type} className={`quest-path quest-path--${meta.tone}`}
-                       style={{ order: paths.findIndex((path) => path.type === type) }}>
-                      <header className="quest-path__header">
-                         <button type="button" className="quest-path__icon"
-                           aria-label={`${collapsedPaths.includes(type) ? "Show" : "Hide"} ${meta.label} levels`}
-                           aria-expanded={!collapsedPaths.includes(type)}
-                           aria-controls={`quest-path-levels-${type}`}
-                           onClick={() => setCollapsedPaths((current) =>
-                             current.includes(type) ? current.filter((item) => item !== type) : [...current, type])}>
+                     <article key={key} className={`quest-path quest-path--${meta.tone}`}
+                       onClick={(event) => {
+                         if (!(event.target instanceof Element) ||
+                           event.target.closest("button, a, input, textarea, select, summary, details")) return;
+                         togglePath(key);
+                       }}>
+                      <button type="button" className="quest-path__header quest-path__toggle"
+                        aria-expanded={expandedPaths.includes(key)}
+                        aria-controls={`quest-path-levels-${key}`}
+                        onClick={() => togglePath(key)}>
+                         <span className="quest-path__icon" aria-hidden="true">
                            <Icon size={25} aria-hidden="true" />
-                         </button>
+                         </span>
                         <div>
                           <span className="sp-eyebrow">Quest path</span>
-                          <h3>{meta.label}</h3>
+                          <span className="quest-path__name">{milestones[0].name}</span>
                           <p>{next
                             ? `Level ${milestones.indexOf(next) + 1} · ${next.progress} of ${next.targetValue} ${meta.progressLabel}`
                             : `${claimed} of ${milestones.length} levels claimed`}</p>
                         </div>
                         <span className="quest-path__count">{claimed}/{milestones.length} levels</span>
-                      </header>
-                       <ol id={`quest-path-levels-${type}`} className="quest-path__levels" hidden={collapsedPaths.includes(type)}>
+                      </button>
+                       <ol id={`quest-path-levels-${key}`} className="quest-path__levels" hidden={!expandedPaths.includes(key)}>
                         {milestones.map((quest, index) => {
                           const deadline = deadlineLabel(quest.endAt);
                           const status = quest.completed ? "claimed"

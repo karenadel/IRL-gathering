@@ -31,14 +31,14 @@ async function visibleOuting(auth: AuthContext, outingId: number) {
   await getOutingDetails(auth, outingId);
   const outing = await prisma.outing.findUnique({
     where: { outingId },
-    select: { hostStudentId: true, status: true },
+    select: { hostStudentId: true, status: true, endAt: true },
   });
   if (!outing) throw new AppError(404, "OUTING_NOT_FOUND", "Outing does not exist");
   return outing;
 }
 
 export async function listReviews(auth: AuthContext, outingId: number) {
-  await visibleOuting(auth, outingId);
+  const outing = await visibleOuting(auth, outingId);
   const reviews = await prisma.review.findMany({
     where: { outingId },
     orderBy: [{ createdAt: "desc" }, { reviewId: "desc" }],
@@ -47,13 +47,21 @@ export async function listReviews(auth: AuthContext, outingId: number) {
       student: { select: { user: { select: { fullName: true, deletedAt: true } } } },
     },
   });
-  return reviews.map(({ student, studentId, reviewId, ...review }) => ({
+  const attendance = await prisma.participation.findUnique({
+    where: { studentId_outingId: { studentId: auth.user.userId, outingId } },
+    select: { joinStatus: true, attendanceStatus: true },
+  });
+  const canReview = outing.status !== "cancelled" && outing.endAt < new Date() &&
+    outing.hostStudentId !== auth.user.userId &&
+    attendance?.joinStatus === "accepted" && attendance.attendanceStatus === "attended" &&
+    !reviews.some((review) => review.studentId === auth.user.userId);
+  return { canReview, reviews: reviews.map(({ student, studentId, reviewId, ...review }) => ({
     id: String(reviewId),
     author: student.user.deletedAt
       ? { id: null, fullName: "Deleted account" }
       : { id: String(studentId), fullName: student.user.fullName },
     ...review,
-  }));
+  })) };
 }
 
 export async function createReview(
@@ -62,17 +70,20 @@ export async function createReview(
   input: { rating: number; comment: string | null },
 ) {
   const outing = await visibleOuting(auth, outingId);
-  if (outing.status !== "completed") {
-    throw new AppError(409, "OUTING_STATE_CONFLICT", "Only completed outings can be reviewed");
+  if (outing.status === "cancelled" || outing.endAt >= new Date()) {
+    throw new AppError(409, "OUTING_STATE_CONFLICT", "Reviews open after the outing ends");
   }
   const studentId = auth.user.userId;
-  if (outing.hostStudentId !== studentId) {
+  if (outing.hostStudentId === studentId) {
+    throw new AppError(403, "REVIEW_NOT_ELIGIBLE", "Only attended participants can review");
+  }
+  {
     const attendance = await prisma.participation.findUnique({
       where: { studentId_outingId: { studentId, outingId } },
       select: { joinStatus: true, attendanceStatus: true },
     });
     if (attendance?.joinStatus !== "accepted" || attendance.attendanceStatus !== "attended") {
-      throw new AppError(403, "REVIEW_NOT_ELIGIBLE", "Only the host or an attended participant can review");
+      throw new AppError(403, "REVIEW_NOT_ELIGIBLE", "Only attended participants can review");
     }
   }
   try {
@@ -88,6 +99,36 @@ export async function createReview(
     }
     throw error;
   }
+}
+
+export async function listReviewNotifications(auth: AuthContext) {
+  const blocks = await prisma.userBlock.findMany({
+    where: { OR: [{ blockingUserId: auth.user.userId }, { blockedUserId: auth.user.userId }] },
+    select: { blockingUserId: true, blockedUserId: true },
+  });
+  const excluded = [...new Set([auth.user.userId, ...blocks.flatMap((block) =>
+    [block.blockingUserId, block.blockedUserId])])];
+  const rows = await prisma.review.findMany({
+    where: {
+      outing: { hostStudentId: auth.user.userId, status: { not: "cancelled" }, endAt: { lt: new Date() } },
+      studentId: { notIn: excluded },
+      student: { user: { deletedAt: null } },
+    },
+    select: {
+      reviewId: true, studentId: true, rating: true, createdAt: true,
+      outing: { select: { outingId: true, title: true } },
+    },
+    orderBy: [{ createdAt: "desc" }, { reviewId: "desc" }],
+    take: 100,
+  });
+  return rows.map((row) => ({
+    id: `review:${row.reviewId}`,
+    kind: "outing_review",
+    title: "New outing rating",
+    detail: `${row.outing.title} · ${row.rating}/5 stars`,
+    href: `/student/outings/${row.outing.outingId}#reviews`,
+    date: row.createdAt.toISOString(),
+  }));
 }
 
 async function ownReview(auth: AuthContext, outingId: number, reviewId: number) {

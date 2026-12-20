@@ -1010,6 +1010,26 @@
 .ws-avatar--pink { background: linear-gradient(140deg, #fff0f6, #ffc0de 65%, #d86596); }
 .ws-avatar--cream { background: linear-gradient(140deg, #fffaf0, #ffe6c2 65%, #e3b87a); }
 
+.ws-identity__name-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.ws-identity__name-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ws-identity__name-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+
 .ws-identity {
   display: inline-flex;
   align-items: center;

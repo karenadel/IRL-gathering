@@ -3,6 +3,17 @@
    Keep this file small: tokens belong in dark.css.
    ========================================================================== */
 
+/* Quest path names became spans when the whole header became clickable.
+   The generated h3 override no longer reaches them. */
+html[data-theme="dark"] .quest-path__header .quest-path__name {
+  color: #fff4de;
+}
+
+html[data-theme="dark"] .quest-path__header .quest-path__count,
+html[data-theme="dark"] .quest-path__header .quest-path__icon {
+  color: #f4a6c8;
+}
+
 /* Landing navbar: when scrolled the bar switches to a light translucent
    surface in light mode; in dark mode keep it plum. */
 html[data-theme="dark"] .landing-navbar.is-scrolled {

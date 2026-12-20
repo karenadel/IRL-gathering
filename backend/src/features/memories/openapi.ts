@@ -97,7 +97,7 @@ export const memoryOpenApiPaths = {
       } } }, ...common },
     },
     post: {
-      tags: ["Memories"], summary: "Add a Memory to a completed outing",
+      tags: ["Memories"], summary: "Add a Memory after an outing ends",
       description: "Only its host or a student with accepted participation and attended attendance may contribute. One Memory has a note and/or one HTTPS photo URL. An existing student outing image upload can supply the URL.",
       security: [{ cookieAuth: [] }], parameters: [outingId],
       requestBody: { required: true, content: { "application/json": { schema: {
@@ -108,7 +108,7 @@ export const memoryOpenApiPaths = {
       } } } },
       responses: { "201": { description: "Created", content: { "application/json": { schema: memory } } },
         ...common, "403": { description: "Not an eligible host/attended participant or role forbidden" },
-        "409": { description: "Outing not completed" } },
+        "409": { description: "Outing has not ended or was cancelled" } },
     },
   },
   "/api/outings/{outingId}/memories/{memoryId}/comments": {

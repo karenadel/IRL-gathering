@@ -3,16 +3,21 @@ import type { AuthContext } from "../auth/middleware";
 import { requireAuth, requireRole, requireVerifiedEmail } from "../auth/middleware";
 import { outingIdFrom } from "../outings/outings.validation";
 import {
-  createReview, deleteOwnReview, listReviews, reviewIdFrom, reviewInputFrom,
+  createReview, deleteOwnReview, listReviews, listReviewNotifications, reviewIdFrom, reviewInputFrom,
   updateOwnReview,
 } from "./reviews.service";
 
 export const reviewsRouter = Router();
 reviewsRouter.use(requireAuth, requireRole("student"), requireVerifiedEmail);
 
+reviewsRouter.get("/reviews/notifications", async (request, response) => {
+  response.setHeader("Cache-Control", "no-store");
+  response.json({ notifications: await listReviewNotifications(request.auth as AuthContext) });
+});
+
 reviewsRouter.get("/:outingId/reviews", async (request, response) => {
   const reviews = await listReviews(request.auth as AuthContext, outingIdFrom(request.params.outingId));
-  response.json({ reviews });
+  response.json(reviews);
 });
 
 reviewsRouter.post("/:outingId/reviews", async (request, response) => {

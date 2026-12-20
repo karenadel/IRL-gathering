@@ -54,6 +54,7 @@ function AccountManagementPage() {
       render: (account) => (
         <IdentityCell
           name={account.fullName}
+          onNameClick={() => setSelected(account)}
           src={account.profilePhotoUrl}
           secondary={account.deletedAt ? "Deleted account" : undefined}
         />

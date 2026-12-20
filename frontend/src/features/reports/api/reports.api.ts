@@ -152,3 +152,10 @@ export async function removeReportedAnnouncement(reportId: string): Promise<void
     `/moderation/reports/${encodeURIComponent(reportId)}/remove-announcement`
   );
 }
+
+export async function removeReportedOuting(reportId: string, reason: string): Promise<void> {
+  await api.patch(
+    `/moderation/reports/${encodeURIComponent(reportId)}/remove-outing`,
+    { reason }
+  );
+}

@@ -296,7 +296,9 @@
   color: var(--path-accent);
   box-shadow: 0 5px 12px rgba(67, 20, 44, .09);
 }
-.quest-path__header h3 { margin: 2px 0; color: var(--plum-900); font: 500 26px var(--font-display); }
+.quest-path__name { display: block; margin: 2px 0; color: var(--plum-900); font: 500 26px var(--font-display); }
+.quest-path__toggle { width: 100%; border: 0; text-align: left; cursor: pointer; font-family: inherit; }
+.quest-path__toggle:focus-visible { outline: 2px solid var(--path-accent); outline-offset: -4px; }
 .quest-path__header p { margin: 0; color: #785a68; font-size: 12px; }
 .quest-path__count {
   margin-left: auto;

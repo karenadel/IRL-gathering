@@ -474,6 +474,17 @@
 
 /* ---------- report detail card ---------- */
 
+.report-queue__detail-panel {
+  min-width: 0;
+  scroll-margin-top: 110px;
+}
+
+.report-queue__detail-panel:focus-visible {
+  outline: 2px solid var(--color-primary, #7c0e44);
+  outline-offset: 4px;
+  border-radius: 24px;
+}
+
 .report-detail {
   position: relative;
   overflow: hidden;
@@ -665,8 +676,19 @@
   align-items: start;
 }
 
+.report-detail__decision-fields > :only-child {
+  grid-column: 1 / -1;
+}
+
 .report-detail__reason-field textarea {
   min-height: 86px;
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+}
+
+.report-detail__decision-fields > .report-detail__reason-field {
+  grid-column: 1 / -1;
 }
 
 .report-detail__actions {

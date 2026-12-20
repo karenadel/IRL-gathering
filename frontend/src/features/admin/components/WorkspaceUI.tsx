@@ -75,6 +75,7 @@ interface IdentityCellProps {
   secondary?: ReactNode;
   src?: string | null;
   size?: "sm" | "md";
+  onNameClick?: () => void;
 }
 
 export function IdentityCell({
@@ -83,14 +84,27 @@ export function IdentityCell({
   secondary,
   src,
   size = "md",
+  onNameClick,
 }: IdentityCellProps) {
   return (
     <span className="ws-identity">
       {icon ? <span className="ws-avatar ws-avatar--cream ws-identity__icon" aria-hidden="true">{icon}</span> : <Avatar name={name} src={src} size={size} />}
       <span className="ws-identity__copy">
-        <span className="admin-table__primary" title={name}>
-          {name}
-        </span>
+        {onNameClick ? (
+          <button
+            type="button"
+            className="admin-table__primary ws-identity__name-button"
+            title={name}
+            onClick={onNameClick}
+            aria-haspopup="dialog"
+          >
+            {name}
+          </button>
+        ) : (
+          <span className="admin-table__primary" title={name}>
+            {name}
+          </span>
+        )}
         {secondary && (
           <span className="admin-table__secondary">{secondary}</span>
         )}

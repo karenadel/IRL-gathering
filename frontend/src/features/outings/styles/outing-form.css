@@ -1137,6 +1137,118 @@
   font-weight: 400;
 }
 
+.outing-schedule-step .outing-step-heading { margin-bottom: 20px; }
+.outing-schedule-step .outing-field { margin-bottom: 14px; }
+.outing-schedule-fields { max-width: 780px; }
+
+.outing-picker-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid rgba(120, 59, 89, 0.25);
+  border-radius: 12px;
+  background: #fffdfb;
+  color: var(--line-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.outing-picker-trigger:hover, .outing-picker-trigger:focus-visible {
+  border-color: var(--line-purple);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(142, 111, 216, 0.16);
+}
+.outing-picker-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+  gap: 18px;
+  max-width: 780px;
+  padding: 16px;
+  border: 1px solid rgba(120, 59, 89, 0.2);
+  border-radius: 16px;
+  background: #fffdfb;
+}
+.outing-picker-month, .outing-picker-time-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 38px;
+  margin-bottom: 10px;
+}
+.outing-picker-month button, .outing-picker-time-heading button,
+.outing-picker-shortcuts button, .outing-picker-actions button {
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 11px;
+  background: rgba(142, 111, 216, 0.12);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.outing-picker-month button { font-size: 24px; line-height: 1; }
+.outing-picker-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  text-align: center;
+}
+.outing-picker-days > span {
+  padding: 8px 0;
+  color: var(--line-muted);
+  font-size: 12px;
+}
+.outing-picker-days button {
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.outing-picker-days button:hover,
+.outing-picker-days button.is-selected,
+.outing-picker-scroll button.is-selected,
+.outing-picker-time-heading button.is-selected {
+  background: var(--line-purple);
+  color: #fff;
+}
+.outing-picker-days button:disabled { opacity: 0.3; cursor: default; }
+.outing-picker-shortcuts { display: flex; gap: 8px; margin-top: 12px; }
+.outing-picker-wheels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.outing-picker-column > span { display: block; margin-bottom: 5px; color: var(--line-muted); font-size: 12px; text-align: center; }
+.outing-picker-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 200px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.outing-picker-scroll button {
+  flex: 0 0 38px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(142, 111, 216, 0.08);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.outing-picker-time p { color: var(--line-muted); font-size: 12px; }
+.outing-picker-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+.outing-picker-actions button { background: var(--line-purple); color: #fff; }
+.outing-picker-panel button:focus-visible { outline: 2px solid var(--line-purple); outline-offset: 2px; }
+html[data-theme="dark"] .outing-picker-trigger,
+html[data-theme="dark"] .outing-picker-panel { background: #39262f; color: #f7eef2; border-color: rgba(215, 173, 193, 0.24); }
+@media (max-width: 700px) {
+  .outing-picker-panel { grid-template-columns: 1fr; }
+  .outing-picker-actions { grid-column: 1; }
+}
+
+
 /* Audience & Academic Years */
 .outing-selection-group {
   margin-top: 26px;

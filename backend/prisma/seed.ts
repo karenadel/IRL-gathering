@@ -65,7 +65,9 @@ if (
   );
 }
 // Keep each demo dataset separate from existing or user-edited sample records.
-const demoNamespace = mode === "showcase" ? "sample" : process.env.SEED_DEMO_NAMESPACE ?? "demo-v2";
+const demoNamespace = mode === "showcase"
+  ? process.env.SEED_SHOWCASE_NAMESPACE ?? "sample"
+  : process.env.SEED_DEMO_NAMESPACE ?? "demo-v2";
 if (!/^[a-z0-9-]{1,40}$/.test(demoNamespace)) {
   throw new Error("SEED_DEMO_NAMESPACE must contain 1–40 lowercase letters, digits or hyphens");
 }
@@ -113,7 +115,7 @@ async function ensureAccount(input: AccountInput) {
     // Never claim a real faculty mailbox or reuse the live administrator.
     input = {
       ...input,
-      email: `sample.${input.email.split("@")[0]}@accounts.irlg.invalid`,
+      email: `${demoNamespace}.${input.email.split("@")[0]}@accounts.irlg.invalid`,
       contact: "0000000000",
     };
   }
@@ -1245,10 +1247,10 @@ async function main() {
   }
   // The editorial refresh removes the old [sample] lookup prefix.
   // Refuse to duplicate an existing showcase under its original names.
-  if (mode === "showcase" && await prisma.outing.findFirst({
+  if (mode === "showcase" && demoNamespace === "sample" && await prisma.outing.findFirst({
     where: {
-      host: { user: { email: { endsWith: "@accounts.irlg.invalid" } } },
-      title: { in: [...outingTitles] },
+      host: { user: { email: `${demoNamespace}.student01@accounts.irlg.invalid` } },
+      title: demoLabel(outingTitles[0]),
     },
     select: { outingId: true },
   })) {

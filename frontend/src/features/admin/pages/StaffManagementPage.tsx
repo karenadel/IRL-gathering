@@ -218,6 +218,7 @@ function StaffManagementPage() {
       render: (admin) => (
         <IdentityCell
           name={admin.fullName}
+          onNameClick={() => setSelectedAdminId(admin.id)}
           src={admin.profilePhotoUrl}
           secondary={admin.isAbsolute ? "Absolute administrator" : "Administrator"}
         />
@@ -522,7 +523,11 @@ function StaffManagementPage() {
       width: "19%",
       minWidth: 160,
       render: (request) => (
-        <IdentityCell name={request.fullName} src={request.profilePhotoUrl} />
+        <IdentityCell
+          name={request.fullName}
+          src={request.profilePhotoUrl}
+          onNameClick={() => setSelectedId(request.userId)}
+        />
       ),
     },
     {

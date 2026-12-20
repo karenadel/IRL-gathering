@@ -676,3 +676,59 @@ reportModerationRouter.patch(
     response.status(204).send();
   },
 );
+
+reportModerationRouter.patch(
+  "/:reportId/remove-outing",
+  requireAuth,
+  requireModerationActor,
+  requireVerifiedEmail,
+  async (request, response) => {
+    const reportId = reportIdFrom(request.params.reportId);
+    const body: unknown = request.body;
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).some((key) => key !== "reason") ||
+      typeof (body as Record<string, unknown>).reason !== "string" ||
+      !(body as { reason: string }).reason.trim() ||
+      (body as { reason: string }).reason.trim().length > 2000) {
+      throw new AppError(400, "VALIDATION_ERROR", "Removal reason is required and must be at most 2000 characters");
+    }
+    const reason = (body as { reason: string }).reason.trim();
+    const actorId = (request.auth as AuthContext).user.userId;
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "userId" FROM "User" WHERE "userId" = ${actorId} FOR UPDATE`;
+      const actor = await tx.user.findUniqueOrThrow({
+        where: { userId: actorId },
+        select: {
+          role: true, accountState: true, deletedAt: true, emailVerifiedAt: true,
+          moderator: { select: { approvalStatus: true } },
+        },
+      });
+      const canModerate = actor.role === "administrator" ||
+        (actor.role === "moderator" && actor.moderator?.approvalStatus === "approved");
+      if (!canModerate || actor.accountState !== "active" || actor.deletedAt || !actor.emailVerifiedAt) {
+        throw new AppError(403, "ROLE_FORBIDDEN", "Approved active moderator or administrator required");
+      }
+      const report = await tx.report.findFirst({
+        where: { reportId, ...(actor.role === "administrator" ? {} : moderatorVisibleReports) },
+        select: { targetOutingId: true, decisionType: true },
+      });
+      if (!report) throw new AppError(404, "REPORT_NOT_FOUND", "Report not found");
+      if (report.targetOutingId === null) {
+        throw new AppError(409, "REPORT_TARGET_MISMATCH", "Report is not about an outing");
+      }
+      if (report.decisionType !== "resolved") {
+        throw new AppError(409, "REPORT_NOT_RESOLVED", "Resolve the report before removing content");
+      }
+      // Keep the outing and its participation/review history for audit while
+      // hiding it through the existing removedAt checks on public reads.
+      const removed = await tx.outing.updateMany({
+        where: { outingId: report.targetOutingId, removedAt: null },
+        data: { removedAt: new Date(), removedByUserId: actorId, removalReason: reason },
+      });
+      if (removed.count !== 1) {
+        throw new AppError(409, "OUTING_ALREADY_REMOVED", "Outing is already removed");
+      }
+    });
+    response.status(204).send();
+  },
+);

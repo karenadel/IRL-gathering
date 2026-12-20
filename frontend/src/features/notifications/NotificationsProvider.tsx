@@ -187,6 +187,10 @@ export default function NotificationsProvider({
             }>("/outings/carpool/notifications")
             .then((response) => response.data.notifications)
         : Promise.resolve([]),
+      role === "student"
+        ? api.get<{ notifications: WorkspaceNotification[] }>("/outings/reviews/notifications")
+            .then((response) => response.data.notifications)
+        : Promise.resolve([]),
       role === "administrator"
         ? listModeratorRequests("pending")
         : Promise.resolve([]),
@@ -203,6 +207,7 @@ export default function NotificationsProvider({
       memories,
       joins,
       carpool,
+      reviews,
       modRequests,
       reports,
       receipt,
@@ -232,6 +237,7 @@ export default function NotificationsProvider({
     if (joins.status === "fulfilled") items.push(...joins.value);
     if (carpool.status === "fulfilled") items.push(...carpool.value);
     if (memories.status === "fulfilled") items.push(...memories.value);
+    if (reviews.status === "fulfilled") items.push(...reviews.value);
     if (modRequests.status === "fulfilled")
       for (const modReq of modRequests.value) {
         items.push({
