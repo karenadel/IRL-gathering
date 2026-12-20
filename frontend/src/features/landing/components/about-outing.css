@@ -1,0 +1,580 @@
+/* ==========================================================================
+   ABOUT: "OUTING #000 — BUILD IRL" TICKET + FLIPPABLE CO-HOST TAG BOARD
+   ========================================================================== */
+
+.landing-about-outing {
+  scroll-snap-align: start;
+  scroll-margin-top: 0;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: clamp(68px, 7vw, 102px) clamp(24px, 7vw, 110px);
+  background:
+    radial-gradient(ellipse at 14% 20%, rgba(244, 183, 210, 0.34) 0%, transparent 48%),
+    radial-gradient(ellipse at 88% 82%, rgba(185, 165, 232, 0.24) 0%, transparent 46%),
+    var(--landing-cream);
+  color: var(--plum-950);
+  border-top: 1px solid rgba(40, 20, 33, 0.08);
+}
+
+.landing-about-outing__inner {
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(44px, 6vw, 96px);
+}
+
+/* ---- Outing #000 Ticket ---- */
+.about-ticket {
+  position: relative;
+  padding: clamp(26px, 3vw, 38px);
+  border-radius: 26px;
+  border: 1px solid rgba(124, 14, 68, 0.2);
+  background:
+    radial-gradient(circle at 92% 10%, rgba(244, 183, 210, 0.32), transparent 46%),
+    linear-gradient(160deg, #fffdf9 0%, #faf1ea 100%);
+  box-shadow:
+    0 24px 60px rgba(72, 32, 57, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.about-ticket__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.about-ticket__code {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #8c2456;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(182, 38, 107, 0.09);
+  border: 1px solid rgba(182, 38, 107, 0.2);
+}
+
+.about-ticket__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(46, 133, 94, 0.12);
+  border: 1px solid rgba(46, 133, 94, 0.26);
+  color: #1f6848;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.about-ticket__eyebrow {
+  margin: 0 0 6px;
+  color: var(--berry-700);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+}
+
+.about-ticket__title {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: clamp(38px, 4.4vw, 62px);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  color: var(--plum-950);
+}
+
+.about-ticket__title em {
+  color: #bd3675;
+  font-style: normal;
+}
+
+.about-ticket__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.about-ticket__meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(72, 32, 57, 0.14);
+  background: rgba(255, 255, 255, 0.72);
+  color: #542840;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.about-ticket__meta svg {
+  color: #a72a65;
+}
+
+.about-ticket__message {
+  margin: 0;
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.65;
+  color: #573549;
+}
+
+/* Ticket tear line with semicircular punch notches */
+.about-ticket__perforation {
+  position: relative;
+  margin: 26px calc(clamp(26px, 3vw, 38px) * -1) 22px;
+  border-top: 1.5px dashed rgba(124, 14, 68, 0.24);
+}
+
+.about-ticket__perforation::before,
+.about-ticket__perforation::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--landing-cream);
+  border: 1px solid rgba(124, 14, 68, 0.2);
+}
+
+.about-ticket__perforation::before {
+  left: -11px;
+}
+
+.about-ticket__perforation::after {
+  right: -11px;
+}
+
+.about-ticket__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.about-ticket__hosts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.about-ticket__avatars {
+  display: flex;
+}
+
+.about-ticket__avatar {
+  display: block;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fffdf9;
+  background: #f8d9e8;
+  margin-left: -10px;
+  box-shadow: 0 4px 10px rgba(72, 32, 57, 0.16);
+}
+
+.about-ticket__avatar:first-child {
+  margin-left: 0;
+}
+
+.about-ticket__avatar.is-tag-lavender {
+  background: #e2d8f8;
+}
+
+.about-ticket__avatar.is-tag-cream {
+  background: #f8ecd4;
+}
+
+.about-ticket__avatar.is-tag-blush {
+  background: #fbd9e4;
+}
+
+.about-ticket__host-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.about-ticket__host-copy strong {
+  font-size: 13px;
+  color: var(--plum-950);
+}
+
+.about-ticket__host-copy span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #8c2456;
+  font-weight: 600;
+}
+
+.about-ticket__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: #8c2456;
+  color: #fff9f2 !important;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.about-ticket__cta:hover {
+  transform: translateY(-2px);
+  background: #b6326b;
+  box-shadow: 0 10px 24px rgba(140, 36, 86, 0.24);
+}
+
+/* ---- Pinned Team Board & 3D Flippable Name Tags ---- */
+.about-board {
+  min-width: 0;
+  padding: 28px clamp(20px, 3vw, 38px) 34px;
+  border: 1px solid rgba(72, 32, 57, 0.12);
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.44);
+  box-shadow: 0 24px 65px rgba(72, 32, 57, 0.06);
+}
+
+.about-board__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 18px;
+}
+
+.about-board__label {
+  margin: 0;
+  color: var(--berry-700);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.19em;
+}
+
+.about-board__hint {
+  font-size: 11.5px;
+  color: #7d5b6e;
+}
+
+.about-board__grid {
+  list-style: none;
+  margin: 0;
+  padding: 16px 6px 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 20px;
+}
+
+.about-tag {
+  position: relative;
+  perspective: 900px;
+  min-height: 164px;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.about-tag.is-tag-rose { transform: rotate(-1.6deg); }
+.about-tag.is-tag-lavender { transform: rotate(1.4deg); }
+.about-tag.is-tag-cream { transform: rotate(1.1deg); }
+.about-tag.is-tag-blush { transform: rotate(-1.3deg); }
+
+.about-tag:hover,
+.about-tag.is-flipped {
+  transform: translateY(-4px) rotate(0deg);
+  z-index: 2;
+}
+
+.about-tag__tape {
+  position: absolute;
+  top: -10px;
+  left: 26px;
+  width: 64px;
+  height: 18px;
+  border-radius: 3px;
+  background: rgba(244, 183, 210, 0.78);
+  box-shadow: 0 2px 5px rgba(40, 20, 33, 0.08);
+  transform: rotate(-4deg);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.about-tag.is-tag-lavender .about-tag__tape {
+  left: auto;
+  right: 28px;
+  background: rgba(185, 165, 232, 0.7);
+  transform: rotate(5deg);
+}
+
+.about-tag.is-tag-cream .about-tag__tape {
+  background: rgba(233, 217, 189, 0.88);
+  transform: rotate(3deg);
+}
+
+.about-tag.is-tag-blush .about-tag__tape {
+  left: auto;
+  right: 26px;
+  transform: rotate(-5deg);
+}
+
+.about-tag__pin {
+  position: absolute;
+  top: 13px;
+  left: 16px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff4de 0%, var(--berry-700) 68%, #25111e 100%);
+  box-shadow: 0 2px 4px rgba(37, 17, 30, 0.3);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.about-tag__tab {
+  position: absolute;
+  right: -9px;
+  top: 24px;
+  width: 11px;
+  height: 36px;
+  border-radius: 0 5px 5px 0;
+  border: 1px solid rgba(72, 32, 57, 0.14);
+  border-left: 0;
+  background: var(--pink-200);
+  pointer-events: none;
+  transition: transform 0.28s ease;
+}
+
+.about-tag.is-tag-lavender .about-tag__tab { background: var(--lavender-400); }
+.about-tag.is-tag-cream .about-tag__tab { background: #fff4de; }
+.about-tag:hover .about-tag__tab { transform: translateX(3px); }
+
+.about-tag__card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 164px;
+  transform-style: preserve-3d;
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.about-tag.is-flipped .about-tag__card {
+  transform: rotateY(180deg);
+}
+
+.about-tag__face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 14px 16px;
+  border: 1px solid rgba(72, 32, 57, 0.16);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(255, 244, 222, 0.65), transparent 55%),
+    linear-gradient(155deg, #fffdf9 0%, #fbf3e8 100%);
+  box-shadow:
+    0 3px 6px rgba(40, 20, 33, 0.04),
+    0 14px 30px rgba(40, 20, 33, 0.09);
+}
+
+.about-tag.is-tag-lavender .about-tag__face {
+  background:
+    radial-gradient(circle at 20% 80%, rgba(201, 181, 224, 0.22), transparent 55%),
+    linear-gradient(155deg, #fffdf9 0%, #f5f0fb 100%);
+}
+
+.about-tag.is-tag-blush .about-tag__face {
+  background:
+    radial-gradient(circle at 80% 25%, rgba(244, 183, 210, 0.25), transparent 55%),
+    linear-gradient(155deg, #fffdfb 0%, #fdf2f6 100%);
+}
+
+.about-tag__face--back {
+  transform: rotateY(180deg);
+  gap: 7px;
+  text-align: center;
+  padding: 18px 14px 14px;
+}
+
+.about-tag__frame {
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(124, 14, 68, 0.13);
+  border-radius: 7px;
+  pointer-events: none;
+}
+
+.about-tag__linkedin-badge {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(124, 14, 68, 0.18);
+  background: rgba(255, 255, 255, 0.85);
+  color: #8c2456;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.about-tag__linkedin-badge:hover,
+.about-tag__linkedin-badge:focus-visible {
+  background: #8c2456;
+  color: #fff9f2;
+  transform: scale(1.06);
+}
+
+.about-tag__trigger {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 4px 0;
+  color: inherit;
+}
+
+.about-tag__identity {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.about-tag__avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid #fffdf9;
+  box-shadow: 0 4px 12px rgba(72, 32, 57, 0.18);
+}
+
+.about-tag__icon {
+  color: var(--berry-700);
+  flex-shrink: 0;
+}
+
+.about-tag__name {
+  color: var(--plum-950);
+  font-family: var(--font-display);
+  font-size: clamp(19px, 1.55vw, 24px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.about-tag__sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #87526d;
+}
+
+.about-tag__back-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid rgba(124, 14, 68, 0.16);
+  background: rgba(255, 255, 255, 0.78);
+  color: #7c2450;
+  cursor: pointer;
+}
+
+.about-tag__back-name {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--plum-950);
+}
+
+.about-tag__vibe {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.42;
+  color: #623c52;
+  max-width: 225px;
+}
+
+.about-tag__linkedin-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: #8c2456;
+  color: #fff9f2 !important;
+  font-size: 11.5px;
+  font-weight: 800;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.about-tag__linkedin-cta:hover {
+  background: #b6326b;
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-tag,
+  .about-tag__card,
+  .about-tag__tab {
+    transition: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .landing-about-outing__inner {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .about-board__grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .about-ticket__bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
