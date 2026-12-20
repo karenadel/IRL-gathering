@@ -32,7 +32,7 @@ export const outingOpenApiPaths = {
     get: {
       tags: ["Outings"],
       summary: "List the student's saved outings",
-      description: "Requires a verified student. Saved rows remain stored, but outings hidden by deleted hosts, blocks or audience restrictions are excluded from upcoming, past and reminders lists.",
+      description: "Requires a verified student. scope=upcoming (Upcoming & Open) includes all open outings, including those already started or ended awaiting completion. scope=past includes completed and cancelled outings. scope=reminders includes enabled reminders for future, non-cancelled outings. Saved rows remain stored, but outings hidden by deleted hosts, blocks or audience restrictions are excluded.",
       security: [{ cookieAuth: [] }],
       parameters: [{ in: "query", name: "scope", schema: { type: "string", enum: ["upcoming", "past", "reminders"] } }],
       responses: {
@@ -45,8 +45,8 @@ export const outingOpenApiPaths = {
   "/api/outings/participating": {
     get: {
       tags: ["Outings"],
-      summary: "List the student's upcoming participations",
-      description: "Requires a verified student. Outings hidden by deleted hosts, blocks or audience restrictions are excluded, while historical participation rows remain stored.",
+      summary: "List the student's open participations",
+      description: "Requires a verified student. Pending and accepted requests remain visible while the outing is open, regardless of start/end time. Completed outings with accepted participation appear in History; cancelled outings and pending/rejected requests do not enter History. Outings hidden by deleted hosts, blocks or audience restrictions are excluded, while historical participation rows remain stored.",
       security: [{ cookieAuth: [] }],
       responses: {
         "200": { description: "Visible participating outings and pagination" },

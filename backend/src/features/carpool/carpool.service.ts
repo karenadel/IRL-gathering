@@ -3,6 +3,7 @@ import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
 import { visibleOutingWhere } from "../outings/outings.service";
+import { cancelRideRequestWrites } from "./cancellation-writes";
 import type {
   CreateRideInput,
   MyCarpoolsTab,
@@ -235,6 +236,13 @@ export async function getMyCarpools(
   query: { tab: MyCarpoolsTab; outingId?: number; page: number },
 ) {
   const studentId = auth.user.userId;
+  const ownRequestWhere: Prisma.CarpoolRequestWhereInput = {
+    studentId,
+    OR: [
+      { requestStatus: { in: ["pending", "accepted"] } },
+      { requestStatus: "cancelled", rideCancelledAt: { not: null } },
+    ],
+  };
 
   const eligibleOutingWhere: Prisma.OutingWhereInput = {
     AND: [
@@ -259,10 +267,7 @@ export async function getMyCarpools(
       : query.tab === "joined"
         ? {
             requests: {
-              some: {
-                studentId,
-                requestStatus: { in: ["pending", "accepted"] },
-              },
+              some: ownRequestWhere,
             },
           }
         : {
@@ -270,10 +275,7 @@ export async function getMyCarpools(
               { driverStudentId: studentId },
               {
                 requests: {
-                  some: {
-                    studentId,
-                    requestStatus: { in: ["pending", "accepted"] },
-                  },
+                  some: ownRequestWhere,
                 },
               },
             ],
@@ -556,14 +558,7 @@ export async function cancelRide(studentId: number, outingId: number, rideId: nu
       data: { rideStatus: "cancelled" },
       select: { rideStatus: true },
     });
-    await tx.carpoolRequest.updateMany({
-      where: { rideId, requestStatus: { in: ["pending", "accepted"] } },
-      data: {
-        requestStatus: "cancelled",
-        passengerContactConsent: false,
-        driverContactConsent: false,
-      },
-    });
+    for (const write of cancelRideRequestWrites(tx, { rideId })) await write;
     return { id: String(rideId), rideStatus: updated.rideStatus };
   });
 }
@@ -625,6 +620,7 @@ export async function requestSeat(studentId: number, outingId: number, rideId: n
         passengerContactConsent: false,
         driverContactConsent: false,
         leftAt: null,
+        rideCancelledAt: null,
       },
       select: { requestStatus: true },
     });
@@ -923,14 +919,7 @@ export async function cancelStudentCarpoolForOuting(
       where: { rideId: { in: rideIds } },
       data: { rideStatus: "cancelled" },
     });
-    await client.carpoolRequest.updateMany({
-      where: { rideId: { in: rideIds }, requestStatus: { in: ["pending", "accepted"] } },
-      data: {
-        requestStatus: "cancelled",
-        passengerContactConsent: false,
-        driverContactConsent: false,
-      },
-    });
+    for (const write of cancelRideRequestWrites(client, { rideId: { in: rideIds } })) await write;
   }
   await client.carpoolRequest.updateMany({
     where: {

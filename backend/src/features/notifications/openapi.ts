@@ -51,9 +51,9 @@ export const notificationFeedOpenApiPaths = {
   "/api/notifications/student-sources": {
     get: {
       tags: ["Notifications"], summary: "Load my student notification sources in one request",
-      description: "Verified student only. Returns invitations, quests, badges, memories, joins and carpool as independent {status: fulfilled, value} or {status: rejected} results. Failed sources do not discard successful ones. Read history is loaded separately from /api/notifications/read-state. Responses are not cached.",
+      description: "Verified student only. Returns invitations, quests, badges, memories, joins, carpool and cancellations as independent {status: fulfilled, value} or {status: rejected} results. Cancellations have stable IDs, actual cancellation dates, kind outing_cancelled or carpool_cancelled and href:null (no navigation). Only accepted participants/passengers receive cancellation notices. A whole-outing cancellation produces one outing notice instead of a duplicate ride notice. Failed sources do not discard successful ones. Read history is loaded separately from /api/notifications/read-state. Responses are not cached.",
       security: [{ cookieAuth: [] }],
-      responses: { "200": { description: "Six named source results" }, "401": { description: "Not signed in" }, "403": { description: "Verified student required" } },
+      responses: { "200": { description: "Seven named source results" }, "401": { description: "Not signed in" }, "403": { description: "Verified student required" } },
     },
   },
   "/api/notifications/organizer": {

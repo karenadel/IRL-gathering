@@ -337,6 +337,7 @@ model Outing {
   updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
   removedByUserId Int?
+  cancelledAt     DateTime? @db.Timestamptz(6)
   removedAt       DateTime? @db.Timestamptz(6)
   removalReason   String?   @db.Text
 
@@ -442,12 +443,15 @@ model CarpoolRequest {
   passengerContactConsent Boolean   @default(false)
   driverContactConsent    Boolean   @default(false)
   leftAt                  DateTime? @db.Timestamptz(6)
+  // Only set for accepted passengers affected by a ride cancellation.
+  rideCancelledAt         DateTime? @db.Timestamptz(6)
 
   student Student     @relation(fields: [studentId], references: [userId])
   ride    CarpoolRide @relation(fields: [rideId], references: [rideId])
 
   @@id([studentId, rideId])
   @@index([rideId])
+  @@index([studentId, rideCancelledAt])
 }
 
 // -------------------- Organizations and announcements --------------------

@@ -2,10 +2,10 @@ import { createContext, useContext } from "react";
 
 export interface WorkspaceNotification {
   id: string;
-  kind: "invitation" | "quest" | "badge" | "memory_love" | "memory_comment" | "join_request" | "join_accepted" | "join_rejected" | "carpool_ride_offered" | "carpool_request" | "carpool_left" | "moderator_request" | "moderation_report" | "announcement_report_decided" | "announcement_removed" | "student_venue_created" | "moderator_application_decided";
+  kind: "invitation" | "quest" | "badge" | "memory_love" | "memory_comment" | "join_request" | "join_accepted" | "join_rejected" | "carpool_ride_offered" | "carpool_request" | "carpool_left" | "outing_cancelled" | "carpool_cancelled" | "moderator_request" | "moderation_report" | "announcement_report_decided" | "announcement_removed" | "student_venue_created" | "moderator_application_decided";
   title: string;
   detail: string;
-  href: string;
+  href: string | null;
   date: string | null;
 }
 export interface NotificationState {

@@ -7,7 +7,7 @@ import { createRefreshCoordinator } from "../src/shared/utils/refresh-coordinato
 
 // Execute the real provider with controlled hooks and API responses, without a
 // browser, database, or notification/email delivery.
-async function loadProvider(role, { readFailure = false, reportsFailure = false, studentSourceFailure = false, batchFailure = false } = {}) {
+async function loadProvider(role, { readFailure = false, reportsFailure = false, studentSourceFailure = false, batchFailure = false, lifecycleEvents = false } = {}) {
   const slots = [], effects = [], calls = [];
   let cursor = 0, output, dirty = false;
   const user = { id: "42", role, emailVerified: true, accountState: "active" };
@@ -41,8 +41,9 @@ async function loadProvider(role, { readFailure = false, reportsFailure = false,
         const success = value => ({ status: "fulfilled", value });
         return {
           invitations: success([{ id: "3", status: "pending", invitedBy: { fullName: "Admin" }, proposedRole: "moderator", createdAt: null }]),
-          quests: success({ quests: [] }), badges: success([{ id: "2", name: "Badge", earnedAt: null }]),
+          quests: success({ quests: lifecycleEvents ? [{ id: "17", name: "Attend", canComplete: true, completed: false, rewardPoints: 10 }] : [] }), badges: success([{ id: "2", name: "Badge", earnedAt: null }]),
           memories: studentSourceFailure ? { status: "rejected" } : success([]), joins: success([]), carpool: success([]),
+          ...(lifecycleEvents ? { cancellations: success([{ id: "outing-cancelled:5:2026-12-21T12:00:00Z", kind: "outing_cancelled", title: "Outing cancelled", detail: "The host cancelled Museum.", href: null, date: "2026-12-21T12:00:00Z" }]) } : {}),
         };
       },
       notificationSource: async read => { const result = await read; if (result.status !== "fulfilled") throw Error("Unavailable"); return result.value; },
@@ -73,6 +74,12 @@ async function loadProvider(role, { readFailure = false, reportsFailure = false,
   for (const slot of slots) slot?.cleanup?.();
   return { state: output.value, calls };
 }
+
+test("cancellation notices remain non-navigating and quest notices target the specific quest", async () => {
+  const { state } = await loadProvider("student", { lifecycleEvents: true });
+  assert.equal(state.items.find(item => item.kind === "outing_cancelled")?.href, null);
+  assert.equal(state.items.find(item => item.kind === "quest")?.href, "/student/quests?tab=quests&questId=17");
+});
 
 for (const role of ["student", "administrator", "moderator", "organizer"]) {
   test(`${role}: reads history is loaded independently from moderation data`, async () => {

@@ -11,6 +11,7 @@ export interface StudentNotificationSources {
   memories: Result<WorkspaceNotification[]>;
   joins: Result<WorkspaceNotification[]>;
   carpool: Result<WorkspaceNotification[]>;
+  cancellations?: Result<WorkspaceNotification[]>;
 }
 
 export async function getStudentNotificationSources(): Promise<StudentNotificationSources> {

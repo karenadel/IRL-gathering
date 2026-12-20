@@ -207,7 +207,6 @@ export async function getParticipatingOutings(
     outing: {
       ...visibleOutingWhere(auth),
       status: "open",
-      startAt: { gt: new Date() },
     },
   } satisfies Prisma.ParticipationWhereInput;
 
@@ -252,9 +251,9 @@ export async function getSavedOutings(auth: AuthContext, query: SavedQuery) {
     studentId,
     AND: [{ outing: visibleOutingWhere(auth) }],
     ...(query.scope === "upcoming"
-      ? { outing: { startAt: { gt: now } } }
+      ? { outing: { status: "open" } }
       : query.scope === "past"
-        ? { outing: { endAt: { lt: now } } }
+        ? { outing: { status: { in: ["completed", "cancelled"] } } }
         : {
             reminderEnabled: true,
             outing: { startAt: { gt: now }, status: { not: "cancelled" } },

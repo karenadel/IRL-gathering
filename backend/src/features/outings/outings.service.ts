@@ -2,6 +2,7 @@
 import type { Prisma } from "../../../generated/prisma/client";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors";
+import { cancelRideRequestWrites } from "../carpool/cancellation-writes";
 import type { AuthContext } from "../auth/middleware";
 import type {
   CreateOutingInput,
@@ -1156,24 +1157,14 @@ export async function cancelOuting(outingId: number, hostStudentId: number) {
   const [cancelled] = await prisma.$transaction([
     prisma.outing.update({
       where: { outingId },
-      data: { status: "cancelled" },
+      data: { status: "cancelled", cancelledAt: new Date() },
       select: { outingId: true, status: true },
     }),
     prisma.savedOuting.updateMany({
       where: { outingId, reminderEnabled: true },
       data: { reminderEnabled: false },
     }),
-    prisma.carpoolRequest.updateMany({
-      where: {
-        requestStatus: { in: ["pending", "accepted"] },
-        ride: { outingId },
-      },
-      data: {
-        requestStatus: "cancelled",
-        passengerContactConsent: false,
-        driverContactConsent: false,
-      },
-    }),
+    ...cancelRideRequestWrites(prisma, { ride: { outingId } }),
     prisma.carpoolRide.updateMany({
       where: { outingId, rideStatus: { not: "cancelled" } },
       data: { rideStatus: "cancelled" },

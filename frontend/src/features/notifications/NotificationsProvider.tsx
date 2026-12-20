@@ -176,6 +176,7 @@ export default function NotificationsProvider({
         ? listReports("pending", 1).then((page) => page.reports)
         : Promise.resolve([]),
       getNotificationReads(),
+      studentSources ? notificationSource(studentSources.then(sources => sources.cancellations ?? { status: "fulfilled", value: [] })) : Promise.resolve([]),
     ]);
     if (request !== version.current || owner.current !== id) return;
     const [
@@ -188,6 +189,7 @@ export default function NotificationsProvider({
       modRequests,
       reports,
       receipt,
+      cancellations,
     ] = results;
     if (receipt.status !== "fulfilled" || receipt.value.userId !== id) {
       // Never display old server events as new while read history is unavailable.
@@ -211,6 +213,7 @@ export default function NotificationsProvider({
     };
     const merged = remember(remote.current.read);
     const items: WorkspaceNotification[] = [];
+    if (cancellations.status === "fulfilled") items.push(...cancellations.value);
     if (joins.status === "fulfilled") items.push(...joins.value);
     if (carpool.status === "fulfilled") items.push(...carpool.value);
     if (memories.status === "fulfilled") items.push(...memories.value);
@@ -259,7 +262,7 @@ export default function NotificationsProvider({
           kind: "quest",
           title: quest.completed ? "Quest completed" : "Quest ready to claim",
           detail: `${quest.name} · ${quest.rewardPoints} points`,
-          href: "/student/quests?tab=quests",
+          href: `/student/quests?tab=quests&questId=${encodeURIComponent(quest.id)}`,
           date: null,
         });
       }

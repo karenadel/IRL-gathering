@@ -172,10 +172,12 @@ function StudentQuestsPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("tab");
+  const requestedQuestId = searchParams.get("questId");
   const activeTab: QuestsTab = requestedTab === "quests" || requestedTab === "badges" ? requestedTab : "leaderboard";
   const setActiveTab = (tab: QuestsTab) => setSearchParams(previous => {
     const next = new URLSearchParams(previous);
     next.set("tab", tab);
+    if (tab !== "quests") next.delete("questId");
     return next;
   }, { replace: true });
   const [quests, setQuests] = useState<StudentQuest[]>([]);
@@ -189,6 +191,22 @@ function StudentQuestsPage() {
   const [completingId, setCompletingId] = useState<string | null>(null);
   const [confetti, setConfetti] = useState<ConfettiPiece[] | null>(null);
   const [collapsedPaths, setCollapsedPaths] = useState<QuestType[]>(() => Object.keys(QUEST_META) as QuestType[]);
+
+  useEffect(() => {
+    if (isLoading || activeTab !== "quests" || !requestedQuestId) return;
+    const quest = quests.find(item => item.id === requestedQuestId);
+    if (!quest) return;
+    let scrollFrame = 0;
+    const expandFrame = window.requestAnimationFrame(() => {
+      setCollapsedPaths(current => current.filter(type => type !== quest.questType));
+      scrollFrame = window.requestAnimationFrame(() => {
+        document.getElementById(`quest-level-${quest.id}`)?.scrollIntoView({
+          block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        });
+      });
+    });
+    return () => { window.cancelAnimationFrame(expandFrame); window.cancelAnimationFrame(scrollFrame); };
+  }, [requestedQuestId, activeTab, isLoading, quests]);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -543,7 +561,7 @@ function StudentQuestsPage() {
                           const busy = completingId === quest.id;
                           const current = quest.id === next?.id;
                           return (
-                            <li key={quest.id} className={`quest-level quest-level--${status}`}>
+                            <li key={quest.id} id={`quest-level-${quest.id}`} className={`quest-level quest-level--${status}`}>
                               <span className="quest-level__number" aria-label={`Level ${index + 1}`}>
                                 {quest.completed ? <Check size={17} aria-hidden="true" /> : index + 1}
                               </span>
