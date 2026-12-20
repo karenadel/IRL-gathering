@@ -1,3 +1,6 @@
+import { useState } from "react";
+
+import ConfirmDialog from "../../../shared/components/ConfirmDialog/ConfirmDialog";
 import ProfileCard from "./ProfileCard";
 import ProfileIcon from "./ProfileIcon";
 
@@ -12,6 +15,9 @@ function AccountActions({
   onSignOut,
   isSigningOut = false,
 }: AccountActionsProps) {
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const canSignOut = !preview && Boolean(onSignOut) && !isSigningOut;
+
   return (
     <ProfileCard
       icon="logout"
@@ -22,8 +28,8 @@ function AccountActions({
       <button
         type="button"
         className="profile-signout"
-        onClick={onSignOut}
-        disabled={preview || !onSignOut || isSigningOut}
+        onClick={() => setIsConfirmOpen(true)}
+        disabled={!canSignOut}
       >
         <ProfileIcon name="logout" size={17} />
         {isSigningOut ? "Signing out…" : "Sign out"}
@@ -34,6 +40,22 @@ function AccountActions({
           ? "Sign out is disabled in this preview."
           : "Signing out ends this session on this device. You can sign back in anytime."}
       </p>
+
+      {isConfirmOpen && onSignOut && (
+        <ConfirmDialog
+          title="Are you sure you want to sign out?"
+          description="You'll need to sign back in to access your workspace. Any unsaved changes will be lost."
+          confirmLabel="Sign out"
+          cancelLabel="Stay signed in"
+          tone="danger"
+          isBusy={isSigningOut}
+          onConfirm={() => {
+            setIsConfirmOpen(false);
+            onSignOut();
+          }}
+          onClose={() => setIsConfirmOpen(false)}
+        />
+      )}
     </ProfileCard>
   );
 }

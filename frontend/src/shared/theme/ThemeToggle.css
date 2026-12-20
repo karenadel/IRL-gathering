@@ -67,15 +67,10 @@
 }
 
 @media (max-width: 900px) {
+  /* Sits beside the mobile hamburger button (16px left + 44px + 8px gap). */
   .page-theme-toggle {
-    top: 12px;
-    left: 18px;
-  }
-}
-
-@media (max-width: 560px) {
-  .page-theme-toggle {
-    top: 10px;
-    left: 14px;
+    top: 17px;
+    left: 68px;
+    z-index: 320;
   }
 }
