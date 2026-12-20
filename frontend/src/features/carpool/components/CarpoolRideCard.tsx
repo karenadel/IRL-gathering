@@ -46,7 +46,7 @@ import {
 } from "../utils/carpoolStatus";
 import RideEditorSheet from "./RideEditorSheet";
 import "../../keepsakes/styles/keepsakes.css";
-import { TicketSkeleton } from "../../../shared/components/Skeleton";
+import { PassengerCardSkeleton } from "../../../shared/components/ContentSkeletons";
 
 interface CarpoolRideCardProps {
   ride: CarpoolRide;
@@ -782,7 +782,7 @@ function CarpoolRideCard({
               </div>
 
               {requestsLoading ? (
-                <TicketSkeleton height={84} />
+                <div className="ks-polaroid-grid"><PassengerCardSkeleton /><PassengerCardSkeleton /></div>
               ) : requestsError ? (
                 <div className="ks-alert" role="alert">
                   {requestsError}
@@ -853,7 +853,7 @@ function CarpoolRideCard({
               </div>
 
               {requestsLoading ? (
-                <TicketSkeleton height={96} />
+                <div className="ks-polaroid-grid"><PassengerCardSkeleton /><PassengerCardSkeleton /></div>
               ) : requestsError ? (
                 <div className="ks-alert" role="alert">
                   {requestsError}

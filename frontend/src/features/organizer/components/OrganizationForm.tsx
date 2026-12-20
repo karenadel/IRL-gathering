@@ -1,3 +1,4 @@
+import { CompactAnnouncementSkeleton } from "../../../shared/components/ContentSkeletons";
 import {
   useEffect,
   useMemo,
@@ -753,10 +754,7 @@ function OrganizationForm({
             >
               {announcementsLoading ? (
                 [0, 1].map((item) => (
-                  <div
-                    className="org-skeleton organization-form__announcement-skeleton"
-                    key={item}
-                  />
+                  <CompactAnnouncementSkeleton key={item} />
                 ))
               ) : visibleProfileAnnouncements.length > 0 ? (
                 visibleProfileAnnouncements.map((announcement) => (

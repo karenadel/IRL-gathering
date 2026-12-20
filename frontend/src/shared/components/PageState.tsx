@@ -11,11 +11,13 @@ interface BaseStateProps {
 
 interface LoadingStateProps extends BaseStateProps {
   message?: string;
+  variant?: "session" | "form";
 }
 
 /** Shared loading state: page skeleton layout with a visually hidden status label. */
 export function LoadingState({
   message = "Loading…",
+  variant = "session",
   fullPage = false,
   className,
 }: LoadingStateProps) {
@@ -32,49 +34,10 @@ export function LoadingState({
           <Skeleton width="min(380px, 72vw)" height={38} radius={12} />
           <SkeletonText lines={2} className="page-state__skeleton-copy" />
         </div>
-        <div className="page-state__skeleton-grid">
-          {[0, 1, 2].map((index) => (
-            <div className="page-state__card" key={index}>
-              <div className="page-state__card-cover">
-                <Skeleton width="100%" height="100%" radius={0} />
-                <Skeleton
-                  width={88}
-                  height={22}
-                  radius={999}
-                  className="page-state__card-tag"
-                />
-              </div>
-              <div className="page-state__card-body">
-                <div className="page-state__card-badges">
-                  <Skeleton width={72} height={18} radius={999} />
-                  <Skeleton width={52} height={18} radius={999} />
-                </div>
-                <div className="page-state__card-title">
-                  <Skeleton width="88%" height={17} radius={6} />
-                  <Skeleton width="58%" height={17} radius={6} />
-                </div>
-                <div className="page-state__card-meta">
-                  <div>
-                    <Skeleton width={14} height={14} radius={999} />
-                    <Skeleton width="72%" height={10} radius={999} />
-                  </div>
-                  <div>
-                    <Skeleton width={14} height={14} radius={999} />
-                    <Skeleton width="60%" height={10} radius={999} />
-                  </div>
-                  <div>
-                    <Skeleton width={14} height={14} radius={999} />
-                    <Skeleton width="66%" height={10} radius={999} />
-                  </div>
-                </div>
-                <div className="page-state__card-footer">
-                  <Skeleton width={54} height={14} radius={999} />
-                  <Skeleton width={78} height={28} radius={999} />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        {variant === "form" && <div className="sk-content-copy" style={{ width: "min(420px, 100%)" }}>
+          {[0,1,2,3].map(i => <div key={i} className="sk-content-copy"><Skeleton width={95} height={12} /><Skeleton width="100%" height={46} radius={14} /></div>)}
+          <Skeleton width="100%" height={46} radius={999} />
+        </div>}
       </div>
       <span className="page-state__sr-only">{message}</span>
     </div>

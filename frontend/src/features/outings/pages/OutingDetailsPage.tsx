@@ -54,7 +54,7 @@ import OutingMemoriesSection from "../../memories/components/OutingMemoriesSecti
 
 import ReminderButton from "../components/ReminderButton";
 import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
-import { TicketSkeleton } from "../../../shared/components/Skeleton";
+import { ContactConsentSkeleton } from "../../../shared/components/ContentSkeletons";
 interface DetailsLocationState {
   fromDiscover?: string;
 }
@@ -900,7 +900,7 @@ function OutingDetailsPage() {
                       Host &amp; participant contact
                     </h2>
                     {participationLoading && !ownParticipation ? (
-                      <TicketSkeleton height={112} />
+                      <ContactConsentSkeleton />
                     ) : participationError ? (
                       <div className="outing-details-action-box">
                         <div className="outing-details-action-copy">

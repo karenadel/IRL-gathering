@@ -6,7 +6,7 @@ import { getVenues } from "../services/venueService";
 import type { Venue, OutingFormData } from "../types/outing.types";
 import CreateVenueForm from "./CreateVenueForm";
 import "../../keepsakes/styles/keepsakes.css";
-import { TicketSkeleton } from "../../../shared/components/Skeleton";
+import { VenueOptionsSkeleton } from "../../../shared/components/ContentSkeletons";
 
 interface VenueStepProps {
   formData: OutingFormData;
@@ -209,7 +209,7 @@ function VenueStep({
           </div>
 
           {isLoading && (
-            <TicketSkeleton height={76} />
+            <VenueOptionsSkeleton />
           )}
 
           {error && (

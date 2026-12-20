@@ -1,3 +1,4 @@
+import { AnnouncementFormSkeleton } from "../../../shared/components/ContentSkeletons";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -14,7 +15,7 @@ import type { AnnouncementPayload } from "../types/announcement.types";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 
-import { ErrorState, LoadingState } from "../../../shared/components/PageState";
+import { ErrorState } from "../../../shared/components/PageState";
 
 import "./AnnouncementPage.css";
 
@@ -79,7 +80,7 @@ function EditAnnouncementPage() {
   }
 
   if (isLoading) {
-    return <LoadingState message="Loading announcement…" />;
+    return <AnnouncementFormSkeleton />;
   }
 
   if (!announcement) {

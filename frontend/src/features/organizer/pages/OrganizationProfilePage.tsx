@@ -1,3 +1,4 @@
+import { OrganizationProfileSkeleton } from "../../../shared/components/ContentSkeletons";
 import useOrganization from "../hooks/useOrganization";
 import useAnnouncements from "../hooks/useAnnouncements";
 import OrganizationForm from "../components/OrganizationForm";
@@ -27,23 +28,7 @@ function OrganizationProfilePage() {
     error: announcementsError,
   } = useAnnouncements();
 
-  if (isLoading) {
-    return (
-      <section className="organization-profile" aria-busy="true">
-        <div
-          className="organization-profile__skeleton"
-          role="status"
-          aria-label="Loading organization profile"
-        >
-          <div className="org-skeleton organization-profile__skeleton-hero" />
-          <div className="organization-profile__skeleton-body">
-            <div className="org-skeleton organization-profile__skeleton-card" />
-            <div className="org-skeleton organization-profile__skeleton-card" />
-          </div>
-        </div>
-      </section>
-    );
-  }
+  if (isLoading) return <OrganizationProfileSkeleton />;
 
   if (!organization) {
     return (

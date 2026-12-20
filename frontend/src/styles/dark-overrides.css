@@ -97,9 +97,9 @@ html[data-theme="dark"] .landing-map {
 html[data-theme="dark"] .landing-map__canvas {
   background: #120816;
 }
-/* Tint monochrome dark tiles into deep velvety plum/violet with crisp glowing roads. */
+/* Keep street-map imagery identical to the light theme. */
 html[data-theme="dark"] .landing-map .leaflet-tile-pane {
-  filter: sepia(0.38) hue-rotate(266deg) saturate(1.8) brightness(1.06) contrast(1.26);
+  filter: saturate(.78) sepia(.1);
 }
 html[data-theme="dark"] .landing-map__atmosphere {
   background:
