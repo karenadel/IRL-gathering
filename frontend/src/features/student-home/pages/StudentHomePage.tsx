@@ -212,16 +212,8 @@ function StudentHomePage() {
 
     let cancelled = false;
 
-    async function loadDashboard() {
-      const [recResult, hostedAllResult, participatingResult, historyResult, questsResult] =
-        await Promise.allSettled([
-          getRecommendedOutings(1),
-          getHostedOutings("all", 1),
-          getParticipatingOutings("accepted", 1),
-          getOutingHistory(1),
-            getStudentQuests(userId!),
-        ]);
-
+    async function loadRecommendations() {
+      const [recResult] = await Promise.allSettled([getRecommendedOutings(1)]);
       if (cancelled) return;
 
       if (recResult.status === "fulfilled") {
@@ -238,6 +230,11 @@ function StudentHomePage() {
         });
       }
 
+    }
+
+    async function loadParticipation() {
+      const [participatingResult] = await Promise.allSettled([getParticipatingOutings("accepted", 1)]);
+      if (cancelled) return;
       if (participatingResult.status === "fulfilled") {
         setParticipatingState({
           loading: false,
@@ -255,6 +252,11 @@ function StudentHomePage() {
         });
       }
 
+    }
+
+    async function loadHosting() {
+      const [hostedAllResult] = await Promise.allSettled([getHostedOutings("all", 1)]);
+      if (cancelled) return;
       if (hostedAllResult.status === "fulfilled") {
         const allRes = hostedAllResult.value;
         if (allRes.pagination.totalPages <= 1) {
@@ -321,6 +323,11 @@ function StudentHomePage() {
         });
       }
 
+    }
+
+    async function loadHistory() {
+      const [historyResult] = await Promise.allSettled([getOutingHistory(1)]);
+      if (cancelled) return;
       if (historyResult.status === "fulfilled") {
         const firstPage = historyResult.value;
         const firstJoined = firstPage.outings.filter(
@@ -370,6 +377,11 @@ function StudentHomePage() {
         });
       }
 
+    }
+
+    async function loadQuests() {
+      const [questsResult] = await Promise.allSettled([getStudentQuests(userId!)]);
+      if (cancelled) return;
       if (questsResult.status === "fulfilled") {
         setQuestsState({
           loading: false,
@@ -385,7 +397,16 @@ function StudentHomePage() {
       }
     }
 
-    void loadDashboard();
+    // Render each section as soon as its own reads finish. History pagination
+    // and hosting follow-up reads must not hold recommendations or quests.
+    queueMicrotask(() => {
+      if (cancelled) return;
+      void loadRecommendations();
+      void loadParticipation();
+      void loadHosting();
+      void loadHistory();
+      void loadQuests();
+    });
 
     return () => {
       cancelled = true;

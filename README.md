@@ -1,80 +1,156 @@
-# IRL Gathering
+<div align="center">
+  <img src="frontend/public/favicon.svg" width="88" alt="IRL logo" />
+  <h1>IRL Gathering</h1>
+  <p><strong>In real life, together.</strong></p>
+  <p>Shared interests. Real plans. A campus community beyond the screen.</p>
+  <p>
+    <a href="https://irlg-web.vercel.app/">Explore the website</a>
+    &nbsp;&middot;&nbsp;
+    <a href="#what-you-can-do">Features</a>
+    &nbsp;&middot;&nbsp;
+    <a href="#run-locally">Run locally</a>
+  </p>
+</div>
 
-React/Vite frontend and Express/TypeScript backend using Prisma with PostgreSQL on Neon. This is the runnable foundation: the API currently has health checks and Swagger UI, while application tables and feature routes still need to be implemented.
+![IRL brings digital connections into real life](frontend/public/images/irl-hands-hero.webp)
 
-## What you need
+IRL is a student community platform built around Cairo University's Faculty of Engineering. Discover people with shared interests, bring a group together for an outing, and turn the moments afterwards into memories.
 
-- [Node.js 22](https://nodejs.org/en/download), version **22.22.0 or newer within Node 22** (`node --version`). Version 22.23.5 was tested.
-- [Git](https://git-scm.com/downloads) (`git --version`).
-- A **private Neon PostgreSQL `DATABASE_URL`** from the team. Ask the database owner to share it securely; the example URL in this repository is only a placeholder.
-- Optional: [VS Code](https://code.visualstudio.com/), [pgAdmin](https://www.pgadmin.org/download/) for inspecting PostgreSQL, and [Postman](https://www.postman.com/downloads/) for API requests.
+## What you can do
 
-## Start the project
+| Discover | Get together | Keep the connection |
+| --- | --- | --- |
+| Choose interests and explore compatible outings. | Host an outing, manage join requests and record attendance. | Share memories with photos, comments and love. |
+| Search by activity, location, date, budget and audience. | Offer a carpool or request a passenger seat. | Complete quests, earn badges and climb the leaderboard. |
+| Explore neighborhood activity on the interactive map. | Exchange contact details after mutual consent. | Save outings and announcements, and enable outing email reminders. |
 
-1. Clone the repository and open it:
+### A workspace for every role
 
-   ```powershell
-   git clone https://github.com/karenadel/IRL-gathering.git
-   cd IRL-gathering
-   ```
+- **Students:** interest onboarding, discovery, hosting, participation, saved outings, history, carpools, memories, reviews and achievements.
+- **Organizers:** organization profiles, announcement publishing, cover images, publication dates and save counts.
+- **Moderators:** report review, account sanctions and tools for reviewing outings, announcements and venues.
+- **Administrators:** account and staff management, staff invitations, interest and venue catalogs, quests, badges, detailed reports and platform statistics.
 
-2. Install the backend dependencies, create the private environment file, and generate Prisma Client:
+The website includes light and dark themes, responsive layouts and a shared notification center. Email verification, audience restrictions, blocking and mutual contact consent support the community's privacy controls.
 
-   ```powershell
-   cd backend
-   npm ci
-   Copy-Item .env.example .env
-   npm run db:generate
-   ```
+## Built with
 
-   On macOS/Linux, use `cp .env.example .env`. Edit `backend/.env` with the team-approved connection values. Development requires `TEST_DATABASE_URL` to point to a database separate from `DATABASE_URL` and `TEST_DATABASE_ISOLATED=yes`. Leave `PORT=3000`. Do not commit or paste secrets into a report or issue.
-
-3. Install the frontend dependencies, then return to the **IRLG repository root**—the folder containing `package.json`, `backend/`, and `frontend/`:
-
-   ```powershell
-   cd ..\frontend
-   npm ci
-   cd ..
-   ```
-
-4. From the **IRLG repository root**, start the backend, frontend, and Prisma Studio together:
-
-   ```powershell
-   npm run dev
-   ```
-
-   The launcher requires `TEST_DATABASE_ISOLATED=yes` and a `TEST_DATABASE_URL` distinct from the default `DATABASE_URL` in `backend/.env`. It uses the test URL for Express and Prisma Studio; Vite starts on port 5173. Check the configuration without starting services with `node scripts/dev.mjs --check`. Open <http://localhost:5173> and press `Ctrl+C` to stop all three services. Do not start `backend/npm run dev` directly for isolated browser testing: that uses the default URL.
-
-5. In another terminal, run the read-only smoke test from `backend/`:
-
-   ```powershell
-   npm test
-   ```
-
-   Four checks should pass: Express, the Neon connection, Swagger UI, and the frontend proxy. The test reads the database with `SELECT 1`; it does not create or change tables. If Vite chose another port, set `SMOKE_FRONTEND_URL` to its printed URL before running the test (PowerShell example: `$env:SMOKE_FRONTEND_URL="http://localhost:5174"`).
-
-## Check manually
-
-| URL | Expected result |
+| Layer | Technology |
 | --- | --- |
-| <http://localhost:3000/health> | `200` and `{"status":"ok"}` |
-| <http://localhost:3000/api/db-health> | `200` and `{"status":"database-ok"}` |
-| <http://localhost:3000/api/docs/> | Swagger UI |
-| <http://localhost:5173/> | React page |
+| Website | React 19, TypeScript, Vite, React Router, Lucide icons |
+| Maps | Leaflet and OpenStreetMap |
+| API | Express 5 and TypeScript |
+| Database | PostgreSQL on Neon, Prisma ORM, SQL migrations and stored procedures |
+| Email | Mailjet for verification, password resets and outing reminders |
+| Images | Cloudinary |
+| Deployment | Separate frontend and backend projects on Vercel |
 
-If the database check returns `503`, confirm the private URL, Neon access, and network connection. If the frontend cannot reach `/api`, confirm Express is on port 3000. Postman can send `GET http://localhost:3000/api/db-health` for the same read-only check.
+## Run locally
 
-## Development commands
+Use **Node.js 22.22.0 or newer within Node 22**, npm and Git.
+
+### 1. Install
+
+```sh
+git clone https://github.com/karenadel/IRL-gathering.git
+cd IRL-gathering
+npm ci
+npm ci --prefix backend
+npm ci --prefix frontend
+```
+
+### 2. Configure the backend
+
+Copy [backend/.env.example](backend/.env.example) to `backend/.env` and fill in your private settings.
+
+| Setting | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Default PostgreSQL connection. |
+| `TEST_DATABASE_URL` | Separate development database used by the root launcher. |
+| `TEST_DATABASE_ISOLATED=yes` | Confirms that the development database is isolated. |
+| `AUTH_OTP_SECRET` | Private secret for verification codes; required in production. |
+| `AUTH_MAIL_TRANSPORT` | `mailjet` for email delivery; `memory` for local development without sending mail. |
+| `AUTH_MAIL_FROM`, `AUTH_MAILJET_API_KEY`, `AUTH_MAILJET_SECRET_KEY` | Sender and credentials for Mailjet. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Image upload configuration. |
+| `AUTH_ALLOWED_ORIGINS`, `STAFF_SIGNUP_ORIGIN` | Trusted website origins and staff signup links. |
+
+Keep credentials in local environment files or deployment secrets. The frontend does not need a database connection string.
+
+### 3. Prepare the development database
+
+Run these commands from `backend/` with `DATABASE_URL` set to your intended development database in that terminal. If `DATABASE_URL_UNPOOLED` is set, Prisma migrations use it instead; it must identify the same development database.
+
+```sh
+npm run db:deploy
+npm run db:generate
+```
+
+Reference data and the first administrator can be initialized with `npm run db:seed`. The default `SEED_MODE=bootstrap` uses the private `SEED_ADMIN_*` settings in the environment example. Fictional demo accounts use `SEED_MODE=demo` and require `SEED_DEMO_PASSWORD`, `SEED_DEMO_ISOLATED=yes`, `TEST_DATABASE_ISOLATED=yes`, and `DATABASE_URL` matching the isolated `TEST_DATABASE_URL`. Existing account passwords are not overwritten by the seed.
+
+### 4. Start the website
+
+From the repository root:
+
+```sh
+npm run dev
+```
+
+The launcher starts the website, API and Prisma Studio against the isolated test database. It requires `DATABASE_URL` and `TEST_DATABASE_URL` in `backend/.env` to identify different databases. It substitutes the test connection for its services; standalone Prisma commands do not.
+
+| Service | Local address |
+| --- | --- |
+| Website | [localhost:5173](http://localhost:5173) |
+| API health | [localhost:3000/health](http://localhost:3000/health) |
+| API reference | [localhost:3000/api/docs/](http://localhost:3000/api/docs/) |
+| Prisma Studio | [localhost:5555](http://localhost:5555) |
+
+Use `node scripts/dev.mjs --check` to check the launcher configuration without starting services. Press `Ctrl+C` to stop them.
+
+## Useful commands
 
 | Folder | Command | Purpose |
 | --- | --- | --- |
-| repository root (`IRLG/`) | `npm run dev` | Start the backend, frontend, and Prisma Studio together on the isolated test database |
-| `backend/` | `npm run build` | Generate Prisma Client and compile TypeScript |
-| `backend/` | `npm test` | Run the smoke test while both dev servers are running |
-| `backend/` | `npm run db:generate` | Regenerate Prisma Client after editing the Prisma schema |
-| `backend/` | `npm run db:migrate` | Create/apply a migration after team schema review |
-| `backend/` | `npm run db:deploy` | Apply committed migrations in a deployment environment |
-| `frontend/` | `npm run build` | Type-check and build React |
-| `frontend/` | `npm run lint` | Check frontend code style |
+| `frontend/` | `npm run build` | Type-check and build the website. |
+| `frontend/` | `npm run lint` | Check frontend code. |
+| `backend/` | `npm run build` | Generate Prisma Client and compile the API. |
+| `backend/` | `npm test` | Read-only smoke checks while the local API and frontend are running. |
+| `backend/` | `npm run test:auth:unit` | Authentication unit tests. |
+| `backend/` | `npm run test:notifications:unit` | Notification unit tests. |
+| `backend/` | `npm run db:generate` | Regenerate Prisma Client. |
+| `backend/` | `npm run db:deploy` | Apply committed migrations to the selected database. |
 
-The Prisma schema currently has no application models or migrations. The separate SQL Server draft is **not** a PostgreSQL setup script. The team must agree on a PostgreSQL/Prisma schema, review its migration, and commit it before an empty database can support application features. Do not run an unreviewed migration against the shared Neon database. Commit schema and migration files when ready; keep `.env`, local Neon state, uploads, generated Prisma code, dependencies, and build output out of Git.
+Additional feature test commands are in [backend/package.json](backend/package.json). Tests that create data require an isolated test database.
+
+## Repository layout
+
+```text
+frontend/
+  src/features/       Student, organizer, moderator and administrator pages
+  src/shared/         Shared components, themes and utilities
+  public/             Website images, branding and video
+backend/
+  src/features/       Feature routes and business logic
+  src/openapi.ts      API specification
+  prisma/             Database schema, migrations and seed scripts
+  test/               Unit and integration tests
+scripts/
+  dev.mjs             Local development launcher
+.github/workflows/    Vercel deployment workflows
+```
+
+## Deployment
+
+Vercel settings are in [frontend/vercel.json](frontend/vercel.json) and [backend/vercel.json](backend/vercel.json). The frontend forwards `/api` requests to the backend so authenticated browser requests use the website origin.
+
+GitHub Actions deploy the two projects separately from `main`. Repository secrets are `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_FRONTEND` and `VERCEL_PROJECT_ID_BACKEND`. Database, email and image-service credentials belong in the backend project's environment settings. Production requires the Mailjet transport, an OTP secret and trusted website origins.
+
+Database migrations are a separate deployment step. Scheduled outing reminders use `/api/internal/reminders`, protected by the backend's `CRON_SECRET`; the scheduled caller must supply it as a bearer token.
+
+## The team
+
+Built for the Database Management Systems project at Cairo University, Faculty of Engineering.
+
+- [Jody Ahmed Reda](https://www.linkedin.com/in/jody-ahmed-reda2006/)
+- [Karen Adel Reyad](https://www.linkedin.com/in/karenadel/)
+- [Yasmine Ismail Hamed](https://www.linkedin.com/in/jasmine-ismailx6/)
+- [Youmna Mohamed Hafez](https://www.linkedin.com/in/youmna-mohamed-a891bb349/)

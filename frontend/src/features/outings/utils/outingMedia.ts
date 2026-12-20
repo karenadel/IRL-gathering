@@ -1,10 +1,11 @@
 import type { SyntheticEvent } from "react";
+import { imageDeliveryUrl } from "../../../shared/utils/imageDelivery";
 
 export const DEFAULT_OUTING_IMAGE = "/images/outing-default.svg";
 
 export function getOutingCoverSrc(imageUrl: string | null | undefined): string {
   const trimmed = imageUrl?.trim();
-  return trimmed ? trimmed : DEFAULT_OUTING_IMAGE;
+  return trimmed ? imageDeliveryUrl(trimmed, 1200) : DEFAULT_OUTING_IMAGE;
 }
 
 export function handleOutingImageError(

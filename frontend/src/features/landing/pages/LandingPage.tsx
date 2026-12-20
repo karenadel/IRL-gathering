@@ -7,7 +7,7 @@ import IntroOverlay from "../components/IntroOverlay";
 import LandingNavbar from "../components/LandingNavbar";
 import FeatureStripSection from "../components/FeatureStripSection";
 import AboutStorySection from "../components/AboutStorySection";
-import EgyptOutingsMap from "../components/EgyptOutingsMap";
+import DeferredOutingsMap from "../components/DeferredOutingsMap";
 import "../styles/landing.css";
 
 export default function LandingPage() {
@@ -140,7 +140,7 @@ export default function LandingPage() {
       {/* FEATURES */}
       <FeatureStripSection />
 
-      <EgyptOutingsMap discoverUrl={isVerifiedStudent ? "/student/discover" : "/signup"} />
+      <DeferredOutingsMap discoverUrl={isVerifiedStudent ? "/student/discover" : "/signup"} />
 
       {/* ABOUT */}
       <AboutStorySection />

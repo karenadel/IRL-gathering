@@ -3,6 +3,7 @@ import { rethrowCourseProcedureError } from "../../shared/course-procedure-error
 import { AppError } from "../../shared/errors";
 import type { AuthContext } from "../auth/middleware";
 import { cancelStudentCarpoolForOuting } from "../carpool/carpool.service";
+import { visibleOutingWhere } from "../outings/outings.service";
 import type {
   AttendanceStatus,
   ParticipationStatus,
@@ -15,6 +16,31 @@ function participationKey(studentId: number, outingId: number) {
       outingId,
     },
   };
+}
+
+export async function listParticipationNotifications(auth: AuthContext) {
+  const [rows, decisions] = await Promise.all([
+    prisma.participation.findMany({
+      where: { joinStatus: "pending", student: { user: { deletedAt: null } }, outing: { hostStudentId: auth.user.userId, removedAt: null, status: "open", startAt: { gt: new Date() } } },
+      orderBy: [{ requestedAt: "desc" }, { studentId: "desc" }], take: 100,
+      select: { studentId: true, outingId: true, requestedAt: true, student: { select: { user: { select: { fullName: true } } } }, outing: { select: { title: true } } },
+    }),
+    prisma.participation.findMany({
+      where: { studentId: auth.user.userId, joinStatus: { in: ["accepted", "rejected"] }, decisionAt: { not: null }, outing: { ...visibleOutingWhere(auth), removedAt: null } },
+      orderBy: [{ decisionAt: "desc" }, { outingId: "desc" }], take: 100,
+      select: { outingId: true, joinStatus: true, decisionAt: true, outing: { select: { title: true } } },
+    }),
+  ]);
+  return [
+    ...rows.map(row => ({ id: `join:${row.outingId}:${row.studentId}:${row.requestedAt.toISOString()}`, kind: "join_request", title: "New join request", detail: `${row.student.user.fullName} wants to join ${row.outing.title}`, href: `/student/outings?requests=${row.outingId}`, date: row.requestedAt.toISOString() })),
+    ...decisions.map(row => ({
+      id: `join-decision:${row.outingId}:${row.joinStatus}:${row.decisionAt!.toISOString()}`,
+      kind: row.joinStatus === "accepted" ? "join_accepted" : "join_rejected",
+      title: row.joinStatus === "accepted" ? "You're going! Request accepted" : "Join request declined",
+      detail: `Your request to join ${row.outing.title} was ${row.joinStatus === "accepted" ? "accepted" : "declined"}.`,
+      href: `/student/outings/${row.outingId}`, date: row.decisionAt!.toISOString(),
+    })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
 }
 // make sure the user is the host of the outing
 function requireHost(hostStudentId: number, userId: number): void {

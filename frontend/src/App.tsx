@@ -1,12 +1,12 @@
 import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 
-import AuthPage from "./features/auth/pages/AuthPage";
-import AuthLayout from "./components/auth/AuthLayout";
+const AuthPage = lazy(() => import("./features/auth/pages/AuthPage"));
+const AuthLayout = lazy(() => import("./components/auth/AuthLayout"));
 import { useAuth } from "./features/auth/hooks/useAuth";
 import { nextAuthStep } from "./features/auth/utils/nextAuthStep";
 import { accountRestrictionInfo } from "./features/auth/utils/accountRestriction";
-import RestrictedAccountPage from "./features/auth/pages/RestrictedAccountPage";
+const RestrictedAccountPage = lazy(() => import("./features/auth/pages/RestrictedAccountPage"));
 const NotFoundPage = lazy(() => import("./shared/pages/NotFoundPage"));
 const StudentQuestsPage = lazy(() => import("./features/quests/pages/StudentQuestsPage"));
 const InvitationRedirect = lazy(() => import("./features/invitations/InvitationRedirect"));
@@ -14,10 +14,10 @@ const StaffSignupPage = lazy(() => import("./features/auth/pages/StaffSignupPage
 import { LoadingState } from "./shared/components/PageState";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RoleRoute from "./features/auth/components/RoleRoute";
-import VerifyEmailRoute from "./features/auth/components/VerifyEmailRoute";
+const VerifyEmailRoute = lazy(() => import("./features/auth/components/VerifyEmailRoute"));
 import GuestRoute from "./features/auth/components/GuestRoute";
 
-import OnboardingRoute from "./features/onboarding/components/OnboardingRoute";
+const OnboardingRoute = lazy(() => import("./features/onboarding/components/OnboardingRoute"));
 const InterestsOnboardingPage = lazy(() => import("./features/onboarding/pages/InterestsOnboardingPage"));
 const OrganizationSetupPage = lazy(() => import("./features/onboarding/pages/OrganizationSetupPage"));
 const AwaitingApprovalPage = lazy(() => import("./features/onboarding/pages/AwaitingApprovalPage"));
@@ -104,7 +104,7 @@ function App() {
 
   // Only known account-restriction codes replace the whole app.
   if (accountRestrictionInfo(authError)) {
-    return <RestrictedAccountPage error={authError} />;
+    return <Suspense fallback={<LoadingState fullPage message="Loading…" />}><RestrictedAccountPage error={authError} /></Suspense>;
   }
 
   return (

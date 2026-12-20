@@ -53,11 +53,16 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   useEffect(() => {
     let cancelled = false;
 
-    loadSession().then((result) => {
+    // StrictMode may dispose its first effect before this microtask. Do not
+    // start a redundant session request for an effect that already ended.
+    queueMicrotask(() => {
       if (cancelled) return;
-      setUser(result.user);
-      setAuthError(result.authError);
-      setIsLoading(false);
+      void loadSession().then((result) => {
+        if (cancelled) return;
+        setUser(result.user);
+        setAuthError(result.authError);
+        setIsLoading(false);
+      });
     });
 
     return () => {

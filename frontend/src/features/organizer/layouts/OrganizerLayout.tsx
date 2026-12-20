@@ -1,4 +1,6 @@
 import { Outlet } from "react-router-dom";
+import { Suspense } from "react";
+import { LoadingState } from "../../../shared/components/PageState";
 
 import GenericSidebar from "../../../shared/components/Sidebar/GenericSidebar";
 import WorkspaceFooter from "../../../shared/components/WorkspaceFooter";
@@ -32,7 +34,7 @@ function OrganizerLayout() {
         <PageThemeToggle />
 
         <main className="organizer-content">
-          <Outlet />
+          <Suspense fallback={<LoadingState message="Loading…" />}><Outlet /></Suspense>
         </main>
 
         <WorkspaceFooter className="irl-workspace-footer--organizer" />

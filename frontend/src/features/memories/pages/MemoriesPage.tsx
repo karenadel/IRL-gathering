@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { imageDeliveryUrl } from "../../../shared/utils/imageDelivery";
 import { Link } from "react-router-dom";
 import {
   CalendarHeart,
@@ -900,13 +901,14 @@ function MemoriesPage() {
                 {memory.photoUrl ? (
                   <div className="mem-card__photo">
                     <img
-                      src={memory.photoUrl}
+                      src={imageDeliveryUrl(memory.photoUrl, 1600)}
                       alt={
                         memory.note
                           ? `Memory from ${outing.title}`
                           : `Photo from ${outing.title}`
                       }
                       loading="lazy"
+                      decoding="async"
                     />
                   </div>
                 ) : null}

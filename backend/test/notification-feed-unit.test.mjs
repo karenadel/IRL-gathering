@@ -121,3 +121,37 @@ test("Swagger describes both role-scoped notification feeds", () => {
   assert.ok(openApiDocument.paths["/api/notifications/organizer"].get);
   assert.ok(openApiDocument.paths["/api/notifications/moderator"].get);
 });
+
+test("the student source batch is private, uncached and accepts verified students only", async () => {
+  const sources = require("../dist/src/features/notifications/student-sources.service.js");
+  const originalSession = prisma.session.findUnique;
+  const originalSources = sources.studentNotificationSources;
+  let role = "student", verified = true, calls = 0;
+  prisma.session.findUnique = async () => ({
+    sessionId: 1, expiresAt: new Date(Date.now() + 60_000), revokedAt: null,
+    user: { userId: 42, role, accountState: "active", deletedAt: null, emailVerifiedAt: verified ? new Date() : null },
+  });
+  sources.studentNotificationSources = async auth => {
+    calls++;
+    assert.equal(auth.user.userId, 42);
+    return { invitations: { status: "fulfilled", value: [] } };
+  };
+  const server = app.listen(0, "127.0.0.1");
+  try {
+    await new Promise(resolve => server.once("listening", resolve));
+    const url = `http://127.0.0.1:${server.address().port}/api/notifications/student-sources`;
+    const headers = { cookie: "irlg_session=fake" };
+    const result = await fetch(url, { headers });
+    assert.equal(result.status, 200);
+    assert.equal(result.headers.get("cache-control"), "no-store");
+    for (role of ["moderator", "administrator", "organizer"]) assert.equal((await fetch(url, { headers })).status, 403);
+    role = "student"; verified = false;
+    assert.equal((await fetch(url, { headers })).status, 403);
+    assert.equal((await fetch(url)).status, 401);
+    assert.equal(calls, 1);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    prisma.session.findUnique = originalSession;
+    sources.studentNotificationSources = originalSources;
+  }
+});
