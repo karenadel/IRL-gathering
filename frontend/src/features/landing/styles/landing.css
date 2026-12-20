@@ -2950,15 +2950,18 @@ html.landing-scroll-snap {
     color: var(--landing-pink);
 }
 
-.landing-copyright--complete {
+.landing-footer--complete .landing-copyright--complete {
     display: flex;
     grid-column: auto;
     flex-direction: column;
     align-items: flex-end;
-    gap: 5px;
+    justify-content: center;
+    gap: 4px;
     padding: 0 0 0 24px;
     border-top: 0;
-    border-left: 1px solid rgba(255, 244, 222, 0.14);
+    border-left: 1px solid rgba(255, 244, 222, 0.16);
+    font-size: 10px;
+    line-height: 1.35;
     white-space: nowrap;
 }
 
@@ -3037,7 +3040,7 @@ html.landing-scroll-snap {
         justify-content: flex-end;
     }
 
-    .landing-copyright--complete {
+    .landing-footer--complete .landing-copyright--complete {
         grid-column: 1 / -1;
         flex-direction: row;
         align-items: center;
