@@ -1,3 +1,4 @@
+import { OrganizerAnnouncementSkeleton } from "../../../shared/components/ContentSkeletons";
 import { useCallback, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -182,9 +183,9 @@ function MyAnnouncementsPage() {
             ))}
           </div>
           <div className="org-skeleton org-page-skeleton__toolbar" />
-          <div className="org-page-skeleton__grid">
+          <div className="org-announcement-grid">
             {[0, 1, 2].map((item) => (
-              <div className="org-skeleton org-page-skeleton__card" key={item} />
+              <OrganizerAnnouncementSkeleton key={item} />
             ))}
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { CarpoolCardSkeleton } from "../../../shared/components/ContentSkeletons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, ChevronDown, Filter, X } from "lucide-react";
@@ -17,7 +18,6 @@ import type {
   MyCarpoolsTab,
 } from "../types/carpool.types";
 import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
-import { TicketSkeleton } from "../../../shared/components/Skeleton";
 
 const TABS: Array<{ value: MyCarpoolsTab; label: string }> = [
   { value: "all", label: "All" },
@@ -264,9 +264,9 @@ function MyCarpoolsPage() {
               aria-busy="true"
               aria-label="Loading carpools"
             >
-              <TicketSkeleton />
-              <TicketSkeleton />
-              <TicketSkeleton />
+              <CarpoolCardSkeleton context />
+              <CarpoolCardSkeleton context />
+              <CarpoolCardSkeleton context />
             </div>
           ) : error ? (
             <div className="ks-empty-card" role="alert">

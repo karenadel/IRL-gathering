@@ -1,3 +1,4 @@
+import { CarpoolCardSkeleton } from "../../../shared/components/ContentSkeletons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Calendar, Car, MapPin, Plus } from "lucide-react";
@@ -26,7 +27,6 @@ import {
   hasActiveOfferedRide,
 } from "../utils/carpoolStatus";
 import PageThemeToggle from "../../../shared/theme/PageThemeToggle";
-import { TicketSkeleton } from "../../../shared/components/Skeleton";
 
 const STATUS_TABS: Array<{ value: RideStatus | "all"; label: string }> = [
   { value: "all", label: "All rides" },
@@ -170,9 +170,9 @@ function OutingCarpoolPage() {
 
           {isLoading && !outing ? (
             <div className="ks-categories-stack" aria-busy="true">
-              <TicketSkeleton height={170} />
-              <TicketSkeleton />
-              <TicketSkeleton />
+              <CarpoolCardSkeleton />
+              <CarpoolCardSkeleton />
+              <CarpoolCardSkeleton />
             </div>
           ) : error ? (
             <div className="ks-empty-card" role="alert">
@@ -342,8 +342,8 @@ function OutingCarpoolPage() {
 
               {isLoading ? (
                 <div className="ks-categories-stack" aria-busy="true">
-                  <TicketSkeleton />
-                  <TicketSkeleton />
+                  <CarpoolCardSkeleton />
+                  <CarpoolCardSkeleton />
                 </div>
               ) : rides.length === 0 ? (
                 <div className="ks-empty-card">

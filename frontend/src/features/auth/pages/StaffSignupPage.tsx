@@ -148,7 +148,7 @@ export default function StaffSignupPage() {
         </>
       ) : !invitation ? (
         <div className="auth-loading">
-          <LoadingState message="Checking invitation…" />
+          <LoadingState variant="form" message="Checking invitation…" />
         </div>
       ) : (
         <>

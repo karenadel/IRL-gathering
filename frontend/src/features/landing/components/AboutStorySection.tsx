@@ -4,24 +4,28 @@ const TEAM_NAME_TAGS = [
   {
     id: "tag-jody",
     name: "Jody Ahmed",
+    linkedin: "https://www.linkedin.com/in/jody-ahmed-reda2006",
     variantClass: "is-tag-rose",
     Icon: Feather,
   },
   {
     id: "tag-karen",
     name: "Karen Adel",
+    linkedin: "https://www.linkedin.com/in/karenadel/",
     variantClass: "is-tag-lavender",
     Icon: Compass,
   },
   {
     id: "tag-youmna",
     name: "Youmna Mohamed",
+    linkedin: "https://www.linkedin.com/in/youmna-mohamed-a891bb349",
     variantClass: "is-tag-cream",
     Icon: Star,
   },
   {
     id: "tag-yasmine",
     name: "Yasmine Ismail",
+    linkedin: "https://www.linkedin.com/in/jasmine-ismailx6",
     variantClass: "is-tag-blush",
     Icon: Heart,
   },
@@ -51,13 +55,13 @@ export default function AboutStorySection() {
         <div className="landing-about-simple__team">
           <p className="landing-about-simple__team-label">THE PEOPLE BEHIND IRL</p>
           <ul className="landing-team-nametags" aria-label="IRL Team Members">
-            {TEAM_NAME_TAGS.map(({ id, name, variantClass, Icon }) => (
+            {TEAM_NAME_TAGS.map(({ id, name, linkedin, variantClass, Icon }) => (
               <li key={id} className={`landing-name-tag ${variantClass}`}>
                 <span className="landing-name-tag__tape" aria-hidden="true" />
                 <span className="landing-name-tag__pin" aria-hidden="true" />
                 <span className="landing-name-tag__tab" aria-hidden="true" />
                 <span className="landing-name-tag__frame" aria-hidden="true" />
-                <span className="landing-name-tag__content">
+                <a className="landing-name-tag__content" href={linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${name} on LinkedIn (opens in a new tab)`}>
                   <Icon
                     size={18}
                     strokeWidth={1.8}
@@ -65,7 +69,7 @@ export default function AboutStorySection() {
                     aria-hidden="true"
                   />
                   <span className="landing-name-tag__name">{name}</span>
-                </span>
+                </a>
               </li>
             ))}
           </ul>

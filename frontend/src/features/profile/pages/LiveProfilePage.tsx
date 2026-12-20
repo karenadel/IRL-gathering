@@ -1,3 +1,4 @@
+import ProfileLoadingSkeleton from "../components/ProfileLoadingSkeleton";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -7,7 +8,6 @@ import type { Interest } from "../../interests/types/interests.types";
 import { getMyOrganization } from "../../organizer/api/organization.api";
 import {
   ErrorState,
-  LoadingState,
 } from "../../../shared/components/PageState";
 import { getApiError } from "../../../shared/utils/getErrorMessage";
 import { deleteOwnPhoto, getOwnProfile, updateOwnProfile, uploadOwnPhoto } from "../api/profile.api";
@@ -166,11 +166,11 @@ function LiveProfilePage() {
   }
 
   if (!user) {
-    return <LoadingState fullPage message="Loading your account…" />;
+    return <ProfileLoadingSkeleton />;
   }
 
   if (isLoading) {
-    return <LoadingState fullPage message="Loading your profile…" />;
+    return <ProfileLoadingSkeleton />;
   }
 
   if (loadError || !profile) {

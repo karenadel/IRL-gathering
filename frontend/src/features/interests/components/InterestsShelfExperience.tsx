@@ -18,7 +18,7 @@ import {
 } from "../api/interests.api";
 import type { Interest } from "../types/interests.types";
 import "../../keepsakes/styles/keepsakes.css";
-import { TicketSkeleton } from "../../../shared/components/Skeleton";
+import { Skeleton } from "../../../shared/components/Skeleton";
 
 interface FlyingToken {
   id: number;
@@ -442,9 +442,17 @@ function InterestsShelfExperience({
       )}
 
       {isLoading ? (
-        <div className="ks-categories-stack" aria-busy="true" aria-label="Loading interests">
-          <TicketSkeleton />
-          <TicketSkeleton />
+        <div className="ks-categories-stack" role="status" aria-busy="true" aria-label="Loading interests">
+          {Array.from({ length: showCategories ? 3 : 1 }, (_, group) => (
+            <section className={showCategories ? "ks-category-band" : undefined} key={group}>
+              {showCategories && <div className="ks-category-band__head"><Skeleton width={100} height={18} /></div>}
+              <div className={showCategories ? "ks-tiles-wrap" : "ks-tiles-wrap ks-tiles-wrap--flat"}>
+                {[116, 148, 128, 104, 156, 136, 120, 144].map((width, index) => (
+                  <Skeleton key={index} className="ks-interest-skeleton" width={width} height={44} radius={999} />
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
       ) : loadError ? (
         <div className="ks-empty-card" role="alert">

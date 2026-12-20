@@ -3156,3 +3156,19 @@ html.landing-scroll-snap {
         transform: none;
     }
 }
+
+.landing-name-tag__content { text-decoration: none; color: inherit; border-radius: 8px; }
+.landing-name-tag > a.landing-name-tag__content { position: static; }
+.landing-name-tag > a.landing-name-tag__content::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    cursor: pointer;
+}
+.landing-name-tag > a.landing-name-tag__content:focus-visible { outline: none; }
+.landing-name-tag > a.landing-name-tag__content:focus-visible::after {
+    outline: 3px solid var(--berry-700);
+    outline-offset: 6px;
+}

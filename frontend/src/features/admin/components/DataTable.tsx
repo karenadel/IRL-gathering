@@ -1,3 +1,4 @@
+import { Skeleton } from "../../../shared/components/Skeleton";
 import { Fragment, useState, type ReactNode } from "react";
 
 import { ChevronDown } from "lucide-react";
@@ -96,17 +97,15 @@ function DataTable<T>({
                     className={column.className}
                     style={{ minWidth: column.minWidth }}
                   >
-                    <span
-                      className="ws-skeleton"
-                      style={{
-                        width:
-                          columnIndex === 0
-                            ? "72%"
-                            : column.nowrap
-                              ? "54px"
-                              : `${52 + ((rowIndex + columnIndex) % 3) * 12}%`,
-                      }}
-                    />
+                    {column.key === "name" ? (
+                      <span className="ws-identity"><Skeleton width={40} height={40} radius={999} /><span className="ws-identity__copy"><Skeleton width={120} height={14} /><Skeleton width={85} height={11} /></span></span>
+                    ) : column.key === "actions" ? (
+                      <Skeleton width={82} height={34} radius={12} />
+                    ) : ["status", "state", "role", "source"].includes(column.key) ? (
+                      <Skeleton width={76} height={24} radius={999} />
+                    ) : (
+                      <Skeleton width={column.nowrap ? 80 : `${52 + ((rowIndex + columnIndex) % 3) * 12}%`} height={14} radius={6} />
+                    )}
                   </td>
                 ))}
               </tr>
