@@ -39,6 +39,7 @@ const ENDPOINTS = {
   },
 
   VENUES: {
+    DETAIL: (id: string) => `/venues/${id}`,
     LIST: "/venues",
     CREATE: "/venues",
   },

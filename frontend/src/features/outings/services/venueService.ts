@@ -10,6 +10,12 @@ interface VenueListResponse {
   venues: Venue[];
 }
 
+export const getEditableVenue = async (id: string): Promise<Venue> =>
+  (await api.get<Venue>(ENDPOINTS.VENUES.DETAIL(id))).data;
+
+export const updateVenue = async (id: string, payload: CreateVenuePayload): Promise<Venue> =>
+  (await api.patch<Venue>(ENDPOINTS.VENUES.DETAIL(id), payload)).data;
+
 export const getVenues = async (
   search?: string,
 ): Promise<Venue[]> => {

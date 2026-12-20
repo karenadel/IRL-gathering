@@ -39,6 +39,7 @@ export const catalogOpenApiSchemas = {
     type: "object",
     required: ["id", "name", "generalArea"],
     properties: {
+      canEdit: { type: "boolean", description: "True only for an active, unused venue created by the signed-in student" },
       id: { type: "string" },
       name: { type: "string" },
       generalArea: { type: "string", nullable: true },
@@ -275,6 +276,39 @@ export const catalogOpenApiPaths = {
     "administrator",
     "#/components/schemas/Venue",
   ),
+  "/api/venues/{venueId}": {
+    get: {
+      tags: ["Catalog"], summary: "Load your unused venue for editing",
+      description: "Verified student only. Exact details are returned only to the creator, while the venue is active and unused by any outing.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "venueId", required: true, schema: { type: "integer", minimum: 1 } }],
+      responses: {
+        "200": { description: "Editable venue details: id, name, generalArea, address, locationLink, canEdit=true", ...jsonContent({ type: "object", properties: {
+          id: { type: "string" }, name: { type: "string" }, generalArea: { type: "string", nullable: true },
+          address: { type: "string" }, locationLink: { type: "string", nullable: true }, canEdit: { type: "boolean" },
+        } }) },
+        "400": errorResponse("Invalid venue ID"), "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified student required or venue belongs to another creator"),
+        "404": errorResponse("Venue not found"), "409": errorResponse("Venue is inactive or used by an outing"),
+      },
+    },
+    patch: {
+      tags: ["Catalog"], summary: "Edit your unused venue",
+      description: "Verified student creator only. Full venue form; rejects changes once any outing uses this venue. Omitted optional fields are cleared.",
+      security: [{ cookieAuth: [] }],
+      parameters: [{ in: "path", name: "venueId", required: true, schema: { type: "integer", minimum: 1 } }],
+      requestBody: { required: true, ...jsonContent({ type: "object", required: ["name", "address"], properties: {
+        name: { type: "string", minLength: 1, maxLength: 150 }, generalArea: { type: "string", maxLength: 150 },
+        address: { type: "string", minLength: 1, maxLength: 500 }, locationLink: { type: "string", maxLength: 2048 },
+      } }) },
+      responses: {
+        "200": { description: "Saved venue details: id, name, generalArea, address, locationLink, canEdit=true" },
+        "400": errorResponse("Invalid venue fields or location link"), "401": errorResponse("Authentication required"),
+        "403": errorResponse("Verified student required or venue belongs to another creator"),
+        "404": errorResponse("Venue not found"), "409": errorResponse("Venue is in use, inactive, or duplicates another venue"),
+      },
+    },
+  },
   "/api/admin/venues/{id}": {
     patch: {
       tags: ["Catalog"],

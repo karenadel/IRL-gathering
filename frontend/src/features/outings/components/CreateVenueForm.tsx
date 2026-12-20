@@ -2,10 +2,11 @@
 import { useState, type FormEvent } from "react";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
-import { createVenue } from "../services/venueService";
+import { createVenue, updateVenue } from "../services/venueService";
 import type { Venue } from "../types/outing.types";
 
 interface CreateVenueFormProps {
+  initialVenue?: Venue;
   onCreated: (venue: Venue) => void;
   onCancel: () => void;
 }
@@ -19,11 +20,11 @@ function isValidHttpUrl(value: string): boolean {
   }
 }
 
-function CreateVenueForm({ onCreated, onCancel }: CreateVenueFormProps) {
-  const [name, setName] = useState("");
-  const [generalArea, setGeneralArea] = useState("");
-  const [address, setAddress] = useState("");
-  const [locationLink, setLocationLink] = useState("");
+function CreateVenueForm({ onCreated, onCancel, initialVenue }: CreateVenueFormProps) {
+  const [name, setName] = useState(initialVenue?.name ?? "");
+  const [generalArea, setGeneralArea] = useState(initialVenue?.generalArea ?? "");
+  const [address, setAddress] = useState(initialVenue?.address ?? "");
+  const [locationLink, setLocationLink] = useState(initialVenue?.locationLink ?? "");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -73,12 +74,15 @@ function CreateVenueForm({ onCreated, onCancel }: CreateVenueFormProps) {
     setIsSubmitting(true);
 
     try {
-      const venue = await createVenue({
+      const payload = {
         name: trimmedName,
         ...(trimmedArea ? { generalArea: trimmedArea } : {}),
         address: trimmedAddress,
         ...(trimmedLink ? { locationLink: trimmedLink } : {}),
-      });
+      };
+      const venue = initialVenue
+        ? await updateVenue(initialVenue.id, payload)
+        : await createVenue(payload);
 
       onCreated(venue);
     } catch (err) {
@@ -89,7 +93,7 @@ function CreateVenueForm({ onCreated, onCancel }: CreateVenueFormProps) {
         );
       } else {
         setError(
-          apiError.message || "We couldn't create this venue. Please try again.",
+          apiError.message || "We couldn't save this venue. Please try again.",
         );
       }
     } finally {
@@ -100,10 +104,10 @@ function CreateVenueForm({ onCreated, onCancel }: CreateVenueFormProps) {
   return (
     <form className="outing-create-venue" onSubmit={handleSubmit}>
       <div className="outing-create-venue-heading">
-        <h3>Add a new venue</h3>
+        <h3>{initialVenue ? "Edit venue" : "Add a new venue"}</h3>
 
         <p>
-          Add the place where your outing will take place.
+          {initialVenue ? "Update your venue details." : "Add the place where your outing will take place."}
         </p>
       </div>
 
@@ -186,7 +190,7 @@ function CreateVenueForm({ onCreated, onCancel }: CreateVenueFormProps) {
           className="outing-button outing-button-primary"
           disabled={isSubmitting}
         >
-          {isSubmitting ? "Creating..." : "Create venue"}
+          {isSubmitting ? "Saving..." : initialVenue ? "Save changes" : "Create venue"}
         </button>
       </div>
     </form>

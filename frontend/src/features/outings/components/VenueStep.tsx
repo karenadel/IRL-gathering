@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, MapPin, Plus, Search } from "lucide-react";
+import { Check, MapPin, Pencil, Plus, Search } from "lucide-react";
 
 import { getApiError } from "../../../shared/utils/getErrorMessage";
-import { getVenues } from "../services/venueService";
+import { getVenues, getEditableVenue } from "../services/venueService";
 import type { Venue, OutingFormData } from "../types/outing.types";
 import CreateVenueForm from "./CreateVenueForm";
 import "../../keepsakes/styles/keepsakes.css";
@@ -33,6 +33,8 @@ function VenueStep({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [editingVenue, setEditingVenue] = useState<Venue | null>(null);
+  const [loadingEdit, setLoadingEdit] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
@@ -88,6 +90,7 @@ function VenueStep({
 
     setSearch("");
     setShowCreateForm(false);
+    setEditingVenue(null);
   };
 
   const handleChangeVenue = () => {
@@ -95,6 +98,18 @@ function VenueStep({
     onChange("venueId", "");
     onSelectName?.("");
     window.requestAnimationFrame(() => searchInputRef.current?.focus());
+  };
+
+  const handleEditVenue = async (venue: Venue) => {
+    setLoadingEdit(true);
+    setError("");
+    try {
+      setEditingVenue(await getEditableVenue(venue.id));
+    } catch (err) {
+      setError(getApiError(err).message || "We couldn't open this venue.");
+    } finally {
+      setLoadingEdit(false);
+    }
   };
 
   const selectedVenue =
@@ -119,10 +134,12 @@ function VenueStep({
         </p>
       </div>
 
-      {showCreateForm ? (
+      {showCreateForm || editingVenue ? (
         <CreateVenueForm
+          key={editingVenue?.id ?? "new"}
+          initialVenue={editingVenue ?? undefined}
           onCreated={handleCreated}
-          onCancel={() => setShowCreateForm(false)}
+          onCancel={() => { setShowCreateForm(false); setEditingVenue(null); }}
         />
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -182,13 +199,28 @@ function VenueStep({
                 </div>
               </div>
 
-              <button
-                type="button"
-                className="ks-btn ks-btn--ghost-light ks-btn--compact"
-                onClick={handleChangeVenue}
-              >
-                Change
-              </button>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                {selectedVenue.canEdit && (
+                  <button
+                    type="button"
+                    className="ks-btn ks-btn--ghost-light ks-btn--compact"
+                    aria-label={`Edit ${selectedVenue.name}`}
+                    title="Edit venue"
+                    disabled={loadingEdit}
+                    onClick={() => void handleEditVenue(selectedVenue)}
+                  >
+                    <Pencil size={16} aria-hidden="true" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="ks-btn ks-btn--ghost-light ks-btn--compact"
+                  onClick={handleChangeVenue}
+                  disabled={loadingEdit}
+                >
+                  Change
+                </button>
+              </div>
             </div>
           )}
 
