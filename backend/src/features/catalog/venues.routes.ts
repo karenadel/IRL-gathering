@@ -5,7 +5,8 @@ import {
   requireRole,
   requireVerifiedEmail,
 } from "../auth/middleware";
-import { createVenue, getVenues } from "./venues.service";
+import { createVenue, getVenues, getEditableVenue, updateStudentVenue } from "./venues.service";
+import { AppError } from "../../shared/errors";
 
 export const venuesRouter = Router();
 
@@ -38,6 +39,7 @@ venuesRouter.get(
         id: String(venue.venueId),
         name: venue.venueName,
         generalArea: venue.generalArea,
+        canEdit: venue.createdByStudentId === request.auth!.user.userId && venue._count.outings === 0,
       })),
     });
   },
@@ -62,6 +64,32 @@ venuesRouter.post(
       generalArea: venue.generalArea,
       address: venue.address,
       locationLink: venue.locationLink,
+      canEdit: true,
     });
   },
 );
+
+function venueIdFrom(raw: unknown): number {
+  if (typeof raw !== "string" || !/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
+    throw new AppError(400, "INVALID_VENUE_ID", "Invalid venue ID");
+  }
+  return Number(raw);
+}
+
+function editableResponse(venue: Awaited<ReturnType<typeof getEditableVenue>>) {
+  return { id: String(venue.venueId), name: venue.venueName, generalArea: venue.generalArea,
+    address: venue.address, locationLink: venue.locationLink, canEdit: true };
+}
+
+venuesRouter.get("/:venueId", requireAuth, requireRole("student"), requireVerifiedEmail,
+  async (request, response) => {
+    const venue = await getEditableVenue(venueIdFrom(request.params.venueId), request.auth!.user.userId);
+    response.json(editableResponse(venue));
+  });
+
+venuesRouter.patch("/:venueId", requireAuth, requireRole("student"), requireVerifiedEmail,
+  async (request, response) => {
+    const venue = await updateStudentVenue(venueIdFrom(request.params.venueId), request.auth!.user.userId, request.body);
+    response.json({ id: String(venue.venueId), name: venue.venueName, generalArea: venue.generalArea,
+      address: venue.address, locationLink: venue.locationLink, canEdit: true });
+  });

@@ -8,6 +8,7 @@ export interface Interest {
 }
 
 export interface Venue {
+  canEdit?: boolean;
   id: string;
   name: string;
   generalArea: string | null;

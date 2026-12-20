@@ -172,6 +172,7 @@ function VenueManagementPage() {
   }
 
   function openEdit(venue: AdminVenue) {
+    setSelectedId(null);
     setCreateOpen(false);
     setEditingVenue(venue);
     setForm({
@@ -434,13 +435,18 @@ function VenueManagementPage() {
           size="lg"
           onClose={() => setSelectedId(null)}
           footer={
-            <button
-              type="button"
-              className="admin-button"
-              onClick={() => setSelectedId(null)}
-            >
-              Close
-            </button>
+            <>
+              <button type="button" className="admin-button admin-button--primary" onClick={() => openEdit(selectedVenue)}>
+                <Pencil size={16} aria-hidden="true" /> Edit venue
+              </button>
+              <button
+                type="button"
+                className="admin-button"
+                onClick={() => setSelectedId(null)}
+              >
+                Close
+              </button>
+            </>
           }
         >
           <div className="admin-detail-head">

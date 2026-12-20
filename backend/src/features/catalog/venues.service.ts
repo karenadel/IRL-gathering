@@ -76,6 +76,8 @@ export async function getVenues(
       address: true,
       locationLink: true,
       isActive: true,
+      createdByStudentId: true,
+      _count: { select: { outings: true } },
     },
   });
 }
@@ -213,6 +215,51 @@ export async function updateVenue(
       throw new AppError(404, "VENUE_NOT_FOUND", "Venue not found");
     }
     throw error;
+  });
+}
+
+export async function getEditableVenue(venueId: number, studentId: number) {
+  const venue = await prisma.venue.findUnique({
+    where: { venueId },
+    include: { _count: { select: { outings: true } } },
+  });
+  assertStudentCanEditVenue(venue, studentId);
+  return venue!;
+}
+
+function assertStudentCanEditVenue(
+  venue: { createdByStudentId: number | null; isActive: boolean; _count: { outings: number } } | null,
+  studentId: number,
+) {
+  if (!venue) throw new AppError(404, "VENUE_NOT_FOUND", "Venue not found");
+  if (venue.createdByStudentId !== studentId) {
+    throw new AppError(403, "VENUE_NOT_OWNED", "You can only edit venues you added");
+  }
+  if (!venue.isActive || venue._count.outings > 0) {
+    throw new AppError(409, "VENUE_IN_USE", "This venue is no longer editable; add a new venue instead");
+  }
+}
+
+export async function updateStudentVenue(
+  venueId: number, studentId: number, body: Record<string, unknown> | undefined,
+) {
+  const { name, generalArea, address, locationLink } = venueInputFrom(body);
+  return prisma.$transaction(async (tx) => {
+    // Block concurrent outing foreign-key references until the edit commits.
+    await tx.$queryRaw`SELECT "venueId" FROM "Venue" WHERE "venueId" = ${venueId} FOR UPDATE`;
+    const venue = await tx.venue.findUnique({
+      where: { venueId }, include: { _count: { select: { outings: true } } },
+    });
+    assertStudentCanEditVenue(venue, studentId);
+    const duplicate = await tx.venue.findFirst({ where: {
+      venueId: { not: venueId },
+      venueName: { equals: name, mode: "insensitive" },
+      address: { equals: address, mode: "insensitive" },
+    }, select: { venueId: true } });
+    if (duplicate) throw new AppError(409, "VENUE_ALREADY_EXISTS", "A venue with this name and address already exists");
+    return tx.venue.update({ where: { venueId }, data: {
+      venueName: name, generalArea: generalArea ?? null, address, locationLink: locationLink ?? null,
+    } });
   });
 }
 
