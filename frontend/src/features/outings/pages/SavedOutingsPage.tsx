@@ -221,18 +221,6 @@ function SavedOutingsPanel({
         </Link>
       </div>
 
-      {scope !== "past" ? (
-        <div className="saved-reminder-note">
-          <span className="saved-reminder-note__icon" aria-hidden="true">
-            <Bell size={17} />
-          </span>
-          <p>
-            <strong>Reminders are for outings.</strong> Toggle the bell on a
-            saved outing and we&apos;ll nudge you before it starts.
-          </p>
-        </div>
-      ) : null}
-
       {isLoading ? (
         <div className="discover-grid saved-outings-grid" role="status" aria-label="Loading saved outings">
           {[0, 1, 2].map((index) => (

@@ -323,10 +323,6 @@ function AnnouncementsPage() {
             <br />
             <em>happening on campus.</em>
           </h1>
-          <p className="sp-subtitle">
-            Workshops, club nights, student offers and everything in between.
-            Save the ones you love so you can find them again.
-          </p>
         </div>
 
         <div className="ann-hero__sticker" aria-hidden="true">
