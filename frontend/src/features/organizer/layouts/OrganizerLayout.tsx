@@ -24,6 +24,7 @@ function OrganizerLayout() {
         workspaceLabel={organizerWorkspaceLabel}
         onSignOut={() => void logout()}
         resizable
+        tone="full"
       />
 
       <div className="workspace-header-toolbar student-workspace-toolbar">

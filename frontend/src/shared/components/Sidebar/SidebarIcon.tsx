@@ -7,6 +7,7 @@ interface SidebarIconProps {
 
 function SidebarIcon({ name }: SidebarIconProps) {
   const commonProps = {
+    className: "sidebar-nav-svg",
     width: 18,
     height: 18,
     viewBox: "0 0 24 24",
@@ -15,6 +16,7 @@ function SidebarIcon({ name }: SidebarIconProps) {
     strokeWidth: 1.7,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
+    "aria-hidden": true as const,
   };
 
   switch (name) {

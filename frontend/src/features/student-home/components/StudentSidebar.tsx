@@ -40,6 +40,7 @@ function StudentSidebar() {
       workspaceLabel="STUDENT WORKSPACE"
       onSignOut={() => void handleSignOut()}
       resizable
+      tone="full"
     />
     <div className="student-workspace-toolbar"><WorkspaceActions /></div>
     </>

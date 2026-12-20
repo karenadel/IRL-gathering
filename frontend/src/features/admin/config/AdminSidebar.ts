@@ -1,6 +1,8 @@
 import type {
   IconName,
   NavItem,
+  SidebarWorldId,
+  SidebarWorldVariant,
 } from "../../../shared/components/Sidebar/sidebar.types";
 
 export interface AdminPageConfig {
@@ -9,6 +11,8 @@ export interface AdminPageConfig {
   navLabel: string;
   description: string;
   icon: IconName;
+  world?: SidebarWorldId;
+  worldVariant?: SidebarWorldVariant;
 }
 
 export const adminPages: AdminPageConfig[] = [
@@ -27,6 +31,7 @@ export const adminPages: AdminPageConfig[] = [
     description:
       "Find student, organizer and moderator accounts, review their history and manage active sanctions.",
     icon: "users",
+    worldVariant: "directory",
   },
   {
     path: "/admin/staff",
@@ -51,6 +56,7 @@ export const adminPages: AdminPageConfig[] = [
     description:
       "Inspect announcements, their lifecycle and reported content.",
     icon: "announcements",
+    worldVariant: "review",
   },
   {
     path: "/admin/outings",
@@ -59,6 +65,7 @@ export const adminPages: AdminPageConfig[] = [
     description:
       "Review outings and remove or restore content that breaks community rules.",
     icon: "outings",
+    worldVariant: "moderation",
   },
   {
     path: "/admin/interests",
@@ -67,6 +74,7 @@ export const adminPages: AdminPageConfig[] = [
     description:
       "Maintain the interest catalog used by students and outings.",
     icon: "discover",
+    world: "interest-garden",
   },
   {
     path: "/admin/venues",
@@ -75,6 +83,7 @@ export const adminPages: AdminPageConfig[] = [
     description:
       "Manage the venue catalog used across the platform.",
     icon: "organization",
+    worldVariant: "catalog",
   },
   {
     path: "/admin/quests",
@@ -98,6 +107,8 @@ export const adminNavItems: NavItem[] = adminPages.map((page) => ({
   label: page.navLabel,
   path: page.path,
   icon: page.icon,
+  world: page.world,
+  worldVariant: page.worldVariant,
   // Keep "Quests & Badges" active on the nested badge route.
   end: page.path !== "/admin/quests",
 }));

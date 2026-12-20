@@ -17,6 +17,7 @@ export const moderatorPages: AdminPageConfig[] = [
     description:
       "Inspect venue records and moderate reported venue content when supported.",
     icon: "organization",
+    worldVariant: "moderation",
   },
   {
     path: "/moderator/announcements",
@@ -25,6 +26,7 @@ export const moderatorPages: AdminPageConfig[] = [
     description:
       "Review announcements, their lifecycle and any reported content.",
     icon: "announcements",
+    worldVariant: "review",
   },
   {
     path: "/moderator/outings",
@@ -33,6 +35,7 @@ export const moderatorPages: AdminPageConfig[] = [
     description:
       "Monitor outings and act on content that breaks the community rules.",
     icon: "outings",
+    worldVariant: "moderation",
   },
   {
     path: "/moderator/reports",
@@ -49,6 +52,7 @@ export const moderatorPages: AdminPageConfig[] = [
     description:
       "Search the account directory and issue a standalone sanction.",
     icon: "users",
+    worldVariant: "sanctions",
   },
 ];
 
@@ -56,6 +60,8 @@ export const moderatorNavItems: NavItem[] = moderatorPages.map((page) => ({
   label: page.navLabel,
   path: page.path,
   icon: page.icon,
+  world: page.world,
+  worldVariant: page.worldVariant,
 }));
 
 export const moderatorWorkspaceLabel = "Moderator Workspace";

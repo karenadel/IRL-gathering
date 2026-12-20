@@ -35,6 +35,7 @@ function AdminLayout({
           workspaceLabel={workspaceLabel}
           onSignOut={() => void logout()}
           resizable
+          tone="quiet"
         />
       </div>
 

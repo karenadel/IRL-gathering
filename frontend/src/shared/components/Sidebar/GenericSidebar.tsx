@@ -4,8 +4,10 @@ import { NavLink } from "react-router-dom";
 import ConfirmDialog from "../ConfirmDialog/ConfirmDialog";
 import Logo from "../Logo";
 import SidebarIcon from "./SidebarIcon";
+import SidebarWorldScene from "./SidebarWorldScene";
 import type { SidebarProps } from "./sidebar.types";
 import "./sidebar.css";
+import "./sidebar-worlds.css";
 
 const MIN_EXPANDED_WIDTH = 220;
 const MAX_WIDTH = 320;
@@ -23,6 +25,7 @@ function GenericSidebar({
   workspaceLabel,
   onSignOut,
   resizable = false,
+  tone = "full",
 }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_WIDTH);
@@ -240,6 +243,7 @@ function GenericSidebar({
       ref={sidebarRef}
       id={sidebarId}
       aria-label="Workspace navigation"
+      data-role-tone={tone}
       className={`student-sidebar
         ${resizable ? "student-sidebar--resizable" : ""}
         ${isCollapsed ? "student-sidebar--collapsed" : ""}
@@ -270,27 +274,35 @@ function GenericSidebar({
 
         {/* NAVIGATION */}
         <nav className="sidebar-nav">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              end={item.end ?? false}
-              className={({ isActive }) =>
-                `sidebar-nav-link ${isActive ? "active" : ""}`
-              }
-              title={isCollapsed ? item.label : undefined}
-              aria-label={item.label}
-              onClick={closeMobileMenu}
-            >
-              <span className="sidebar-nav-icon">
-                <SidebarIcon name={item.icon} />
-              </span>
+          {navItems.map((item) => {
+            const world = item.world ?? item.icon;
+            const worldVariant = item.worldVariant ?? "default";
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.end ?? false}
+                data-world={world}
+                data-world-variant={worldVariant}
+                className={({ isActive }) =>
+                  `sidebar-nav-link ${isActive ? "active" : ""}`
+                }
+                title={isCollapsed ? item.label : undefined}
+                aria-label={item.label}
+                onClick={closeMobileMenu}
+              >
+                <SidebarWorldScene world={world} variant={worldVariant} />
 
-              <span className="sidebar-nav-label">
-                {item.label}
-              </span>
-            </NavLink>
-          ))}
+                <span className="sidebar-nav-icon">
+                  <SidebarIcon name={item.icon} />
+                </span>
+
+                <span className="sidebar-nav-label">
+                  {item.label}
+                </span>
+              </NavLink>
+            );
+          })}
         </nav>
 
         {/* FOOTER */}

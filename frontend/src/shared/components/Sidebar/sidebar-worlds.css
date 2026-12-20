@@ -1,0 +1,1191 @@
+/* ==========================================================================
+   IRL GATHERING — IMMERSIVE SIDEBAR WORLDS
+   Zero-rerender CSS-choreographed miniature worlds for all 16 IconName slots
+   plus Admin's `interest-garden` world.
+   Supports: Light (female default), Dark (`data-theme="dark"`),
+             Male palette (`data-theme="male"` / `data-gender-theme="male"`),
+             Full (`student`/`organizer`) vs Quiet (`admin`/`moderator`) tones,
+             Collapsed icon rail, Resizing, Touch, Keyboard focus, Reduced motion.
+   ========================================================================== */
+
+.student-sidebar {
+  --sw-deep: #25111e;
+  --sw-plum: #43142c;
+  --sw-primary: #7c0e44;
+  --sw-accent: #ffc0de;
+  --sw-secondary: #c9b5e0;
+  --sw-warm: #ffd596;
+  --sw-peach: #f8c6a8;
+  --sw-cream: #fff4de;
+  --sw-panel: rgba(255, 244, 222, 0.14);
+  --sw-panel-alt: rgba(201, 181, 224, 0.16);
+  --sw-silhouette: rgba(255, 212, 184, 0.16);
+  --sw-scrim-left: rgba(37, 17, 30, 0.96);
+  --sw-scrim-mid: rgba(58, 18, 42, 0.92);
+  --sw-quiet-left: rgba(255, 250, 253, 0.96);
+  --sw-quiet-mid: rgba(250, 242, 248, 0.9);
+  --sw-hover-ink: #fff4de;
+  --sw-hover-icon: #ffc0de;
+  --sw-quiet-ink: #43142c;
+  --sw-quiet-icon: #7c0e44;
+  --sw-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sw-exit: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html[data-theme="dark"] .student-sidebar {
+  --sw-deep: #150c13;
+  --sw-plum: #291725;
+  --sw-primary: #9c2b60;
+  --sw-accent: #ffc0de;
+  --sw-secondary: #c9b5e0;
+  --sw-warm: #ffd596;
+  --sw-peach: #f3b58d;
+  --sw-cream: #fff4de;
+  --sw-scrim-left: rgba(24, 12, 21, 0.97);
+  --sw-scrim-mid: rgba(45, 20, 35, 0.93);
+  --sw-quiet-left: rgba(43, 25, 36, 0.96);
+  --sw-quiet-mid: rgba(52, 28, 42, 0.92);
+  --sw-quiet-ink: #f8e7f0;
+  --sw-quiet-icon: #efaacc;
+}
+
+html[data-theme="male"] .student-sidebar,
+html[data-gender-theme="male"] .student-sidebar,
+.student-sidebar[data-gender-theme="male"] {
+  --sw-deep: #0b1426;
+  --sw-plum: #14233d;
+  --sw-primary: #2f5d8a;
+  --sw-accent: #bfd3ea;
+  --sw-secondary: #aeb9e0;
+  --sw-warm: #f2c57c;
+  --sw-peach: #d5deeb;
+  --sw-cream: #f6f8fb;
+  --sw-panel: rgba(246, 248, 251, 0.14);
+  --sw-panel-alt: rgba(174, 185, 224, 0.18);
+  --sw-silhouette: rgba(191, 211, 234, 0.17);
+  --sw-scrim-left: rgba(11, 20, 38, 0.96);
+  --sw-scrim-mid: rgba(20, 35, 61, 0.92);
+  --sw-quiet-left: rgba(246, 248, 251, 0.96);
+  --sw-quiet-mid: rgba(235, 241, 249, 0.9);
+  --sw-hover-ink: #f6f8fb;
+  --sw-hover-icon: #bfd3ea;
+  --sw-quiet-ink: #14233d;
+  --sw-quiet-icon: #2f5d8a;
+}
+
+html[data-theme="dark"][data-gender-theme="male"] .student-sidebar {
+  --sw-scrim-left: rgba(9, 17, 32, 0.97);
+  --sw-scrim-mid: rgba(18, 32, 56, 0.93);
+  --sw-quiet-left: rgba(20, 32, 54, 0.96);
+  --sw-quiet-mid: rgba(28, 44, 72, 0.92);
+  --sw-quiet-ink: #eef3fb;
+  --sw-quiet-icon: #bfd3ea;
+}
+
+/* ---------- Core World Container & Masking ---------- */
+
+.sidebar-nav-link[data-world] {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.sidebar-nav-link[data-world] .sidebar-nav-icon,
+.sidebar-nav-link[data-world] .sidebar-nav-label {
+  position: relative;
+  z-index: 2;
+}
+
+.sidebar-nav-svg {
+  transition:
+    transform 280ms var(--sw-ease),
+    filter 280ms var(--sw-ease);
+}
+
+.sidebar-world {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.sidebar-world__atmosphere {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: var(--sw-atmo);
+  transition: opacity 220ms var(--sw-exit);
+}
+
+.sidebar-world__scene {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 158px;
+  height: 100%;
+  opacity: 0;
+  transform: translate3d(10px, 0, 0) scale(0.98);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.35) 26%,
+    rgba(0, 0, 0, 0.92) 52%,
+    #000000 72%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.35) 26%,
+    rgba(0, 0, 0, 0.92) 52%,
+    #000000 72%
+  );
+  transition:
+    opacity 210ms var(--sw-exit),
+    transform 220ms var(--sw-exit);
+}
+
+.sidebar-world__compact {
+  display: none;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 44px;
+  height: 44px;
+  opacity: 0;
+  transform: scale(0.84);
+  transition:
+    opacity 200ms var(--sw-exit),
+    transform 210ms var(--sw-exit);
+}
+
+/* ---------- Per-World Custom Atmospheres ---------- */
+
+.sidebar-nav-link[data-world="home"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, var(--sw-scrim-mid) 44%, #6a283e 78%, #8f473f 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 44%, rgba(106, 40, 62, 0.84) 76%, rgba(143, 71, 63, 0.92) 100%);
+}
+
+.sidebar-nav-link[data-world="discover"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, var(--sw-scrim-mid) 45%, #37234d 78%, #523368 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 45%, rgba(55, 35, 77, 0.84) 78%, rgba(82, 51, 104, 0.92) 100%);
+}
+
+.sidebar-nav-link[data-world="outings"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, #4b1535 46%, #7d294d 76%, #a34d5b 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 45%, rgba(107, 36, 70, 0.82) 76%, rgba(140, 66, 86, 0.9) 100%);
+}
+
+.sidebar-nav-link[data-world="saved"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, #3d1832 45%, #6d244c 78%, #8f3a62 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 45%, rgba(92, 32, 66, 0.84) 78%, rgba(126, 52, 86, 0.92) 100%);
+}
+
+.sidebar-nav-link[data-world="community"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, #3e1934 45%, #732b59 76%, #9b516f 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 45%, rgba(94, 38, 76, 0.84) 78%, rgba(128, 66, 98, 0.92) 100%);
+}
+
+.sidebar-nav-link[data-world="announcements"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, #471430 46%, #831f4b 78%, #ab3d60 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 46%, rgba(104, 28, 64, 0.82) 78%, rgba(134, 52, 82, 0.9) 100%);
+}
+
+.sidebar-nav-link[data-world="quests"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, #2f1745 45%, #552874 78%, #7d3e80 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 46%, rgba(72, 36, 98, 0.82) 78%, rgba(106, 56, 114, 0.9) 100%);
+}
+
+.sidebar-nav-link[data-world="profile"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, #35163a 45%, #5f2764 78%, #85467d 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 46%, rgba(78, 34, 84, 0.82) 78%, rgba(110, 56, 108, 0.9) 100%);
+}
+
+.sidebar-nav-link[data-world="add"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, #4d1432 45%, #8d2051 76%, #bf4972 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 46%, rgba(112, 30, 68, 0.82) 78%, rgba(145, 58, 92, 0.9) 100%);
+}
+
+.sidebar-nav-link[data-world="organization"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, #431830 46%, #742b4f 78%, #974e63 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 46%, rgba(92, 36, 68, 0.82) 78%, rgba(124, 58, 86, 0.9) 100%);
+}
+
+.sidebar-nav-link[data-world="dashboard"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, var(--sw-scrim-mid) 45%, #571d48 78%, #763363 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 46%, rgba(76, 28, 62, 0.84) 78%, rgba(104, 46, 86, 0.92) 100%);
+}
+
+.sidebar-nav-link[data-world="users"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, #3a1939 45%, #612c5c 78%, #824b7c 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 46%, rgba(76, 36, 78, 0.82) 78%, rgba(102, 58, 104, 0.9) 100%);
+}
+
+.sidebar-nav-link[data-world="staff"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, #42142e 45%, #6e1e48 78%, #8e3864 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 46%, rgba(86, 26, 60, 0.82) 78%, rgba(118, 46, 82, 0.9) 100%);
+}
+
+.sidebar-nav-link[data-world="reports"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, #3f182e 45%, #713447 78%, #985552 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 46%, rgba(86, 38, 60, 0.82) 78%, rgba(120, 62, 74, 0.9) 100%);
+}
+
+.sidebar-nav-link[data-world="statistics"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, #261b44 45%, #3f306e 78%, #584c8f 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 46%, rgba(48, 36, 84, 0.84) 78%, rgba(72, 58, 114, 0.92) 100%);
+}
+
+.sidebar-nav-link[data-world="carpool"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, #1d1a3b 45%, #322f5f 76%, #5e4459 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 46%, rgba(38, 34, 72, 0.84) 78%, rgba(72, 54, 76, 0.92) 100%);
+}
+
+.sidebar-nav-link[data-world="interest-garden"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, #33193b 45%, #5c2b66 78%, #854877 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 46%, rgba(68, 36, 80, 0.82) 78%, rgba(102, 58, 96, 0.9) 100%);
+}
+
+/* Male theme atmosphere re-tint so navy/slate dominates with muted burgundy accent */
+html[data-theme="male"] .sidebar-nav-link[data-world],
+html[data-gender-theme="male"] .sidebar-nav-link[data-world],
+.student-sidebar[data-gender-theme="male"] .sidebar-nav-link[data-world] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, var(--sw-scrim-mid) 45%, #1d3c63 78%, #2f5d8a 100%);
+  --sw-quiet-atmo: linear-gradient(100deg, var(--sw-quiet-left) 0%, var(--sw-quiet-mid) 46%, rgba(28, 54, 90, 0.84) 78%, rgba(47, 93, 138, 0.92) 100%);
+}
+
+html[data-theme="male"] .sidebar-nav-link[data-world="home"],
+html[data-theme="male"] .sidebar-nav-link[data-world="outings"],
+html[data-gender-theme="male"] .sidebar-nav-link[data-world="home"],
+html[data-gender-theme="male"] .sidebar-nav-link[data-world="outings"],
+.student-sidebar[data-gender-theme="male"] .sidebar-nav-link[data-world="home"],
+.student-sidebar[data-gender-theme="male"] .sidebar-nav-link[data-world="outings"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, var(--sw-scrim-mid) 45%, #24456c 76%, #6f3550 100%);
+}
+
+html[data-theme="male"] .sidebar-nav-link[data-world="announcements"],
+html[data-theme="male"] .sidebar-nav-link[data-world="add"],
+html[data-gender-theme="male"] .sidebar-nav-link[data-world="announcements"],
+html[data-gender-theme="male"] .sidebar-nav-link[data-world="add"],
+.student-sidebar[data-gender-theme="male"] .sidebar-nav-link[data-world="announcements"],
+.student-sidebar[data-gender-theme="male"] .sidebar-nav-link[data-world="add"] {
+  --sw-atmo: linear-gradient(100deg, var(--sw-scrim-left) 0%, #192d4d 45%, #374a75 76%, #8b2f52 100%);
+}
+
+/* ---------- Quiet Variant (Admin & Moderator) ---------- */
+
+.student-sidebar[data-role-tone="quiet"] .sidebar-world__atmosphere {
+  background: var(--sw-quiet-atmo, var(--sw-atmo));
+}
+
+.student-sidebar[data-role-tone="quiet"] .sidebar-world__scene {
+  width: 146px;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 16%,
+    rgba(0, 0, 0, 0.55) 48%,
+    #000000 76%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 16%,
+    rgba(0, 0, 0, 0.55) 48%,
+    #000000 76%
+  );
+}
+
+.student-sidebar[data-role-tone="quiet"] .sw-spark {
+  opacity: 0.45;
+}
+
+/* ---------- Initial Rest State of Animated SVG Elements ---------- */
+
+.sidebar-world__scene .sw-bg {
+  opacity: 0.72;
+  transition: opacity 220ms var(--sw-exit), transform 220ms var(--sw-exit);
+}
+
+.sidebar-world__scene .sw-mid {
+  opacity: 0.78;
+  transform: translate3d(6px, 0, 0);
+  transition: opacity 210ms var(--sw-exit), transform 220ms var(--sw-exit);
+}
+
+.sidebar-world__scene .sw-hero {
+  opacity: 0.85;
+  transform: translate3d(8px, 1px, 0);
+  transition: opacity 210ms var(--sw-exit), transform 220ms var(--sw-exit);
+}
+
+.sidebar-world__scene .sw-spark {
+  opacity: 0;
+  transform: scale(0.75);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 190ms var(--sw-exit), transform 200ms var(--sw-exit);
+}
+
+/* World-specific starting poses (reverse smoothly on leave) */
+
+/* 01. Home */
+.sw-home-beam {
+  opacity: 0;
+  transform: scaleX(0.45);
+  transform-origin: 113px 22px;
+  transition: opacity 220ms var(--sw-exit), transform 220ms var(--sw-exit);
+}
+.sw-home-window {
+  opacity: 0.24;
+  transition: opacity 200ms var(--sw-exit);
+}
+.sw-mote {
+  opacity: 0;
+  transform: translate3d(0, 5px, 0);
+  transition: opacity 180ms var(--sw-exit), transform 220ms var(--sw-exit);
+}
+
+/* 02. Discover */
+.sw-atlas-fold {
+  transform: translate3d(8px, 2px, 0) scaleX(0.9);
+  transform-origin: 118px 24px;
+}
+.sw-atlas-route {
+  stroke-dasharray: 90;
+  stroke-dashoffset: 90;
+  transition: stroke-dashoffset 240ms var(--sw-exit);
+}
+.sw-pin {
+  opacity: 0;
+  transform: translate3d(0, -8px, 0) scale(0.8);
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  transition: opacity 180ms var(--sw-exit), transform 210ms var(--sw-exit);
+}
+.sw-compass-needle {
+  transform: rotate(-36deg);
+  transform-origin: 136px 30px;
+  transition: transform 240ms var(--sw-exit);
+}
+
+/* 03. Outings */
+.sw-sunset-orb {
+  opacity: 0.35;
+  transform: scale(0.82);
+  transform-origin: 114px 38px;
+  transition: opacity 220ms var(--sw-exit), transform 220ms var(--sw-exit);
+}
+.sw-bulb {
+  opacity: 0.28;
+  transform: scale(0.8);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 180ms var(--sw-exit), transform 190ms var(--sw-exit);
+}
+.sw-people {
+  transform: translate3d(0, 6px, 0);
+}
+
+/* 04. Saved */
+.sw-saved-page {
+  transform: translate3d(4px, 0, 0) skewY(2deg);
+  transform-origin: 112px 24px;
+}
+.sw-ribbon {
+  transform: translate3d(0, -10px, 0);
+}
+.sw-saved-spark {
+  opacity: 0;
+  transform: scale(0.4) rotate(-25deg);
+  transform-origin: 112.5px 33.8px;
+  transition: opacity 190ms var(--sw-exit), transform 210ms var(--sw-exit);
+}
+
+/* 05. Community (Memories) */
+.sw-light-leak {
+  opacity: 0;
+  transform: translate3d(-24px, 0, 0);
+  transition: opacity 220ms var(--sw-exit), transform 240ms var(--sw-exit);
+}
+.sw-polaroid--back {
+  transform: translate3d(8px, 4px, 0) rotate(6deg);
+  transform-origin: 82px 24px;
+  transition: transform 220ms var(--sw-exit), opacity 210ms var(--sw-exit);
+}
+.sw-polaroid--right {
+  transform: translate3d(-6px, 4px, 0) rotate(-7deg);
+  transform-origin: 128px 24px;
+  transition: transform 220ms var(--sw-exit), opacity 210ms var(--sw-exit);
+}
+.sw-polaroid--front {
+  transform: translate3d(0, 5px, 0) scale(0.95);
+  transform-origin: 105px 24px;
+}
+
+/* 06. Announcements */
+.sw-megaphone {
+  transform: translate3d(5px, 1px, 0) rotate(4deg);
+  transform-origin: 96px 23px;
+}
+.sw-wave {
+  opacity: 0;
+  transform: translate3d(-4px, 0, 0) scale(0.84);
+  transform-origin: 120px 24px;
+  transition: opacity 180ms var(--sw-exit), transform 210ms var(--sw-exit);
+}
+.sw-flag {
+  transform: rotate(-8deg);
+  transform-box: fill-box;
+  transform-origin: top center;
+  transition: transform 210ms var(--sw-exit);
+}
+.sw-review-check {
+  opacity: 0;
+  transform: scale(0.6);
+  transform-origin: 137px 31px;
+}
+
+/* 07. Quests */
+.sw-quest-aura {
+  opacity: 0.28;
+  transform: scale(0.75);
+  transform-origin: 127px 19px;
+  transition: opacity 220ms var(--sw-exit), transform 220ms var(--sw-exit);
+}
+.sw-quest-trail {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 240ms var(--sw-exit);
+}
+.sw-gem {
+  transform: translate3d(0, 4px, 0) scale(0.9);
+  transform-origin: 127px 19px;
+}
+.sw-star {
+  opacity: 0;
+  transform: scale(0.45);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 180ms var(--sw-exit), transform 200ms var(--sw-exit);
+}
+
+/* 08. Profile */
+.sw-orbit-rings {
+  transform: rotate(-18deg);
+  transform-origin: 114px 23px;
+}
+.sw-avatar-bust {
+  opacity: 0.45;
+  transform: translate3d(0, 5px, 0) scale(0.92);
+  transform-origin: 114px 23px;
+}
+.sw-orbit-dot {
+  transform: scale(0.65);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 210ms var(--sw-exit);
+}
+
+/* 09. Add */
+.sw-ripple {
+  opacity: 0;
+  transform: scale(0.55);
+  transform-origin: 116px 22px;
+  transition: opacity 200ms var(--sw-exit), transform 210ms var(--sw-exit);
+}
+.sw-plus-emblem {
+  transform: rotate(-45deg) scale(0.88);
+  transform-origin: 116px 22px;
+}
+.sw-burst {
+  opacity: 0;
+  transform: translate3d(0, 0, 0) scale(0.4);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 190ms var(--sw-exit), transform 210ms var(--sw-exit);
+}
+
+/* 10. Organization */
+.sw-awning {
+  transform: scaleY(0.75);
+  transform-origin: 109px 13px;
+}
+.sw-store-win {
+  opacity: 0.28;
+  transition: opacity 190ms var(--sw-exit);
+}
+.sw-hang-sign {
+  transform: rotate(9deg);
+  transform-origin: 65px 14px;
+  transition: transform 220ms var(--sw-exit);
+}
+
+/* 11. Dashboard */
+.sw-tile--1 { transform: translate3d(-6px, -4px, 0); transition: transform 210ms var(--sw-exit); }
+.sw-tile--2 { transform: translate3d(6px, -4px, 0); transition: transform 210ms var(--sw-exit); }
+.sw-tile--3 { transform: translate3d(-5px, 4px, 0); transition: transform 210ms var(--sw-exit); }
+.sw-tile--4 { transform: translate3d(5px, 4px, 0); transition: transform 210ms var(--sw-exit); }
+.sw-tile-bar {
+  transform: scaleY(0.35);
+  transform-origin: bottom center;
+  transform-box: fill-box;
+  transition: transform 200ms var(--sw-exit);
+}
+
+/* 12. Users */
+.sw-user-card {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  transition: transform 220ms var(--sw-exit), opacity 210ms var(--sw-exit);
+}
+.sw-user-card--left { transform: translate3d(10px, 2px, 0) rotate(2deg); }
+.sw-user-card--right { transform: translate3d(-10px, 2px, 0) rotate(-2deg); }
+.sw-user-card--front { transform: translate3d(0, 4px, 0) scale(0.95); }
+.sw-user-badge {
+  opacity: 0;
+  transform: scale(0.5);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* 13. Staff */
+.sw-lanyard-swing {
+  transform: translate3d(0, -8px, 0) rotate(-5deg);
+  transform-origin: 116px 0px;
+}
+.sw-badge-glint {
+  opacity: 0;
+  transform: translate3d(-8px, 0, 0);
+  transition: opacity 200ms var(--sw-exit), transform 220ms var(--sw-exit);
+}
+
+/* 14. Reports */
+.sw-report-flag {
+  transform: translate3d(0, 6px, 0) scaleX(0.68);
+  transform-origin: 94px 17px;
+  transition: transform 220ms var(--sw-exit);
+}
+.sw-signal-ring {
+  opacity: 0;
+  transform: scale(0.6);
+  transform-origin: 127px 17px;
+  transition: opacity 200ms var(--sw-exit), transform 210ms var(--sw-exit);
+}
+
+/* 15. Statistics */
+.sw-skybar {
+  transform: scaleY(0.35);
+  transform-origin: 0 38px;
+  transition: transform 210ms var(--sw-exit);
+}
+.sw-trend-line {
+  stroke-dasharray: 82;
+  stroke-dashoffset: 82;
+  transition: stroke-dashoffset 220ms var(--sw-exit);
+}
+.sw-trend-beacon {
+  opacity: 0;
+  transform: scale(0.4);
+  transform-origin: 134px 7px;
+  transition: opacity 190ms var(--sw-exit), transform 210ms var(--sw-exit);
+}
+
+/* 16. Carpool */
+.sw-car {
+  transform: translate3d(-18px, 2px, 0);
+}
+.sw-headlight {
+  opacity: 0;
+  transform: scaleX(0.35);
+  transform-origin: 109px 30px;
+  transition: opacity 200ms var(--sw-exit), transform 220ms var(--sw-exit);
+}
+.sw-road-dashes {
+  stroke-dashoffset: 16;
+  transition: stroke-dashoffset 230ms var(--sw-exit);
+}
+.sw-dest-pin {
+  opacity: 0.45;
+  transform: translate3d(0, -4px, 0) scale(0.86);
+  transform-origin: 142.5px 22px;
+  transition: opacity 200ms var(--sw-exit), transform 220ms var(--sw-exit);
+}
+
+/* 17. Interest Garden */
+.sw-garden-stem {
+  stroke-dasharray: 34;
+  stroke-dashoffset: 34;
+  transition: stroke-dashoffset 220ms var(--sw-exit);
+}
+.sw-garden-leaf {
+  opacity: 0.35;
+  transform: scale(0.6);
+  transform-box: fill-box;
+  transition: opacity 200ms var(--sw-exit), transform 210ms var(--sw-exit);
+}
+.sw-garden-leaf--l { transform-origin: right bottom; }
+.sw-garden-leaf--r { transform-origin: left bottom; }
+.sw-garden-bloom {
+  transform: scale(0.72) translate3d(0, 4px, 0);
+  transform-origin: 117px 13px;
+}
+.sw-garden-chip {
+  opacity: 0;
+  transform: translate3d(0, 5px, 0);
+  transition: opacity 190ms var(--sw-exit), transform 210ms var(--sw-exit);
+}
+
+/* ---------- Active State Preservation ---------- */
+
+.student-sidebar[data-role-tone="full"] .sidebar-nav-link[data-world].active:hover {
+  border-left-color: var(--sw-hover-icon) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 8px 22px -8px rgba(37, 17, 30, 0.48);
+}
+
+.student-sidebar[data-role-tone="quiet"] .sidebar-nav-link[data-world].active:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 6px 16px rgba(124, 14, 68, 0.14);
+}
+
+/* ---------- Hover & Focus-Visible Entrance (Non-Touch + Keyboard) ---------- */
+
+@media (hover: hover) and (pointer: fine) {
+  .student-sidebar[data-role-tone="full"]:not(.student-sidebar--resizing)
+    .sidebar-nav-link[data-world]:hover {
+    color: var(--sw-hover-ink) !important;
+    border-color: rgba(255, 192, 222, 0.28);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 8px 20px -10px rgba(37, 17, 30, 0.42);
+  }
+
+  .student-sidebar[data-role-tone="full"]:not(.student-sidebar--resizing)
+    .sidebar-nav-link[data-world]:hover
+    .sidebar-nav-icon {
+    color: var(--sw-hover-icon) !important;
+  }
+
+  .student-sidebar[data-role-tone="quiet"]:not(.student-sidebar--resizing)
+    .sidebar-nav-link[data-world]:hover {
+    color: var(--sw-quiet-ink) !important;
+    border-color: rgba(124, 14, 68, 0.18);
+  }
+
+  .student-sidebar[data-role-tone="quiet"]:not(.student-sidebar--resizing)
+    .sidebar-nav-link[data-world]:hover
+    .sidebar-nav-icon {
+    color: var(--sw-quiet-icon) !important;
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing)
+    .sidebar-nav-link[data-world]:hover
+    .sidebar-nav-svg {
+    transform: scale(1.08);
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing)
+    .sidebar-nav-link[data-world]:hover
+    .sidebar-world__atmosphere {
+    opacity: 1;
+    transition-duration: 340ms;
+    transition-timing-function: var(--sw-ease);
+  }
+
+  .student-sidebar[data-role-tone="full"]:not(.student-sidebar--resizing)
+    .sidebar-nav-link[data-world]:hover
+    .sidebar-world__scene {
+    opacity: 0.96;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition-duration: 380ms;
+    transition-timing-function: var(--sw-ease);
+  }
+
+  .student-sidebar[data-role-tone="quiet"]:not(.student-sidebar--resizing)
+    .sidebar-nav-link[data-world]:hover
+    .sidebar-world__scene {
+    opacity: 0.72;
+    transform: translate3d(2px, 0, 0) scale(0.99);
+    transition-duration: 300ms;
+    transition-timing-function: var(--sw-ease);
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing)
+    .sidebar-nav-link[data-world]:hover
+    .sw-bg {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition: opacity 340ms var(--sw-ease), transform 360ms var(--sw-ease);
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing)
+    .sidebar-nav-link[data-world]:hover
+    .sw-mid {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition: opacity 360ms var(--sw-ease) 45ms, transform 380ms var(--sw-ease) 45ms;
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing)
+    .sidebar-nav-link[data-world]:hover
+    .sw-hero {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition: opacity 380ms var(--sw-ease) 80ms, transform 400ms var(--sw-ease) 80ms;
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing)
+    .sidebar-nav-link[data-world]:hover
+    .sw-spark {
+    opacity: 1;
+    transform: scale(1);
+    transition: opacity 320ms var(--sw-ease) 130ms, transform 360ms var(--sw-ease) 130ms;
+  }
+
+  /* Per-World Entrance Triggers on Hover */
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-home-beam {
+    opacity: 0.9;
+    transform: scaleX(1);
+    transition: opacity 360ms var(--sw-ease) 70ms, transform 420ms var(--sw-ease) 70ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-home-window--1 {
+    opacity: 0.95;
+    transition: opacity 280ms var(--sw-ease) 110ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-home-window--2 {
+    opacity: 0.95;
+    transition: opacity 280ms var(--sw-ease) 165ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-mote--1 {
+    opacity: 0.9;
+    transform: translate3d(0, -3px, 0);
+    transition: opacity 320ms var(--sw-ease) 130ms, transform 420ms var(--sw-ease) 130ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-mote--2 {
+    opacity: 0.85;
+    transform: translate3d(0, -4px, 0);
+    transition: opacity 320ms var(--sw-ease) 180ms, transform 440ms var(--sw-ease) 180ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-mote--3 {
+    opacity: 0.9;
+    transform: translate3d(0, -2px, 0);
+    transition: opacity 320ms var(--sw-ease) 220ms, transform 440ms var(--sw-ease) 220ms;
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-atlas-fold {
+    transform: translate3d(0, 0, 0) scaleX(1);
+    transition: transform 380ms var(--sw-ease) 40ms, opacity 320ms var(--sw-ease) 40ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-atlas-route {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 440ms var(--sw-ease) 90ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-pin--1 {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: opacity 260ms var(--sw-ease) 95ms, transform 340ms var(--sw-ease) 95ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-pin--2 {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: opacity 260ms var(--sw-ease) 150ms, transform 340ms var(--sw-ease) 150ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-pin--3 {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: opacity 260ms var(--sw-ease) 205ms, transform 340ms var(--sw-ease) 205ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-compass-needle {
+    transform: rotate(0deg);
+    transition: transform 440ms var(--sw-ease) 120ms;
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-sunset-orb {
+    opacity: 1;
+    transform: scale(1.06);
+    transition: opacity 380ms var(--sw-ease), transform 420ms var(--sw-ease);
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-bulb--1 { opacity: 1; transform: scale(1); transition: opacity 240ms var(--sw-ease) 70ms, transform 280ms var(--sw-ease) 70ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-bulb--2 { opacity: 1; transform: scale(1); transition: opacity 240ms var(--sw-ease) 115ms, transform 280ms var(--sw-ease) 115ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-bulb--3 { opacity: 1; transform: scale(1); transition: opacity 240ms var(--sw-ease) 160ms, transform 280ms var(--sw-ease) 160ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-bulb--4 { opacity: 1; transform: scale(1); transition: opacity 240ms var(--sw-ease) 205ms, transform 280ms var(--sw-ease) 205ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-bulb--5 { opacity: 1; transform: scale(1); transition: opacity 240ms var(--sw-ease) 245ms, transform 280ms var(--sw-ease) 245ms; }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-saved-page {
+    transform: translate3d(0, 0, 0) skewY(0deg);
+    transition: transform 360ms var(--sw-ease) 40ms, opacity 320ms var(--sw-ease) 40ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-ribbon {
+    transform: translate3d(0, 0, 0);
+    transition: transform 400ms var(--sw-ease) 75ms, opacity 340ms var(--sw-ease) 75ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-saved-spark {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    transition: opacity 280ms var(--sw-ease) 165ms, transform 360ms var(--sw-ease) 165ms;
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-light-leak {
+    opacity: 0.92;
+    transform: translate3d(10px, 0, 0);
+    transition: opacity 380ms var(--sw-ease) 60ms, transform 460ms var(--sw-ease) 60ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-polaroid--back {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    transition: transform 380ms var(--sw-ease) 55ms, opacity 320ms var(--sw-ease) 55ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-polaroid--right {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    transition: transform 400ms var(--sw-ease) 95ms, opacity 340ms var(--sw-ease) 95ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-polaroid--front {
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: transform 400ms var(--sw-ease) 125ms, opacity 340ms var(--sw-ease) 125ms;
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-megaphone {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+    transition: transform 360ms var(--sw-ease) 60ms, opacity 320ms var(--sw-ease) 60ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-wave--1 { opacity: 1; transform: translate3d(0, 0, 0) scale(1); transition: opacity 280ms var(--sw-ease) 95ms, transform 340ms var(--sw-ease) 95ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-wave--2 { opacity: 0.92; transform: translate3d(0, 0, 0) scale(1); transition: opacity 280ms var(--sw-ease) 145ms, transform 360ms var(--sw-ease) 145ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-wave--3 { opacity: 0.8; transform: translate3d(0, 0, 0) scale(1); transition: opacity 280ms var(--sw-ease) 195ms, transform 380ms var(--sw-ease) 195ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-flag--1 { transform: rotate(4deg); transition: transform 360ms var(--sw-ease) 90ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-flag--2 { transform: rotate(-3deg); transition: transform 380ms var(--sw-ease) 130ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-flag--3 { transform: rotate(5deg); transition: transform 400ms var(--sw-ease) 170ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-review-check {
+    opacity: 1;
+    transform: scale(1);
+    transition: opacity 280ms var(--sw-ease) 130ms, transform 340ms var(--sw-ease) 130ms;
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-quest-aura {
+    opacity: 0.95;
+    transform: scale(1.06);
+    transition: opacity 380ms var(--sw-ease) 80ms, transform 420ms var(--sw-ease) 80ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-quest-trail {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 440ms var(--sw-ease) 55ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-gem {
+    transform: translate3d(0, -1px, 0) scale(1.04);
+    transition: transform 380ms var(--sw-ease) 110ms, opacity 320ms var(--sw-ease) 110ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-star--1 { opacity: 1; transform: scale(1); transition: opacity 280ms var(--sw-ease) 150ms, transform 320ms var(--sw-ease) 150ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-star--2 { opacity: 1; transform: scale(1); transition: opacity 280ms var(--sw-ease) 200ms, transform 320ms var(--sw-ease) 200ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-star--3 { opacity: 1; transform: scale(1); transition: opacity 280ms var(--sw-ease) 240ms, transform 320ms var(--sw-ease) 240ms; }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-orbit-rings {
+    transform: rotate(8deg);
+    transition: transform 440ms var(--sw-ease) 40ms, opacity 340ms var(--sw-ease) 40ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-avatar-bust {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: opacity 340ms var(--sw-ease) 80ms, transform 380ms var(--sw-ease) 80ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-orbit-dot {
+    transform: scale(1);
+    transition: transform 340ms var(--sw-ease) 130ms;
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-ripple--1 { opacity: 0.72; transform: scale(1.06); transition: opacity 300ms var(--sw-ease) 60ms, transform 380ms var(--sw-ease) 60ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-ripple--2 { opacity: 0.55; transform: scale(1.1); transition: opacity 320ms var(--sw-ease) 115ms, transform 420ms var(--sw-ease) 115ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-plus-emblem {
+    transform: rotate(0deg) scale(1);
+    transition: transform 380ms var(--sw-ease) 50ms, opacity 320ms var(--sw-ease) 50ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-burst { opacity: 0.95; transform: scale(1); transition: opacity 300ms var(--sw-ease) 135ms, transform 360ms var(--sw-ease) 135ms; }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-awning {
+    transform: scaleY(1);
+    transition: transform 340ms var(--sw-ease) 50ms, opacity 300ms var(--sw-ease) 50ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-store-win--1 { opacity: 0.95; transition: opacity 250ms var(--sw-ease) 90ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-store-win--2 { opacity: 0.95; transition: opacity 250ms var(--sw-ease) 135ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-store-win--3 { opacity: 0.95; transition: opacity 250ms var(--sw-ease) 180ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-hang-sign {
+    transform: rotate(0deg);
+    transition: transform 420ms var(--sw-ease) 110ms;
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-tile--1 { transform: translate3d(0, 0, 0); transition: transform 320ms var(--sw-ease) 40ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-tile--2 { transform: translate3d(0, 0, 0); transition: transform 320ms var(--sw-ease) 80ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-tile--3 { transform: translate3d(0, 0, 0); transition: transform 320ms var(--sw-ease) 115ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-tile--4 { transform: translate3d(0, 0, 0); transition: transform 320ms var(--sw-ease) 150ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-tile-bar--1 { transform: scaleY(1); transition: transform 280ms var(--sw-ease) 120ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-tile-bar--2 { transform: scaleY(1); transition: transform 280ms var(--sw-ease) 160ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-tile-bar--3 { transform: scaleY(1); transition: transform 280ms var(--sw-ease) 200ms; }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-user-card--left {
+    transform: translate3d(0, 0, 0) rotate(-10deg);
+    transition: transform 360ms var(--sw-ease) 60ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-user-card--right {
+    transform: translate3d(0, 0, 0) rotate(9deg);
+    transition: transform 360ms var(--sw-ease) 95ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-user-card--front {
+    transform: translate3d(0, -1px, 0) scale(1);
+    transition: transform 380ms var(--sw-ease) 80ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-user-badge {
+    opacity: 1;
+    transform: scale(1);
+    transition: opacity 280ms var(--sw-ease) 145ms, transform 340ms var(--sw-ease) 145ms;
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-lanyard-swing {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    transition: transform 420ms var(--sw-ease) 55ms, opacity 320ms var(--sw-ease) 55ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-badge-glint {
+    opacity: 0.72;
+    transform: translate3d(26px, 0, 0);
+    transition: opacity 260ms var(--sw-ease) 120ms, transform 420ms var(--sw-ease) 120ms;
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-report-flag {
+    transform: translate3d(0, 0, 0) scaleX(1);
+    transition: transform 380ms var(--sw-ease) 60ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-signal-ring--1 { opacity: 0.9; transform: scale(1); transition: opacity 300ms var(--sw-ease) 110ms, transform 360ms var(--sw-ease) 110ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-signal-ring--2 { opacity: 0.72; transform: scale(1); transition: opacity 300ms var(--sw-ease) 165ms, transform 380ms var(--sw-ease) 165ms; }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-skybar--1 { transform: scaleY(1); transition: transform 300ms var(--sw-ease) 50ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-skybar--2 { transform: scaleY(1); transition: transform 300ms var(--sw-ease) 95ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-skybar--3 { transform: scaleY(1); transition: transform 300ms var(--sw-ease) 135ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-skybar--4 { transform: scaleY(1); transition: transform 300ms var(--sw-ease) 175ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-skybar--5 { transform: scaleY(1); transition: transform 300ms var(--sw-ease) 215ms; }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-trend-line {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 440ms var(--sw-ease) 115ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-trend-beacon {
+    opacity: 1;
+    transform: scale(1);
+    transition: opacity 280ms var(--sw-ease) 235ms, transform 340ms var(--sw-ease) 235ms;
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-car {
+    transform: translate3d(0, 0, 0);
+    transition: transform 420ms var(--sw-ease) 65ms, opacity 320ms var(--sw-ease) 65ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-headlight {
+    opacity: 0.92;
+    transform: scaleX(1);
+    transition: opacity 320ms var(--sw-ease) 115ms, transform 380ms var(--sw-ease) 115ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-road-dashes {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 460ms var(--sw-ease) 80ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-dest-pin {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: opacity 300ms var(--sw-ease) 165ms, transform 360ms var(--sw-ease) 165ms;
+  }
+
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-garden-stem {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 380ms var(--sw-ease) 45ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-garden-leaf {
+    opacity: 1;
+    transform: scale(1);
+    transition: opacity 300ms var(--sw-ease) 95ms, transform 360ms var(--sw-ease) 95ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-garden-bloom {
+    transform: scale(1) translate3d(0, 0, 0);
+    transition: transform 380ms var(--sw-ease) 125ms, opacity 320ms var(--sw-ease) 125ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-garden-chip--1 {
+    opacity: 0.92;
+    transform: translate3d(0, 0, 0);
+    transition: opacity 280ms var(--sw-ease) 165ms, transform 340ms var(--sw-ease) 165ms;
+  }
+  .student-sidebar:not(.student-sidebar--resizing) .sidebar-nav-link:hover .sw-garden-chip--2 {
+    opacity: 0.92;
+    transform: translate3d(0, 0, 0);
+    transition: opacity 280ms var(--sw-ease) 205ms, transform 340ms var(--sw-ease) 205ms;
+  }
+}
+
+/* ---------- Keyboard Focus-Visible Support (All Devices) ---------- */
+
+.student-sidebar[data-role-tone="full"] .sidebar-nav-link[data-world]:focus-visible {
+  outline: 2px solid var(--berry-500, #d86596);
+  outline-offset: 2px;
+  color: var(--sw-hover-ink) !important;
+}
+
+.student-sidebar[data-role-tone="full"] .sidebar-nav-link[data-world]:focus-visible .sidebar-nav-icon {
+  color: var(--sw-hover-icon) !important;
+}
+
+.student-sidebar[data-role-tone="quiet"] .sidebar-nav-link[data-world]:focus-visible {
+  outline: 2px solid var(--berry-500, #d86596);
+  outline-offset: 2px;
+  color: var(--sw-quiet-ink) !important;
+}
+
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sidebar-world__atmosphere {
+  opacity: 1;
+}
+
+.student-sidebar[data-role-tone="full"] .sidebar-nav-link[data-world]:focus-visible .sidebar-world__scene {
+  opacity: 0.96;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.student-sidebar[data-role-tone="quiet"] .sidebar-nav-link[data-world]:focus-visible .sidebar-world__scene {
+  opacity: 0.72;
+  transform: translate3d(2px, 0, 0) scale(0.99);
+}
+
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-bg,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-mid,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-hero,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-spark,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-home-beam,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-home-window,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-mote,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-pin,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-sunset-orb,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-bulb,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-saved-spark,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-wave,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-review-check,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-quest-aura,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-star,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-avatar-bust,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-ripple,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-burst,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-store-win,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-user-badge,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-signal-ring,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-trend-beacon,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-headlight,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-dest-pin,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-garden-leaf,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-garden-chip {
+  opacity: 1;
+}
+
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-atlas-route,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-quest-trail,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-trend-line,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-road-dashes,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-garden-stem {
+  stroke-dashoffset: 0;
+}
+
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-atlas-fold,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-compass-needle,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-people,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-saved-page,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-ribbon,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-polaroid,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-megaphone,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-gem,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-orbit-rings,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-plus-emblem,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-awning,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-hang-sign,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-tile,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-tile-bar,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-lanyard-swing,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-report-flag,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-skybar,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-car,
+.student-sidebar .sidebar-nav-link[data-world]:focus-visible .sw-garden-bloom {
+  transform: none;
+}
+
+/* ---------- Touch Devices: Brief Tap Feedback Only, No Sticky Hover ---------- */
+
+@media (hover: none), (pointer: coarse) {
+  .student-sidebar .sidebar-nav-link[data-world]:active .sidebar-world__atmosphere {
+    opacity: 0.72;
+    transition-duration: 140ms;
+  }
+
+  .student-sidebar .sidebar-nav-link[data-world]:active .sidebar-world__scene {
+    opacity: 0.65;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition-duration: 150ms;
+  }
+}
+
+/* ---------- Collapsed Sidebar (Compact Signature Motif) ---------- */
+
+.student-sidebar--collapsed .sidebar-world__scene {
+  display: none;
+}
+
+.student-sidebar--collapsed .sidebar-world__compact {
+  display: block;
+}
+
+.student-sidebar--collapsed .sidebar-nav-link[data-world].active .sidebar-world__compact {
+  opacity: 0.62;
+  transform: scale(0.95);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .student-sidebar--collapsed:not(.student-sidebar--resizing)
+    .sidebar-nav-link[data-world]:hover
+    .sidebar-world__compact {
+    opacity: 1;
+    transform: scale(1);
+    transition: opacity 260ms var(--sw-ease), transform 280ms var(--sw-ease);
+  }
+}
+
+.student-sidebar--collapsed .sidebar-nav-link[data-world]:focus-visible .sidebar-world__compact {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Mobile drawer forces expanded sidebar layout (revert compact swap below 900px) */
+@media (max-width: 900px) {
+  .student-sidebar--collapsed .sidebar-world__scene {
+    display: block;
+  }
+
+  .student-sidebar--collapsed .sidebar-world__compact {
+    display: none;
+  }
+}
+
+/* ---------- Resizing Performance Guard ---------- */
+
+.student-sidebar--resizing .sidebar-world__atmosphere,
+.student-sidebar--resizing .sidebar-world__scene,
+.student-sidebar--resizing .sidebar-world__compact,
+.student-sidebar--resizing .sidebar-nav-svg,
+.student-sidebar--resizing .sidebar-world__scene * {
+  transition: none !important;
+}
+
+/* ---------- Reduced Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-nav-svg,
+  .sidebar-world__atmosphere,
+  .sidebar-world__scene,
+  .sidebar-world__compact,
+  .sidebar-world__scene * {
+    transition: opacity 120ms linear !important;
+  }
+
+  .sidebar-world__scene,
+  .sidebar-world__compact {
+    transform: none !important;
+  }
+}
