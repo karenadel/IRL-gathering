@@ -1,5 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { NavLink } from "react-router-dom";
+import ConfirmDialog from "../ConfirmDialog/ConfirmDialog";
 import Logo from "../Logo";
 import SidebarIcon from "./SidebarIcon";
 import type { SidebarProps } from "./sidebar.types";
@@ -25,9 +27,51 @@ function GenericSidebar({
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_WIDTH);
   const [isResizing, setIsResizing] = useState(false);
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isSignOutConfirmOpen, setIsSignOutConfirmOpen] = useState(false);
 
   const sidebarRef = useRef<HTMLElement>(null);
   const isResizingRef = useRef(false);
+  const sidebarId = useId();
+
+  const closeMobileMenu = () => setIsMobileOpen(false);
+
+  const toggleMobileMenu = () => {
+    if (!isMobileOpen) {
+      // Make sure the drawer always opens expanded with labels visible.
+      setIsCollapsed(false);
+    }
+    setIsMobileOpen((prev) => !prev);
+  };
+
+  useEffect(() => {
+    if (!isMobileOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    const mediaQuery = window.matchMedia("(max-width: 900px)");
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMobileOpen(false);
+      }
+    };
+
+    const handleBreakpointChange = (event: MediaQueryListEvent) => {
+      if (!event.matches) {
+        setIsMobileOpen(false);
+      }
+    };
+
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+    mediaQuery.addEventListener("change", handleBreakpointChange);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+      mediaQuery.removeEventListener("change", handleBreakpointChange);
+    };
+  }, [isMobileOpen]);
 
   const effectiveWidth = isCollapsed ? COLLAPSED_WIDTH : sidebarWidth;
 
@@ -144,12 +188,63 @@ function GenericSidebar({
     : undefined;
 
   return (
+    <>
+      {createPortal(
+        <>
+          <button
+            type="button"
+            className={`sidebar-mobile-toggle ${isMobileOpen ? "is-open" : ""}`}
+            onClick={toggleMobileMenu}
+            aria-label={isMobileOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={isMobileOpen}
+            aria-controls={sidebarId}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              {isMobileOpen ? (
+                <>
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </>
+              ) : (
+                <>
+                  <path d="M4 7h16" />
+                  <path d="M4 12h16" />
+                  <path d="M4 17h16" />
+                </>
+              )}
+            </svg>
+          </button>
+
+          {isMobileOpen && (
+            <div
+              className="sidebar-mobile-backdrop"
+              onClick={closeMobileMenu}
+              aria-hidden="true"
+            />
+          )}
+        </>,
+        document.body
+      )}
+
     <aside
       ref={sidebarRef}
+      id={sidebarId}
+      aria-label="Workspace navigation"
       className={`student-sidebar
         ${resizable ? "student-sidebar--resizable" : ""}
         ${isCollapsed ? "student-sidebar--collapsed" : ""}
         ${isResizing ? "student-sidebar--resizing" : ""}
+        ${isMobileOpen ? "student-sidebar--mobile-open" : ""}
       `}
       style={sidebarStyle}
     >
@@ -185,6 +280,7 @@ function GenericSidebar({
               }
               title={isCollapsed ? item.label : undefined}
               aria-label={item.label}
+              onClick={closeMobileMenu}
             >
               <span className="sidebar-nav-icon">
                 <SidebarIcon name={item.icon} />
@@ -246,7 +342,10 @@ function GenericSidebar({
             type="button"
             title="Sign out"
             aria-label="Sign out"
-            onClick={onSignOut}
+            onClick={() => {
+              closeMobileMenu();
+              setIsSignOutConfirmOpen(true);
+            }}
           >
             <svg
               width="18"
@@ -291,6 +390,22 @@ function GenericSidebar({
         />
       )}
     </aside>
+
+    {isSignOutConfirmOpen && (
+      <ConfirmDialog
+        title="Are you sure you want to sign out?"
+        description="You'll need to sign back in to access your workspace. Any unsaved changes will be lost."
+        confirmLabel="Sign out"
+        cancelLabel="Stay signed in"
+        tone="danger"
+        onConfirm={() => {
+          setIsSignOutConfirmOpen(false);
+          onSignOut();
+        }}
+        onClose={() => setIsSignOutConfirmOpen(false)}
+      />
+    )}
+    </>
   );
 }
 

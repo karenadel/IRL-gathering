@@ -90,7 +90,7 @@ interface HistorySummary {
 }
 
 function formatStatCount(count: number): string {
-  return count < 10 ? `0${count}` : String(count);
+  return String(count);
 }
 
 function formatShortDate(isoDate: string): string {
@@ -413,7 +413,7 @@ function StudentHomePage() {
       ? formatStatCount(hostedState.data.totalAll)
       : canLoadStudentData
         ? "—"
-        : "00";
+        : "0";
 
   const joinedLoading = isParticipatingLoading || isHistoryLoading;
   const joinedReady = participatingState.data && historyState.data;
@@ -428,7 +428,7 @@ function StudentHomePage() {
         ? formatStatCount(participatingState.data.upcomingCount)
         : canLoadStudentData
           ? "—"
-          : "00";
+          : "0";
 
   const joinedPeriod = joinedReady
     ? historyState.data!.isPartial
@@ -447,7 +447,7 @@ function StudentHomePage() {
         )
       : canLoadStudentData
         ? "—"
-        : "00";
+        : "0";
 
   const questSummary = questsState.data?.summary ?? null;
   const studentRank = questSummary?.rank ?? null;
