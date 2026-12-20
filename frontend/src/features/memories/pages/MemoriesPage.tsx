@@ -234,8 +234,6 @@ function MemoriesPage() {
       (item.memory.author.id !== null && item.memory.author.id === user?.id),
   );
 
-  const outingCount = new Set(state.feed.map((item) => item.outing.id)).size;
-
   const updateMemory = (
     key: string,
     updater: (memory: MemoryItem) => MemoryItem,
@@ -554,18 +552,14 @@ function MemoriesPage() {
         <div className="mem-hero__copy">
           <span className="sp-eyebrow">
             <Sparkles size={13} aria-hidden="true" />
-            Memory lane
+            Memory wall
           </span>
           <h1 className="sp-title">
             Moments worth
             <br />
             <em>keeping forever.</em>
           </h1>
-          <p className="sp-subtitle">
-            The photos, the silly notes and the people from your outings — all
-            pinned to one very happy wall. Leave some love and a comment while
-            you&apos;re here.
-          </p>
+          
 
           <div className="mem-hero__actions">
             <button
@@ -594,21 +588,7 @@ function MemoriesPage() {
             </Link>
           </div>
 
-          {!isLoading && !state.error ? (
-            <div className="mem-hero__stats">
-              <span className="sp-pill">
-                <span className="sp-dot" /> {state.feed.length}{" "}
-                {state.feed.length === 1 ? "memory" : "memories"}
-              </span>
-              <span className="sp-pill">
-                <CalendarHeart size={12} aria-hidden="true" /> {outingCount}{" "}
-                {outingCount === 1 ? "outing" : "outings"}
-              </span>
-              <span className="sp-pill">
-                <Heart size={12} aria-hidden="true" /> {mineCount} yours
-              </span>
-            </div>
-          ) : null}
+          
         </div>
 
         <div className="mem-hero__stack" aria-hidden="true">
