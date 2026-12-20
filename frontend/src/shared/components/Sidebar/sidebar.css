@@ -303,49 +303,6 @@
 
 /* RESPONSIVE ICON RAIL */
 
-@media (max-width: 900px) {
-
-  .student-sidebar--resizable,
-  .student-sidebar--resizable.student-sidebar--collapsed {
-    width: 76px;
-    min-width: 76px;
-    max-width: 76px;
-  }
-
-  .student-sidebar--resizable .sidebar-inner {
-    padding: 16px 10px;
-  }
-
-  .student-sidebar--resizable .sidebar-resize-handle,
-  .student-sidebar--resizable .sidebar-collapse-button,
-  .student-sidebar--resizable .sidebar-brand-tagline,
-  .student-sidebar--resizable .sidebar-workspace-label,
-  .student-sidebar--resizable .sidebar-nav-label,
-  .student-sidebar--resizable .sidebar-button-label {
-    display: none;
-  }
-
-  .student-sidebar--resizable .sidebar-header {
-    justify-content: center;
-    padding: 0;
-  }
-
-  .student-sidebar--resizable .sidebar-brand {
-    align-items: center;
-  }
-
-  .student-sidebar--resizable .sidebar-logo {
-    max-width: 40px;
-    font-size: 2rem;
-  }
-
-  .student-sidebar--resizable .sidebar-nav-link,
-  .student-sidebar--resizable .sidebar-bottom-button {
-    justify-content: center;
-    gap: 0;
-    padding: 0;
-  }
-}
 
 /* REDUCED MOTION */
 
@@ -514,57 +471,6 @@
 
 /* RESPONSIVE ICON RAIL */
 
-@media (max-width: 900px) {
-
-  .student-sidebar--resizable,
-  .student-sidebar--resizable.student-sidebar--collapsed {
-    width: 76px;
-    min-width: 76px;
-    max-width: 76px;
-  }
-
-  .student-sidebar--resizable .sidebar-inner {
-    padding: 16px 10px;
-  }
-
-  .student-sidebar--resizable .sidebar-resize-handle,
-  .student-sidebar--resizable .sidebar-collapse-button,
-  .student-sidebar--resizable .sidebar-brand-tagline,
-  .student-sidebar--resizable .sidebar-workspace-label,
-  .student-sidebar--resizable .sidebar-nav-label,
-  .student-sidebar--resizable .sidebar-button-label {
-    display: none;
-  }
-
-  .student-sidebar--resizable .sidebar-header {
-    justify-content: center;
-    padding: 0;
-  }
-
-  .student-sidebar--resizable .sidebar-brand {
-    align-items: center;
-  }
-
-  .student-sidebar--resizable .sidebar-logo {
-    max-width: 40px;
-    font-size: 2rem;
-  }
-
-  .student-sidebar--resizable .sidebar-nav {
-    padding-right: 0;
-  }
-
-  .student-sidebar--resizable .sidebar-nav::-webkit-scrollbar {
-    width: 5px;
-  }
-
-  .student-sidebar--resizable .sidebar-nav-link,
-  .student-sidebar--resizable .sidebar-bottom-button {
-    justify-content: center;
-    gap: 0;
-    padding: 0;
-  }
-}
 
 .student-sidebar--collapsed .sidebar-nav {
   padding-right: 0;
@@ -615,4 +521,195 @@
   justify-content: center;
   gap: 0;
   padding: 0;
+}
+/* =========================================================
+   MOBILE HAMBURGER DRAWER
+   Below 900px the sidebar leaves the flow and becomes an
+   off-canvas drawer toggled by the floating hamburger button.
+   ========================================================= */
+
+.sidebar-mobile-toggle,
+.sidebar-mobile-backdrop {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .sidebar-mobile-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 14px;
+    left: 16px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    z-index: 430;
+    border: 1px solid var(--blush-150, #e8d4de);
+    border-radius: 14px;
+    background: var(--bg-card, #ffffff);
+    color: var(--berry-700, #7c0e44);
+    box-shadow: 0 5px 22px rgb(40 20 33 / 10%);
+    cursor: pointer;
+    transition:
+      background 0.2s ease,
+      color 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .sidebar-mobile-toggle:hover {
+    background: rgba(216, 101, 150, 0.18);
+  }
+
+  .sidebar-mobile-toggle:active {
+    transform: scale(0.96);
+  }
+
+  .sidebar-mobile-toggle:focus-visible {
+    outline: 2px solid var(--berry-500, #d86596);
+    outline-offset: 3px;
+  }
+
+  .sidebar-mobile-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 410;
+    background: rgba(37, 17, 30, 0.48);
+    animation: sidebarBackdropIn 0.2s ease both;
+  }
+
+  .admin-layout .admin-layout__sidebar {
+    z-index: 420;
+  }
+
+  .student-sidebar,
+  .student-sidebar--resizable,
+  .student-sidebar--collapsed,
+  .student-sidebar--resizable.student-sidebar--collapsed {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 420;
+    width: min(280px, 82vw);
+    min-width: min(280px, 82vw);
+    max-width: min(280px, 82vw);
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    transform: translateX(-100%);
+    visibility: hidden;
+    overflow: hidden;
+    box-shadow: 12px 0 44px rgba(67, 20, 44, 0.22);
+    transition:
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0.28s;
+  }
+
+  .student-sidebar.student-sidebar--mobile-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .student-sidebar .sidebar-inner {
+    position: static;
+    padding: 68px 14px 20px;
+    height: 100%;
+    min-height: 100%;
+    box-sizing: border-box;
+  }
+
+  .student-sidebar .sidebar-resize-handle,
+  .student-sidebar .sidebar-collapse-button {
+    display: none;
+  }
+
+  .student-sidebar .sidebar-header {
+    justify-content: flex-start;
+    padding: 0 10px;
+  }
+
+  .student-sidebar .sidebar-brand {
+    align-items: flex-start;
+    gap: 3px;
+  }
+
+  .student-sidebar .sidebar-logo {
+    max-width: 130px;
+    font-size: 3.5rem;
+  }
+
+  .student-sidebar .sidebar-brand-tagline {
+    max-width: 160px;
+    max-height: 20px;
+    opacity: 1;
+  }
+
+  .student-sidebar .sidebar-workspace-label,
+  .student-sidebar--collapsed .sidebar-workspace-label {
+    max-height: 20px;
+    margin: 28px 10px 14px;
+    opacity: 0.78;
+    pointer-events: auto;
+  }
+
+  .student-sidebar .sidebar-nav {
+    padding-right: 3px;
+  }
+
+  .student-sidebar .sidebar-nav-link,
+  .student-sidebar--collapsed .sidebar-nav-link {
+    justify-content: flex-start;
+    gap: 13px;
+    padding: 0 12px;
+  }
+
+  .student-sidebar .sidebar-nav-icon,
+  .student-sidebar--collapsed .sidebar-nav-icon {
+    min-width: 20px;
+  }
+
+  .student-sidebar .sidebar-nav-label,
+  .student-sidebar--collapsed .sidebar-nav-label {
+    max-width: 220px;
+    opacity: 1;
+  }
+
+  .student-sidebar .sidebar-bottom-button,
+  .student-sidebar--collapsed .sidebar-bottom-button {
+    justify-content: flex-start;
+    gap: 13px;
+    padding: 0 12px;
+  }
+
+  .student-sidebar .sidebar-button-label,
+  .student-sidebar--collapsed .sidebar-button-label {
+    max-width: 200px;
+    opacity: 1;
+  }
+}
+
+@keyframes sidebarBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+  .sidebar-mobile-backdrop {
+    animation: none;
+  }
+
+  .student-sidebar,
+  .student-sidebar--resizable,
+  .student-sidebar--collapsed,
+  .student-sidebar--resizable.student-sidebar--collapsed,
+  .sidebar-mobile-toggle {
+    transition: none;
+  }
 }
