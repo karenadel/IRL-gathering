@@ -11,12 +11,11 @@ import { useAuth } from "../auth/hooks/useAuth";
 import { listMyStaffInvitations } from "../admin/api/staff-invitations.api";
 import { listModeratorRequests } from "../admin/api/admin.api";
 import { listReports } from "../reports/api/reports.api";
-import { getEarnedBadges, getStudentQuests } from "../quests/api/quests.api";
+import { getStudentNotificationSources, notificationSource } from "./student-sources.api";
 import {
   NotificationContext,
   type WorkspaceNotification,
 } from "./notification-context";
-import api from "../../api/client";
 import {
   getNotificationReads,
   saveNotificationReads,
@@ -162,31 +161,14 @@ export default function NotificationsProvider({
       loading: true,
       error: null,
     }));
+    const studentSources = role === "student" ? getStudentNotificationSources() : null;
     const results = await Promise.allSettled([
-      listMyStaffInvitations(),
-      role === "student" ? getStudentQuests(id) : Promise.resolve(null),
-      role === "student" ? getEarnedBadges(id) : Promise.resolve([]),
-      role === "student"
-        ? api
-            .get<{
-              notifications: WorkspaceNotification[];
-            }>("/outings/memories/notifications")
-            .then((response) => response.data.notifications)
-        : Promise.resolve([]),
-      role === "student"
-        ? api
-            .get<{
-              notifications: WorkspaceNotification[];
-            }>("/outings/participation/notifications")
-            .then((response) => response.data.notifications)
-        : Promise.resolve([]),
-      role === "student"
-        ? api
-            .get<{
-              notifications: WorkspaceNotification[];
-            }>("/outings/carpool/notifications")
-            .then((response) => response.data.notifications)
-        : Promise.resolve([]),
+      studentSources ? notificationSource(studentSources.then(sources => sources.invitations)) : listMyStaffInvitations(),
+      studentSources ? notificationSource(studentSources.then(sources => sources.quests)) : Promise.resolve(null),
+      studentSources ? notificationSource(studentSources.then(sources => sources.badges)) : Promise.resolve([]),
+      studentSources ? notificationSource(studentSources.then(sources => sources.memories)) : Promise.resolve([]),
+      studentSources ? notificationSource(studentSources.then(sources => sources.joins)) : Promise.resolve([]),
+      studentSources ? notificationSource(studentSources.then(sources => sources.carpool)) : Promise.resolve([]),
       role === "administrator"
         ? listModeratorRequests("pending")
         : Promise.resolve([]),

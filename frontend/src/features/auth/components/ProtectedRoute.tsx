@@ -1,10 +1,11 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { lazy } from "react";
 
 import { useAuth } from "../hooks/useAuth";
 import { nextAuthStep } from "../utils/nextAuthStep";
 import { accountRestrictionInfo } from "../utils/accountRestriction";
 import { LoadingState } from "../../../shared/components/PageState";
-import RestrictedAccountPage from "../pages/RestrictedAccountPage";
+const RestrictedAccountPage = lazy(() => import("../pages/RestrictedAccountPage"));
 
 const ProtectedRoute = () => {
   const { user, isAuthenticated, isLoading, authError } = useAuth();

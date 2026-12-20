@@ -86,6 +86,7 @@ function OutingCard({
             alt={outing.title}
             className="discover-card__cover-img"
             loading="lazy"
+              decoding="async"
             onError={handleOutingImageError}
           />
         </Link>

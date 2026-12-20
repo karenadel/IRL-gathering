@@ -1,7 +1,7 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 import { useAuth } from "../auth/hooks/useAuth";
 import { InvitationContext } from "./invitation-context";
-import InvitationsDialog from "./pages/InvitationsPage";
+const InvitationsDialog = lazy(() => import("./pages/InvitationsPage"));
 
 export default function InvitationsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -14,7 +14,7 @@ export default function InvitationsProvider({ children }: { children: ReactNode 
   return (
     <InvitationContext.Provider value={open}>
       {children}
-      {user && owner === String(user.id) && <InvitationsDialog onClose={close} />}
+      {user && owner === String(user.id) && <Suspense fallback={null}><InvitationsDialog onClose={close} /></Suspense>}
     </InvitationContext.Provider>
   );
 }

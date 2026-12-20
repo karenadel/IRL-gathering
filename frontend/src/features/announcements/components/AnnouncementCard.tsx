@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { getInitials } from "../../../shared/utils/initials";
+import { imageDeliveryUrl } from "../../../shared/utils/imageDelivery";
 import type { StudentAnnouncement } from "../api/announcements.api";
 import {
   announcementTheme,
@@ -77,7 +78,7 @@ function AnnouncementCard({
     >
       {coverUrl ? (
         <div className="ann-card__cover">
-          <img src={coverUrl} alt="" loading="lazy" />
+          <img src={imageDeliveryUrl(coverUrl, 1200)} alt="" loading="lazy" decoding="async" />
         </div>
       ) : null}
 

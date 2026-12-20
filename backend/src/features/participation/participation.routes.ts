@@ -1,6 +1,4 @@
 import { Router } from "express";
-import { prisma } from "../../config/prisma";
-import { visibleOutingWhere } from "../outings/outings.service";
 import type { AuthContext } from "../auth/middleware";
 import {
   requireAuth,
@@ -9,6 +7,7 @@ import {
 } from "../auth/middleware";
 import {
   approveParticipation,
+  listParticipationNotifications,
   getOwnParticipation,
   getParticipationRequests,
   recordAttendance,
@@ -30,32 +29,7 @@ export const participationRouter = Router();
 
 participationRouter.get("/participation/notifications", requireAuth, requireRole("student"), requireVerifiedEmail, async (request, response) => {
   const auth = request.auth as AuthContext;
-  const rows = await prisma.participation.findMany({
-    where: { joinStatus: "pending", student: { user: { deletedAt: null } }, outing: { hostStudentId: auth.user.userId, removedAt: null, status: "open", startAt: { gt: new Date() } } },
-    orderBy: [{ requestedAt: "desc" }, { studentId: "desc" }], take: 100,
-    select: { studentId: true, outingId: true, requestedAt: true, student: { select: { user: { select: { fullName: true } } } }, outing: { select: { title: true } } },
-  });
-  const decisions = await prisma.participation.findMany({
-    where: {
-      studentId: auth.user.userId,
-      joinStatus: { in: ["accepted", "rejected"] },
-      decisionAt: { not: null },
-      outing: { ...visibleOutingWhere(auth), removedAt: null },
-    },
-    orderBy: [{ decisionAt: "desc" }, { outingId: "desc" }], take: 100,
-    select: { outingId: true, joinStatus: true, decisionAt: true, outing: { select: { title: true } } },
-  });
-  const notifications = [
-    ...rows.map(row => ({ id: `join:${row.outingId}:${row.studentId}:${row.requestedAt.toISOString()}`, kind: "join_request", title: "New join request", detail: `${row.student.user.fullName} wants to join ${row.outing.title}`, href: `/student/outings?requests=${row.outingId}`, date: row.requestedAt.toISOString() })),
-    ...decisions.map(row => ({
-      id: `join-decision:${row.outingId}:${row.joinStatus}:${row.decisionAt!.toISOString()}`,
-      kind: row.joinStatus === "accepted" ? "join_accepted" : "join_rejected",
-      title: row.joinStatus === "accepted" ? "You're going! Request accepted" : "Join request declined",
-      detail: `Your request to join ${row.outing.title} was ${row.joinStatus === "accepted" ? "accepted" : "declined"}.`,
-      href: `/student/outings/${row.outingId}`, date: row.decisionAt!.toISOString(),
-    })),
-  ].sort((a, b) => b.date.localeCompare(a.date));
-  response.json({ notifications });
+  response.json({ notifications: await listParticipationNotifications(auth) });
 });
 
 participationRouter.post(

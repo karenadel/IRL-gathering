@@ -1,4 +1,5 @@
 import { getInitials } from "../utils/initials";
+import { imageDeliveryUrl } from "../utils/imageDelivery";
 
 import "./ProfileAvatar.css";
 
@@ -17,7 +18,7 @@ function ProfileAvatar({ name, imageUrl, className }: ProfileAvatarProps) {
       aria-hidden="true"
     >
       {imageUrl ? (
-        <img src={imageUrl} alt="" />
+        <img src={imageDeliveryUrl(imageUrl, 384)} alt="" decoding="async" />
       ) : (
         <span>{getInitials(name)}</span>
       )}
