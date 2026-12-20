@@ -15,6 +15,7 @@ function load() {
     ["../memories/memories.service", "listMemoryNotifications"],
     ["../participation/participation.service", "listParticipationNotifications"],
     ["../carpool/carpool.service", "listCarpoolNotifications"],
+    ["./cancellations.service", "listCancellationNotifications"],
   ];
   for (const [path, name] of names) {
     modules[path] ??= {};
@@ -29,17 +30,17 @@ function load() {
   return { service: exports.studentNotificationSources, calls, pending };
 }
 
-test("six student sources start concurrently and retain stable event identifiers", async () => {
+test("seven student sources start concurrently and retain stable event identifiers", async () => {
   const { service, calls, pending } = load();
   const auth = { user: { userId: 42, role: "student" } };
   const work = service(auth);
-  assert.equal(calls.length, 6);
+  assert.equal(calls.length, 7);
   for (const { name, argument } of calls) assert.equal(argument, name === "listCarpoolNotifications" ? 42 : auth);
   const event = { id: "join-decision:9:accepted:2026-12-18T10:00:00.000Z", date: "2026-12-18T10:00:00.000Z" };
   pending.forEach((p, index) => p.resolve(index === 4 ? [event] : []));
   const result = await work;
   assert.deepEqual(result.joins, { status: "fulfilled", value: [event] });
-  assert.equal(Object.keys(result).length, 6);
+  assert.equal(Object.keys(result).length, 7);
 });
 
 test("one source failure does not expose its error or discard successful sources", async () => {

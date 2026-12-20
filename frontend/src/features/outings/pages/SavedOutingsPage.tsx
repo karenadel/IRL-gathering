@@ -62,6 +62,7 @@ function SavedOutingsPanel({
     !authLoading && Boolean(user && user.role === "student" && user.emailVerified);
 
   const [scope, setScope] = useState<SavedScope>("upcoming");
+  const [now] = useState(Date.now);
   const [page, setPage] = useState(1);
   const [retryCount, setRetryCount] = useState(0);
   const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
@@ -187,7 +188,7 @@ function SavedOutingsPanel({
               setPage(1);
             }}
           >
-            Upcoming
+            Upcoming &amp; Open
           </button>
           <button
             type="button"
@@ -340,7 +341,8 @@ function SavedOutingsPanel({
                         className={`student-reminder-btn ${
                           outing.reminderEnabled ? "is-enabled" : ""
                         }`}
-                        disabled={isBusy}
+                        disabled={isBusy || (!outing.reminderEnabled && new Date(outing.startAt).getTime() <= now)}
+                        title={!outing.reminderEnabled && new Date(outing.startAt).getTime() <= now ? "This outing has already started" : undefined}
                         onClick={() => handleToggleReminder(outing)}
                       >
                         {outing.reminderEnabled ? (
