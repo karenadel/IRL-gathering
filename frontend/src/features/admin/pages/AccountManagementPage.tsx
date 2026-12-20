@@ -142,7 +142,6 @@ function AccountManagementPage() {
             <option value="all">All types</option>
             <option value="student">Student</option>
             <option value="organizer">Organizer</option>
-            <option value="moderator">Moderator</option>
           </select>
         </label>
 

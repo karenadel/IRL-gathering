@@ -188,7 +188,7 @@ function StudentQuestsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [completingId, setCompletingId] = useState<string | null>(null);
   const [confetti, setConfetti] = useState<ConfettiPiece[] | null>(null);
-  const [collapsedPaths, setCollapsedPaths] = useState<QuestType[]>([]);
+  const [collapsedPaths, setCollapsedPaths] = useState<QuestType[]>(() => Object.keys(QUEST_META) as QuestType[]);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -513,17 +513,21 @@ function StudentQuestsPage() {
                      <article key={type} className={`quest-path quest-path--${meta.tone}`}
                        style={{ order: paths.findIndex((path) => path.type === type) }}>
                       <header className="quest-path__header">
-                         <button type="button" className="quest-path__icon"
-                           aria-label={`${collapsedPaths.includes(type) ? "Show" : "Hide"} ${meta.label} levels`}
-                           aria-expanded={!collapsedPaths.includes(type)}
-                           aria-controls={`quest-path-levels-${type}`}
-                           onClick={() => setCollapsedPaths((current) =>
-                             current.includes(type) ? current.filter((item) => item !== type) : [...current, type])}>
+                         <span className="quest-path__icon" aria-hidden="true">
                            <Icon size={25} aria-hidden="true" />
-                         </button>
+                         </span>
                         <div>
                           <span className="sp-eyebrow">Quest path</span>
-                          <h3>{meta.label}</h3>
+                          <h3>
+                            <button type="button" className="quest-path__toggle"
+                              aria-label={`${collapsedPaths.includes(type) ? "Show" : "Hide"} ${meta.label} levels`}
+                              aria-expanded={!collapsedPaths.includes(type)}
+                              aria-controls={`quest-path-levels-${type}`}
+                              onClick={() => setCollapsedPaths((current) =>
+                                current.includes(type) ? current.filter((item) => item !== type) : [...current, type])}>
+                              {meta.label}
+                            </button>
+                          </h3>
                           <p>{next
                             ? `Level ${milestones.indexOf(next) + 1} · ${next.progress} of ${next.targetValue} ${meta.progressLabel}`
                             : `${claimed} of ${milestones.length} levels claimed`}</p>
