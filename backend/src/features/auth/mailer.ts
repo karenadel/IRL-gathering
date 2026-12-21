@@ -70,6 +70,30 @@ export async function sendMail(message: MailMessage): Promise<void> {
     return;
   }
 
+  // Brevo delivers the same transactional message; OTP generation and verification are unchanged.
+  if (env.mail.transport === "brevo") {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "api-key": env.mail.brevoApiKey,
+      },
+      body: JSON.stringify({
+        sender: { email: env.mail.from.trim(), name: "IRL Gathering" },
+        to: [{ email: message.to }],
+        subject: message.subject,
+        textContent: message.text,
+        ...(message.html ? { htmlContent: message.html } : {}),
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) {
+      console.error("Brevo rejected email delivery", { httpStatus: response.status });
+      throw new AppError(503, "MAIL_UNAVAILABLE", "Email delivery failed");
+    }
+    return;
+  }
+
   const apiKey = normalizeMailjetCredential(env.mail.mailjetApiKey);
   const secretKey = normalizeMailjetCredential(env.mail.mailjetSecretKey);
   const credentials = Buffer.from(`${apiKey}:${secretKey}`).toString("base64");
