@@ -57,12 +57,16 @@ if (!process.env.AUTH_OTP_SECRET && isProduction) {
 const mailTransport = (
   process.env.AUTH_MAIL_TRANSPORT ?? "memory"
 ).toLowerCase();
-if (!["memory", "mailjet"].includes(mailTransport)) {
-  throw new Error('AUTH_MAIL_TRANSPORT must be "memory" or "mailjet"');
+if (!["memory", "mailjet", "brevo"].includes(mailTransport)) {
+  throw new Error('AUTH_MAIL_TRANSPORT must be "memory", "mailjet", or "brevo"');
 }
 
 if (isProduction && mailTransport === "memory") {
-  throw new Error('AUTH_MAIL_TRANSPORT must be "mailjet" in production');
+  throw new Error('AUTH_MAIL_TRANSPORT must be "mailjet" or "brevo" in production');
+}
+
+if (mailTransport === "brevo" && (!process.env.AUTH_BREVO_API_KEY?.trim() || !process.env.AUTH_MAIL_FROM?.trim())) {
+  throw new Error("AUTH_BREVO_API_KEY and AUTH_MAIL_FROM are required for Brevo");
 }
 
 if (
@@ -98,6 +102,7 @@ export const env = {
     from: process.env.AUTH_MAIL_FROM ?? "no-reply@irlg.local",
     mailjetApiKey: process.env.AUTH_MAILJET_API_KEY ?? "",
     mailjetSecretKey: process.env.AUTH_MAILJET_SECRET_KEY ?? "",
+    brevoApiKey: (process.env.AUTH_BREVO_API_KEY ?? "").trim(),
   },
   cloudinary: {
     cloudName: (process.env.CLOUDINARY_CLOUD_NAME ?? "").trim(),
